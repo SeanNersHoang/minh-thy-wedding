@@ -581,62 +581,6 @@ main {
 }
 
 /* ============================================================================
-   OUR STORY TIMELINE
-   ============================================================================ */
-
-.story-timeline {
-  position: relative;
-  display: grid;
-  gap: 28px;
-  padding-left: 28px;
-  border-left: 1px solid var(--forest-line);
-  margin-left: 12px;
-}
-
-.story-item {
-  position: relative;
-  background: var(--bg-sage-tint);
-  padding: 24px 28px;
-  border-radius: var(--radius-md);
-}
-
-.story-item::before {
-  content: '';
-  position: absolute;
-  left: -35px;
-  top: 28px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--forest);
-  border: 3px solid var(--bg-cream);
-}
-
-.story-date {
-  display: inline-block;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--forest-muted);
-  margin-bottom: 6px;
-}
-
-.story-title {
-  margin: 0 0 8px;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.story-text {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.75;
-}
-
-/* ============================================================================
    SCHEDULE SECTION (Zola Centered Event Stack)
    ============================================================================ */
 

@@ -7,7 +7,7 @@ A standalone, zero-build wedding website for **Thy Do & Minh Hoang** (December 2
 - **Zola Merryton-inspired aesthetic**: Warm cream (`#FCF8F5`), deep forest green (`#0A3D1F`), editorial serif typography, local copies of all 5 sunset beach engagement photos, watercolor botanical garlands, butterfly motif, and 8 registry illustrations.
 - **English / Vietnamese (`EN | VI`) bilingual toggle**: Translates every section and saves the guest's language choice.
 - **Interactive Saigon Map**: Built-in Leaflet map pinning **GEM Center**, **Tan Son Nhat Airport (SGN)**, and Districts **1, 3, 2 (Thảo Điền), and 7** with quick-focus pills and Google Maps links.
-- **Our Story & Photo Gallery Lightbox**: Customizable milestone timeline + full-screen photo viewer.
+- **Photo Gallery Lightbox**: Full-screen engagement photo viewer.
 - **Schedule with `.ics` Calendar Export**: Guests can download calendar invites for *Lễ Xin Dâu*, *Lễ Rước Dâu*, and the *GEM Center Reception* (with `Asia/Ho_Chi_Minh` timezone).
 - **Standalone Cash-Fund Registry**: Filterable funds with a payment modal supporting **Venmo**, **Zelle**, and **VietQR / Vietnamese Bank Transfer** (copy buttons + optional QR images).
 - **Standalone RSVP Form**: Collects party size, guest names, event selection, dietary notes, and swing-dance song requests—connects to **Google Sheets** (free) or **Formspree**.
@@ -21,13 +21,11 @@ Everything you need to personalize lives in **[`js/data.js`](js/data.js)**:
 1. **Payment handles & QR codes (`config.payments`)**
    - Update your Venmo `@handle`, Zelle email/phone, and Vietnamese bank account details.
    - *(Optional)* Save your QR code images into `assets/qr/` (e.g. `assets/qr/venmo-qr.png`, `assets/qr/vietqr.png`) and set `qrImage` in `js/data.js`.
-2. **Our Story (`i18n.en.story` & `i18n.vi.story`)**
-   - Replace the placeholder chapters with your real milestones and dates.
-3. **Add more photos (`photos`)**
+2. **Add more photos (`photos`)**
    - Drop new photos into `assets/images/` and add an entry to `photos` in `js/data.js`.
-4. **Colors & Fonts (`css/styles.css`)**
+3. **Colors & Fonts (`css/styles.css`)**
    - Edit the CSS variables at the top of `css/styles.css` (`--bg-cream`, `--forest`, `--gold-accent`, etc.).
-5. **Connect Live RSVPs (`config.rsvp.endpoint`)**
+4. **Connect Live RSVPs (`config.rsvp.endpoint`)**
    - **Option A — Free Google Sheets (Recommended):** Follow the 5-step comment at the top of [`rsvp-google-sheet.gs`](rsvp-google-sheet.gs) and paste your Web App URL into `config.rsvp.endpoint`.
    - **Option B — Formspree:** Create a free form at [formspree.io](https://formspree.io) and paste your `https://formspree.io/f/...` URL into `config.rsvp.endpoint`.
 

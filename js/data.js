@@ -6,7 +6,7 @@
  *   - Couple info, wedding date, and announcement banner
  *   - Payment details (Venmo, Zelle, Vietnamese Bank / VietQR)
  *   - RSVP endpoint (Google Sheets Apps Script URL or Formspree URL)
- *   - Our Story milestones & Photo Gallery items
+ *   - Photo Gallery items
  *   - Schedule, Travel, Saigon Map pins, Registry funds, and FAQs (EN & VI)
  */
 
@@ -386,7 +386,6 @@ window.WEDDING_DATA = {
       siteTitle: 'Minh & Thy',
       nav: {
         home: 'Home',
-        story: 'Our Story',
         schedule: 'Schedule',
         travel: 'Travel',
         gallery: 'Gallery',
@@ -409,33 +408,6 @@ window.WEDDING_DATA = {
           today: 'Today is the day! Welcome to Ho Chi Minh City!',
           married: 'Happily Married!'
         }
-      },
-      story: {
-        eyebrow: 'Our Journey',
-        heading: 'Our Story',
-        intro: 'From our first steps together to celebrating with both families in Saigon—customize these milestones in js/data.js to share your favorite memories.',
-        milestones: [
-          {
-            date: 'Chapter One',
-            title: 'How We Met',
-            text: 'Replace this note in js/data.js with how you two first met, your first impression of each other, or your favorite early memory together.'
-          },
-          {
-            date: 'On the Dance Floor',
-            title: 'Swing Dancing & Shared Adventures',
-            text: 'From late-night swing dance socials and spontaneous food runs to laughing over memes and exploring new cities, life together has always been in motion.'
-          },
-          {
-            date: 'The Proposal',
-            title: 'Saying Yes by the Ocean',
-            text: 'Add your proposal story here—the golden-hour beach sunset, the moment Minh asked, and how you celebrated afterward.'
-          },
-          {
-            date: 'December 25, 2026',
-            title: 'One Big Celebration in Saigon',
-            text: "We've combined our two weddings into one joyful day in Ho Chi Minh City—blending cherished Vietnamese family traditions in the morning with an unforgettable evening reception at GEM Center."
-          }
-        ]
       },
       schedule: {
         eyebrow: 'The Wedding Day',
@@ -685,7 +657,6 @@ window.WEDDING_DATA = {
       siteTitle: 'Minh & Thy',
       nav: {
         home: 'Trang chủ',
-        story: 'Câu chuyện',
         schedule: 'Lịch trình',
         travel: 'Di chuyển',
         gallery: 'Thư viện ảnh',
@@ -708,33 +679,6 @@ window.WEDDING_DATA = {
           today: 'Hôm nay là ngày trọng đại! Chào mừng đến TP. Hồ Chí Minh!',
           married: 'Trăm năm hạnh phúc!'
         }
-      },
-      story: {
-        eyebrow: 'Hành trình yêu thương',
-        heading: 'Câu Chuyện Của Chúng Mình',
-        intro: 'Từ những bước nhảy đầu tiên cho đến ngày chung đôi tại Sài Gòn—bạn có thể dễ dàng chỉnh sửa các cột mốc này trong tệp js/data.js.',
-        milestones: [
-          {
-            date: 'Chương Một',
-            title: 'Lần Đầu Gặp Gỡ',
-            text: 'Chỉnh sửa đoạn này trong js/data.js để kể về lần đầu Minh và Thy gặp nhau, ấn tượng ban đầu hoặc kỷ niệm đáng nhớ nhất.'
-          },
-          {
-            date: 'Trên Sàn Nhảy',
-            title: 'Swing Dance & Những Chuyến Đi',
-            text: 'Từ những buổi nhảy swing tối muộn, những bữa ăn vặt cùng nhau cho đến tiếng cười qua những tấm meme và các chuyến phiêu lưu mới, cuộc sống bên nhau luôn ngập tràn niềm vui.'
-          },
-          {
-            date: 'Lời Cầu Hôn',
-            title: 'Gật Đầu Dưới Ánh Hoàng Hôn',
-            text: 'Thêm câu chuyện cầu hôn của hai bạn tại đây—buổi chiều hoàng hôn bên bờ biển và khoảnh khắc thật đặc biệt.'
-          },
-          {
-            date: '25 tháng 12, 2026',
-            title: 'Một Ngày Chung Vui Tại Sài Gòn',
-            text: 'Chúng mình gộp hai lễ cưới thành một ngày thật trọn vẹn tại TP. Hồ Chí Minh—buổi sáng ấm cúng với nghi lễ truyền thống Việt Nam và buổi tối rộn ràng tại GEM Center.'
-          }
-        ]
       },
       schedule: {
         eyebrow: 'Ngày Trọng Đại',

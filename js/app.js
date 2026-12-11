@@ -8,7 +8,7 @@
   const DATA = window.WEDDING_DATA;
   if (!DATA) return;
 
-  const VALID_PAGES = ['home', 'story', 'schedule', 'travel', 'gallery', 'registry', 'faqs', 'rsvp'];
+  const VALID_PAGES = ['home', 'schedule', 'travel', 'gallery', 'registry', 'faqs', 'rsvp'];
 
   const state = {
     lang: localStorage.getItem('minhThyLang') || DATA.config.defaultLang || 'en',
@@ -176,28 +176,6 @@
         <span class="countdown-label">${escapeHtml(labels.seconds)}</span>
       </div>
     `;
-  }
-
-  // --------------------------------------------------------------------------
-  // OUR STORY
-  // --------------------------------------------------------------------------
-  function renderStory() {
-    const story = t().story;
-    $('#story-eyebrow').textContent = story.eyebrow;
-    $('#story-heading').textContent = story.heading;
-    $('#story-intro').textContent = story.intro;
-
-    $('#story-timeline').innerHTML = story.milestones
-      .map(
-        (m) => `
-        <article class="story-item">
-          <span class="story-date">${escapeHtml(m.date)}</span>
-          <h3 class="story-title">${escapeHtml(m.title)}</h3>
-          <p class="story-text">${escapeHtml(m.text)}</p>
-        </article>
-      `
-      )
-      .join('');
   }
 
   // --------------------------------------------------------------------------
@@ -985,7 +963,6 @@
     renderStaticShell();
     renderHeroSlides();
     updateCountdown();
-    renderStory();
     renderSchedule();
     renderTravel();
     renderGallery();
