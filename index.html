@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minh &amp; Thy — December 25, 2026 | Ho Chi Minh City</title>
+  <meta name="description" content="Celebrate the wedding of Thy Do and Minh Hoang on December 25, 2026 in Ho Chi Minh City, Vietnam." />
+  <meta property="og:title" content="Minh & Thy — December 25, 2026" />
+  <meta property="og:description" content="Join us in Ho Chi Minh City, Vietnam as we celebrate our wedding!" />
+  <meta property="og:image" content="assets/images/hero-1.jpg" />
+  <meta property="og:type" content="website" />
+
+  <!-- Fonts: Italiana + Cormorant Garamond (editorial uppercase + full Vietnamese diacritics) & Libre Baskerville + Lora -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Italiana&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet for Interactive Saigon Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Top Announcement Bar -->
+  <div class="announcement-bar" role="banner">
+    <div class="announcement-inner">
+      <span id="announcement-text">We've combined the 2 weddings into one!</span>
+    </div>
+  </div>
+
+  <!-- Site Header & Navigation -->
+  <header class="site-header" id="site-header">
+    <div class="header-top">
+      <div class="header-spacer" aria-hidden="true"></div>
+      <a href="#home" class="site-title" id="site-title">MINH &amp; THY</a>
+      <div class="header-controls">
+        <div class="lang-toggle" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
+          <span class="lang-divider" aria-hidden="true">|</span>
+          <button type="button" class="lang-btn" data-lang="vi" aria-pressed="false">VI</button>
+        </div>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle navigation" aria-expanded="false" aria-controls="main-nav">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+      <a href="#home" class="nav-link is-active" data-nav="home">Home</a>
+      <a href="#story" class="nav-link" data-nav="story">Our Story</a>
+      <a href="#schedule" class="nav-link" data-nav="schedule">Schedule</a>
+      <a href="#travel" class="nav-link" data-nav="travel">Travel</a>
+      <a href="#gallery" class="nav-link" data-nav="gallery">Gallery</a>
+      <a href="#registry" class="nav-link" data-nav="registry">Registry</a>
+      <a href="#faqs" class="nav-link" data-nav="faqs">FAQs</a>
+      <a href="#rsvp" class="nav-link" data-nav="rsvp">RSVP</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================================================================
+         HOME / HERO SECTION
+         ================================================================ -->
+    <section id="home" class="hero-section">
+      <div class="hero-slideshow" id="hero-slideshow" aria-label="Engagement photo slideshow">
+        <div class="hero-slides" id="hero-slides"></div>
+
+        <button type="button" class="hero-arrow hero-arrow--prev" id="hero-prev" aria-label="Previous photo">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <button type="button" class="hero-arrow hero-arrow--next" id="hero-next" aria-label="Next photo">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+
+        <div class="hero-indicators" id="hero-indicators" role="tablist" aria-label="Choose a hero photo"></div>
+      </div>
+
+      <!-- Couple Lockup with Symmetrical Botanical Garlands -->
+      <div class="couple-lockup-wrap">
+        <div class="couple-lockup">
+          <img src="assets/images/garland-left.png" alt="" class="garland garland--left" aria-hidden="true" />
+          <div class="couple-center">
+            <h1 class="couple-names">
+              <span id="hero-bride">Thy Do</span>
+              <span class="couple-and" id="hero-and">and</span>
+              <span id="hero-groom">Minh Hoang</span>
+            </h1>
+
+            <p class="wedding-date" id="hero-date">December 25, 2026</p>
+            <p class="wedding-location" id="hero-location">Ho Chi Minh City, Vietnam</p>
+
+            <div class="countdown" id="countdown" aria-live="polite"></div>
+
+            <a href="#rsvp" class="btn btn-primary btn-hero-rsvp" id="hero-cta">RSVP</a>
+          </div>
+          <img src="assets/images/garland-right.png" alt="" class="garland garland--right" aria-hidden="true" />
+        </div>
+      </div>
+    </section>
+
+    <div class="motif-divider" aria-hidden="true">
+      <img src="assets/images/butterfly.png" alt="" class="butterfly-motif" loading="lazy" />
+    </div>
+
+    <!-- ================================================================
+         OUR STORY SECTION
+         ================================================================ -->
+    <section id="story" class="section section--narrow">
+      <div class="section-header">
+        <p class="section-eyebrow" id="story-eyebrow">Our Journey</p>
+        <h2 class="section-title" id="story-heading">Our Story</h2>
+        <p class="section-intro" id="story-intro"></p>
+      </div>
+      <div class="story-timeline" id="story-timeline"></div>
+    </section>
+
+    <div class="motif-divider" aria-hidden="true">
+      <span class="hairline-rule"></span>
+    </div>
+
+    <!-- ================================================================
+         SCHEDULE SECTION
+         ================================================================ -->
+    <section id="schedule" class="section section--narrow">
+      <div class="section-header">
+        <p class="section-eyebrow" id="schedule-eyebrow">The Wedding Day</p>
+        <h2 class="section-title" id="schedule-heading">Friday, December 25, 2026</h2>
+      </div>
+      <div class="schedule-list" id="schedule-list"></div>
+    </section>
+
+    <div class="motif-divider" aria-hidden="true">
+      <img src="assets/images/butterfly.png" alt="" class="butterfly-motif" loading="lazy" />
+    </div>
+
+    <!-- ================================================================
+         TRAVEL & INTERACTIVE SAIGON MAP SECTION
+         ================================================================ -->
+    <section id="travel" class="section">
+      <div class="section-header">
+        <p class="section-eyebrow" id="travel-eyebrow">Visiting Ho Chi Minh City</p>
+        <h2 class="section-title" id="travel-heading">Travel &amp; Stay</h2>
+      </div>
+
+      <!-- Interactive Saigon District & GEM Center Map -->
+      <div class="map-card">
+        <div class="map-card-header">
+          <div>
+            <h3 class="map-card-title" id="map-title">Interactive Saigon Guide</h3>
+            <p class="map-card-subtitle" id="map-subtitle">Select GEM Center, the airport, or a neighborhood below to explore on the map.</p>
+          </div>
+          <div class="map-legend">
+            <span class="legend-item"><span class="legend-dot legend-dot--venue"></span> GEM Center</span>
+            <span class="legend-item"><span class="legend-dot legend-dot--airport"></span> SGN</span>
+            <span class="legend-item"><span class="legend-dot legend-dot--stay"></span> Stay</span>
+          </div>
+        </div>
+        <div class="map-pills" id="map-pills" role="tablist" aria-label="Saigon map locations"></div>
+        <div class="map-stage">
+          <div id="saigon-map" class="saigon-map" aria-label="Interactive map of Ho Chi Minh City wedding venue and districts"></div>
+        </div>
+      </div>
+
+      <!-- Travel Split Cards (Zola 2-column vertical-line style) -->
+      <div class="split-card-list" id="travel-list"></div>
+    </section>
+
+    <div class="motif-divider" aria-hidden="true">
+      <span class="hairline-rule"></span>
+    </div>
+
+    <!-- ================================================================
+         PHOTO GALLERY SECTION
+         ================================================================ -->
+    <section id="gallery" class="section">
+      <div class="section-header">
+        <p class="section-eyebrow" id="gallery-eyebrow">Engagement Photos</p>
+        <h2 class="section-title" id="gallery-heading">Gallery</h2>
+        <p class="section-intro" id="gallery-subtitle">Click any photo to view full screen.</p>
+      </div>
+      <div class="gallery-grid" id="gallery-grid"></div>
+    </section>
+
+    <div class="motif-divider" aria-hidden="true">
+      <img src="assets/images/butterfly.png" alt="" class="butterfly-motif" loading="lazy" />
+    </div>
+
+    <!-- ================================================================
+         STANDALONE REGISTRY SECTION
+         ================================================================ -->
+    <section id="registry" class="section">
+      <div class="section-header">
+        <p class="section-eyebrow" id="registry-eyebrow">Wedding Gifts</p>
+        <h2 class="section-title" id="registry-heading">Registry</h2>
+        <p class="section-intro" id="registry-intro"></p>
+      </div>
+
+      <div class="registry-filters" id="registry-filters" role="tablist" aria-label="Filter cash funds">
+        <button type="button" class="filter-pill is-active" data-filter="all" id="filter-all">All Funds</button>
+        <button type="button" class="filter-pill" data-filter="available" id="filter-available">Available</button>
+        <button type="button" class="filter-pill" data-filter="purchased" id="filter-purchased">Completed</button>
+      </div>
+
+      <div class="registry-grid" id="registry-grid"></div>
+    </section>
+
+    <div class="motif-divider" aria-hidden="true">
+      <span class="hairline-rule"></span>
+    </div>
+
+    <!-- ================================================================
+         FAQs SECTION
+         ================================================================ -->
+    <section id="faqs" class="section">
+      <div class="section-header">
+        <p class="section-eyebrow" id="faqs-eyebrow">Good to Know</p>
+        <h2 class="section-title" id="faqs-heading">Frequently Asked Questions</h2>
+      </div>
+      <div class="split-card-list" id="faqs-list"></div>
+    </section>
+
+    <div class="motif-divider" aria-hidden="true">
+      <img src="assets/images/butterfly.png" alt="" class="butterfly-motif" loading="lazy" />
+    </div>
+
+    <!-- ================================================================
+         STANDALONE RSVP SECTION
+         ================================================================ -->
+    <section id="rsvp" class="section section--narrow">
+      <div class="section-header">
+        <p class="section-eyebrow" id="rsvp-eyebrow">Kindly Reply</p>
+        <h2 class="section-title" id="rsvp-heading">RSVP</h2>
+        <p class="section-intro" id="rsvp-intro"></p>
+      </div>
+
+      <div class="rsvp-card">
+        <form id="rsvp-form" class="rsvp-form" novalidate>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="rsvp-name" id="lbl-fullName">Full Name *</label>
+              <input type="text" id="rsvp-name" name="fullName" required autocomplete="name" />
+            </div>
+            <div class="form-field">
+              <label for="rsvp-contact" id="lbl-contact">Email or Phone / WhatsApp *</label>
+              <input type="text" id="rsvp-contact" name="contact" required autocomplete="email" />
+            </div>
+          </div>
+
+          <fieldset class="form-fieldset">
+            <legend id="lbl-attending">Will you be attending? *</legend>
+            <div class="radio-cards">
+              <label class="radio-card">
+                <input type="radio" name="attending" value="yes" required />
+                <span class="radio-card-box" id="lbl-accept">Joyfully Accepts</span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="attending" value="no" required />
+                <span class="radio-card-box" id="lbl-decline">Regretfully Declines</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="attending-details" id="attending-details">
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="rsvp-party-size" id="lbl-partySize">Total Guests in Your Party</label>
+                <select id="rsvp-party-size" name="partySize">
+                  <option value="1">1</option>
+                  <option value="2" selected>2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6">6+</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="rsvp-guest-names" id="lbl-guestNames">Additional Guest Names (if applicable)</label>
+                <input type="text" id="rsvp-guest-names" name="guestNames" />
+              </div>
+            </div>
+
+            <fieldset class="form-fieldset">
+              <legend id="lbl-events">Which events will you attend?</legend>
+              <div class="checkbox-list" id="rsvp-event-options"></div>
+            </fieldset>
+
+            <div class="form-field">
+              <label for="rsvp-dietary" id="lbl-dietary">Dietary Notes or Allergies</label>
+              <input type="text" id="rsvp-dietary" name="dietary" />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="rsvp-song-note" id="lbl-songNote">Swing Dance Song Request or Note for Minh &amp; Thy</label>
+            <textarea id="rsvp-song-note" name="songNote" rows="3"></textarea>
+          </div>
+
+          <p class="form-error" id="rsvp-error" role="alert" hidden></p>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-submit" id="rsvp-submit">Send RSVP</button>
+          </div>
+        </form>
+
+        <div class="rsvp-success" id="rsvp-success" hidden>
+          <div class="rsvp-success-icon" aria-hidden="true">✓</div>
+          <h3 class="rsvp-success-title" id="rsvp-success-msg"></h3>
+          <p class="rsvp-preview-hint" id="rsvp-preview-hint" hidden></p>
+          <div class="rsvp-success-actions">
+            <a href="#" class="btn btn-outline" id="rsvp-email-fallback" hidden>Also Send via Email</a>
+            <button type="button" class="btn btn-primary" id="rsvp-reset-btn">Submit Another Response</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <img src="assets/images/butterfly.png" alt="" class="butterfly-motif butterfly-motif--footer" loading="lazy" />
+    <p class="footer-monogram">MINH &amp; THY</p>
+    <p class="footer-date" id="footer-date">Minh Hoang &amp; Thy Do · December 25, 2026</p>
+    <p class="footer-tagline" id="footer-tagline">With love from Ho Chi Minh City</p>
+    <a href="#home" class="footer-top-link" id="footer-top-link">Back to top ↑</a>
+  </footer>
+
+  <!-- ==================================================================
+       PAYMENT / CONTRIBUTION MODAL (Venmo / Zelle / VietQR)
+       ================================================================== -->
+  <div class="modal-backdrop" id="gift-modal" hidden role="dialog" aria-modal="true" aria-labelledby="gift-modal-title">
+    <div class="modal-dialog">
+      <button type="button" class="modal-close" id="gift-modal-close" aria-label="Close">×</button>
+      <div class="modal-header">
+        <p class="modal-eyebrow" id="gift-modal-prefix">Contribute to</p>
+        <h3 class="modal-title" id="gift-modal-title"></h3>
+        <p class="modal-subtitle" id="gift-modal-subtitle"></p>
+      </div>
+
+      <div class="amount-picker">
+        <label class="amount-label" id="gift-amount-label" for="gift-custom-amount">Suggested amount (optional)</label>
+        <div class="amount-chips">
+          <button type="button" class="amount-chip" data-amount="50">$50</button>
+          <button type="button" class="amount-chip is-active" data-amount="100">$100</button>
+          <button type="button" class="amount-chip" data-amount="200">$200</button>
+          <input type="number" min="1" step="1" id="gift-custom-amount" class="amount-custom-input" placeholder="$ Other" aria-label="Custom amount in USD" />
+        </div>
+      </div>
+
+      <div class="payment-tabs" role="tablist" aria-label="Payment method">
+        <button type="button" class="payment-tab is-active" data-method="venmo" id="tab-venmo" role="tab" aria-selected="true">Venmo</button>
+        <button type="button" class="payment-tab" data-method="zelle" id="tab-zelle" role="tab" aria-selected="false">Zelle</button>
+        <button type="button" class="payment-tab" data-method="vietqr" id="tab-vietqr" role="tab" aria-selected="false">VietQR / Bank</button>
+      </div>
+
+      <div class="payment-panel" id="payment-panel"></div>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       PHOTO GALLERY LIGHTBOX MODAL
+       ================================================================== -->
+  <div class="lightbox-backdrop" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close photo viewer">×</button>
+    <button type="button" class="lightbox-nav lightbox-nav--prev" id="lightbox-prev" aria-label="Previous photo">‹</button>
+    <figure class="lightbox-figure">
+      <img id="lightbox-img" src="" alt="" />
+      <figcaption id="lightbox-caption"></figcaption>
+    </figure>
+    <button type="button" class="lightbox-nav lightbox-nav--next" id="lightbox-next" aria-label="Next photo">›</button>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Wedding Data & App Logic -->
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
