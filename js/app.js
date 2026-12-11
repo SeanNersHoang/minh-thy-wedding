@@ -8,8 +8,11 @@
   const DATA = window.WEDDING_DATA;
   if (!DATA) return;
 
+  const VALID_PAGES = ['home', 'story', 'schedule', 'travel', 'gallery', 'registry', 'faqs', 'rsvp'];
+
   const state = {
     lang: localStorage.getItem('minhThyLang') || DATA.config.defaultLang || 'en',
+    activePage: 'home',
     heroIndex: 0,
     heroTimer: null,
     registryFilter: 'all',
@@ -402,7 +405,15 @@
       });
     });
 
-    initSaigonMap();
+    if (state.activePage === 'travel') {
+      initSaigonMap();
+    } else if (state.map) {
+      // Refresh already-initialized popups on language switch
+      DATA.mapPins.forEach((pin) => {
+        const marker = state.mapMarkers[pin.id];
+        if (marker) marker.setPopupContent(buildPopupHtml(pin));
+      });
+    }
 
     $('#travel-list').innerHTML = travel.sections
       .map(
@@ -983,6 +994,58 @@
     renderRsvpLabels();
   }
 
+  function getPageFromHash() {
+    const raw = (window.location.hash || '').replace(/^#/, '').toLowerCase();
+    return VALID_PAGES.includes(raw) ? raw : 'home';
+  }
+
+  function navigateTo(pageId, options = {}) {
+    const { updateHash = true, scrollTop = true } = options;
+    const targetPage = VALID_PAGES.includes(pageId) ? pageId : 'home';
+    state.activePage = targetPage;
+
+    $$('main > section.page-view').forEach((sec) => {
+      sec.classList.toggle('is-active', sec.id === targetPage);
+    });
+
+    $$('.nav-link').forEach((link) => {
+      const active = link.dataset.nav === targetPage;
+      link.classList.toggle('is-active', active);
+      link.setAttribute('aria-current', active ? 'page' : 'false');
+    });
+
+    if (updateHash) {
+      const desiredHash = targetPage === 'home' ? '#home' : `#${targetPage}`;
+      if (window.location.hash !== desiredHash) {
+        window.history.pushState(null, '', desiredHash);
+      }
+    }
+
+    if (scrollTop) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    if (targetPage === 'home') {
+      startHeroAutoplay();
+    } else {
+      stopHeroAutoplay();
+    }
+
+    if (targetPage === 'travel') {
+      window.requestAnimationFrame(() => {
+        initSaigonMap();
+        if (state.map) {
+          state.map.invalidateSize();
+          const activePin = DATA.mapPins.find((p) => p.id === state.activePinId) || DATA.mapPins[0];
+          if (activePin && state.mapMarkers[activePin.id]) {
+            state.map.setView([activePin.lat + 0.012, activePin.lng], 12, { animate: false });
+            state.mapMarkers[activePin.id].openPopup();
+          }
+        }
+      });
+    }
+  }
+
   function bindNavigation() {
     const header = $('#site-header');
     const nav = $('#main-nav');
@@ -1001,29 +1064,30 @@
       menuBtn.setAttribute('aria-expanded', String(open));
     });
 
-    $$('.nav-link', nav).forEach((link) => {
-      link.addEventListener('click', () => {
-        nav.classList.remove('is-open');
-        menuBtn.setAttribute('aria-expanded', 'false');
-      });
+    // Intercept internal page links (#home, #story, #schedule, #travel, #gallery, #registry, #faqs, #rsvp)
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('a[href^="#"]');
+      if (!link) return;
+      const targetId = link.getAttribute('href').slice(1).toLowerCase();
+      if (targetId === 'top') {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (!VALID_PAGES.includes(targetId)) return;
+      e.preventDefault();
+      nav.classList.remove('is-open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+      navigateTo(targetId, { updateHash: true, scrollTop: true });
     });
 
-    // Scrollspy to underline the current section in the nav bar
-    const sections = $$('main > section[id]');
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              const id = entry.target.id;
-              $$('.nav-link').forEach((l) => l.classList.toggle('is-active', l.dataset.nav === id));
-            }
-          });
-        },
-        { rootMargin: '-32% 0px -58% 0px' }
-      );
-      sections.forEach((s) => observer.observe(s));
-    }
+    window.addEventListener('hashchange', () => {
+      navigateTo(getPageFromHash(), { updateHash: false, scrollTop: true });
+    });
+
+    window.addEventListener('popstate', () => {
+      navigateTo(getPageFromHash(), { updateHash: false, scrollTop: true });
+    });
 
     // Language toggle buttons
     $$('.lang-btn').forEach((btn) => {
@@ -1052,13 +1116,14 @@
   // BOOT
   // --------------------------------------------------------------------------
   function init() {
+    state.activePage = getPageFromHash();
     renderAll();
     bindNavigation();
     bindHeroControls();
     bindLightbox();
     bindRegistryControls();
     bindRsvpForm();
-    startHeroAutoplay();
+    navigateTo(state.activePage, { updateHash: false, scrollTop: false });
     window.setInterval(updateCountdown, 1000);
   }
 
