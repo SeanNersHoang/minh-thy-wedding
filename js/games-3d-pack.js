@@ -1227,100 +1227,184 @@ function runSnacks3D(stage, ctx) {
   basket.add(rim);
   scene.add(basket);
 
+  // High-DPI Retina 512x128 snack badge so every item is crystal-clear on phones!
+  function makeSnackBadge(text, isBad) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = isBad ? '#dc2626' : '#0f7640';
+    g.beginPath();
+    g.roundRect(10, 14, 492, 100, 50);
+    g.fill();
+    g.strokeStyle = isBad ? '#fef08a' : '#ffffff';
+    g.lineWidth = 8;
+    g.stroke();
+    g.fillStyle = '#ffffff';
+    g.font = 'bold 42px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, 256, 66);
+
+    const tex = new THREE.CanvasTexture(c);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sprite.scale.set(2.35, 0.59, 1);
+    return sprite;
+  }
+
+  function addRingHalo(group, isBad) {
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.76, 0.08, 10, 26),
+      new THREE.MeshBasicMaterial({ color: isBad ? 0xef4444 : 0x22c55e })
+    );
+    halo.position.set(0, 0.15, -0.25);
+    group.add(halo);
+    if (isBad) {
+      // Bold diagonal red slash across halo for instant visual "NO!"
+      const slash = new THREE.Mesh(
+        new THREE.BoxGeometry(1.45, 0.12, 0.06),
+        new THREE.MeshBasicMaterial({ color: 0xef4444 })
+      );
+      slash.rotation.z = Math.PI / 4;
+      slash.position.set(0, 0.15, -0.22);
+      group.add(slash);
+    }
+  }
+
   function makeGummyBear() {
     const g = new THREE.Group();
-    const cols = [0xff4d6d, 0xff9f1c, 0x2ec4b6, 0x9b5de5, 0x4cc9f0];
+    addRingHalo(g, false);
+    const cols = [0xff2e63, 0xff9f1c, 0x06d6a0, 0xa855f7, 0x00bbf9];
     const col = cols[Math.floor(Math.random() * cols.length)];
     const mat = new THREE.MeshStandardMaterial({
       color: col,
       emissive: col,
-      emissiveIntensity: 0.18,
-      roughness: 0.18,
+      emissiveIntensity: 0.28,
+      roughness: 0.15,
       transparent: true,
-      opacity: 0.92
+      opacity: 0.95
     });
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), mat);
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), mat);
     torso.scale.set(0.95, 1.15, 0.85);
+    torso.position.y = -0.05;
     g.add(torso);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), mat);
-    head.position.y = 0.46;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 12), mat);
+    head.position.y = 0.56;
     g.add(head);
-    [-0.18, 0.18].forEach((ex) => {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), mat);
-      ear.position.set(ex, 0.67, 0);
+    [-0.24, 0.24].forEach((ex) => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), mat);
+      ear.position.set(ex, 0.84, 0);
       g.add(ear);
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), mat);
+      paw.position.set(ex * 1.45, 0.05, 0.22);
+      g.add(paw);
     });
-    const lbl = makeLabelSprite('GUMMY +100', 'rgba(15,106,59,0.94)', '#fff8e2', 1.55);
-    lbl.position.y = 1.08;
+    const lbl = makeSnackBadge('🐻 GUMMY +100', false);
+    lbl.position.y = 1.45;
     g.add(lbl);
     return g;
   }
 
   function makeBoba() {
     const g = new THREE.Group();
+    addRingHalo(g, false);
     const cup = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.3, 0.22, 0.68, 12),
-      new THREE.MeshStandardMaterial({ color: 0xd9a773, roughness: 0.35 })
+      new THREE.CylinderGeometry(0.4, 0.3, 0.92, 14),
+      new THREE.MeshStandardMaterial({ color: 0xf3d5b5, roughness: 0.25 })
     );
+    cup.position.y = 0.05;
     g.add(cup);
-    const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 6), new THREE.MeshStandardMaterial({ color: 0x0a3d1f }));
-    straw.position.y = 0.5;
+    // Visible dark tapioca pearls at the bottom of the cup!
+    const pearlMat = new THREE.MeshBasicMaterial({ color: 0x1c1917 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), pearlMat);
+      p.position.set(Math.cos(a) * 0.24, -0.26, Math.sin(a) * 0.24);
+      g.add(p);
+    }
+    const lid = new THREE.Mesh(
+      new THREE.SphereGeometry(0.4, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 })
+    );
+    lid.position.y = 0.5;
+    g.add(lid);
+    const straw = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.075, 0.65, 8),
+      new THREE.MeshStandardMaterial({ color: 0x0a3d1f })
+    );
+    straw.position.set(0.06, 0.82, 0);
+    straw.rotation.z = -0.15;
     g.add(straw);
-    const lbl = makeLabelSprite('BOBA +70', 'rgba(15,106,59,0.94)', '#fff8e2', 1.5);
-    lbl.position.y = 0.98;
+    const lbl = makeSnackBadge('🧋 BOBA +70', false);
+    lbl.position.y = 1.45;
     g.add(lbl);
     return g;
   }
 
   function makeMochi() {
     const g = new THREE.Group();
-    const m = new THREE.Mesh(
-      new THREE.SphereGeometry(0.36, 14, 10),
-      new THREE.MeshStandardMaterial({ color: 0xf9c6d4, roughness: 0.6 })
+    addRingHalo(g, false);
+    const m1 = new THREE.Mesh(
+      new THREE.SphereGeometry(0.46, 14, 10),
+      new THREE.MeshStandardMaterial({ color: 0xf9a8d4, emissive: 0x9d174d, emissiveIntensity: 0.14, roughness: 0.55 })
     );
-    m.scale.set(1.15, 0.72, 1.15);
-    g.add(m);
-    const lbl = makeLabelSprite('MOCHI +60', 'rgba(15,106,59,0.94)', '#fff8e2', 1.5);
-    lbl.position.y = 0.85;
+    m1.scale.set(1.18, 0.72, 1.18);
+    m1.position.y = -0.08;
+    g.add(m1);
+    const m2 = new THREE.Mesh(
+      new THREE.SphereGeometry(0.36, 14, 10),
+      new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.55 })
+    );
+    m2.scale.set(1.15, 0.72, 1.15);
+    m2.position.y = 0.4;
+    g.add(m2);
+    const lbl = makeSnackBadge('🍡 MOCHI +60', false);
+    lbl.position.y = 1.3;
     g.add(lbl);
     return g;
   }
 
   function makeKeoLac() {
     const g = new THREE.Group();
+    addRingHalo(g, true);
     const bar = new THREE.Mesh(
-      new THREE.BoxGeometry(0.9, 0.3, 0.5),
-      new THREE.MeshStandardMaterial({ color: 0xd4943a, roughness: 0.4 })
+      new THREE.BoxGeometry(1.18, 0.42, 0.62),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 })
     );
+    bar.position.y = 0.1;
+    bar.rotation.z = 0.15;
     g.add(bar);
-    const nutMat = new THREE.MeshStandardMaterial({ color: 0xf2d7a7, roughness: 0.7 });
-    [[-0.25, 0.15, 0.08], [0, 0.16, -0.06], [0.25, 0.15, 0.06]].forEach(([x, y, z]) => {
-      const nut = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), nutMat);
+    const nutMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 });
+    [[-0.36, 0.32, 0.14], [-0.1, 0.34, -0.1], [0.16, 0.36, 0.14], [0.4, 0.38, -0.08], [-0.22, 0.12, 0.3], [0.22, 0.18, 0.3]].forEach(([x, y, z]) => {
+      const nut = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), nutMat);
+      nut.scale.set(1.2, 0.85, 0.9);
       nut.position.set(x, y, z);
       g.add(nut);
     });
-    const lbl = makeLabelSprite('KẸO LẠC ❌', 'rgba(185,28,28,0.95)', '#ffffff', 1.55);
-    lbl.position.y = 0.78;
+    const lbl = makeSnackBadge('❌ KẸO LẠC', true);
+    lbl.position.y = 1.3;
     g.add(lbl);
     return g;
   }
 
   function makeCrunchyCookie() {
     const g = new THREE.Group();
+    addRingHalo(g, true);
     const disc = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.42, 0.15, 14),
-      new THREE.MeshStandardMaterial({ color: 0xb97a3d, roughness: 0.85 })
+      new THREE.CylinderGeometry(0.56, 0.56, 0.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0xc27832, roughness: 0.8 })
     );
     disc.rotation.x = Math.PI / 2;
+    disc.position.y = 0.15;
     g.add(disc);
-    const chipMat = new THREE.MeshStandardMaterial({ color: 0x3b2314 });
-    [[-0.14, 0.12], [0.16, 0.08], [0, -0.14]].forEach(([x, y]) => {
-      const chip = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 6), chipMat);
-      chip.position.set(x, y, 0.08);
+    const chipMat = new THREE.MeshStandardMaterial({ color: 0x261206 });
+    [[-0.22, 0.32], [0.22, 0.28], [0, -0.05], [-0.18, 0.02], [0.24, 0.04], [0, 0.42]].forEach(([x, y]) => {
+      const chip = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), chipMat);
+      chip.position.set(x, y, 0.12);
       g.add(chip);
     });
-    const lbl = makeLabelSprite('COOKIE ❌', 'rgba(185,28,28,0.95)', '#ffffff', 1.5);
-    lbl.position.y = 0.82;
+    const lbl = makeSnackBadge('❌ COOKIE', true);
+    lbl.position.y = 1.35;
     g.add(lbl);
     return g;
   }
@@ -1416,7 +1500,7 @@ function runSnacks3D(stage, ctx) {
       }
 
       spawnAcc += dt;
-      if (spawnAcc >= 0.56) {
+      if (spawnAcc >= 0.72) {
         spawnAcc = 0;
         const roll = Math.random();
         let item;
@@ -1426,8 +1510,8 @@ function runSnacks3D(stage, ctx) {
         else if (roll < 0.84) item = { kind: 'keolac', bad: true, pts: -90, mesh: makeKeoLac() };
         else item = { kind: 'cookie', bad: true, pts: -70, mesh: makeCrunchyCookie() };
 
-        item.mesh.position.set((Math.random() * 2 - 1) * BOUND_X, 8.2, 0);
-        item.vy = 2.9 + Math.random() * 1.4 + elapsed * 0.05;
+        item.mesh.position.set((Math.random() * 2 - 1) * (BOUND_X - 0.35), 8.2, 0);
+        item.vy = 2.35 + Math.random() * 1.05 + elapsed * 0.04;
         scene.add(item.mesh);
         falling.push(item);
       }
@@ -1435,7 +1519,8 @@ function runSnacks3D(stage, ctx) {
       for (let i = falling.length - 1; i >= 0; i--) {
         const it = falling[i];
         it.mesh.position.y -= it.vy * dt;
-        it.mesh.rotation.y += dt * 1.9;
+        // Gently wobble toward camera (instead of full spin) so snacks stay front-facing & ultra-recognizable!
+        it.mesh.rotation.y = Math.sin(t * 2.5 + i) * 0.28;
 
         const caught =
           it.mesh.position.y <= 1.1 &&
