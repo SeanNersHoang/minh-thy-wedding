@@ -277,6 +277,8 @@ input {
 
 .arcade-tile {
   text-align: left;
+  text-decoration: none;
+  color: inherit;
   background: var(--bg-cream);
   border: 1.5px solid var(--forest-border);
   border-radius: var(--radius-md);
@@ -286,6 +288,11 @@ input {
   flex-direction: column;
   gap: 6px;
   transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.arcade-tile--featured {
+  background: linear-gradient(145deg, #fffdf8 0%, #f5ebd7 100%);
+  border-color: var(--gold);
 }
 
 .arcade-tile:hover {
