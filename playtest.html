@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Minh &amp; Thy — 17 Full-Screen 3D Games Playtest Studio</title>
+  <title>Minh &amp; Thy — 16 Full-Screen 3D Games Playtest Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Italiana&family=Lora:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -12,7 +12,7 @@
 <body>
   <header class="game-topbar">
     <a href="host.html" class="topbar-back">← Host Screen</a>
-    <div class="topbar-brand">MINH &amp; THY · 3D PLAYTEST (17 GAMES)</div>
+    <div class="topbar-brand">MINH &amp; THY · 3D PLAYTEST (16 GAMES)</div>
     <div class="topbar-right">
       <a href="game.html" class="topbar-host">Full Game Show</a>
     </div>
@@ -21,22 +21,15 @@
   <main class="game-shell">
     <section id="pt-picker" class="stage-card">
       <div class="lobby-hero">
-        <span class="eyebrow-badge">17 Full-Bleed 3D WebGL Games · Zero Firebase Writes</span>
+        <span class="eyebrow-badge">16 Full-Bleed 3D WebGL Games · Zero Firebase Writes</span>
         <h1 class="display-title">Minh &amp; Thy<br />3D Playtest Studio</h1>
         <p class="lobby-subtitle">
           Every game runs in full-screen edge-to-edge 3D (matching Saigon Sunset Scooter) with phone-first controls, instant Replay, and Next Game cycling. Tap any card to try it!
         </p>
       </div>
 
-      <div class="divider-label"><span>Minh's Gaming Corner — WoW &amp; Minecraft (New!)</span></div>
+      <div class="divider-label"><span>Minh's Gaming Corner — World of Warcraft</span></div>
       <div class="arcade-grid">
-        <button type="button" class="arcade-tile arcade-tile--featured" data-game="minecraft3d">
-          <span class="tile-emoji">⛏️</span>
-          <span class="tile-tag">3D WebGL · Minecraft Voxel Cave</span>
-          <h3>Mine the Wedding Diamond 3D</h3>
-          <p>Swing Minh’s 3D Diamond Pickaxe to mine glowing Diamonds, Emeralds &amp; Gold—DON’T tap TNT!</p>
-        </button>
-
         <button type="button" class="arcade-tile arcade-tile--featured" data-game="wowRaid3d">
           <span class="tile-emoji">⚔️</span>
           <span class="tile-tag">3D WebGL · World of Warcraft Raid</span>
@@ -169,13 +162,12 @@
   <script type="module" src="js/games-3d-pack.js?v=8"></script>
   <script type="module" src="js/games-3d-adventures.js?v=8"></script>
   <script type="module" src="js/games-3d-romance.js?v=8"></script>
-  <script type="module" src="js/games-3d-gaming.js?v=8"></script>
+  <script type="module" src="js/games-3d-gaming.js?v=9"></script>
   <script>
     (function () {
       'use strict';
 
       const GAME_MAP = {
-        minecraft3d: 'runMinecraftMine3D',
         wowRaid3d: 'runWowRaid3D',
         tahoeSki3d: 'runTahoeSki3D',
         cloudHopper3d: 'runCloudHopper3D',
