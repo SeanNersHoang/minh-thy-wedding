@@ -10,116 +10,155 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
   // --------------------------------------------------------------------------
-  // EDITABLE PAIRED QUIZ BANK (Each chapter leads straight into its 3D game!)
+  // EDITABLE PAIRED QUIZ BANK (Real Minh & Thy Story -> Matching 3D Mini-Game!)
   // --------------------------------------------------------------------------
   const QUIZ_BLOCKS = {
     ch1_vietnam: {
-      title: 'Chapter 1: Welcome to Vietnam!',
-      eyebrow: 'Quiz 1 · Travel & Arrivals',
+      title: 'Chapter 1: Flights, Adventures & Arriving in Vietnam!',
+      eyebrow: 'Quiz 1 · How They Met & Travels',
       questions: [
         {
-          q: 'Which international airport did guests fly into to join Minh & Thy in Saigon?',
-          options: ['Noi Bai (HAN)', 'Tan Son Nhat (SGN)', 'Da Nang (DAD)', 'Changi (SIN)'],
-          answer: 1,
-          fact: 'Tan Son Nhat International Airport (SGN) — welcome to Ho Chi Minh City!'
+          q: 'Who first introduced Minh and Thy (even though they didn’t keep in touch right away)?',
+          options: ['Their friend Tài', 'Their dance teacher', 'A roommate in Seattle', 'A barista in Saigon'],
+          answer: 0,
+          fact: 'Mutual friend Tài introduced them! Six months later, fate brought them back together.'
         },
         {
-          q: 'How long did Minh & Thy warn guests that SGN immigration & security lines might take?',
-          options: ['5 minutes flat', '15 minutes', '1 to 2 hours', 'All afternoon'],
-          answer: 2,
-          fact: 'Now it is YOUR turn behind the SGN immigration desk in the next 3D mini-game!'
+          q: 'Where did Minh and Thy randomly cross paths 6 months later over Thanksgiving and actually hit it off?',
+          options: ['San Francisco', 'Washington, D.C.', 'Ho Chi Minh City', 'New York City'],
+          answer: 1,
+          fact: 'Minh was in D.C. for a dance event & Thy was visiting friends—and Minh bought a plane ticket the very next weekend!'
         },
         {
-          q: 'What did most international travelers apply for online 3–5 days before flying to Vietnam?',
-          options: ['A Grab Gold Pass', 'A Vietnam e-Visa', 'A Saigon Scooter License', 'A Coffee Passport'],
+          q: 'For 1.5 years during COVID, Minh and Thy dated long-distance (a 2-hour flight) between which two places?',
+          options: ['Seattle & Sunnyvale (Bay Area)', 'Los Angeles & Boston', 'Saigon & Hanoi', 'Chicago & Austin'],
+          answer: 0,
+          fact: 'Remote work during COVID actually helped them fly back and forth between Seattle and the Bay Area!'
+        },
+        {
+          q: 'Minh and Thy love backpacking, hiking, and skiing—where did they take a full 1-month adventure trip together?',
+          options: ['Banff', 'Lake Tahoe', 'Swiss Alps', 'Yosemite'],
           answer: 1,
-          fact: 'Official Vietnam e-Visas are checked right at immigration — get your stamps ready!'
+          fact: 'A full month in Lake Tahoe! Speaking of travel—step behind the SGN immigration desk in 3D next!'
         }
       ]
     },
     ch2_saigon: {
-      title: 'Chapter 2: Surviving Saigon!',
-      eyebrow: 'Quiz 2 · Streets & Traditions',
+      title: 'Chapter 2: Building a Home & Surviving Saigon!',
+      eyebrow: 'Quiz 2 · Home, Hobbies & Saigon',
       questions: [
         {
-          q: 'What is the golden rule for crossing a busy Saigon street full of motorbikes?',
+          q: 'Minh and Thy renovated an old house with their own hands! What are their two favorite hands-on hobbies?',
+          options: ['Woodworking (Minh) & Gardening (Thy)', 'Pottery & Surfing', 'Baking & Painting', 'Fishing & Knitting'],
+          answer: 0,
+          fact: 'Minh learned electrical & carpentry online for their house, and Thy brings the garden to life!'
+        },
+        {
+          q: 'Instead of cake cutting tonight at GEM Center (Castor Hall, Floor 5), what special ritual are Minh & Thy doing?',
+          options: [
+            'Releasing lanterns indoors',
+            'Assembling a reclaimed-wood box & sealing letters for 5 years',
+            'Pouring a 10-tier boba tower',
+            'Painting a mural live on stage'
+          ],
+          answer: 1,
+          fact: 'Minh handcrafted the wooden box from wood saved during their house renovation—to be opened on their 5th anniversary!'
+        },
+        {
+          q: 'When did Minh suddenly realize Thy was the missing piece that completed his life?',
+          options: ['On their first hello', 'At the airport gate', 'On New Year’s Eve with friends', 'While painting a ceiling'],
+          answer: 2,
+          fact: 'New Year’s Eve! And for Thy, love grew gently in everyday moments of feeling 100% herself with Minh.'
+        },
+        {
+          q: 'What is the golden rule for crossing a busy District 1 street in Saigon to reach GEM Center?',
           options: ['Sprint as fast as you can', 'Freeze in the middle', 'Walk steadily & predictably', 'Close your eyes'],
           answer: 2,
-          fact: 'Steady confidence! Motorbikes flow around you—test your skills in Cross Saigon 3D next!'
-        },
-        {
-          q: 'During this morning’s Lễ Xin Dâu ceremony, what were the traditional red gift trays called?',
-          options: ['Bánh chưng', 'Mâm quả', 'Áo dài', 'Phở bò'],
-          answer: 1,
-          fact: 'Mâm quả symbolize respect, gratitude, and the joining of Minh & Thy’s two families.'
-        },
-        {
-          q: 'Which Saigon district is GEM Center located in?',
-          options: ['District 1 (Đa Kao)', 'District 2 (Thảo Điền)', 'District 7', 'District 9'],
-          answer: 0,
-          fact: '8 Đường Nguyễn Bỉnh Khiêm, Đa Kao, District 1 — right in the heart of Saigon!'
+          fact: 'Steady confidence! Put it to the test in Cross the Vietnam Street 3D next!'
         }
       ]
     },
     ch3_snacks: {
-      title: 'Chapter 3: Know Thy & Minh!',
-      eyebrow: 'Quiz 3 · Snacks & Quirks',
+      title: 'Chapter 3: The Sweetest Inside Jokes!',
+      eyebrow: 'Quiz 3 · Love Notes & Snacks',
       questions: [
         {
-          q: 'Which cash fund on Minh & Thy’s wedding registry was the VERY FIRST to sell out?',
-          options: ['For our new house', 'For Thy to buy more snacks', 'For gym memberships', 'For more meme content'],
+          q: 'Every Valentine’s Day (Feb 14), Minh brings Thy flowers and lots of chocolate. What happens to the chocolate?',
+          options: ['Thy finishes it in one night', 'Minh eats it all himself!', 'They freeze it for Christmas', 'They regift it to Tài'],
           answer: 1,
-          fact: 'Priority #1 secured: Thy’s snack cabinet is officially funded!'
+          fact: 'Thy keeps the flowers and Minh happily handles the chocolate because our bride isn’t big on sweets!'
         },
         {
-          q: 'What chewy snack does Thy absolutely LOVE?',
-          options: ['Gummy bears', 'Licorice', 'Dry crackers', 'Celery sticks'],
+          q: 'Minh writes handmade love poems for Thy. What does Thy lovingly tease them as?',
+          options: ['Thơ "con cóc" (toad poems)', 'Shakespeare Remix', 'Minh’s Haiku Club', 'Secret Rap Lyrics'],
           answer: 0,
-          fact: 'Gummy bears are elite tier! Watch for 3D gummy bears raining down in the next game!'
+          fact: 'Thơ "con cóc"—maybe a little clumsy, but 100% sincere and from the heart!'
         },
         {
-          q: 'Watch out! What type of snack does Thy strictly AVOID?',
-          options: ['Boba tea', 'Soft mochi', 'Crunchy sweet things (like Kẹo Lạc!)', 'Savory bánh mì'],
+          q: 'Even though Thy skips most sweets, what chewy snack does she ACTUALLY love?',
+          options: ['Gummy Bears', 'Black licorice', 'Fruitcake', 'Mint candies'],
+          answer: 0,
+          fact: 'Gummy Bears! Grab every 3D Gummy Bear you see in the next mini-game!'
+        },
+        {
+          q: 'Heads up for the next 3D game! What crunchy sweet snack does Thy strictly AVOID?',
+          options: ['Boba tea', 'Soft mochi', 'Kẹo Lạc (peanut brittle) & crunchy sweets', 'Savory bánh mì'],
           answer: 2,
-          fact: 'REMEMBER THIS! In the next 3D game, DODGE Kẹo Lạc and crunchy cookies or lose points!'
+          fact: 'REMEMBER THIS! In Catch Thy’s Snacks 3D next, DODGE Kẹo Lạc & crunchy cookies or lose points!'
         }
       ]
     },
     ch4_dance: {
       title: 'Chapter 4: Hit the Dance Floor!',
-      eyebrow: 'Quiz 4 · Music & Celebration',
+      eyebrow: 'Quiz 4 · Swing Jazz & Finale',
       questions: [
         {
-          q: 'Which style of dancing do Minh & Thy love so much they planned a mini jam tonight?',
-          options: ['Salsa', 'Swing Dance', 'Ballet', 'Waltz'],
+          q: 'How did Minh and Thy’s romance really spark during that Thanksgiving trip in Washington, D.C.?',
+          options: [
+            'They got stuck in an elevator',
+            'Thy tagged along to watch a show at Minh’s dance event',
+            'They raced in a marathon',
+            'They bid on the same chair'
+          ],
           answer: 1,
-          fact: 'Join Minh & Thy on the dance floor later for a swing jam / snowball dance!'
+          fact: 'Ever adventurous, Thy joined Minh at his dance event after dinner—and the rest is history!'
         },
         {
-          q: 'True or False: Minh & Thy originally planned TWO weddings before combining them into ONE day in Saigon?',
-          options: ['True — 2 weddings became 1!', 'False — always just 1'],
-          answer: 0,
-          fact: 'One unforgettable December 25 celebration bringing everyone together in Ho Chi Minh City!'
+          q: 'What is the title of Minh & Thy’s First Dance song tonight?',
+          options: ['Fly Me to the Moon', 'Mill House Stomp', 'All of Me', 'La Vie en Rose'],
+          answer: 1,
+          fact: 'Mill House Stomp by Jonathan Stout and his Campus Five—with live saxophone by Khôi earlier tonight!'
         },
         {
-          q: 'Ready for the grand finale? What temperature did Minh & Thy promise for December in Saigon?',
-          options: ['Freezing 5°C (41°F)', 'Warm 25–31°C (77–88°F)', 'Snowy 0°C (32°F)', 'Chilly 12°C (54°F)'],
+          q: 'During tonight’s Swing "Steal Jam," how do you jump in to dance with the bride or groom?',
+          options: ['Shout "Snowball!"', 'Tap someone’s shoulder to "steal" their partner', 'Wait in a ticket line', 'Throw confetti first'],
           answer: 1,
-          fact: 'Warm tropical night outside, cool A/C inside — time for the 3D Dance-Floor Rhythm Finale!'
+          fact: 'Tap a shoulder to steal a partner—followed by a Snowball dance until the whole floor is full!'
+        },
+        {
+          q: 'What makes tonight’s December 25 celebration in Ho Chi Minh City extra unforgettable?',
+          options: [
+            'It’s snowing in District 1',
+            'They combined 2 weddings into 1 Christmas celebration!',
+            'Everyone has to wear ski boots',
+            'It starts at 4:00 AM'
+          ],
+          answer: 1,
+          fact: 'Merry Christmas & congratulations Minh & Thy! Time for the 3D Dance-Floor Rhythm Finale!'
         }
       ]
     }
   };
 
-  // Full 8-round paired show: 4 Quiz Chapters + 4 Matching 3D Mini-Games
+  // Full 8-round paired show: 4 Quiz Chapters (16 real questions) + 4 Matching 3D Mini-Games
   const SHOW_PLAN = [
-    { type: 'quiz', blockKey: 'ch1_vietnam', name: 'Quiz 1: Welcome to Vietnam', desc: '3 quick travel questions before you step behind the SGN immigration desk!' },
+    { type: 'quiz', blockKey: 'ch1_vietnam', name: 'Quiz 1: Flights & How They Met', desc: '4 questions from D.C. & Seattle to Tahoe & landing in Vietnam!' },
     { type: 'immigration3d', name: '3D Game 1: SGN Immigration Stamp Rush', desc: '25s 3D airport desk — approve wedding guests & reject silly fakes!' },
-    { type: 'quiz', blockKey: 'ch2_saigon', name: 'Quiz 2: Surviving Saigon', desc: '3 questions on District 1 streets, Grab, and Vietnamese wedding traditions.' },
+    { type: 'quiz', blockKey: 'ch2_saigon', name: 'Quiz 2: Home, Hobbies & Saigon', desc: '4 questions on woodworking, gardening, their 5-year box & Saigon!' },
     { type: 'cross3d', name: '3D Game 2: Cross the Vietnam Street', desc: '25s 3D Crossy-Saigon — hop through motorbikes to GEM Center!' },
-    { type: 'quiz', blockKey: 'ch3_snacks', name: 'Quiz 3: Know Thy & Minh!', desc: 'Pay attention! These answers reveal the secret rules for Thy’s snack game!' },
+    { type: 'quiz', blockKey: 'ch3_snacks', name: 'Quiz 3: The Sweetest Inside Jokes', desc: '4 questions on Valentine’s chocolate, thơ con cóc & Thy’s snacks!' },
     { type: 'snacks3d', name: "3D Game 3: Catch Thy's Snacks", desc: 'Catch 3D Gummy Bears & Boba — DODGE Kẹo Lạc & crunchy sweets!' },
-    { type: 'quiz', blockKey: 'ch4_dance', name: 'Quiz 4: Dance Floor & Finale', desc: '3 final questions before the 3D Dance-Floor Rhythm grand finale!' },
+    { type: 'quiz', blockKey: 'ch4_dance', name: 'Quiz 4: Swing Jazz & Finale', desc: '4 final questions on D.C., Mill House Stomp & the Steal Jam!' },
     { type: 'rhythm3d', name: '3D Game 4: Dance-Floor Rhythm Highway', desc: '25s glowing 3D beat runway — hit combos to claim the Wedding Crown!' }
   ];
 

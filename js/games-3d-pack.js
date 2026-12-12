@@ -133,18 +133,18 @@ function runImmigration3D(stage, ctx) {
   const DURATION = 25;
 
   const PASSPORTS = [
-    { valid: true, name: 'UNCLE TUAN', country: 'USA · E-VISA OK', expiry: 'EXP: DEC 2027', purpose: 'Minh & Thy Wedding', avatar: '👨🏻' },
-    { valid: true, name: 'SARAH CHEN', country: 'USA · E-VISA OK', expiry: 'EXP: MAR 2028', purpose: 'GEM Center Reception', avatar: '👩🏻' },
+    { valid: true, name: 'TAI (MATCHMAKER)', country: 'USA · VIP E-VISA', expiry: 'EXP: DEC 2028', purpose: 'Introduced Minh & Thy!', avatar: '🕶️' },
+    { valid: true, name: 'MICHAEL (DANCE CREW)', country: 'USA · E-VISA OK', expiry: 'EXP: MAR 2028', purpose: 'Steal Jam at Castor Hall', avatar: '🕺🏻' },
     { valid: false, name: '3 CATS IN AO DAI', country: 'CATLANDIA', expiry: 'EXP: MEOW 2099', purpose: 'Definitely Human', avatar: '🐱', reason: 'Not human!' },
-    { valid: true, name: 'DAVID NGUYEN', country: 'CANADA · E-VISA OK', expiry: 'EXP: JUN 2027', purpose: 'Swing Dance Jam!', avatar: '🕺🏻' },
+    { valid: true, name: 'ROSETTA (SF CREW)', country: 'USA · E-VISA OK', expiry: 'EXP: JUN 2027', purpose: 'San Francisco Bestie', avatar: '👩🏻' },
     { valid: false, name: 'SNACK BANDIT', country: 'USA · NO VISA', expiry: 'EXP: 2018 (EXPIRED)', purpose: "Steal Thy's Gummy Bears", avatar: '🦝', reason: 'Expired + Snack Thief!' },
-    { valid: true, name: 'LINH DO', country: 'VIETNAM · CITIZEN', expiry: 'EXP: JAN 2030', purpose: 'Family of the Bride', avatar: '👩🏻‍🦱' },
+    { valid: true, name: 'KHOI (SAXOPHONE)', country: 'VIETNAM · CITIZEN', expiry: 'EXP: JAN 2030', purpose: 'Live Sax Set at GEM', avatar: '🎷' },
     { valid: false, name: 'KEO LAC DEALER', country: 'CRUNCHY LAND', expiry: 'EXP: DEC 2026', purpose: 'Smuggle 50kg Keo Lac', avatar: '🥜', reason: 'Keo Lac Contraband!' },
-    { valid: true, name: 'ALEX PATEL', country: 'USA · E-VISA OK', expiry: 'EXP: NOV 2027', purpose: 'Wedding & Pho Tour', avatar: '🧑🏽' },
+    { valid: true, name: 'TAHOE SKI BUDDY', country: 'USA · E-VISA OK', expiry: 'EXP: NOV 2027', purpose: '1-Month Tahoe Reunion', avatar: '⛷️' },
     { valid: false, name: 'WRONG GROOM', country: 'UNKNOWN', expiry: 'EXP: 2015 (EXPIRED)', purpose: 'Drawn in Crayon', avatar: '🖍️', reason: 'Expired Crayon Visa!' },
-    { valid: true, name: 'MAYA KIM', country: 'USA · E-VISA OK', expiry: 'EXP: AUG 2028', purpose: 'District 1 Wedding Guest', avatar: '👩🏻‍🎤' },
+    { valid: true, name: 'SEATTLE FLIGHT VIP', country: 'USA · E-VISA OK', expiry: 'EXP: AUG 2028', purpose: 'Minh & Thy Christmas!', avatar: '✈️' },
     { valid: false, name: 'TRAFFIC CONE', country: 'DISTRICT 1', expiry: 'EXP: NEVER', purpose: 'Block Grab Scooters', avatar: '🚧', reason: 'That is a traffic cone!' },
-    { valid: true, name: 'KEVIN HOANG', country: 'USA · E-VISA OK', expiry: 'EXP: SEP 2027', purpose: 'Groom Family VIP', avatar: '👨🏻‍💼' }
+    { valid: true, name: 'UNCLE TUAN', country: 'USA · E-VISA OK', expiry: 'EXP: SEP 2027', purpose: 'GEM Center Floor 5 VIP', avatar: '👨🏻' }
   ];
 
   stage.innerHTML = `

@@ -12,13 +12,13 @@
 
   // Must match SHOW_PLAN order in js/game.js (4 Paired Quiz Chapters + 4 3D Mini-Games)
   const ROUNDS = [
-    { name: 'Quiz 1: Welcome to Vietnam', desc: '3 quick travel questions before stepping behind the SGN immigration desk!' },
+    { name: 'Quiz 1: Flights & How They Met', desc: '4 questions from Tài, D.C. & Seattle to Tahoe & landing in Saigon!' },
     { name: '3D Game 1: SGN Immigration Stamp Rush', desc: '25s 3D airport desk — approve wedding guests & reject silly fakes!' },
-    { name: 'Quiz 2: Surviving Saigon', desc: '3 questions on District 1 traffic, Mâm quả, and GEM Center!' },
+    { name: 'Quiz 2: Home, Hobbies & Saigon', desc: '4 questions on woodworking, gardening, their 5-year box & Saigon!' },
     { name: '3D Game 2: Cross the Vietnam Street', desc: '25s 3D Crossy-Saigon — hop across District 1 motorbikes to GEM Center!' },
-    { name: 'Quiz 3: Know Thy & Minh!', desc: 'Watch closely — reveals what snacks Thy loves (Gummy Bears) & hates (Kẹo Lạc)!' },
+    { name: 'Quiz 3: The Sweetest Inside Jokes', desc: '4 questions on Valentine’s chocolate, thơ con cóc & Thy’s snacks!' },
     { name: "3D Game 3: Catch Thy's Snacks", desc: '25s 3D Catcher — grab Gummy Bears & Boba, DODGE Kẹo Lạc & crunchy sweets!' },
-    { name: 'Quiz 4: Dance Floor & Finale', desc: '3 final questions before the 3D Dance-Floor Rhythm finale!' },
+    { name: 'Quiz 4: Swing Jazz & Finale', desc: '4 final questions on D.C., Mill House Stomp & the Steal Jam!' },
     { name: '3D Game 4: Dance-Floor Rhythm Highway', desc: '25s glowing 3D beat runway — hit combos for the Wedding Crown!' }
   ];
 
