@@ -3,7 +3,7 @@
  *   1. runTahoeSki3D      — ⛷️ Lake Tahoe 3D Downhill Ski Slalom
  *   2. runCloudHopper3D   — ✈️ Seattle ↔ Bay Area 3D Cloud Hopper
  *   3. runMountainHike3D  — ⛰️ 3D Mountain Summit Backpacker
- *   4. runWoodBox3D       — 🪵 3D Reclaimed-Wood Box Builder (5-Year Box!)
+ *   4. runWoodChop3D      — 🪓 Minh's 3D Wood Chopper (Timberman in Tahoe!)
  *   5. runGardenBloom3D   — 🌻 Thy's 3D Rooftop Garden Bloom
  */
 import {
@@ -832,153 +832,264 @@ export function runMountainHike3D(stage, ctx) {
 }
 
 // ============================================================================
-// 4. 3D RECLAIMED-WOOD BOX BUILDER (Minh's Woodworking + 5-Year Ritual!)
+// 4. MINH'S 3D WOOD CHOPPER (Timberman-Style 3D Lumberjack in Tahoe Sunset!)
 // ============================================================================
-export function runWoodBox3D(stage, ctx) {
+export function runWoodChop3D(stage, ctx) {
   const DURATION = 25;
 
   const shell = createFullScreen3D(stage, ctx, {
-    badge: '3D WebGL · Minh’s Woodworking Workshop',
-    title: '5-Year Wood Box<br />Builder 3D',
-    subtitle: 'Craft Minh’s reclaimed-wood anniversary box from your renovated house! Tap CRAFT right when the golden saw guide enters the green zone!',
+    badge: '3D WebGL · Minh’s Woodworking & Tahoe',
+    title: "Minh's 3D<br />Wood Chopper",
+    subtitle: 'Chop the towering pine trunk for Minh’s next woodworking project! Tap LEFT or RIGHT to swing your 3D axe—stay on the opposite side of overhanging branches!',
     legendHtml: `
-      <div><strong>🔨 TAP</strong>Snap Wood<br />in Green Zone</div>
-      <div><strong>✨ +120</strong>Perfect Joint<br />Sawdust Burst</div>
-      <div><strong>💌 5 YEARS</strong>Seal Letters<br />Inside!</div>
+      <div><strong>🪓 LEFT / RIGHT</strong>Chop Fast &amp;<br />Send Logs Flying</div>
+      <div><strong>🌲 DODGE</strong>Watch Out for<br />Low Branches!</div>
+      <div><strong>🔥 COMBO</strong>Fast Streak =<br />Up to 3x Pts!</div>
     `,
-    startBtnLabel: 'Start Crafting →',
+    startBtnLabel: 'Grab the Axe →',
     statEmoji: '🪵',
     duration: DURATION,
     controlsHtml: `
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wb-hit" style="max-width:260px;">🔨 SNAP JOINT! (SPACE)</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-left" style="max-width:190px;">🪓 CHOP LEFT</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-right" style="max-width:190px;">CHOP RIGHT 🪓</button>
     `,
-    bgHex: 0x3b2618,
-    fogDensity: 0.012,
-    baseFov: 50,
-    minAspect: 1.08
+    bgHex: 0xf0be86,
+    fogDensity: 0.01,
+    baseFov: 54,
+    minAspect: 1.06
   });
 
   const { scene, camera, renderer, root } = shell;
-  camera.position.set(0, 4.4, 6.2);
-  camera.lookAt(0, 1.0, 0);
+  camera.position.set(0, 4.1, 8.6);
+  camera.lookAt(0, 3.0, 0);
 
-  scene.add(new THREE.HemisphereLight(0xffe9c7, 0x3d2312, 1.1));
-  const lamp = new THREE.DirectionalLight(0xffd28e, 1.65);
-  lamp.position.set(5, 10, 6);
-  scene.add(lamp);
+  scene.add(new THREE.HemisphereLight(0xffe9c7, 0x1e4d2e, 1.1));
+  const sun = new THREE.DirectionalLight(0xffd494, 1.55);
+  sun.position.set(12, 22, 10);
+  scene.add(sun);
 
-  addGradientSky(scene, 0x261a12, 0x6b3e24, 0xd6965c, 0xffe4a1, [12, 14, -95]);
+  addGradientSky(scene, 0x1d4e78, 0xd9736a, 0xf7c989, 0xffe9a6, [0, 24, -140]);
+  addMountainRange(scene, -112, 0x3b5249, true);
 
-  // Sunlit Timber Workbench
-  const bench = new THREE.Mesh(
-    new THREE.BoxGeometry(11, 0.6, 5.5),
-    new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.7 })
+  // Forest clearing ground + background pines
+  const clearing = new THREE.Mesh(
+    new THREE.PlaneGeometry(220, 220),
+    new THREE.MeshStandardMaterial({ color: 0x265938, roughness: 0.92 })
   );
-  bench.position.set(0, -0.3, 0);
-  scene.add(bench);
+  clearing.rotation.x = -Math.PI / 2;
+  scene.add(clearing);
 
-  // 3D Timing Rail hovering in front of the box!
-  const railBar = new THREE.Mesh(
-    new THREE.BoxGeometry(5.4, 0.22, 0.22),
-    new THREE.MeshStandardMaterial({ color: 0x2b1d14 })
+  const bgPineMat = new THREE.MeshStandardMaterial({ color: 0x14472a, roughness: 0.85 });
+  const bgTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24 });
+  [[-6.8, -6], [-4.8, -11], [5.0, -10], [7.0, -5], [-8.5, -14], [8.5, -13]].forEach(([px, pz]) => {
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.8, 6), bgTrunkMat);
+    tr.position.set(px, 0.9, pz);
+    scene.add(tr);
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.8, 7), bgPineMat);
+    crown.position.set(px, 3.2, pz);
+    scene.add(crown);
+  });
+
+  // Base Stump
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.88 });
+  const innerWoodMat = new THREE.MeshStandardMaterial({ color: 0xe3b882, roughness: 0.7 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x1a6b3c, roughness: 0.75 });
+
+  const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 0.6, 12), barkMat);
+  stump.position.y = 0.3;
+  scene.add(stump);
+
+  // Minh 3D Lumberjack Avatar with swinging 3D Axe!
+  const lumber = new THREE.Group();
+  const lBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.32, 0.95, 10),
+    new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.65 }) // Flannel shirt!
   );
-  railBar.position.set(0, 0.25, 2.2);
-  scene.add(railBar);
-
-  const sweetSpot = new THREE.Mesh(
-    new THREE.BoxGeometry(1.15, 0.28, 0.28),
-    new THREE.MeshBasicMaterial({ color: 0x22c55e })
+  lBody.position.y = 0.72;
+  lumber.add(lBody);
+  const lHead = new THREE.Mesh(
+    new THREE.SphereGeometry(0.27, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xf4c7a1 })
   );
-  sweetSpot.position.set(0, 0.26, 2.2);
-  scene.add(sweetSpot);
-
-  const cursor = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.32, 0),
-    new THREE.MeshStandardMaterial({ color: 0xf5c84c, emissive: 0xc89b3c, emissiveIntensity: 0.7 })
+  lHead.position.y = 1.45;
+  lumber.add(lHead);
+  const lBeanie = new THREE.Mesh(
+    new THREE.SphereGeometry(0.29, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    new THREE.MeshStandardMaterial({ color: 0x0a3d1f })
   );
-  cursor.position.set(-2.4, 0.52, 2.2);
-  scene.add(cursor);
+  lBeanie.position.y = 1.49;
+  lumber.add(lBeanie);
 
-  // 8 Reclaimed-Wood Box Parts that assemble step-by-step!
-  const boxGroup = new THREE.Group();
-  scene.add(boxGroup);
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0xb87a46, roughness: 0.58 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0xe0b354, metalness: 0.75, roughness: 0.2 });
-  const letterMat = new THREE.MeshStandardMaterial({ color: 0xfcf8f5, emissive: 0x453515, emissiveIntensity: 0.2 });
+  const axePivot = new THREE.Group();
+  axePivot.position.set(0.32, 0.95, 0.15);
+  const axeHandle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.05, 1.15, 8),
+    new THREE.MeshStandardMaterial({ color: 0xd4a373 })
+  );
+  axeHandle.position.y = 0.45;
+  axePivot.add(axeHandle);
+  const axeBlade = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, 0.28, 0.1),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 })
+  );
+  axeBlade.position.set(0.18, 0.92, 0);
+  axePivot.add(axeBlade);
+  lumber.add(axePivot);
 
-  const partSpecs = [
-    { name: 'Base Board', geo: [2.6, 0.16, 1.8], pos: [0, 0.08, 0], mat: woodMat },
-    { name: 'Back Wall', geo: [2.6, 1.1, 0.16], pos: [0, 0.65, -0.82], mat: woodMat },
-    { name: 'Left Wall', geo: [0.16, 1.1, 1.64], pos: [-1.22, 0.65, 0], mat: woodMat },
-    { name: 'Right Wall', geo: [0.16, 1.1, 1.64], pos: [1.22, 0.65, 0], mat: woodMat },
-    { name: 'Front Wall', geo: [2.6, 1.1, 0.16], pos: [0, 0.65, 0.82], mat: woodMat },
-    { name: 'Minh’s Letter 💌', geo: [1.5, 0.08, 1.0], pos: [-0.15, 0.28, 0], mat: letterMat },
-    { name: 'Thy’s Letter 💌', geo: [1.5, 0.08, 1.0], pos: [0.15, 0.38, 0.05], mat: letterMat },
-    { name: '5-Year Lid & Clasp', geo: [2.72, 0.18, 1.92], pos: [0, 1.28, 0], mat: trimMat }
-  ];
+  lumber.position.set(-1.95, 0, 0.25);
+  scene.add(lumber);
 
-  const builtParts = [];
+  // Towering 3D Tree Trunk made of stacked segments with Left / Right / None branches
+  const SEG_H = 1.05;
+  const VISIBLE_SEGS = 9;
+  const treeGroup = new THREE.Group();
+  scene.add(treeGroup);
+
+  const segments = [];
+  const flyingLogs = [];
   const particles = createParticlePool(scene);
 
+  function makeSegmentMesh(branchSide, isAlt) {
+    const g = new THREE.Group();
+    const cyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.82, 0.85, SEG_H - 0.03, 12),
+      [isAlt ? barkMat : new THREE.MeshStandardMaterial({ color: 0x5c371e, roughness: 0.9 }), innerWoodMat, innerWoodMat]
+    );
+    g.add(cyl);
+
+    if (branchSide !== 0) {
+      const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.9, 8), barkMat);
+      limb.rotation.z = Math.PI / 2;
+      limb.position.set(branchSide * 1.45, 0.05, 0);
+      g.add(limb);
+
+      const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68), leafMat);
+      foliage.scale.set(1.4, 0.72, 0.9);
+      foliage.position.set(branchSide * 2.05, 0.22, 0);
+      g.add(foliage);
+    }
+    return g;
+  }
+
+  let segCounter = 0;
+  function pickNextBranch(prevSide) {
+    // Never put opposite branches back-to-back without a clear gap -> always 100% fair!
+    if (prevSide !== 0) return Math.random() < 0.35 ? prevSide : 0;
+    const r = Math.random();
+    return r < 0.38 ? -1 : r < 0.76 ? 1 : 0;
+  }
+
+  function pushSegment(forcedSide) {
+    const prev = segments.length > 0 ? segments[segments.length - 1].branch : 0;
+    const branch = forcedSide !== undefined ? forcedSide : pickNextBranch(prev);
+    const mesh = makeSegmentMesh(branch, segCounter % 2 === 0);
+    segCounter++;
+    const idx = segments.length;
+    mesh.position.y = 0.6 + idx * SEG_H + SEG_H / 2;
+    treeGroup.add(mesh);
+    segments.push({ branch, mesh });
+  }
+
+  // Start with 2 safe branch-free base logs so player starts cleanly
+  pushSegment(0);
+  pushSegment(0);
+  while (segments.length < VISIBLE_SEGS) pushSegment();
+
   let phase = 'ready';
-  let stepIdx = 0;
-  let boxesBuilt = 0;
+  let side = -1; // -1 = left, 1 = right
+  let swingAnim = 0;
+  let stunTimer = 0;
+  let shake = 0;
   let score = 0;
-  let cursorSpeed = 2.6;
+  let chops = 0;
+  let combo = 0;
+  let treeDropOffset = 0;
   let startTime = 0;
   let rafId = 0;
   let alive = true;
 
-  function clearBox() {
-    builtParts.forEach((m) => boxGroup.remove(m));
-    builtParts.length = 0;
-    stepIdx = 0;
+  function chop(chosenSide) {
+    if (phase !== 'playing' || stunTimer > 0) return;
+
+    side = chosenSide;
+    lumber.position.x = side * 1.95;
+    lumber.scale.x = side === -1 ? 1 : -1;
+    swingAnim = 1;
+
+    // Check if current bottom segment has a branch right over the player!
+    if (segments[0].branch === side) {
+      triggerBonk();
+      return;
+    }
+
+    // Launch cut bottom segment flying to the opposite side!
+    const cut = segments.shift();
+    treeGroup.remove(cut.mesh);
+    cut.mesh.position.y = 0.6 + SEG_H / 2;
+    scene.add(cut.mesh);
+    flyingLogs.push({
+      mesh: cut.mesh,
+      vx: -side * (11 + Math.random() * 4),
+      vy: 4.5 + Math.random() * 2,
+      vr: -side * 9,
+      life: 0.7
+    });
+
+    // Shift remaining tree down smoothly & spawn new top segment
+    treeDropOffset = SEG_H;
+    pushSegment();
+
+    // Check if the NEW bottom segment dropped a branch onto our head!
+    if (segments[0].branch === side) {
+      triggerBonk();
+      return;
+    }
+
+    chops++;
+    combo++;
+    const mult = combo >= 16 ? 3 : combo >= 8 ? 2 : 1;
+    const pts = 25 * mult;
+    score += pts;
+
+    particles.burst(new THREE.Vector3(side * 0.75, 1.1, 0.3), mult >= 2 ? 0xf5d27a : 0xe3b882, mult >= 2 ? 12 : 7);
+    if (combo > 0 && combo % 8 === 0) {
+      shell.showBanner(`LUMBERJACK ${mult}x FEVER! 🔥`);
+      ctx.sfx.correct();
+    } else {
+      ctx.sfx.tap();
+    }
   }
 
-  function strike() {
-    if (phase !== 'playing') return;
-    const dist = Math.abs(cursor.position.x);
-    if (dist <= 0.72) {
-      const perfect = dist <= 0.32;
-      const pts = perfect ? 120 : 70;
-      score += pts;
-      const spec = partSpecs[stepIdx];
-      const m = new THREE.Mesh(new THREE.BoxGeometry(...spec.geo), spec.mat);
-      m.position.set(...spec.pos);
-      boxGroup.add(m);
-      builtParts.push(m);
-      stepIdx++;
-
-      particles.burst(new THREE.Vector3(0, 1.0, 0), perfect ? 0xf5d27a : 0xd4a373, perfect ? 20 : 12);
-      if (perfect) ctx.sfx.perfect();
-      else ctx.sfx.good();
-
-      if (stepIdx >= partSpecs.length) {
-        boxesBuilt++;
-        score += 180;
-        shell.showBanner('5-YEAR BOX SEALED! +180 💌');
-        ctx.sfx.correct();
-        cursorSpeed = Math.min(4.6, cursorSpeed + 0.45);
-        setTimeout(() => { if (phase === 'playing') clearBox(); }, 450);
-      } else {
-        shell.showBanner(`${perfect ? 'PERFECT' : 'CLEAN'} ${spec.name.toUpperCase()}! +${pts}`);
-      }
-    } else {
-      score = Math.max(0, score - 30);
-      shell.showBanner('MISSED JOINT! -30', true);
-      ctx.sfx.wrong();
-    }
+  function triggerBonk() {
+    combo = 0;
+    stunTimer = 0.48;
+    shake = 0.32;
+    score = Math.max(0, score - 50);
+    shell.showBanner('BRANCH BONK! -50 🌲', true);
+    ctx.sfx.hit();
+    particles.burst(new THREE.Vector3(side * 1.8, 1.7, 0.2), 0x1a6b3c, 14);
   }
 
   shell.onStart(() => {
     phase = 'playing';
     startTime = performance.now();
-    shell.showBanner('SNAP INSIDE GREEN!');
+    shell.showBanner('CHOP FAST · DODGE BRANCHES!');
   });
 
-  root.querySelector('#wb-hit').addEventListener('pointerdown', (e) => { e.preventDefault(); strike(); });
-  renderer.domElement.addEventListener('pointerdown', (e) => { if (phase === 'playing') { e.preventDefault(); strike(); } });
-  const onKey = (e) => { if (phase === 'playing' && !e.repeat && (e.code === 'Space' || e.key === 'Enter')) { e.preventDefault(); strike(); } };
+  root.querySelector('#wc-left').addEventListener('pointerdown', (e) => { e.preventDefault(); chop(-1); });
+  root.querySelector('#wc-right').addEventListener('pointerdown', (e) => { e.preventDefault(); chop(1); });
+
+  // Also allow tapping left/right half of the 3D screen directly!
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    if (phase !== 'playing') return;
+    chop(e.clientX < window.innerWidth / 2 ? -1 : 1);
+  });
+
+  const onKey = (e) => {
+    if (phase !== 'playing' || e.repeat) return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); chop(-1); }
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); chop(1); }
+  };
   window.addEventListener('keydown', onKey);
 
   const clock = new THREE.Clock();
@@ -988,18 +1099,58 @@ export function runWoodBox3D(stage, ctx) {
     const dt = Math.min(0.05, clock.getDelta());
     const t = clock.elapsedTime;
 
-    cursor.position.x = Math.sin(t * cursorSpeed) * 2.45;
-    cursor.rotation.y += dt * 4;
-    boxGroup.rotation.y = Math.sin(t * 0.7) * 0.25;
+    // Smoothly settle stacked tree segments
+    treeDropOffset *= Math.pow(0.001, dt);
+    segments.forEach((seg, idx) => {
+      seg.mesh.position.y = 0.6 + idx * SEG_H + SEG_H / 2 + treeDropOffset;
+    });
+
+    // Axe chop swing animation
+    if (swingAnim > 0) {
+      swingAnim = Math.max(0, swingAnim - dt * 8.5);
+      axePivot.rotation.z = -Math.sin(swingAnim * Math.PI) * 1.45;
+    } else {
+      axePivot.rotation.z = Math.sin(t * 3) * 0.08;
+    }
+
+    if (stunTimer > 0) {
+      stunTimer = Math.max(0, stunTimer - dt);
+      lumber.visible = Math.floor(stunTimer * 22) % 2 === 0;
+    } else {
+      lumber.visible = true;
+    }
+
+    // Update flying chopped log slices
+    for (let i = flyingLogs.length - 1; i >= 0; i--) {
+      const fl = flyingLogs[i];
+      fl.life -= dt;
+      fl.mesh.position.x += fl.vx * dt;
+      fl.mesh.position.y += fl.vy * dt;
+      fl.vy -= 22 * dt;
+      fl.mesh.rotation.z += fl.vr * dt;
+      if (fl.life <= 0) {
+        scene.remove(fl.mesh);
+        flyingLogs.splice(i, 1);
+      }
+    }
 
     if (phase === 'playing') {
       const left = Math.max(0, DURATION - (performance.now() - startTime) / 1000);
-      shell.setHud(score, `${boxesBuilt} box`, left);
+      shell.setHud(score, `${chops} logs`, left);
       if (left <= 0) {
         phase = 'finished';
-        shell.complete(score, `Master woodworker! You sealed ${boxesBuilt} five-year anniversary box${boxesBuilt === 1 ? '' : 'es'}!`);
+        lumber.visible = true;
+        shell.complete(score, `Lumberjack legend! You chopped ${chops} pine logs for Minh’s workshop!`);
       }
     }
+
+    if (shake > 0) {
+      shake -= dt;
+      camera.position.x = (Math.random() - 0.5) * 0.34;
+    } else {
+      camera.position.x = Math.sin(t * 0.5) * 0.2;
+    }
+    camera.lookAt(0, 3.0, 0);
 
     particles.update(dt);
     renderer.render(scene, camera);
@@ -1278,6 +1429,7 @@ window.Wedding3DGames = Object.assign(window.Wedding3DGames || {}, {
   runTahoeSki3D,
   runCloudHopper3D,
   runMountainHike3D,
-  runWoodBox3D,
+  runWoodChop3D,
+  runWoodBox3D: runWoodChop3D,
   runGardenBloom3D
 });
