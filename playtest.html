@@ -102,6 +102,38 @@
       color: var(--forest-muted);
       margin-top: 12px;
     }
+
+    @media (max-width: 720px) {
+      .playtest-bar {
+        margin: 6px auto 0;
+        padding: 0 8px;
+        gap: 6px;
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+      }
+      .pt-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        padding-bottom: 2px;
+      }
+      .pt-tabs::-webkit-scrollbar { display: none; }
+      .pt-tab {
+        white-space: nowrap;
+        padding: 7px 11px;
+        font-size: 12px;
+      }
+      .pt-action-btn {
+        padding: 7px 10px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      body.is-playing-3d .pt-note {
+        display: none;
+      }
+    }
   </style>
 </head>
 <body>
@@ -123,8 +155,8 @@
       <a href="game-3d.html" class="pt-tab">🌆 Scooter 3D ↗</a>
     </div>
     <div class="pt-actions">
-      <button type="button" class="pt-action-btn" id="pt-restart">↻ Restart</button>
-      <button type="button" class="pt-action-btn" id="pt-sound" aria-pressed="true">🔊 Sound On</button>
+      <button type="button" class="pt-action-btn" id="pt-restart">↻</button>
+      <button type="button" class="pt-action-btn" id="pt-sound" aria-pressed="true">🔊</button>
     </div>
   </div>
 
@@ -243,7 +275,7 @@
 
       soundBtn.addEventListener('click', () => {
         soundEnabled = !soundEnabled;
-        soundBtn.textContent = soundEnabled ? '🔊 Sound On' : '🔇 Muted';
+        soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
         soundBtn.setAttribute('aria-pressed', String(soundEnabled));
       });
 
