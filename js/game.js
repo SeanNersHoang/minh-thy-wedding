@@ -102,9 +102,9 @@
         },
         {
           q: 'Heads up for the next 3D game! What crunchy sweet snack does Thy strictly AVOID?',
-          options: ['Boba tea', 'Soft mochi', 'Kẹo Lạc (peanut brittle) & crunchy sweets', 'Savory bánh mì'],
+          options: ['Boba tea', 'Soft mochi', 'Crunchy sweet things (like Oreos & Cookies!)', 'Savory bánh mì'],
           answer: 2,
-          fact: 'REMEMBER THIS! In Catch Thy’s Snacks 3D next, DODGE Kẹo Lạc & crunchy cookies or lose points!'
+          fact: 'REMEMBER THIS! In Catch Thy’s Snacks 3D next, DODGE Oreos, cookies & waffle cones or lose points!'
         }
       ]
     },
@@ -157,7 +157,7 @@
     { type: 'quiz', blockKey: 'ch2_saigon', name: 'Quiz 2: Home, Hobbies & Saigon', desc: '4 questions on woodworking, gardening, their 5-year box & Saigon!' },
     { type: 'cross3d', name: '3D Game 2: Cross the Vietnam Street', desc: '25s 3D Crossy-Saigon — hop through motorbikes to GEM Center!' },
     { type: 'quiz', blockKey: 'ch3_snacks', name: 'Quiz 3: The Sweetest Inside Jokes', desc: '4 questions on Valentine’s chocolate, thơ con cóc & Thy’s snacks!' },
-    { type: 'snacks3d', name: "3D Game 3: Catch Thy's Snacks", desc: 'Catch 3D Gummy Bears & Boba — DODGE Kẹo Lạc & crunchy sweets!' },
+    { type: 'snacks3d', name: "3D Game 3: Catch Thy's Snacks", desc: 'Catch 3D Gummy Bears & Boba — DODGE Oreos, cookies & crunchy sweets!' },
     { type: 'quiz', blockKey: 'ch4_dance', name: 'Quiz 4: Swing Jazz & Finale', desc: '4 final questions on D.C., Mill House Stomp & the Steal Jam!' },
     { type: 'rhythm3d', name: '3D Game 4: Dance-Floor Rhythm Highway', desc: '25s glowing 3D beat runway — hit combos to claim the Wedding Crown!' }
   ];

@@ -17,7 +17,7 @@
     { name: 'Quiz 2: Home, Hobbies & Saigon', desc: '4 questions on woodworking, gardening, their 5-year box & Saigon!' },
     { name: '3D Game 2: Cross the Vietnam Street', desc: '25s 3D Crossy-Saigon — hop across District 1 motorbikes to GEM Center!' },
     { name: 'Quiz 3: The Sweetest Inside Jokes', desc: '4 questions on Valentine’s chocolate, thơ con cóc & Thy’s snacks!' },
-    { name: "3D Game 3: Catch Thy's Snacks", desc: '25s 3D Catcher — grab Gummy Bears & Boba, DODGE Kẹo Lạc & crunchy sweets!' },
+    { name: "3D Game 3: Catch Thy's Snacks", desc: '25s 3D Catcher — grab Gummy Bears & Boba, DODGE Oreos & crunchy sweets!' },
     { name: 'Quiz 4: Swing Jazz & Finale', desc: '4 final questions on D.C., Mill House Stomp & the Steal Jam!' },
     { name: '3D Game 4: Dance-Floor Rhythm Highway', desc: '25s glowing 3D beat runway — hit combos for the Wedding Crown!' }
   ];

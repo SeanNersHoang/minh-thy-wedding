@@ -342,7 +342,7 @@ function runImmigration3D(stage, ctx) {
     { valid: true, name: 'ROSETTA (SF CREW)', country: 'USA · E-VISA OK', expiry: 'EXP: JUN 2027', purpose: 'San Francisco Bestie', avatar: '👩🏻' },
     { valid: false, name: 'SNACK BANDIT', country: 'USA · NO VISA', expiry: 'EXP: 2018 (EXPIRED)', purpose: "Steal Thy's Gummy Bears", avatar: '🦝', reason: 'Expired + Snack Thief!' },
     { valid: true, name: 'KHOI (SAXOPHONE)', country: 'VIETNAM · CITIZEN', expiry: 'EXP: JAN 2030', purpose: 'Live Sax Set at GEM', avatar: '🎷' },
-    { valid: false, name: 'KEO LAC DEALER', country: 'CRUNCHY LAND', expiry: 'EXP: DEC 2026', purpose: 'Smuggle 50kg Keo Lac', avatar: '🥜', reason: 'Keo Lac Contraband!' },
+    { valid: false, name: 'OREO SMUGGLER', country: 'CRUNCHY LAND', expiry: 'EXP: DEC 2026', purpose: 'Smuggle 50 Boxes Oreos', avatar: '🍪', reason: 'Oreo Contraband!' },
     { valid: true, name: 'TAHOE SKI BUDDY', country: 'USA · E-VISA OK', expiry: 'EXP: NOV 2027', purpose: '1-Month Tahoe Reunion', avatar: '⛷️' },
     { valid: false, name: 'WRONG GROOM', country: 'UNKNOWN', expiry: 'EXP: 2015 (EXPIRED)', purpose: 'Drawn in Crayon', avatar: '🖍️', reason: 'Crayon Visa!' },
     { valid: true, name: 'SEATTLE VIP', country: 'USA · E-VISA OK', expiry: 'EXP: AUG 2028', purpose: 'Minh & Thy Christmas!', avatar: '✈️' },
@@ -1137,11 +1137,11 @@ function runSnacks3D(stage, ctx) {
   const shell = createFullScreen3D(stage, ctx, {
     badge: '3D WebGL · Saigon Rooftop Café',
     title: "Catch Thy's<br />Snacks 3D",
-    subtitle: 'Slide your woven basket to catch Thy’s favorites—Gummy Bears, Boba & Mochi—and DODGE crunchy sweet things like Kẹo Lạc & Cookies!',
+    subtitle: 'Slide your woven basket to catch Thy’s favorites—Gummy Bears, Boba & Mochi—and DODGE crunchy sweet things like Oreos, Cookies & Waffle Cones!',
     legendHtml: `
       <div><strong>🐻 +100</strong>Gummy Bears<br />Thy’s #1!</div>
       <div><strong>🧋 +70</strong>Boba Tea &amp;<br />Soft Mochi</div>
-      <div><strong>❌ -90</strong>Dodge Kẹo Lạc<br />&amp; Cookies!</div>
+      <div><strong>❌ -90</strong>Dodge Oreos<br />&amp; Cookies!</div>
     `,
     startBtnLabel: 'Start Catching →',
     statEmoji: '🐻',
@@ -1364,25 +1364,52 @@ function runSnacks3D(stage, ctx) {
     return g;
   }
 
-  function makeKeoLac() {
+  function makeOreo() {
+    // Iconic 3D dark-chocolate / bright white creme / dark-chocolate Oreo sandwich cookie!
     const g = new THREE.Group();
     addRingHalo(g, true);
-    const bar = new THREE.Mesh(
-      new THREE.BoxGeometry(1.18, 0.42, 0.62),
-      new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 })
+    const waferMat = new THREE.MeshStandardMaterial({ color: 0x1c1411, roughness: 0.75 });
+    const cremeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.18, roughness: 0.4 });
+    const groupOreo = new THREE.Group();
+    const topWafer = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.14, 18), waferMat);
+    topWafer.position.y = 0.14;
+    groupOreo.add(topWafer);
+    const creme = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.15, 18), cremeMat);
+    groupOreo.add(creme);
+    const botWafer = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.14, 18), waferMat);
+    botWafer.position.y = -0.14;
+    groupOreo.add(botWafer);
+    // Tilt cleanly toward camera so the black-white-black Oreo layers pop!
+    groupOreo.rotation.set(0.72, 0, 0.25);
+    groupOreo.position.y = 0.15;
+    g.add(groupOreo);
+
+    const lbl = makeSnackBadge('❌ OREO', true);
+    lbl.position.y = 1.35;
+    g.add(lbl);
+    return g;
+  }
+
+  function makeWaffleCone() {
+    const g = new THREE.Group();
+    addRingHalo(g, true);
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.46, 1.15, 12),
+      new THREE.MeshStandardMaterial({ color: 0xd9943b, roughness: 0.78 })
     );
-    bar.position.y = 0.1;
-    bar.rotation.z = 0.15;
-    g.add(bar);
-    const nutMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 });
-    [[-0.36, 0.32, 0.14], [-0.1, 0.34, -0.1], [0.16, 0.36, 0.14], [0.4, 0.38, -0.08], [-0.22, 0.12, 0.3], [0.22, 0.18, 0.3]].forEach(([x, y, z]) => {
-      const nut = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), nutMat);
-      nut.scale.set(1.2, 0.85, 0.9);
-      nut.position.set(x, y, z);
-      g.add(nut);
-    });
-    const lbl = makeSnackBadge('❌ KẸO LẠC', true);
-    lbl.position.y = 1.3;
+    cone.rotation.x = Math.PI;
+    cone.rotation.z = 0.18;
+    cone.position.y = 0.12;
+    g.add(cone);
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.44, 0.06, 8, 16),
+      new THREE.MeshStandardMaterial({ color: 0x9c5e1a })
+    );
+    rim.rotation.x = Math.PI / 2;
+    rim.position.set(0.1, 0.68, 0);
+    g.add(rim);
+    const lbl = makeSnackBadge('❌ WAFFLE', true);
+    lbl.position.y = 1.35;
     g.add(lbl);
     return g;
   }
@@ -1507,8 +1534,9 @@ function runSnacks3D(stage, ctx) {
         if (roll < 0.34) item = { kind: 'gummy', bad: false, pts: 100, mesh: makeGummyBear() };
         else if (roll < 0.50) item = { kind: 'boba', bad: false, pts: 70, mesh: makeBoba() };
         else if (roll < 0.64) item = { kind: 'mochi', bad: false, pts: 60, mesh: makeMochi() };
-        else if (roll < 0.84) item = { kind: 'keolac', bad: true, pts: -90, mesh: makeKeoLac() };
-        else item = { kind: 'cookie', bad: true, pts: -70, mesh: makeCrunchyCookie() };
+        else if (roll < 0.78) item = { kind: 'oreo', bad: true, pts: -90, mesh: makeOreo() };
+        else if (roll < 0.90) item = { kind: 'cookie', bad: true, pts: -70, mesh: makeCrunchyCookie() };
+        else item = { kind: 'waffle', bad: true, pts: -70, mesh: makeWaffleCone() };
 
         item.mesh.position.set((Math.random() * 2 - 1) * (BOUND_X - 0.35), 8.2, 0);
         item.vy = 2.35 + Math.random() * 1.05 + elapsed * 0.04;
@@ -1545,7 +1573,14 @@ function runSnacks3D(stage, ctx) {
           } else {
             badHits++;
             shake = 0.3;
-            shell.showBanner(it.kind === 'keolac' ? 'NOOO KẸO LẠC! -90' : 'CRUNCHY SWEET! -70', true);
+            shell.showBanner(
+              it.kind === 'oreo'
+                ? 'NOOO OREO! -90 ❌'
+                : it.kind === 'waffle'
+                ? 'CRUNCHY WAFFLE! -70 ❌'
+                : 'CRUNCHY COOKIE! -70 ❌',
+              true
+            );
             ctx.sfx.hit();
             particles.burst(new THREE.Vector3(basketX, 0.9, 0), 0xdc2626, 16);
           }
