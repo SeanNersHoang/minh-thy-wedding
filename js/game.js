@@ -1,0 +1,1250 @@
+/**
+ * Minh & Thy — Wedding Game Show Prototype
+ * Mixes Kahoot-style speed quizzes with 4 fast-paced mobile & desktop mini-games.
+ * Zero external dependencies — runs directly on GitHub Pages.
+ */
+(function () {
+  'use strict';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  // --------------------------------------------------------------------------
+  // EDITABLE QUIZ BANK (Customize with real Minh & Thy inside jokes!)
+  // --------------------------------------------------------------------------
+  const QUIZ_BLOCKS = {
+    trivia1: {
+      title: 'Wedding & Couple Trivia',
+      eyebrow: 'Quiz Round · Speed Bonus',
+      questions: [
+        {
+          q: 'Where is Minh & Thy’s wedding dinner reception taking place tonight?',
+          options: ['Landmark 81', 'GEM Center', 'Bitexco Tower', 'Ben Thanh Market'],
+          answer: 1,
+          fact: 'GEM Center on Nguyễn Bỉnh Khiêm Street in District 1 — air-conditioned & ready to party!'
+        },
+        {
+          q: 'Which style of dancing do Minh & Thy love so much they planned a jam on the wedding floor?',
+          options: ['Salsa', 'Tango', 'Swing Dance', 'Ballet'],
+          answer: 2,
+          fact: 'Get ready for a swing dance jam and snowball dance later tonight!'
+        },
+        {
+          q: 'Which cash fund on Minh & Thy’s registry was the VERY FIRST to be 100% funded?',
+          options: ['For our new house', 'For Thy to buy more snacks', 'For gym memberships', 'For more meme content'],
+          answer: 1,
+          fact: 'Priority #1 secured: Thy’s snack cabinet is officially fully funded!'
+        }
+      ]
+    },
+    minhOrThy: {
+      title: 'Rapid Fire: Minh or Thy?',
+      eyebrow: 'Quiz Round · Quick Pick',
+      duo: true,
+      questions: [
+        {
+          q: 'Who is more likely to have a secret stash of snacks in their bag right now?',
+          options: ['Thy Do', 'Minh Hoang'],
+          answer: 0,
+          fact: '(Sample question — customize these inside jokes for your actual guests!)'
+        },
+        {
+          q: 'Who sends more undefeated memes to the group chat?',
+          options: ['Thy Do', 'Minh Hoang'],
+          answer: 1,
+          fact: '(Swap the answer or question text anytime in js/game.js!)'
+        },
+        {
+          q: 'Who takes longer to get ready before heading out to a swing dance social?',
+          options: ['Thy Do', 'Minh Hoang'],
+          answer: 0,
+          fact: '(Customize with your funniest real-life debate!)'
+        }
+      ]
+    },
+    saigonTrivia: {
+      title: 'Saigon & Wedding Traditions',
+      eyebrow: 'Quiz Round · Culture & Travel',
+      questions: [
+        {
+          q: 'During Lễ Xin Dâu, what are the symbolic traditional gift trays presented by the groom’s family called?',
+          options: ['Bánh chưng', 'Mâm quả', 'Áo dài', 'Nón lá'],
+          answer: 1,
+          fact: 'Mâm quả are lacquered gift trays symbolizing respect, gratitude, and the joining of two families.'
+        },
+        {
+          q: 'Which app did Minh & Thy recommend every guest download to zip around Saigon for $3–$5?',
+          options: ['Grab', 'Lyft', 'Waymo', 'Lime'],
+          answer: 0,
+          fact: 'Grab cars and GrabBikes are the fastest way to beat Saigon traffic!'
+        }
+      ]
+    }
+  };
+
+  // Full 7-round show order: Quizzes broken up by fast mini-games
+  const SHOW_PLAN = [
+    { type: 'quiz', blockKey: 'trivia1', name: 'Quiz 1: Wedding & Couple Trivia', desc: '3 timed questions — answer fast for speed bonuses!' },
+    { type: 'swing', name: 'Mini-Game: Swing Beat Tap', desc: 'Hit the 3 dance-floor lanes on the swing beat for 20 seconds!' },
+    { type: 'quiz', blockKey: 'minhOrThy', name: 'Quiz 2: Minh or Thy?', desc: '3 rapid-fire questions about the bride & groom.' },
+    { type: 'snacks', name: "Mini-Game: Catch Thy's Snacks!", desc: 'Slide to catch boba & snacks while dodging gym dumbbells!' },
+    { type: 'quiz', blockKey: 'saigonTrivia', name: 'Quiz 3: Saigon & Traditions', desc: '2 quick questions on Vietnamese wedding customs & Saigon.' },
+    { type: 'grab', name: 'Mini-Game: Saigon Grab Dash', desc: 'Weave through 3 lanes of Saigon traffic to reach GEM Center!' },
+    { type: 'champagne', name: 'Finale: Champagne Pop Sprint!', desc: '10-second frantic tap race to pop the wedding champagne!' }
+  ];
+
+  // --------------------------------------------------------------------------
+  // STATE & CLEANUP
+  // --------------------------------------------------------------------------
+  const state = {
+    playerName: 'Guest',
+    soundEnabled: true,
+    mode: 'show', // 'show' | 'single'
+    rounds: [],
+    roundIndex: 0,
+    totalScore: 0,
+    breakdown: [],
+    cleanupFns: []
+  };
+
+  function registerCleanup(fn) {
+    state.cleanupFns.push(fn);
+  }
+
+  function runCleanups() {
+    while (state.cleanupFns.length) {
+      const fn = state.cleanupFns.pop();
+      try {
+        fn();
+      } catch (_) {
+        // ignore
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // WEB AUDIO SOUND SYNTH (Zero audio files needed!)
+  // --------------------------------------------------------------------------
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!state.soundEnabled) return null;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration = 0.12, type = 'triangle', gainLevel = 0.12, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(gainLevel, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  const sfx = {
+    correct() {
+      playTone(523.25, 0.1, 'triangle', 0.14, 0);
+      playTone(659.25, 0.12, 'triangle', 0.14, 0.08);
+      playTone(783.99, 0.22, 'triangle', 0.14, 0.16);
+    },
+    wrong() {
+      playTone(210, 0.18, 'sawtooth', 0.08, 0);
+      playTone(165, 0.24, 'sawtooth', 0.08, 0.12);
+    },
+    tap() {
+      playTone(420, 0.06, 'sine', 0.1, 0);
+    },
+    perfect() {
+      playTone(740, 0.09, 'triangle', 0.13, 0);
+      playTone(988, 0.14, 'triangle', 0.11, 0.05);
+    },
+    good() {
+      playTone(587, 0.09, 'triangle', 0.1, 0);
+    },
+    pickup() {
+      playTone(660, 0.08, 'sine', 0.11, 0);
+      playTone(880, 0.1, 'sine', 0.1, 0.05);
+    },
+    hit() {
+      playTone(140, 0.16, 'square', 0.08, 0);
+    },
+    pop() {
+      playTone(260, 0.06, 'sine', 0.18, 0);
+      playTone(620, 0.14, 'triangle', 0.18, 0.04);
+      playTone(1046, 0.28, 'triangle', 0.14, 0.1);
+    },
+    swingBeat(accent) {
+      playTone(accent ? 196 : 146.8, 0.07, 'triangle', accent ? 0.09 : 0.05, 0);
+    }
+  };
+
+  // --------------------------------------------------------------------------
+  // CONFETTI BURST
+  // --------------------------------------------------------------------------
+  function fireConfetti(count = 65) {
+    const canvas = $('#confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const colors = ['#0a3d1f', '#c89b3c', '#f2d07b', '#2e7d4f', '#e59866', '#ffffff'];
+    const pieces = Array.from({ length: count }, () => ({
+      x: canvas.width * (0.25 + Math.random() * 0.5),
+      y: canvas.height * 0.35,
+      vx: (Math.random() - 0.5) * 12,
+      vy: -6 - Math.random() * 9,
+      size: 6 + Math.random() * 6,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.25,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 1
+    }));
+
+    function step() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      pieces.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.32;
+        p.rot += p.vrot;
+        p.life -= 0.013;
+        if (p.life > 0 && p.y < canvas.height + 30) {
+          alive = true;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        }
+      });
+      if (alive) {
+        requestAnimationFrame(step);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  // --------------------------------------------------------------------------
+  // VIEW & SHOW FLOW MANAGEMENT
+  // --------------------------------------------------------------------------
+  function showView(id) {
+    ['view-lobby', 'view-stage', 'view-intermission', 'view-podium'].forEach((v) => {
+      $('#' + v).hidden = v !== id;
+    });
+    $('#topbar-hud').hidden = id === 'view-lobby';
+  }
+
+  function updateHud() {
+    $('#hud-round').textContent =
+      state.mode === 'show'
+        ? `Round ${Math.min(state.roundIndex + 1, state.rounds.length)}/${state.rounds.length}`
+        : 'Free Play';
+    $('#hud-score').textContent = state.totalScore.toLocaleString();
+  }
+
+  function startSession(rounds, mode) {
+    runCleanups();
+    state.playerName = ($('#player-name').value || '').trim() || 'Wedding Guest';
+    state.soundEnabled = $('#toggle-sound').checked;
+    state.mode = mode;
+    state.rounds = rounds;
+    state.roundIndex = 0;
+    state.totalScore = 0;
+    state.breakdown = [];
+    ensureAudio();
+    launchCurrentRound();
+  }
+
+  function launchCurrentRound() {
+    runCleanups();
+    const round = state.rounds[state.roundIndex];
+    if (!round) {
+      showPodium();
+      return;
+    }
+    updateHud();
+    showView('view-stage');
+    const stage = $('#view-stage');
+    stage.innerHTML = '';
+
+    if (round.type === 'quiz') runQuizRound(stage, round);
+    else if (round.type === 'swing') runSwingGame(stage, round);
+    else if (round.type === 'snacks') runSnacksGame(stage, round);
+    else if (round.type === 'grab') runGrabGame(stage, round);
+    else if (round.type === 'champagne') runChampagneGame(stage, round);
+  }
+
+  function finishRound(points, summaryText) {
+    runCleanups();
+    const current = state.rounds[state.roundIndex];
+    state.totalScore += points;
+    state.breakdown.push({ name: current.name, points });
+    updateHud();
+
+    if (points >= 250) fireConfetti(50);
+
+    const next = state.rounds[state.roundIndex + 1];
+    $('#inter-badge').textContent = current.name;
+    $('#inter-title').textContent = points >= 400 ? 'Amazing Round!' : points > 0 ? 'Nice Job!' : 'Round Complete!';
+    $('#inter-points').textContent = `+${points.toLocaleString()} pts`;
+    $('#inter-summary').textContent = summaryText;
+
+    const nextBox = $('#inter-next-box');
+    const nextBtn = $('#btn-next-round');
+    if (next) {
+      nextBox.hidden = false;
+      $('#inter-next-title').textContent = next.name;
+      $('#inter-next-desc').textContent = next.desc;
+      nextBtn.textContent = 'Start Next Round →';
+    } else {
+      nextBox.hidden = true;
+      nextBtn.textContent = state.mode === 'show' ? 'See Final Scoreboard →' : 'See Results →';
+    }
+
+    showView('view-intermission');
+  }
+
+  function showPodium() {
+    runCleanups();
+    showView('view-podium');
+    fireConfetti(90);
+    sfx.pop();
+
+    $('#podium-score').textContent = `${state.totalScore.toLocaleString()} pts`;
+
+    const rank =
+      state.totalScore >= 2600
+        ? 'VIP Dance-Floor Legend 🏆'
+        : state.totalScore >= 1600
+        ? 'Honorary Saigon Local 🌟'
+        : state.totalScore >= 800
+        ? 'Certified Wedding Party Pro 🎉'
+        : 'Here for the Snacks & Vibes 🧋';
+    $('#podium-rank').textContent = `${state.playerName} — ${rank}`;
+
+    $('#podium-breakdown').innerHTML = state.breakdown
+      .map(
+        (b) => `
+        <div class="breakdown-row">
+          <span>${b.name}</span>
+          <strong>+${b.points.toLocaleString()} pts</strong>
+        </div>
+      `
+      )
+      .join('');
+
+    // Save to local device leaderboard (in live party mode, this writes to Firebase/Sheets)
+    const key = 'minhThyGameLeaderboard';
+    const board = JSON.parse(localStorage.getItem(key) || '[]');
+    board.push({ name: state.playerName, score: state.totalScore, mode: state.mode });
+    board.sort((a, b) => b.score - a.score);
+    const top = board.slice(0, 8);
+    localStorage.setItem(key, JSON.stringify(top));
+
+    $('#leaderboard-list').innerHTML = top
+      .map(
+        (entry) => `
+        <li>
+          <span>${entry.name}</span>
+          <strong>${entry.score.toLocaleString()} pts</strong>
+        </li>
+      `
+      )
+      .join('');
+  }
+
+  // --------------------------------------------------------------------------
+  // GAME 1: TIMED SPEED-BONUS QUIZ & "MINH OR THY?"
+  // --------------------------------------------------------------------------
+  function runQuizRound(stage, round) {
+    const block = QUIZ_BLOCKS[round.blockKey] || QUIZ_BLOCKS.trivia1;
+    let qIdx = 0;
+    let roundPoints = 0;
+    let correctCount = 0;
+    let streak = 0;
+    let timerId = null;
+
+    const QUESTION_SEC = block.duo ? 10 : 14;
+
+    function renderQuestion() {
+      if (timerId) clearInterval(timerId);
+      const item = block.questions[qIdx];
+      let timeLeft = QUESTION_SEC;
+      let locked = false;
+
+      stage.innerHTML = `
+        <div class="quiz-header">
+          <span class="eyebrow-badge" style="margin:0;">${block.eyebrow}</span>
+          <span>Question ${qIdx + 1} of ${block.questions.length}${streak >= 2 ? ` · 🔥 ${streak} streak` : ''}</span>
+          <strong id="q-timer">${timeLeft}s</strong>
+        </div>
+        <div class="timer-track"><div class="timer-fill" id="q-timer-fill"></div></div>
+        <h2 class="quiz-question">${item.q}</h2>
+        <div class="quiz-options ${block.duo ? 'quiz-options--duo' : ''}" id="q-options">
+          ${item.options
+            .map(
+              (opt, idx) => `
+            <button type="button" class="quiz-opt" data-idx="${idx}">
+              <span class="quiz-opt-key">${String.fromCharCode(65 + idx)}</span>
+              <span>${opt}</span>
+            </button>
+          `
+            )
+            .join('')}
+        </div>
+        <div class="quiz-feedback" id="q-feedback" hidden></div>
+        <div class="stage-actions" id="q-next-wrap" hidden>
+          <button type="button" class="btn btn-primary" id="q-next-btn">
+            ${qIdx + 1 < block.questions.length ? 'Next Question →' : 'Finish Quiz Round →'}
+          </button>
+        </div>
+      `;
+
+      const startMs = Date.now();
+      timerId = setInterval(() => {
+        const elapsed = (Date.now() - startMs) / 1000;
+        timeLeft = Math.max(0, QUESTION_SEC - elapsed);
+        const pct = (timeLeft / QUESTION_SEC) * 100;
+        const fillEl = $('#q-timer-fill', stage);
+        const txtEl = $('#q-timer', stage);
+        if (fillEl) fillEl.style.width = `${pct}%`;
+        if (txtEl) txtEl.textContent = `${Math.ceil(timeLeft)}s`;
+        if (timeLeft <= 0 && !locked) {
+          resolveAnswer(-1, 0);
+        }
+      }, 80);
+
+      registerCleanup(() => clearInterval(timerId));
+
+      function resolveAnswer(chosenIdx, remainingSec) {
+        if (locked) return;
+        locked = true;
+        clearInterval(timerId);
+
+        const isCorrect = chosenIdx === item.answer;
+        let earned = 0;
+
+        if (isCorrect) {
+          correctCount++;
+          streak++;
+          const speedBonus = Math.round((remainingSec / QUESTION_SEC) * 200);
+          const streakBonus = streak >= 2 ? 50 : 0;
+          earned = 250 + speedBonus + streakBonus;
+          roundPoints += earned;
+          sfx.correct();
+        } else {
+          streak = 0;
+          sfx.wrong();
+        }
+
+        $$('.quiz-opt', stage).forEach((btn, idx) => {
+          btn.disabled = true;
+          if (idx === item.answer) btn.classList.add('is-correct');
+          else if (idx === chosenIdx) btn.classList.add('is-wrong');
+          else btn.classList.add('is-dim');
+        });
+
+        const fb = $('#q-feedback', stage);
+        fb.hidden = false;
+        fb.innerHTML = `
+          <strong>${
+            chosenIdx === -1
+              ? "Time's up! (+0 pts)"
+              : isCorrect
+              ? `Correct! +${earned} pts${streak >= 2 ? ' 🔥' : ''}`
+              : 'Close! Better luck on the next one'
+          }</strong>
+          <p>${item.fact}</p>
+        `;
+
+        $('#q-next-wrap', stage).hidden = false;
+        $('#q-next-btn', stage).addEventListener('click', () => {
+          qIdx++;
+          if (qIdx < block.questions.length) renderQuestion();
+          else {
+            finishRound(
+              roundPoints,
+              `You answered ${correctCount}/${block.questions.length} correctly in ${block.title}!`
+            );
+          }
+        });
+      }
+
+      $$('.quiz-opt', stage).forEach((btn) => {
+        btn.addEventListener('click', () => resolveAnswer(Number(btn.dataset.idx), timeLeft));
+      });
+    }
+
+    renderQuestion();
+  }
+
+  // --------------------------------------------------------------------------
+  // MINI-GAME 2: SWING BEAT TAP (20-SECOND RHYTHM GAME)
+  // --------------------------------------------------------------------------
+  function runSwingGame(stage) {
+    const DURATION = 20;
+    const W = 420;
+    const H = 380;
+    const HIT_Y = 320;
+    const LANE_W = W / 3;
+
+    stage.innerHTML = `
+      <div class="mini-hud">
+        <span>🎷 Swing Beat Tap</span>
+        <span>Combo: <strong id="sw-combo">0x</strong></span>
+        <span>Score: <strong id="sw-score">0</strong></span>
+        <span>Time: <strong id="sw-time">${DURATION}s</strong></span>
+      </div>
+      <p class="mini-instruction">Tap the dance-floor pad (or press <strong>A / S / D</strong> or <strong>← / ↓ / →</strong>) right when each gold note hits the green line!</p>
+      <div class="rhythm-stage">
+        <div class="canvas-wrap">
+          <canvas id="swing-canvas" class="game-canvas" width="${W}" height="${H}"></canvas>
+        </div>
+        <div class="rhythm-pads">
+          <button type="button" class="rhythm-pad" data-lane="0">STEP<br /><small>A / ←</small></button>
+          <button type="button" class="rhythm-pad" data-lane="1">SPIN<br /><small>S / ↓</small></button>
+          <button type="button" class="rhythm-pad" data-lane="2">SWING<br /><small>D / →</small></button>
+        </div>
+        <p class="rhythm-callout" id="sw-callout"></p>
+      </div>
+    `;
+
+    const canvas = $('#swing-canvas', stage);
+    const ctx = canvas.getContext('2d');
+    const scoreEl = $('#sw-score', stage);
+    const comboEl = $('#sw-combo', stage);
+    const timeEl = $('#sw-time', stage);
+    const calloutEl = $('#sw-callout', stage);
+
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let hits = 0;
+    let notes = [];
+    let running = true;
+    const startTime = performance.now();
+    let lastBeatIdx = -1;
+    let rafId = 0;
+    const padFlash = [0, 0, 0];
+
+    // Swing tempo: 124 BPM (~484ms per beat, slight swing feel)
+    const BEAT_MS = 480;
+
+    function spawnNote(beatIdx) {
+      const pattern = [0, 1, 2, 1, 0, 2, 1, 0, 2, 1];
+      const lane = Math.random() < 0.35 ? Math.floor(Math.random() * 3) : pattern[beatIdx % pattern.length];
+      notes.push({ lane, y: -24, hit: false, missed: false });
+      sfx.swingBeat(beatIdx % 2 === 0);
+    }
+
+    function triggerLane(lane) {
+      if (!running) return;
+      padFlash[lane] = 1;
+      const padBtn = $(`.rhythm-pad[data-lane="${lane}"]`, stage);
+      if (padBtn) {
+        padBtn.classList.add('is-hit');
+        setTimeout(() => padBtn.classList.remove('is-hit'), 90);
+      }
+
+      // Find closest unhit note in this lane
+      let best = null;
+      let bestDist = Infinity;
+      for (const n of notes) {
+        if (n.lane === lane && !n.hit && !n.missed) {
+          const d = Math.abs(n.y - HIT_Y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = n;
+          }
+        }
+      }
+
+      if (best && bestDist <= 48) {
+        best.hit = true;
+        combo++;
+        hits++;
+        maxCombo = Math.max(maxCombo, combo);
+        const mult = combo >= 8 ? 2 : combo >= 4 ? 1.5 : 1;
+        if (bestDist <= 22) {
+          const pts = Math.round(45 * mult);
+          score += pts;
+          calloutEl.textContent = `PERFECT! +${pts}`;
+          sfx.perfect();
+        } else {
+          const pts = Math.round(25 * mult);
+          score += pts;
+          calloutEl.textContent = `GOOD! +${pts}`;
+          sfx.good();
+        }
+      } else {
+        combo = 0;
+        calloutEl.textContent = 'Miss — stay on the beat!';
+        sfx.tap();
+      }
+      scoreEl.textContent = score;
+      comboEl.textContent = `${combo}x`;
+    }
+
+    $$('.rhythm-pad', stage).forEach((btn) => {
+      const handler = (e) => {
+        e.preventDefault();
+        triggerLane(Number(btn.dataset.lane));
+      };
+      btn.addEventListener('pointerdown', handler);
+    });
+
+    const onKey = (e) => {
+      if (e.repeat) return;
+      const map = { a: 0, A: 0, ArrowLeft: 0, s: 1, S: 1, ArrowDown: 1, d: 2, D: 2, ArrowRight: 2 };
+      if (map[e.key] !== undefined) {
+        e.preventDefault();
+        triggerLane(map[e.key]);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+
+    let lastFrame = performance.now();
+    function loop(now) {
+      if (!running) return;
+      const dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      const elapsedSec = (now - startTime) / 1000;
+      const remaining = Math.max(0, DURATION - elapsedSec);
+      timeEl.textContent = `${Math.ceil(remaining)}s`;
+
+      if (elapsedSec < DURATION - 1.2) {
+        const beatIdx = Math.floor((now - startTime) / BEAT_MS);
+        if (beatIdx > lastBeatIdx) {
+          lastBeatIdx = beatIdx;
+          spawnNote(beatIdx);
+        }
+      }
+
+      // Move notes
+      const speed = 225;
+      notes.forEach((n) => {
+        n.y += speed * dt;
+        if (!n.hit && !n.missed && n.y > HIT_Y + 50) {
+          n.missed = true;
+          combo = 0;
+          comboEl.textContent = '0x';
+        }
+      });
+      notes = notes.filter((n) => n.y < H + 40 && !n.hit);
+
+      // Draw
+      ctx.fillStyle = '#fcf8f5';
+      ctx.fillRect(0, 0, W, H);
+
+      // Lanes
+      for (let i = 0; i < 3; i++) {
+        if (padFlash[i] > 0) {
+          ctx.fillStyle = `rgba(10, 61, 31, ${padFlash[i] * 0.16})`;
+          ctx.fillRect(i * LANE_W, 0, LANE_W, H);
+          padFlash[i] = Math.max(0, padFlash[i] - dt * 5);
+        }
+        if (i > 0) {
+          ctx.strokeStyle = 'rgba(10, 61, 31, 0.14)';
+          ctx.beginPath();
+          ctx.moveTo(i * LANE_W, 0);
+          ctx.lineTo(i * LANE_W, H);
+          ctx.stroke();
+        }
+      }
+
+      // Hit line & target rings
+      ctx.strokeStyle = '#0a3d1f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, HIT_Y);
+      ctx.lineTo(W, HIT_Y);
+      ctx.stroke();
+
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(i * LANE_W + LANE_W / 2, HIT_Y, 22, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(10, 61, 31, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Draw notes
+      notes.forEach((n) => {
+        const cx = n.lane * LANE_W + LANE_W / 2;
+        ctx.beginPath();
+        ctx.arc(cx, n.y, 19, 0, Math.PI * 2);
+        ctx.fillStyle = n.missed ? '#b8b8b8' : '#c89b3c';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#0a3d1f';
+        ctx.stroke();
+
+        ctx.fillStyle = '#0a3d1f';
+        ctx.font = 'bold 16px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('♪', cx, n.y + 1);
+      });
+
+      if (remaining <= 0) {
+        running = false;
+        finishRound(score, `You hit ${hits} swing beats with a best combo of ${maxCombo}x!`);
+        return;
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    rafId = requestAnimationFrame(loop);
+
+    registerCleanup(() => {
+      running = false;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKey);
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // MINI-GAME 3: CATCH THY'S SNACKS! (20-SECOND CANVAS CATCHER)
+  // --------------------------------------------------------------------------
+  function runSnacksGame(stage) {
+    const DURATION = 20;
+    const W = 460;
+    const H = 380;
+
+    stage.innerHTML = `
+      <div class="mini-hud">
+        <span>🧋 Catch Thy's Snacks!</span>
+        <span>Caught: <strong id="sn-caught">0</strong></span>
+        <span>Score: <strong id="sn-score">0</strong></span>
+        <span>Time: <strong id="sn-time">${DURATION}s</strong></span>
+      </div>
+      <p class="mini-instruction">Drag / move mouse (or <strong>← / →</strong>) to catch 🧋🥖🧁💍 (+pts) and dodge 🏋️⏰ (-40 pts)!</p>
+      <div class="canvas-wrap">
+        <canvas id="snacks-canvas" class="game-canvas" width="${W}" height="${H}"></canvas>
+      </div>
+    `;
+
+    const canvas = $('#snacks-canvas', stage);
+    const ctx = canvas.getContext('2d');
+    const scoreEl = $('#sn-score', stage);
+    const caughtEl = $('#sn-caught', stage);
+    const timeEl = $('#sn-time', stage);
+
+    const GOOD_ITEMS = [
+      { emoji: '🧋', pts: 40 },
+      { emoji: '🥖', pts: 35 },
+      { emoji: '🧁', pts: 35 },
+      { emoji: '🍓', pts: 30 },
+      { emoji: '💍', pts: 80 }
+    ];
+    const BAD_ITEMS = [
+      { emoji: '🏋️', pts: -40 },
+      { emoji: '⏰', pts: -40 }
+    ];
+
+    let basketX = W / 2;
+    const basketW = 84;
+    const basketY = H - 40;
+    let score = 0;
+    let caught = 0;
+    let items = [];
+    let popups = [];
+    let running = true;
+    const keys = { left: false, right: false };
+    const startTime = performance.now();
+    let spawnAcc = 0;
+    let lastFrame = performance.now();
+    let rafId = 0;
+
+    function updatePointer(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const relX = ((clientX - rect.left) / rect.width) * W;
+      basketX = Math.max(basketW / 2, Math.min(W - basketW / 2, relX));
+    }
+
+    canvas.addEventListener('pointermove', (e) => updatePointer(e.clientX));
+    canvas.addEventListener('pointerdown', (e) => updatePointer(e.clientX));
+
+    const onKeyDown = (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+    };
+    const onKeyUp = (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+
+    function loop(now) {
+      if (!running) return;
+      const dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      const elapsed = (now - startTime) / 1000;
+      const remaining = Math.max(0, DURATION - elapsed);
+      timeEl.textContent = `${Math.ceil(remaining)}s`;
+
+      if (keys.left) basketX = Math.max(basketW / 2, basketX - 360 * dt);
+      if (keys.right) basketX = Math.min(W - basketW / 2, basketX + 360 * dt);
+
+      spawnAcc += dt;
+      if (spawnAcc >= 0.42) {
+        spawnAcc = 0;
+        const isBad = Math.random() < 0.24;
+        const tpl = isBad
+          ? BAD_ITEMS[Math.floor(Math.random() * BAD_ITEMS.length)]
+          : GOOD_ITEMS[Math.floor(Math.random() * GOOD_ITEMS.length)];
+        items.push({
+          ...tpl,
+          bad: isBad,
+          x: 28 + Math.random() * (W - 56),
+          y: -24,
+          vy: 165 + Math.random() * 110 + elapsed * 4
+        });
+      }
+
+      // Move & collide
+      items.forEach((it) => {
+        it.y += it.vy * dt;
+        const inY = it.y >= basketY - 18 && it.y <= basketY + 20;
+        const inX = Math.abs(it.x - basketX) <= basketW / 2 + 12;
+        if (inY && inX && !it.done) {
+          it.done = true;
+          score = Math.max(0, score + it.pts);
+          if (!it.bad) {
+            caught++;
+            sfx.pickup();
+          } else {
+            sfx.hit();
+          }
+          popups.push({
+            x: it.x,
+            y: basketY - 26,
+            text: it.pts > 0 ? `+${it.pts}` : `${it.pts}`,
+            color: it.bad ? '#c53030' : '#0a3d1f',
+            life: 0.7
+          });
+          scoreEl.textContent = score;
+          caughtEl.textContent = caught;
+        }
+      });
+      items = items.filter((it) => !it.done && it.y < H + 30);
+
+      // Draw background
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#fffaf4');
+      grad.addColorStop(1, '#efe4d6');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Draw falling items
+      ctx.font = '30px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      items.forEach((it) => ctx.fillText(it.emoji, it.x, it.y));
+
+      // Draw basket
+      ctx.fillStyle = '#0a3d1f';
+      ctx.beginPath();
+      ctx.roundRect(basketX - basketW / 2, basketY - 12, basketW, 28, 10);
+      ctx.fill();
+      ctx.fillStyle = '#c89b3c';
+      ctx.fillRect(basketX - basketW / 2 + 6, basketY - 8, basketW - 12, 4);
+      ctx.fillStyle = '#fcf8f5';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('SNACKS', basketX, basketY + 6);
+
+      // Floating score popups
+      popups.forEach((p) => {
+        p.y -= 45 * dt;
+        p.life -= dt;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / 0.7);
+        ctx.fillStyle = p.color;
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+      });
+      popups = popups.filter((p) => p.life > 0);
+
+      if (remaining <= 0) {
+        running = false;
+        finishRound(score, `Thy's snack bag is stocked! You caught ${caught} treats.`);
+        return;
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    rafId = requestAnimationFrame(loop);
+
+    registerCleanup(() => {
+      running = false;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // MINI-GAME 4: SAIGON GRAB DASH (20-SECOND 3-LANE REFLEX GAME)
+  // --------------------------------------------------------------------------
+  function runGrabGame(stage) {
+    const DURATION = 20;
+    const W = 420;
+    const H = 370;
+    const LANE_W = W / 3;
+
+    stage.innerHTML = `
+      <div class="mini-hud">
+        <span>🛵 Saigon Grab Dash</span>
+        <span>Crashes: <strong id="gr-crash">0</strong></span>
+        <span>Score: <strong id="gr-score">0</strong></span>
+        <span>Time: <strong id="gr-time">${DURATION}s</strong></span>
+      </div>
+      <p class="mini-instruction">Race to GEM Center! Tap Left / Right (or <strong>← / →</strong>) to grab ☕🪷 (+45) and dodge 🚧🚗!</p>
+      <div class="canvas-wrap">
+        <canvas id="grab-canvas" class="game-canvas" width="${W}" height="${H}"></canvas>
+      </div>
+      <div class="lane-controls">
+        <button type="button" class="lane-btn" id="gr-left">← Left</button>
+        <button type="button" class="lane-btn" id="gr-right">Right →</button>
+      </div>
+    `;
+
+    const canvas = $('#grab-canvas', stage);
+    const ctx = canvas.getContext('2d');
+    const scoreEl = $('#gr-score', stage);
+    const crashEl = $('#gr-crash', stage);
+    const timeEl = $('#gr-time', stage);
+
+    let lane = 1;
+    let scooterX = LANE_W * 1.5;
+    const scooterY = H - 58;
+    let score = 0;
+    let crashes = 0;
+    let roadOffset = 0;
+    let entities = [];
+    let spawnAcc = 0;
+    let scoreAcc = 0;
+    let flashRed = 0;
+    let running = true;
+    const startTime = performance.now();
+    let lastFrame = performance.now();
+    let rafId = 0;
+
+    function move(dir) {
+      if (!running) return;
+      const next = Math.max(0, Math.min(2, lane + dir));
+      if (next !== lane) {
+        lane = next;
+        sfx.tap();
+      }
+    }
+
+    $('#gr-left', stage).addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      move(-1);
+    });
+    $('#gr-right', stage).addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      move(1);
+    });
+
+    // Also allow tapping left/right half of canvas directly
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const rel = (e.clientX - rect.left) / rect.width;
+      move(rel < 0.5 ? -1 : 1);
+    });
+
+    const onKey = (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') {
+        e.preventDefault();
+        move(-1);
+      } else if (e.key === 'ArrowRight' || e.key === 'd') {
+        e.preventDefault();
+        move(1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+
+    function loop(now) {
+      if (!running) return;
+      const dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      const elapsed = (now - startTime) / 1000;
+      const remaining = Math.max(0, DURATION - elapsed);
+      timeEl.textContent = `${Math.ceil(remaining)}s`;
+
+      // Smooth lane lerp
+      const targetX = lane * LANE_W + LANE_W / 2;
+      scooterX += (targetX - scooterX) * Math.min(1, dt * 16);
+
+      // Distance points
+      scoreAcc += dt;
+      if (scoreAcc >= 0.4) {
+        scoreAcc = 0;
+        score += 10;
+        scoreEl.textContent = score;
+      }
+
+      roadOffset = (roadOffset + 260 * dt) % 44;
+
+      // Spawn obstacles or iced coffee
+      spawnAcc += dt;
+      if (spawnAcc >= 0.62) {
+        spawnAcc = 0;
+        const objLane = Math.floor(Math.random() * 3);
+        const isGood = Math.random() < 0.42;
+        entities.push({
+          lane: objLane,
+          y: -30,
+          good: isGood,
+          emoji: isGood ? (Math.random() < 0.5 ? '☕' : '🪷') : Math.random() < 0.5 ? '🚧' : '🚗',
+          hit: false
+        });
+      }
+
+      const speed = 250 + elapsed * 6;
+      entities.forEach((ent) => {
+        ent.y += speed * dt;
+        if (!ent.hit && Math.abs(ent.y - scooterY) < 30 && ent.lane === lane) {
+          ent.hit = true;
+          if (ent.good) {
+            score += 45;
+            sfx.pickup();
+          } else {
+            crashes++;
+            score = Math.max(0, score - 50);
+            flashRed = 0.5;
+            crashEl.textContent = crashes;
+            sfx.hit();
+          }
+          scoreEl.textContent = score;
+        }
+      });
+      entities = entities.filter((e) => !e.hit && e.y < H + 40);
+
+      // Draw Saigon street
+      ctx.fillStyle = '#333b36';
+      ctx.fillRect(0, 0, W, H);
+
+      // Side curbs
+      ctx.fillStyle = '#0a3d1f';
+      ctx.fillRect(0, 0, 8, H);
+      ctx.fillRect(W - 8, 0, 8, H);
+
+      // Dashed lane markings
+      ctx.strokeStyle = 'rgba(252, 248, 245, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([22, 22]);
+      ctx.lineDashOffset = -roadOffset;
+      for (let i = 1; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * LANE_W, 0);
+        ctx.lineTo(i * LANE_W, H);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Draw entities
+      ctx.font = '32px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      entities.forEach((ent) => {
+        ctx.fillText(ent.emoji, ent.lane * LANE_W + LANE_W / 2, ent.y);
+      });
+
+      // Draw Grab scooter rider
+      ctx.beginPath();
+      ctx.arc(scooterX, scooterY, 24, 0, Math.PI * 2);
+      ctx.fillStyle = '#18794e';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#fcf8f5';
+      ctx.stroke();
+      ctx.font = '26px serif';
+      ctx.fillText('🛵', scooterX, scooterY + 1);
+
+      if (flashRed > 0) {
+        ctx.fillStyle = `rgba(197, 48, 48, ${flashRed * 0.45})`;
+        ctx.fillRect(0, 0, W, H);
+        flashRed = Math.max(0, flashRed - dt * 2.5);
+      }
+
+      if (remaining <= 0) {
+        running = false;
+        finishRound(score, `Made it to GEM Center! (${crashes} traffic bumps along the way)`);
+        return;
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    rafId = requestAnimationFrame(loop);
+
+    registerCleanup(() => {
+      running = false;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKey);
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // MINI-GAME 5: CHAMPAGNE POP SPRINT (10-SECOND PARTY TAP RACE)
+  // --------------------------------------------------------------------------
+  function runChampagneGame(stage) {
+    const DURATION = 10;
+    const TARGET_TAPS = 55;
+
+    stage.innerHTML = `
+      <div class="mini-hud">
+        <span>🍾 Champagne Pop Sprint</span>
+        <span>Taps: <strong id="ch-taps">0</strong></span>
+        <span>Time: <strong id="ch-time">${DURATION.toFixed(1)}s</strong></span>
+      </div>
+      <p class="mini-instruction">Tap the button (or mash <strong>SPACE</strong>) as fast as you can for 10 seconds to pop the wedding champagne!</p>
+      <div class="champagne-arena">
+        <div class="bottle-wrap">
+          <div class="bottle-emoji" id="ch-bottle">🍾</div>
+        </div>
+        <div class="pressure-meter">
+          <div class="pressure-fill" id="ch-fill"></div>
+        </div>
+        <button type="button" class="tap-mega-btn" id="ch-btn">SHAKE &amp; TAP! 🥂</button>
+      </div>
+    `;
+
+    const tapsEl = $('#ch-taps', stage);
+    const timeEl = $('#ch-time', stage);
+    const bottleEl = $('#ch-bottle', stage);
+    const fillEl = $('#ch-fill', stage);
+    const btn = $('#ch-btn', stage);
+
+    let taps = 0;
+    let popped = false;
+    let started = false;
+    let startTime = 0;
+    let timerId = null;
+
+    function doTap() {
+      if (!started) {
+        started = true;
+        startTime = performance.now();
+        timerId = setInterval(() => {
+          const left = Math.max(0, DURATION - (performance.now() - startTime) / 1000);
+          timeEl.textContent = `${left.toFixed(1)}s`;
+          if (left <= 0) {
+            endSprint();
+          }
+        }, 50);
+        registerCleanup(() => clearInterval(timerId));
+      }
+
+      taps++;
+      tapsEl.textContent = taps;
+      const pct = Math.min(100, (taps / TARGET_TAPS) * 100);
+      fillEl.style.width = `${pct}%`;
+
+      const tilt = taps % 2 === 0 ? -14 : 14;
+      const scale = 1 + Math.min(0.25, taps * 0.004);
+      bottleEl.style.transform = `rotate(${tilt}deg) scale(${scale})`;
+      sfx.tap();
+
+      if (!popped && taps >= TARGET_TAPS) {
+        popped = true;
+        bottleEl.textContent = '🥂';
+        sfx.pop();
+        fireConfetti(70);
+      }
+    }
+
+    function endSprint() {
+      clearInterval(timerId);
+      btn.disabled = true;
+      const pts = Math.min(600, taps * 8 + (popped ? 120 : 0));
+      finishRound(
+        pts,
+        popped
+          ? `POP! Cheers! You hit ${taps} taps in 10 seconds (+120 pop bonus)!`
+          : `So close! You reached ${taps} taps in 10 seconds — cheers!`
+      );
+    }
+
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      doTap();
+    });
+
+    const onKey = (e) => {
+      if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        doTap();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    registerCleanup(() => window.removeEventListener('keydown', onKey));
+  }
+
+  // --------------------------------------------------------------------------
+  // BIND LOBBY & GLOBAL CONTROLS
+  // --------------------------------------------------------------------------
+  $('#btn-start-show').addEventListener('click', () => {
+    startSession(SHOW_PLAN, 'show');
+  });
+
+  $$('.arcade-tile').forEach((tile) => {
+    tile.addEventListener('click', () => {
+      const kind = tile.dataset.try;
+      const map = {
+        quiz: [SHOW_PLAN[0], SHOW_PLAN[2]],
+        swing: [SHOW_PLAN[1]],
+        snacks: [SHOW_PLAN[3]],
+        grab: [SHOW_PLAN[5]],
+        champagne: [SHOW_PLAN[6]]
+      };
+      startSession(map[kind] || [SHOW_PLAN[0]], 'single');
+    });
+  });
+
+  $('#btn-next-round').addEventListener('click', () => {
+    state.roundIndex++;
+    if (state.roundIndex < state.rounds.length) launchCurrentRound();
+    else showPodium();
+  });
+
+  $('#hud-exit').addEventListener('click', () => {
+    runCleanups();
+    showView('view-lobby');
+  });
+
+  $('#btn-play-again').addEventListener('click', () => {
+    startSession(SHOW_PLAN, 'show');
+  });
+
+  $('#btn-back-lobby').addEventListener('click', () => {
+    runCleanups();
+    showView('view-lobby');
+  });
+})();

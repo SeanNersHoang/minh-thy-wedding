@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Minh &amp; Thy — Wedding Game Show Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Italiana&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/game.css" />
+</head>
+<body>
+  <header class="game-topbar">
+    <a href="index.html" class="topbar-back">← Wedding Site</a>
+    <div class="topbar-brand">MINH &amp; THY · GAME SHOW</div>
+    <div class="topbar-score-wrap" id="topbar-hud" hidden>
+      <span class="hud-pill" id="hud-round">Round 1/7</span>
+      <span class="hud-pill hud-pill--gold">★ <strong id="hud-score">0</strong></span>
+      <button type="button" class="hud-exit-btn" id="hud-exit" title="Back to Arcade Lobby">Lobby</button>
+    </div>
+  </header>
+
+  <main class="game-shell">
+    <!-- ================================================================
+         VIEW 1: LOBBY / ARCADE PICKER
+         ================================================================ -->
+    <section id="view-lobby" class="stage-card">
+      <div class="lobby-hero">
+        <span class="eyebrow-badge">Interactive Prototype · Try Each Mode</span>
+        <h1 class="display-title">Minh &amp; Thy<br />Wedding Game Show</h1>
+        <p class="lobby-subtitle">
+          A playable sample built for 20–30 wedding guests: mostly fast-paced quizzes, broken up by quick 15–20 second mini-games. Try the full mixed show or jump straight into any mini-game below!
+        </p>
+
+        <div class="player-setup">
+          <label for="player-name" class="input-label">Your Name / Table (for scoreboard)</label>
+          <div class="player-row">
+            <input type="text" id="player-name" class="text-input" placeholder="e.g., Table 4 — Alex" maxlength="28" />
+            <button type="button" class="btn btn-primary btn-lg" id="btn-start-show">Play Full Show (7 Rounds) →</button>
+          </div>
+          <label class="sound-toggle">
+            <input type="checkbox" id="toggle-sound" checked />
+            <span>Enable Web Audio sound effects &amp; swing beats</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="divider-label"><span>Or Jump Straight Into Any Mini-Game</span></div>
+
+      <div class="arcade-grid">
+        <button type="button" class="arcade-tile" data-try="quiz">
+          <span class="tile-emoji">🎯</span>
+          <span class="tile-tag">Quiz · Speed Bonus</span>
+          <h3>Couple Trivia &amp; "Minh or Thy?"</h3>
+          <p>Timed multiple-choice &amp; rapid-fire couple questions with Kahoot-style speed multipliers and streak flames.</p>
+        </button>
+
+        <button type="button" class="arcade-tile" data-try="swing">
+          <span class="tile-emoji">🎷</span>
+          <span class="tile-tag">Mini-Game · 20s Rhythm</span>
+          <h3>Swing Beat Tap</h3>
+          <p>Tap the 3 dance-floor lanes on the synthesized swing jazz beat to rack up Perfect combos!</p>
+        </button>
+
+        <button type="button" class="arcade-tile" data-try="snacks">
+          <span class="tile-emoji">🧋</span>
+          <span class="tile-tag">Mini-Game · 20s Canvas</span>
+          <h3>Catch Thy's Snacks!</h3>
+          <p>Slide the snack basket to catch boba, bánh mì &amp; rings while dodging gym dumbbells &amp; alarm clocks.</p>
+        </button>
+
+        <button type="button" class="arcade-tile" data-try="grab">
+          <span class="tile-emoji">🛵</span>
+          <span class="tile-tag">Mini-Game · 20s Reflex</span>
+          <h3>Saigon Grab Dash</h3>
+          <p>Weave your Grab scooter across 3 lanes to GEM Center—dodge traffic cones &amp; grab iced coffee!</p>
+        </button>
+
+        <button type="button" class="arcade-tile" data-try="champagne">
+          <span class="tile-emoji">🍾</span>
+          <span class="tile-tag">Mini-Game · 10s Party Sprint</span>
+          <h3>Champagne Pop Sprint</h3>
+          <p>Frantic 10-second tap race to shake up the bottle and pop the wedding champagne cork!</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 2: ACTIVE GAME STAGE (Rendered dynamically per round)
+         ================================================================ -->
+    <section id="view-stage" class="stage-card" hidden></section>
+
+    <!-- ================================================================
+         VIEW 3: ROUND INTERMISSION / TRANSITION
+         ================================================================ -->
+    <section id="view-intermission" class="stage-card stage-center" hidden>
+      <span class="eyebrow-badge" id="inter-badge">Round Complete</span>
+      <h2 class="stage-heading" id="inter-title">Nice work!</h2>
+      <p class="inter-points" id="inter-points">+450 pts</p>
+      <p class="inter-summary" id="inter-summary"></p>
+      <div class="inter-next-box" id="inter-next-box">
+        <span class="next-label">UP NEXT</span>
+        <strong id="inter-next-title">Mini-Game: Swing Beat Tap</strong>
+        <p id="inter-next-desc"></p>
+      </div>
+      <div class="stage-actions">
+        <button type="button" class="btn btn-primary btn-lg" id="btn-next-round">Continue →</button>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 4: FINAL PODIUM & LOCAL LEADERBOARD
+         ================================================================ -->
+    <section id="view-podium" class="stage-card stage-center" hidden>
+      <span class="eyebrow-badge">Game Show Complete</span>
+      <div class="podium-trophy">🏆</div>
+      <h2 class="display-title podium-score" id="podium-score">0 pts</h2>
+      <p class="podium-rank" id="podium-rank">Swing Dance Legend!</p>
+
+      <div class="breakdown-list" id="podium-breakdown"></div>
+
+      <div class="leaderboard-box">
+        <h3>Device High Scores (Demo Leaderboard)</h3>
+        <p class="leaderboard-hint">When we launch for 20–30 guests, this syncs live across every phone via Firebase or Google Sheets!</p>
+        <ol class="leaderboard-list" id="leaderboard-list"></ol>
+      </div>
+
+      <div class="stage-actions">
+        <button type="button" class="btn btn-primary" id="btn-play-again">Play Full Show Again</button>
+        <button type="button" class="btn btn-outline" id="btn-back-lobby">Back to Game Picker</button>
+      </div>
+    </section>
+  </main>
+
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <script src="js/game.js"></script>
+</body>
+</html>
