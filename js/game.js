@@ -96,15 +96,24 @@
   // --------------------------------------------------------------------------
   // STATE & CLEANUP
   // --------------------------------------------------------------------------
+  const Sync = window.LiveSync;
+
   const state = {
-    playerName: 'Guest',
+    playerName: localStorage.getItem('minhThyPlayerName') || 'Guest',
     soundEnabled: true,
-    mode: 'show', // 'show' | 'single'
+    mode: 'show', // 'show' | 'single' | 'live'
     rounds: [],
     roundIndex: 0,
     totalScore: 0,
     breakdown: [],
-    cleanupFns: []
+    cleanupFns: [],
+    // Live Host-synced multiplayer state
+    liveRoomCode: '',
+    livePlayerId: '',
+    liveUnsub: null,
+    liveLastNonce: 0,
+    liveSubmittedRounds: new Set(),
+    liveLastRoom: null
   };
 
   function registerCleanup(fn) {
@@ -247,23 +256,46 @@
   // VIEW & SHOW FLOW MANAGEMENT
   // --------------------------------------------------------------------------
   function showView(id) {
-    ['view-lobby', 'view-stage', 'view-intermission', 'view-podium'].forEach((v) => {
+    ['view-lobby', 'view-stage', 'view-intermission', 'view-live-wait', 'view-podium'].forEach((v) => {
       $('#' + v).hidden = v !== id;
     });
     $('#topbar-hud').hidden = id === 'view-lobby';
+    $('#topbar-host-link').hidden = id !== 'view-lobby';
   }
 
   function updateHud() {
     $('#hud-round').textContent =
-      state.mode === 'show'
+      state.mode === 'live'
+        ? `Room ${state.liveRoomCode} · R${state.roundIndex + 1}`
+        : state.mode === 'show'
         ? `Round ${Math.min(state.roundIndex + 1, state.rounds.length)}/${state.rounds.length}`
         : 'Free Play';
     $('#hud-score').textContent = state.totalScore.toLocaleString();
   }
 
+  function savePlayerName() {
+    const clean = ($('#player-name').value || '').trim() || 'Wedding Guest';
+    state.playerName = clean;
+    localStorage.setItem('minhThyPlayerName', clean);
+    return clean;
+  }
+
+  function leaveLiveRoom() {
+    if (state.liveUnsub) {
+      state.liveUnsub();
+      state.liveUnsub = null;
+    }
+    state.liveRoomCode = '';
+    state.livePlayerId = '';
+    state.liveLastNonce = 0;
+    state.liveSubmittedRounds = new Set();
+    state.liveLastRoom = null;
+  }
+
   function startSession(rounds, mode) {
     runCleanups();
-    state.playerName = ($('#player-name').value || '').trim() || 'Wedding Guest';
+    leaveLiveRoom();
+    savePlayerName();
     state.soundEnabled = $('#toggle-sound').checked;
     state.mode = mode;
     state.rounds = rounds;
@@ -272,6 +304,123 @@
     state.breakdown = [];
     ensureAudio();
     launchCurrentRound();
+  }
+
+  function renderLiveRoomBoard(targetEl, room) {
+    if (!Sync || !room) return;
+    const ranked = Sync.getRankedPlayers(room);
+    const myIdx = ranked.findIndex((p) => p.id === state.livePlayerId);
+    const titleEl = $('#live-wait-rank-title');
+    if (titleEl) {
+      titleEl.textContent =
+        myIdx >= 0
+          ? `Live Standings — You're #${myIdx + 1} of ${ranked.length}!`
+          : `Live Standings (${ranked.length} joined)`;
+    }
+    targetEl.innerHTML = ranked
+      .slice(0, 8)
+      .map((p) => {
+        const isMe = p.id === state.livePlayerId;
+        return `
+          <li style="${isMe ? 'font-weight:700;color:#0a3d1f;' : ''}">
+            <span>${p.name}${isMe ? ' (You)' : ''}</span>
+            <strong>${(p.totalScore || 0).toLocaleString()} pts</strong>
+          </li>
+        `;
+      })
+      .join('');
+  }
+
+  async function joinLiveRoomFlow() {
+    if (!Sync) return;
+    const errEl = $('#room-join-error');
+    errEl.hidden = true;
+
+    const code = Sync.normalizeCode($('#room-code-input').value);
+    if (!code || code.length < 3) {
+      errEl.textContent = 'Please enter the 4-letter Room Code shown on the Host Screen.';
+      errEl.hidden = false;
+      return;
+    }
+
+    const name = savePlayerName();
+    state.soundEnabled = $('#toggle-sound').checked;
+    ensureAudio();
+
+    const existing = await Sync.getRoom(code);
+    if (!existing) {
+      errEl.textContent = `Room "${code}" not found yet. Open the Host Screen first (or check the room code).`;
+      errEl.hidden = false;
+      return;
+    }
+
+    runCleanups();
+    leaveLiveRoom();
+
+    const player = await Sync.joinRoom(code, name);
+    state.mode = 'live';
+    state.rounds = SHOW_PLAN;
+    state.liveRoomCode = code;
+    state.livePlayerId = player.id;
+    state.totalScore = 0;
+    state.breakdown = [];
+    state.liveLastNonce = 0;
+    state.liveSubmittedRounds = new Set();
+
+    state.liveUnsub = await Sync.subscribeRoom(code, onLiveRoomUpdate);
+  }
+
+  function onLiveRoomUpdate(room) {
+    if (!room || state.mode !== 'live') return;
+    state.liveLastRoom = room;
+    const me = room.players && room.players[state.livePlayerId];
+    if (me) {
+      state.totalScore = me.totalScore || 0;
+    }
+    updateHud();
+
+    if (room.status === 'lobby') {
+      $('#live-wait-badge').textContent = `Room ${room.code} · ${Sync.getModeLabel()}`;
+      $('#live-wait-title').textContent = `Welcome, ${state.playerName}!`;
+      $('#live-wait-points').hidden = true;
+      $('#live-wait-sub').textContent = 'You are in the live lobby! Watch the big screen — waiting for the Host to start Round 1...';
+      renderLiveRoomBoard($('#live-wait-board'), room);
+      showView('view-live-wait');
+      return;
+    }
+
+    if (room.status === 'playing') {
+      const idx = room.roundIndex || 0;
+      const nonce = room.roundNonce || idx + 1;
+      // Launch round once per Host roundNonce
+      if (state.liveLastNonce !== nonce) {
+        state.liveLastNonce = nonce;
+        state.roundIndex = idx;
+        if (!state.liveSubmittedRounds.has(nonce)) {
+          launchCurrentRound();
+          return;
+        }
+      }
+      // If player already finished this round, refresh their live leaderboard view
+      if (state.liveSubmittedRounds.has(nonce)) {
+        renderLiveRoomBoard($('#live-wait-board'), room);
+      }
+      return;
+    }
+
+    if (room.status === 'leaderboard') {
+      runCleanups();
+      $('#live-wait-badge').textContent = `Room ${room.code} · Live Standings`;
+      $('#live-wait-title').textContent = 'Eyes on the Big Screen!';
+      $('#live-wait-sub').textContent = 'Host is showing the Top 10 Leaderboard — get ready for the next round!';
+      renderLiveRoomBoard($('#live-wait-board'), room);
+      showView('view-live-wait');
+      return;
+    }
+
+    if (room.status === 'podium') {
+      showPodium(room);
+    }
   }
 
   function launchCurrentRound() {
@@ -293,14 +442,38 @@
     else if (round.type === 'champagne') runChampagneGame(stage, round);
   }
 
-  function finishRound(points, summaryText) {
+  async function finishRound(points, summaryText) {
     runCleanups();
     const current = state.rounds[state.roundIndex];
-    state.totalScore += points;
     state.breakdown.push({ name: current.name, points });
-    updateHud();
 
     if (points >= 250) fireConfetti(50);
+
+    // Live Host-synced mode: push score immediately and wait for Host to advance
+    if (state.mode === 'live' && Sync && state.liveRoomCode) {
+      state.liveSubmittedRounds.add(state.liveLastNonce);
+      const newTotal = await Sync.submitRoundScore(
+        state.liveRoomCode,
+        state.livePlayerId,
+        state.roundIndex,
+        points
+      );
+      state.totalScore = newTotal;
+      updateHud();
+
+      $('#live-wait-badge').textContent = `Room ${state.liveRoomCode} · ${current.name}`;
+      $('#live-wait-title').textContent = points >= 400 ? 'Amazing Round!' : 'Score Sent!';
+      const ptsEl = $('#live-wait-points');
+      ptsEl.textContent = `+${points.toLocaleString()} pts`;
+      ptsEl.hidden = false;
+      $('#live-wait-sub').textContent = `${summaryText} Waiting for the Host to launch the next round...`;
+      if (state.liveLastRoom) renderLiveRoomBoard($('#live-wait-board'), state.liveLastRoom);
+      showView('view-live-wait');
+      return;
+    }
+
+    state.totalScore += points;
+    updateHud();
 
     const next = state.rounds[state.roundIndex + 1];
     $('#inter-badge').textContent = current.name;
@@ -323,7 +496,7 @@
     showView('view-intermission');
   }
 
-  function showPodium() {
+  async function showPodium(liveRoom) {
     runCleanups();
     showView('view-podium');
     fireConfetti(90);
@@ -352,24 +525,44 @@
       )
       .join('');
 
-    // Save to local device leaderboard (in live party mode, this writes to Firebase/Sheets)
-    const key = 'minhThyGameLeaderboard';
-    const board = JSON.parse(localStorage.getItem(key) || '[]');
-    board.push({ name: state.playerName, score: state.totalScore, mode: state.mode });
-    board.sort((a, b) => b.score - a.score);
-    const top = board.slice(0, 8);
-    localStorage.setItem(key, JSON.stringify(top));
+    const lbList = $('#leaderboard-list');
+    const lbTitle = $('#podium-lb-title');
+    const lbHint = $('#podium-lb-hint');
 
-    $('#leaderboard-list').innerHTML = top
-      .map(
-        (entry) => `
-        <li>
-          <span>${entry.name}</span>
-          <strong>${entry.score.toLocaleString()} pts</strong>
-        </li>
-      `
-      )
-      .join('');
+    if (liveRoom && Sync) {
+      const ranked = Sync.getRankedPlayers(liveRoom);
+      lbTitle.textContent = `Room ${liveRoom.code} Final Leaderboard`;
+      lbHint.textContent = `Synced live via ${Sync.getModeLabel()}.`;
+      lbList.innerHTML = ranked
+        .slice(0, 12)
+        .map(
+          (p) => `
+          <li>
+            <span>${p.name}${p.id === state.livePlayerId ? ' (You)' : ''}</span>
+            <strong>${(p.totalScore || 0).toLocaleString()} pts</strong>
+          </li>
+        `
+        )
+        .join('');
+    } else if (Sync) {
+      const top = await Sync.submitHighScore('game_show', state.playerName, state.totalScore);
+      lbTitle.textContent = Sync.isFirebaseConfigured()
+        ? 'Global Live High Scores (Firebase)'
+        : 'Local High Scores (Demo Mode)';
+      lbHint.textContent = Sync.isFirebaseConfigured()
+        ? 'Live across all guest phones!'
+        : 'Paste your Firebase URL in js/firebase-config.js to sync across all guest phones.';
+      lbList.innerHTML = top
+        .map(
+          (entry) => `
+          <li>
+            <span>${entry.name}</span>
+            <strong>${(entry.score || 0).toLocaleString()} pts</strong>
+          </li>
+        `
+        )
+        .join('');
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -1210,11 +1403,28 @@
   // --------------------------------------------------------------------------
   // BIND LOBBY & GLOBAL CONTROLS
   // --------------------------------------------------------------------------
+  // Prefill saved player name & ?room=XXXX from QR code scan
+  if (localStorage.getItem('minhThyPlayerName')) {
+    $('#player-name').value = localStorage.getItem('minhThyPlayerName');
+  }
+  const urlRoom = new URLSearchParams(window.location.search).get('room');
+  if (urlRoom && Sync) {
+    $('#room-code-input').value = Sync.normalizeCode(urlRoom);
+  }
+
+  $('#btn-join-room').addEventListener('click', joinLiveRoomFlow);
+
+  $('#btn-leave-room').addEventListener('click', () => {
+    runCleanups();
+    leaveLiveRoom();
+    showView('view-lobby');
+  });
+
   $('#btn-start-show').addEventListener('click', () => {
     startSession(SHOW_PLAN, 'show');
   });
 
-  $$('.arcade-tile').forEach((tile) => {
+  $$('.arcade-tile[data-try]').forEach((tile) => {
     tile.addEventListener('click', () => {
       const kind = tile.dataset.try;
       const map = {
@@ -1236,6 +1446,7 @@
 
   $('#hud-exit').addEventListener('click', () => {
     runCleanups();
+    leaveLiveRoom();
     showView('view-lobby');
   });
 
@@ -1245,6 +1456,7 @@
 
   $('#btn-back-lobby').addEventListener('click', () => {
     runCleanups();
+    leaveLiveRoom();
     showView('view-lobby');
   });
 })();

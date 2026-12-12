@@ -13,10 +13,13 @@
   <header class="game-topbar">
     <a href="index.html" class="topbar-back">← Wedding Site</a>
     <div class="topbar-brand">MINH &amp; THY · GAME SHOW</div>
-    <div class="topbar-score-wrap" id="topbar-hud" hidden>
-      <span class="hud-pill" id="hud-round">Round 1/7</span>
-      <span class="hud-pill hud-pill--gold">★ <strong id="hud-score">0</strong></span>
-      <button type="button" class="hud-exit-btn" id="hud-exit" title="Back to Arcade Lobby">Lobby</button>
+    <div class="topbar-right">
+      <a href="host.html" class="topbar-host" id="topbar-host-link">📺 Host Screen</a>
+      <div class="topbar-score-wrap" id="topbar-hud" hidden>
+        <span class="hud-pill" id="hud-round">Round 1/7</span>
+        <span class="hud-pill hud-pill--gold">★ <strong id="hud-score">0</strong></span>
+        <button type="button" class="hud-exit-btn" id="hud-exit" title="Back to Arcade Lobby">Lobby</button>
+      </div>
     </div>
   </header>
 
@@ -33,11 +36,18 @@
         </p>
 
         <div class="player-setup">
-          <label for="player-name" class="input-label">Your Name / Table (for scoreboard)</label>
+          <label for="player-name" class="input-label">Your Name / Table (for live scoreboard)</label>
           <div class="player-row">
             <input type="text" id="player-name" class="text-input" placeholder="e.g., Table 4 — Alex" maxlength="28" />
-            <button type="button" class="btn btn-primary btn-lg" id="btn-start-show">Play Full Show (7 Rounds) →</button>
           </div>
+
+          <div class="join-room-bar">
+            <input type="text" id="room-code-input" class="text-input room-code-input" placeholder="Room Code (e.g. THYM)" maxlength="6" autocomplete="off" />
+            <button type="button" class="btn btn-gold" id="btn-join-room">Join Live Room →</button>
+            <button type="button" class="btn btn-primary" id="btn-start-show">Play Solo Show</button>
+          </div>
+          <p class="room-join-error" id="room-join-error" hidden></p>
+
           <label class="sound-toggle">
             <input type="checkbox" id="toggle-sound" checked />
             <span>Enable Web Audio sound effects &amp; swing beats</span>
@@ -116,7 +126,26 @@
     </section>
 
     <!-- ================================================================
-         VIEW 4: FINAL PODIUM & LOCAL LEADERBOARD
+         VIEW 3B: LIVE MULTIPLAYER WAITING / SYNCED LEADERBOARD
+         ================================================================ -->
+    <section id="view-live-wait" class="stage-card stage-center" hidden>
+      <span class="eyebrow-badge" id="live-wait-badge">Live Room</span>
+      <h2 class="stage-heading" id="live-wait-title">You're In!</h2>
+      <p class="inter-points" id="live-wait-points" hidden></p>
+      <p class="inter-summary" id="live-wait-sub">Watch the big screen — waiting for the Host to start the next round...</p>
+
+      <div class="leaderboard-box">
+        <h3 id="live-wait-rank-title">Live Room Standings</h3>
+        <ol class="leaderboard-list" id="live-wait-board"></ol>
+      </div>
+
+      <div class="stage-actions">
+        <button type="button" class="btn btn-outline" id="btn-leave-room">Leave Room</button>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 4: FINAL PODIUM & SHARED LEADERBOARD
          ================================================================ -->
     <section id="view-podium" class="stage-card stage-center" hidden>
       <span class="eyebrow-badge">Game Show Complete</span>
@@ -127,8 +156,8 @@
       <div class="breakdown-list" id="podium-breakdown"></div>
 
       <div class="leaderboard-box">
-        <h3>Device High Scores (Demo Leaderboard)</h3>
-        <p class="leaderboard-hint">When we launch for 20–30 guests, this syncs live across every phone via Firebase or Google Sheets!</p>
+        <h3 id="podium-lb-title">Live High Scores</h3>
+        <p class="leaderboard-hint" id="podium-lb-hint"></p>
         <ol class="leaderboard-list" id="leaderboard-list"></ol>
       </div>
 
@@ -141,6 +170,8 @@
 
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
+  <script src="js/firebase-config.js"></script>
+  <script src="js/live-sync.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

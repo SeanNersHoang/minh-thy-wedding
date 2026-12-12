@@ -718,7 +718,7 @@ function startGame() {
   showBanner('GO TO GEM CENTER!');
 }
 
-function endGame() {
+async function endGame() {
   state.phase = 'finished';
   sfx.finish();
   spawnParticles(new THREE.Vector3(scooter.position.x, 2.2, 0), 0xf4c44e, 34);
@@ -737,6 +737,23 @@ function endGame() {
   `;
   $('#end-best').textContent = best.toLocaleString();
   $('#overlay-end').hidden = false;
+
+  // Post to shared Firebase / local high-score board
+  if (window.LiveSync) {
+    const playerName = localStorage.getItem('minhThyPlayerName') || 'Saigon Racer';
+    try {
+      const top = await window.LiveSync.submitHighScore('saigon_3d', playerName, state.score);
+      const lbEl = $('#end-leaderboard');
+      if (lbEl) {
+        lbEl.innerHTML = top
+          .slice(0, 5)
+          .map((row) => `<li><strong>${row.name}</strong> — ${(row.score || 0).toLocaleString()} pts</li>`)
+          .join('');
+      }
+    } catch (_) {
+      // ignore
+    }
+  }
 }
 
 // Keyboard controls
