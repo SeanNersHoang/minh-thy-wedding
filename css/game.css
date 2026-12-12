@@ -572,14 +572,19 @@ input {
 
 .canvas-wrap {
   position: relative;
-  max-width: 520px;
+  max-width: 560px;
   margin: 0 auto;
   border-radius: var(--radius-md);
   overflow: hidden;
   border: 2px solid var(--forest);
-  background: #f7f0e6;
+  background: #10261a;
   user-select: none;
   touch-action: none;
+}
+
+.canvas-wrap--3d {
+  max-width: 620px;
+  box-shadow: 0 12px 30px rgba(10, 61, 31, 0.2);
 }
 
 .game-canvas {
@@ -618,6 +623,43 @@ input {
   background: var(--forest);
   color: var(--white);
   transform: scale(0.95);
+}
+
+.rhythm-pad--cyan {
+  border-color: #0284c7;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.rhythm-pad--gold {
+  border-color: #b58222;
+  background: rgba(245, 200, 76, 0.22);
+}
+
+.rhythm-pad--pink {
+  border-color: #db2777;
+  background: rgba(244, 114, 182, 0.16);
+}
+
+.lane-btn--approve {
+  background: rgba(24, 121, 78, 0.14);
+  border-color: var(--correct);
+  color: #0e5234;
+}
+
+.lane-btn--approve:active {
+  background: var(--correct);
+  color: var(--white);
+}
+
+.lane-btn--reject {
+  background: rgba(197, 48, 48, 0.12);
+  border-color: var(--wrong);
+  color: #8b1e1e;
+}
+
+.lane-btn--reject:active {
+  background: var(--wrong);
+  color: var(--white);
 }
 
 .rhythm-callout {

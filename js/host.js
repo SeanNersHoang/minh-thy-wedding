@@ -10,15 +10,16 @@
 
   const $ = (sel) => document.querySelector(sel);
 
-  // Must match SHOW_PLAN order in js/game.js
+  // Must match SHOW_PLAN order in js/game.js (4 Paired Quiz Chapters + 4 3D Mini-Games)
   const ROUNDS = [
-    { name: 'Quiz 1: Wedding & Couple Trivia', desc: '3 timed questions — speed bonus up to +500 pts per question!' },
-    { name: 'Mini-Game: Swing Beat Tap', desc: '20-second 3-lane swing rhythm challenge on every phone!' },
-    { name: 'Quiz 2: Minh or Thy?', desc: '3 rapid-fire couple questions — guess fast!' },
-    { name: "Mini-Game: Catch Thy's Snacks!", desc: '20-second arcade snack catcher — grab boba & dodge dumbbells!' },
-    { name: 'Quiz 3: Saigon & Traditions', desc: '2 quick questions on Vietnamese wedding customs & Saigon.' },
-    { name: 'Mini-Game: Saigon Grab Dash', desc: '20-second 3-lane scooter race to GEM Center!' },
-    { name: 'Finale: Champagne Pop Sprint!', desc: '10-second frantic tap race to pop the wedding champagne!' }
+    { name: 'Quiz 1: Welcome to Vietnam', desc: '3 quick travel questions before stepping behind the SGN immigration desk!' },
+    { name: '3D Game 1: SGN Immigration Stamp Rush', desc: '25s 3D airport desk — approve wedding guests & reject silly fakes!' },
+    { name: 'Quiz 2: Surviving Saigon', desc: '3 questions on District 1 traffic, Mâm quả, and GEM Center!' },
+    { name: '3D Game 2: Cross the Vietnam Street', desc: '25s 3D Crossy-Saigon — hop across District 1 motorbikes to GEM Center!' },
+    { name: 'Quiz 3: Know Thy & Minh!', desc: 'Watch closely — reveals what snacks Thy loves (Gummy Bears) & hates (Kẹo Lạc)!' },
+    { name: "3D Game 3: Catch Thy's Snacks", desc: '25s 3D Catcher — grab Gummy Bears & Boba, DODGE Kẹo Lạc & crunchy sweets!' },
+    { name: 'Quiz 4: Dance Floor & Finale', desc: '3 final questions before the 3D Dance-Floor Rhythm finale!' },
+    { name: '3D Game 4: Dance-Floor Rhythm Highway', desc: '25s glowing 3D beat runway — hit combos for the Wedding Crown!' }
   ];
 
   let roomCode = '';

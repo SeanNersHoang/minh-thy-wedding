@@ -32,7 +32,7 @@
         <span class="eyebrow-badge">Interactive Prototype · Try Each Mode</span>
         <h1 class="display-title">Minh &amp; Thy<br />Wedding Game Show</h1>
         <p class="lobby-subtitle">
-          A playable sample built for 20–30 wedding guests: mostly fast-paced quizzes, broken up by quick 15–20 second mini-games. Try the full mixed show or jump straight into any mini-game below!
+          4 themed Quiz chapters paired with 4 live 3D mini-games! Join your Host's live room via QR code / Room Code, play the full 8-round show solo, or jump straight into any 3D game below.
         </p>
 
         <div class="player-setup">
@@ -55,50 +55,50 @@
         </div>
       </div>
 
-      <div class="divider-label"><span>Or Jump Straight Into Any Mini-Game</span></div>
+      <div class="divider-label"><span>Or Jump Straight Into Any 3D Mini-Game</span></div>
 
       <div class="arcade-grid">
-        <a href="game-3d.html" class="arcade-tile arcade-tile--featured">
-          <span class="tile-emoji">🌆</span>
-          <span class="tile-tag">NEW · 3D WebGL (Three.js)</span>
-          <h3>Saigon Sunset 3D Dash</h3>
-          <p>Full 3D scooter race to GEM Center! Ride with Minh &amp; Thy, jump cones, grab spinning 3D gold rings &amp; boba.</p>
-        </a>
+        <button type="button" class="arcade-tile arcade-tile--featured" data-try="immigration3d">
+          <span class="tile-emoji">🛂</span>
+          <span class="tile-tag">3D WebGL · 25s Speed Desk</span>
+          <h3>SGN Immigration Stamp Rush 3D</h3>
+          <p>Slam the 3D Approve/Reject stamps on Tan Son Nhat passports — catch expired visas &amp; Kẹo Lạc smugglers!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-try="cross3d">
+          <span class="tile-emoji">🛵</span>
+          <span class="tile-tag">3D WebGL · 25s Crossy Saigon</span>
+          <h3>Cross the Vietnam Street 3D</h3>
+          <p>Hop across lively 3D District 1 motorbike traffic, grab iced coffee &amp; reach GEM Center's red carpet!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-try="snacks3d">
+          <span class="tile-emoji">🐻</span>
+          <span class="tile-tag">3D WebGL · 25s Catcher</span>
+          <h3>Catch Thy's Snacks 3D</h3>
+          <p>Catch 3D Gummy Bears, Boba &amp; Mochi — DODGE crunchy sweet things like Kẹo Lạc &amp; Crunchy Cookies!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-try="rhythm3d">
+          <span class="tile-emoji">🎵</span>
+          <span class="tile-tag">3D WebGL · 25s Rhythm Highway</span>
+          <h3>3D Dance-Floor Rhythm</h3>
+          <p>Glowing 3D beat highway with pulsing spotlights, upbeat groove &amp; 3x Fever combos!</p>
+        </button>
 
         <button type="button" class="arcade-tile" data-try="quiz">
           <span class="tile-emoji">🎯</span>
           <span class="tile-tag">Quiz · Speed Bonus</span>
-          <h3>Couple Trivia &amp; "Minh or Thy?"</h3>
-          <p>Timed multiple-choice &amp; rapid-fire couple questions with Kahoot-style speed multipliers and streak flames.</p>
+          <h3>All 4 Quiz Chapters</h3>
+          <p>Preview the paired wedding trivia &amp; "Know Thy &amp; Minh" questions with speed-bonus scoring.</p>
         </button>
 
-        <button type="button" class="arcade-tile" data-try="swing">
-          <span class="tile-emoji">🎷</span>
-          <span class="tile-tag">Mini-Game · 20s Rhythm</span>
-          <h3>Swing Beat Tap</h3>
-          <p>Tap the 3 dance-floor lanes on the synthesized swing jazz beat to rack up Perfect combos!</p>
-        </button>
-
-        <button type="button" class="arcade-tile" data-try="snacks">
-          <span class="tile-emoji">🧋</span>
-          <span class="tile-tag">Mini-Game · 20s Canvas</span>
-          <h3>Catch Thy's Snacks!</h3>
-          <p>Slide the snack basket to catch boba, bánh mì &amp; rings while dodging gym dumbbells &amp; alarm clocks.</p>
-        </button>
-
-        <button type="button" class="arcade-tile" data-try="grab">
-          <span class="tile-emoji">🛵</span>
-          <span class="tile-tag">Mini-Game · 20s Reflex</span>
-          <h3>Saigon Grab Dash</h3>
-          <p>Weave your Grab scooter across 3 lanes to GEM Center—dodge traffic cones &amp; grab iced coffee!</p>
-        </button>
-
-        <button type="button" class="arcade-tile" data-try="champagne">
-          <span class="tile-emoji">🍾</span>
-          <span class="tile-tag">Mini-Game · 10s Party Sprint</span>
-          <h3>Champagne Pop Sprint</h3>
-          <p>Frantic 10-second tap race to shake up the bottle and pop the wedding champagne cork!</p>
-        </button>
+        <a href="game-3d.html" class="arcade-tile">
+          <span class="tile-emoji">🌆</span>
+          <span class="tile-tag">Bonus · 3D Scooter Runner</span>
+          <h3>Saigon Sunset 3D Scooter</h3>
+          <p>Bonus full-screen 3D Vespa race with Minh &amp; Thy to GEM Center at sunset.</p>
+        </a>
       </div>
     </section>
 
@@ -172,6 +172,7 @@
 
   <script src="js/firebase-config.js"></script>
   <script src="js/live-sync.js"></script>
+  <script type="module" src="js/games-3d-pack.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

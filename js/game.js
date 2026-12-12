@@ -10,87 +10,117 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
   // --------------------------------------------------------------------------
-  // EDITABLE QUIZ BANK (Customize with real Minh & Thy inside jokes!)
+  // EDITABLE PAIRED QUIZ BANK (Each chapter leads straight into its 3D game!)
   // --------------------------------------------------------------------------
   const QUIZ_BLOCKS = {
-    trivia1: {
-      title: 'Wedding & Couple Trivia',
-      eyebrow: 'Quiz Round · Speed Bonus',
+    ch1_vietnam: {
+      title: 'Chapter 1: Welcome to Vietnam!',
+      eyebrow: 'Quiz 1 · Travel & Arrivals',
       questions: [
         {
-          q: 'Where is Minh & Thy’s wedding dinner reception taking place tonight?',
-          options: ['Landmark 81', 'GEM Center', 'Bitexco Tower', 'Ben Thanh Market'],
+          q: 'Which international airport did guests fly into to join Minh & Thy in Saigon?',
+          options: ['Noi Bai (HAN)', 'Tan Son Nhat (SGN)', 'Da Nang (DAD)', 'Changi (SIN)'],
           answer: 1,
-          fact: 'GEM Center on Nguyễn Bỉnh Khiêm Street in District 1 — air-conditioned & ready to party!'
+          fact: 'Tan Son Nhat International Airport (SGN) — welcome to Ho Chi Minh City!'
         },
         {
-          q: 'Which style of dancing do Minh & Thy love so much they planned a jam on the wedding floor?',
-          options: ['Salsa', 'Tango', 'Swing Dance', 'Ballet'],
+          q: 'How long did Minh & Thy warn guests that SGN immigration & security lines might take?',
+          options: ['5 minutes flat', '15 minutes', '1 to 2 hours', 'All afternoon'],
           answer: 2,
-          fact: 'Get ready for a swing dance jam and snowball dance later tonight!'
+          fact: 'Now it is YOUR turn behind the SGN immigration desk in the next 3D mini-game!'
         },
         {
-          q: 'Which cash fund on Minh & Thy’s registry was the VERY FIRST to be 100% funded?',
+          q: 'What did most international travelers apply for online 3–5 days before flying to Vietnam?',
+          options: ['A Grab Gold Pass', 'A Vietnam e-Visa', 'A Saigon Scooter License', 'A Coffee Passport'],
+          answer: 1,
+          fact: 'Official Vietnam e-Visas are checked right at immigration — get your stamps ready!'
+        }
+      ]
+    },
+    ch2_saigon: {
+      title: 'Chapter 2: Surviving Saigon!',
+      eyebrow: 'Quiz 2 · Streets & Traditions',
+      questions: [
+        {
+          q: 'What is the golden rule for crossing a busy Saigon street full of motorbikes?',
+          options: ['Sprint as fast as you can', 'Freeze in the middle', 'Walk steadily & predictably', 'Close your eyes'],
+          answer: 2,
+          fact: 'Steady confidence! Motorbikes flow around you—test your skills in Cross Saigon 3D next!'
+        },
+        {
+          q: 'During this morning’s Lễ Xin Dâu ceremony, what were the traditional red gift trays called?',
+          options: ['Bánh chưng', 'Mâm quả', 'Áo dài', 'Phở bò'],
+          answer: 1,
+          fact: 'Mâm quả symbolize respect, gratitude, and the joining of Minh & Thy’s two families.'
+        },
+        {
+          q: 'Which Saigon district is GEM Center located in?',
+          options: ['District 1 (Đa Kao)', 'District 2 (Thảo Điền)', 'District 7', 'District 9'],
+          answer: 0,
+          fact: '8 Đường Nguyễn Bỉnh Khiêm, Đa Kao, District 1 — right in the heart of Saigon!'
+        }
+      ]
+    },
+    ch3_snacks: {
+      title: 'Chapter 3: Know Thy & Minh!',
+      eyebrow: 'Quiz 3 · Snacks & Quirks',
+      questions: [
+        {
+          q: 'Which cash fund on Minh & Thy’s wedding registry was the VERY FIRST to sell out?',
           options: ['For our new house', 'For Thy to buy more snacks', 'For gym memberships', 'For more meme content'],
           answer: 1,
-          fact: 'Priority #1 secured: Thy’s snack cabinet is officially fully funded!'
+          fact: 'Priority #1 secured: Thy’s snack cabinet is officially funded!'
+        },
+        {
+          q: 'What chewy snack does Thy absolutely LOVE?',
+          options: ['Gummy bears', 'Licorice', 'Dry crackers', 'Celery sticks'],
+          answer: 0,
+          fact: 'Gummy bears are elite tier! Watch for 3D gummy bears raining down in the next game!'
+        },
+        {
+          q: 'Watch out! What type of snack does Thy strictly AVOID?',
+          options: ['Boba tea', 'Soft mochi', 'Crunchy sweet things (like Kẹo Lạc!)', 'Savory bánh mì'],
+          answer: 2,
+          fact: 'REMEMBER THIS! In the next 3D game, DODGE Kẹo Lạc and crunchy cookies or lose points!'
         }
       ]
     },
-    minhOrThy: {
-      title: 'Rapid Fire: Minh or Thy?',
-      eyebrow: 'Quiz Round · Quick Pick',
-      duo: true,
+    ch4_dance: {
+      title: 'Chapter 4: Hit the Dance Floor!',
+      eyebrow: 'Quiz 4 · Music & Celebration',
       questions: [
         {
-          q: 'Who is more likely to have a secret stash of snacks in their bag right now?',
-          options: ['Thy Do', 'Minh Hoang'],
-          answer: 0,
-          fact: '(Sample question — customize these inside jokes for your actual guests!)'
-        },
-        {
-          q: 'Who sends more undefeated memes to the group chat?',
-          options: ['Thy Do', 'Minh Hoang'],
+          q: 'Which style of dancing do Minh & Thy love so much they planned a mini jam tonight?',
+          options: ['Salsa', 'Swing Dance', 'Ballet', 'Waltz'],
           answer: 1,
-          fact: '(Swap the answer or question text anytime in js/game.js!)'
+          fact: 'Join Minh & Thy on the dance floor later for a swing jam / snowball dance!'
         },
         {
-          q: 'Who takes longer to get ready before heading out to a swing dance social?',
-          options: ['Thy Do', 'Minh Hoang'],
+          q: 'True or False: Minh & Thy originally planned TWO weddings before combining them into ONE day in Saigon?',
+          options: ['True — 2 weddings became 1!', 'False — always just 1'],
           answer: 0,
-          fact: '(Customize with your funniest real-life debate!)'
-        }
-      ]
-    },
-    saigonTrivia: {
-      title: 'Saigon & Wedding Traditions',
-      eyebrow: 'Quiz Round · Culture & Travel',
-      questions: [
+          fact: 'One unforgettable December 25 celebration bringing everyone together in Ho Chi Minh City!'
+        },
         {
-          q: 'During Lễ Xin Dâu, what are the symbolic traditional gift trays presented by the groom’s family called?',
-          options: ['Bánh chưng', 'Mâm quả', 'Áo dài', 'Nón lá'],
+          q: 'Ready for the grand finale? What temperature did Minh & Thy promise for December in Saigon?',
+          options: ['Freezing 5°C (41°F)', 'Warm 25–31°C (77–88°F)', 'Snowy 0°C (32°F)', 'Chilly 12°C (54°F)'],
           answer: 1,
-          fact: 'Mâm quả are lacquered gift trays symbolizing respect, gratitude, and the joining of two families.'
-        },
-        {
-          q: 'Which app did Minh & Thy recommend every guest download to zip around Saigon for $3–$5?',
-          options: ['Grab', 'Lyft', 'Waymo', 'Lime'],
-          answer: 0,
-          fact: 'Grab cars and GrabBikes are the fastest way to beat Saigon traffic!'
+          fact: 'Warm tropical night outside, cool A/C inside — time for the 3D Dance-Floor Rhythm Finale!'
         }
       ]
     }
   };
 
-  // Full 7-round show order: Quizzes broken up by fast mini-games
+  // Full 8-round paired show: 4 Quiz Chapters + 4 Matching 3D Mini-Games
   const SHOW_PLAN = [
-    { type: 'quiz', blockKey: 'trivia1', name: 'Quiz 1: Wedding & Couple Trivia', desc: '3 timed questions — answer fast for speed bonuses!' },
-    { type: 'swing', name: 'Mini-Game: Swing Beat Tap', desc: 'Hit the 3 dance-floor lanes on the swing beat for 20 seconds!' },
-    { type: 'quiz', blockKey: 'minhOrThy', name: 'Quiz 2: Minh or Thy?', desc: '3 rapid-fire questions about the bride & groom.' },
-    { type: 'snacks', name: "Mini-Game: Catch Thy's Snacks!", desc: 'Slide to catch boba & snacks while dodging gym dumbbells!' },
-    { type: 'quiz', blockKey: 'saigonTrivia', name: 'Quiz 3: Saigon & Traditions', desc: '2 quick questions on Vietnamese wedding customs & Saigon.' },
-    { type: 'grab', name: 'Mini-Game: Saigon Grab Dash', desc: 'Weave through 3 lanes of Saigon traffic to reach GEM Center!' },
-    { type: 'champagne', name: 'Finale: Champagne Pop Sprint!', desc: '10-second frantic tap race to pop the wedding champagne!' }
+    { type: 'quiz', blockKey: 'ch1_vietnam', name: 'Quiz 1: Welcome to Vietnam', desc: '3 quick travel questions before you step behind the SGN immigration desk!' },
+    { type: 'immigration3d', name: '3D Game 1: SGN Immigration Stamp Rush', desc: '25s 3D airport desk — approve wedding guests & reject silly fakes!' },
+    { type: 'quiz', blockKey: 'ch2_saigon', name: 'Quiz 2: Surviving Saigon', desc: '3 questions on District 1 streets, Grab, and Vietnamese wedding traditions.' },
+    { type: 'cross3d', name: '3D Game 2: Cross the Vietnam Street', desc: '25s 3D Crossy-Saigon — hop through motorbikes to GEM Center!' },
+    { type: 'quiz', blockKey: 'ch3_snacks', name: 'Quiz 3: Know Thy & Minh!', desc: 'Pay attention! These answers reveal the secret rules for Thy’s snack game!' },
+    { type: 'snacks3d', name: "3D Game 3: Catch Thy's Snacks", desc: 'Catch 3D Gummy Bears & Boba — DODGE Kẹo Lạc & crunchy sweets!' },
+    { type: 'quiz', blockKey: 'ch4_dance', name: 'Quiz 4: Dance Floor & Finale', desc: '3 final questions before the 3D Dance-Floor Rhythm grand finale!' },
+    { type: 'rhythm3d', name: '3D Game 4: Dance-Floor Rhythm Highway', desc: '25s glowing 3D beat runway — hit combos to claim the Wedding Crown!' }
   ];
 
   // --------------------------------------------------------------------------
@@ -423,6 +453,27 @@
     }
   }
 
+  function waitFor3DPack(callback) {
+    if (window.Wedding3DGames) {
+      callback(window.Wedding3DGames);
+      return;
+    }
+    const stage = $('#view-stage');
+    stage.innerHTML = '<p style="text-align:center;padding:40px 0;">Loading 3D WebGL engine...</p>';
+    let tries = 0;
+    const poll = setInterval(() => {
+      tries++;
+      if (window.Wedding3DGames) {
+        clearInterval(poll);
+        callback(window.Wedding3DGames);
+      } else if (tries > 60) {
+        clearInterval(poll);
+        stage.innerHTML = '<p style="text-align:center;padding:30px;">Could not load 3D engine (check internet connection).</p>';
+      }
+    }, 100);
+    registerCleanup(() => clearInterval(poll));
+  }
+
   function launchCurrentRound() {
     runCleanups();
     const round = state.rounds[state.roundIndex];
@@ -435,11 +486,13 @@
     const stage = $('#view-stage');
     stage.innerHTML = '';
 
+    const game3DCtx = { sfx, playTone, finishRound, registerCleanup };
+
     if (round.type === 'quiz') runQuizRound(stage, round);
-    else if (round.type === 'swing') runSwingGame(stage, round);
-    else if (round.type === 'snacks') runSnacksGame(stage, round);
-    else if (round.type === 'grab') runGrabGame(stage, round);
-    else if (round.type === 'champagne') runChampagneGame(stage, round);
+    else if (round.type === 'immigration3d') waitFor3DPack((g) => g.runImmigration3D(stage, game3DCtx));
+    else if (round.type === 'cross3d') waitFor3DPack((g) => g.runCrossStreet3D(stage, game3DCtx));
+    else if (round.type === 'snacks3d') waitFor3DPack((g) => g.runSnacks3D(stage, game3DCtx));
+    else if (round.type === 'rhythm3d') waitFor3DPack((g) => g.runRhythm3D(stage, game3DCtx));
   }
 
   async function finishRound(points, summaryText) {
@@ -1428,11 +1481,11 @@
     tile.addEventListener('click', () => {
       const kind = tile.dataset.try;
       const map = {
-        quiz: [SHOW_PLAN[0], SHOW_PLAN[2]],
-        swing: [SHOW_PLAN[1]],
-        snacks: [SHOW_PLAN[3]],
-        grab: [SHOW_PLAN[5]],
-        champagne: [SHOW_PLAN[6]]
+        immigration3d: [SHOW_PLAN[1]],
+        cross3d: [SHOW_PLAN[3]],
+        snacks3d: [SHOW_PLAN[5]],
+        rhythm3d: [SHOW_PLAN[7]],
+        quiz: [SHOW_PLAN[0], SHOW_PLAN[2], SHOW_PLAN[4], SHOW_PLAN[6]]
       };
       startSession(map[kind] || [SHOW_PLAN[0]], 'single');
     });
