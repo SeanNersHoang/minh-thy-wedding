@@ -3,188 +3,80 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Minh &amp; Thy — 3D Game Playtest Sandbox</title>
+  <title>Minh &amp; Thy — 3D Game Playtest Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Italiana&family=Lora:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/game.css?v=3" />
-  <style>
-    .playtest-bar {
-      max-width: 920px;
-      margin: 18px auto 0;
-      padding: 0 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .pt-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .pt-tab {
-      padding: 9px 14px;
-      border-radius: 999px;
-      border: 1.5px solid var(--forest-border);
-      background: var(--bg-card);
-      color: var(--forest);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
-    }
-
-    .pt-tab:hover {
-      border-color: var(--forest);
-    }
-
-    .pt-tab.is-active {
-      background: var(--forest);
-      color: var(--bg-cream);
-      border-color: var(--forest);
-    }
-
-    .pt-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .pt-action-btn {
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1.5px solid var(--gold);
-      background: rgba(200, 155, 60, 0.16);
-      color: var(--forest);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .pt-action-btn:hover {
-      background: var(--gold);
-    }
-
-    .pt-result-banner {
-      max-width: 620px;
-      margin: 16px auto 0;
-      padding: 18px 20px;
-      border-radius: var(--radius-md);
-      background: var(--bg-sage);
-      border: 1.5px solid var(--gold);
-      text-align: center;
-    }
-
-    .pt-result-banner h3 {
-      margin: 0 0 4px;
-      font-family: var(--font-display);
-      font-size: 28px;
-      color: #9e7015;
-    }
-
-    .pt-result-banner p {
-      margin: 0 0 12px;
-      font-size: 14px;
-      color: var(--forest-muted);
-    }
-
-    .pt-note {
-      text-align: center;
-      font-size: 12px;
-      color: var(--forest-muted);
-      margin-top: 12px;
-    }
-
-    @media (max-width: 720px) {
-      .playtest-bar {
-        margin: 6px auto 0;
-        padding: 0 8px;
-        gap: 6px;
-        flex-wrap: nowrap;
-        flex-shrink: 0;
-      }
-      .pt-tabs {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        gap: 6px;
-        padding-bottom: 2px;
-      }
-      .pt-tabs::-webkit-scrollbar { display: none; }
-      .pt-tab {
-        white-space: nowrap;
-        padding: 7px 11px;
-        font-size: 12px;
-      }
-      .pt-action-btn {
-        padding: 7px 10px;
-        font-size: 12px;
-        white-space: nowrap;
-      }
-      body.is-playing-3d .pt-note {
-        display: none;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="css/game.css?v=4" />
 </head>
 <body>
   <header class="game-topbar">
     <a href="host.html" class="topbar-back">← Host Screen</a>
-    <div class="topbar-brand">3D PLAYTEST SANDBOX</div>
+    <div class="topbar-brand">MINH &amp; THY · 3D PLAYTEST</div>
     <div class="topbar-right">
       <a href="game.html" class="topbar-host">Full Game Show</a>
     </div>
   </header>
 
-  <!-- Instant 1-Click 3D Game Switcher -->
-  <div class="playtest-bar">
-    <div class="pt-tabs" role="tablist" aria-label="Choose a 3D mini-game to test">
-      <button type="button" class="pt-tab is-active" data-game="immigration3d">🛂 SGN Immigration 3D</button>
-      <button type="button" class="pt-tab" data-game="cross3d">🛵 Cross Saigon 3D</button>
-      <button type="button" class="pt-tab" data-game="snacks3d">🐻 Catch Snacks 3D</button>
-      <button type="button" class="pt-tab" data-game="rhythm3d">🎵 3D Rhythm Highway</button>
-      <a href="game-3d.html" class="pt-tab">🌆 Scooter 3D ↗</a>
-    </div>
-    <div class="pt-actions">
-      <button type="button" class="pt-action-btn" id="pt-restart">↻</button>
-      <button type="button" class="pt-action-btn" id="pt-sound" aria-pressed="true">🔊</button>
-    </div>
-  </div>
-
-  <main class="game-shell" style="padding-top:16px;">
-    <section id="pt-stage" class="stage-card"></section>
-    <div id="pt-result" class="pt-result-banner" hidden>
-      <h3 id="pt-result-score">0 pts</h3>
-      <p id="pt-result-text"></p>
-      <div class="stage-actions" style="margin-top:10px;">
-        <button type="button" class="btn btn-primary" id="pt-play-again">Play Again</button>
-        <button type="button" class="btn btn-outline" id="pt-next-game">Next 3D Game →</button>
+  <main class="game-shell">
+    <section id="pt-picker" class="stage-card">
+      <div class="lobby-hero">
+        <span class="eyebrow-badge">Full-Screen 3D WebGL Playtest · Zero Firebase Writes</span>
+        <h1 class="display-title">3D Mini-Game<br />Playtest Studio</h1>
+        <p class="lobby-subtitle">
+          Tap any 3D game below to launch it in full-screen edge-to-edge 3D (just like Saigon Sunset Scooter!) with instant Restart and Back buttons.
+        </p>
       </div>
-    </div>
-    <p class="pt-note">Sandbox mode: scores here are NOT sent to Firebase, so you can playtest freely without cluttering your wedding leaderboard.</p>
+
+      <div class="arcade-grid">
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="immigration3d">
+          <span class="tile-emoji">🛂</span>
+          <span class="tile-tag">Full-Screen 3D · Swipe / Tap</span>
+          <h3>SGN Immigration Stamp Rush 3D</h3>
+          <p>Sunlit Tan Son Nhat arrival desk with sunset runway — swipe left/right to slam 3D Approve &amp; Reject stamps!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="cross3d">
+          <span class="tile-emoji">🛵</span>
+          <span class="tile-tag">Full-Screen 3D · Tap / Swipe</span>
+          <h3>Cross the Vietnam Street 3D</h3>
+          <p>Golden-hour District 1 sunset skyline! Hop across 3D motorbikes &amp; Grab taxis to reach GEM Center!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="snacks3d">
+          <span class="tile-emoji">🐻</span>
+          <span class="tile-tag">Full-Screen 3D · Thumb Slider</span>
+          <h3>Catch Thy's Snacks 3D</h3>
+          <p>Saigon rooftop terrace at sunset — catch 3D Gummy Bears &amp; Boba, DODGE crunchy Kẹo Lạc &amp; Cookies!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="rhythm3d">
+          <span class="tile-emoji">🎵</span>
+          <span class="tile-tag">Full-Screen 3D · Dance Runway</span>
+          <h3>3D Dance-Floor Rhythm</h3>
+          <p>GEM Center Castor Hall grand ballroom stage with pulsing golden equalizer bars &amp; Fever combos!</p>
+        </button>
+
+        <a href="game-3d.html" class="arcade-tile arcade-tile--featured">
+          <span class="tile-emoji">🌆</span>
+          <span class="tile-tag">Full-Screen 3D · Bonus Runner</span>
+          <h3>Saigon Sunset 3D Scooter</h3>
+          <p>Ride Minh &amp; Thy's wedding Vespa down the Saigon boulevard to GEM Center!</p>
+        </a>
+      </div>
+    </section>
+
+    <section id="pt-stage" hidden></section>
   </main>
 
-  <script type="module" src="js/games-3d-pack.js?v=3"></script>
+  <script type="module" src="js/games-3d-pack.js?v=4"></script>
   <script>
     (function () {
       'use strict';
 
       const ORDER = ['immigration3d', 'cross3d', 'snacks3d', 'rhythm3d'];
+      const picker = document.getElementById('pt-picker');
       const stage = document.getElementById('pt-stage');
-      const resultBox = document.getElementById('pt-result');
-      const soundBtn = document.getElementById('pt-sound');
-
-      let activeGame = 'immigration3d';
-      let soundEnabled = true;
       let cleanups = [];
       let audioCtx = null;
 
@@ -199,7 +91,6 @@
       }
 
       function playTone(freq, dur = 0.12, type = 'triangle', vol = 0.12, delay = 0) {
-        if (!soundEnabled) return;
         if (!audioCtx) {
           const Ctx = window.AudioContext || window.webkitAudioContext;
           if (Ctx) audioCtx = new Ctx();
@@ -229,22 +120,18 @@
         hit() { playTone(140, 0.16, 'square', 0.08, 0); }
       };
 
-      function finishRound(points, summaryText) {
+      function exitToPicker() {
         runCleanups();
-        document.getElementById('pt-result-score').textContent = `+${points.toLocaleString()} pts`;
-        document.getElementById('pt-result-text').textContent = summaryText;
-        resultBox.hidden = false;
+        stage.innerHTML = '';
+        stage.hidden = true;
+        picker.hidden = false;
       }
 
       function launch(gameKey) {
         runCleanups();
-        activeGame = gameKey;
-        resultBox.hidden = true;
-        stage.innerHTML = '<p style="text-align:center;padding:40px 0;">Loading 3D scene...</p>';
-
-        document.querySelectorAll('.pt-tab[data-game]').forEach((btn) => {
-          btn.classList.toggle('is-active', btn.dataset.game === gameKey);
-        });
+        picker.hidden = true;
+        stage.hidden = false;
+        stage.innerHTML = '';
 
         const startWhenReady = () => {
           const pack = window.Wedding3DGames;
@@ -252,8 +139,22 @@
             setTimeout(startWhenReady, 80);
             return;
           }
-          stage.innerHTML = '';
-          const ctx = { sfx, playTone, finishRound, registerCleanup };
+          const ctx = {
+            sfx,
+            playTone,
+            registerCleanup,
+            isPlaytest: true,
+            onExit: exitToPicker,
+            onReplay: () => launch(gameKey),
+            onNextGame: () => {
+              const next = ORDER[(ORDER.indexOf(gameKey) + 1) % ORDER.length];
+              launch(next);
+            },
+            finishRound(points, summaryText) {
+              // Handled inside full-screen end card when isPlaytest is true, or fallback
+              runCleanups();
+            }
+          };
           if (gameKey === 'immigration3d') pack.runImmigration3D(stage, ctx);
           else if (gameKey === 'cross3d') pack.runCrossStreet3D(stage, ctx);
           else if (gameKey === 'snacks3d') pack.runSnacks3D(stage, ctx);
@@ -262,25 +163,14 @@
         startWhenReady();
       }
 
-      document.querySelectorAll('.pt-tab[data-game]').forEach((btn) => {
+      document.querySelectorAll('[data-game]').forEach((btn) => {
         btn.addEventListener('click', () => launch(btn.dataset.game));
       });
 
-      document.getElementById('pt-restart').addEventListener('click', () => launch(activeGame));
-      document.getElementById('pt-play-again').addEventListener('click', () => launch(activeGame));
-      document.getElementById('pt-next-game').addEventListener('click', () => {
-        const next = ORDER[(ORDER.indexOf(activeGame) + 1) % ORDER.length];
-        launch(next);
-      });
-
-      soundBtn.addEventListener('click', () => {
-        soundEnabled = !soundEnabled;
-        soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
-        soundBtn.setAttribute('aria-pressed', String(soundEnabled));
-      });
-
       const paramGame = new URLSearchParams(window.location.search).get('game');
-      launch(ORDER.includes(paramGame) ? paramGame : 'immigration3d');
+      if (ORDER.includes(paramGame)) {
+        launch(paramGame);
+      }
     })();
   </script>
 </body>

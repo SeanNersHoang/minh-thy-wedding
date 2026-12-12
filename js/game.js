@@ -525,7 +525,17 @@
     const stage = $('#view-stage');
     stage.innerHTML = '';
 
-    const game3DCtx = { sfx, playTone, finishRound, registerCleanup };
+    const game3DCtx = {
+      sfx,
+      playTone,
+      finishRound,
+      registerCleanup,
+      onExit: () => {
+        runCleanups();
+        leaveLiveRoom();
+        showView('view-lobby');
+      }
+    };
 
     if (round.type === 'quiz') runQuizRound(stage, round);
     else if (round.type === 'immigration3d') waitFor3DPack((g) => g.runImmigration3D(stage, game3DCtx));
