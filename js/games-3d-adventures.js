@@ -4,7 +4,7 @@
  *   2. runCloudHopper3D   — ✈️ Seattle ↔ Bay Area 3D Cloud Hopper
  *   3. runMountainHike3D  — ⛰️ 3D Mountain Summit Backpacker
  *   4. runWoodChop3D      — 🪓 Minh's 3D Wood Chopper (Timberman in Tahoe!)
- *   5. runGardenBloom3D   — 🌻 Thy's 3D Rooftop Garden Bloom
+ *   5. runGardenBloom3D   — 🌻 Thy's 3D Backyard Garden vs. Squirrels!
  */
 import {
   THREE,
@@ -1166,126 +1166,220 @@ export function runWoodChop3D(stage, ctx) {
 }
 
 // ============================================================================
-// 5. THY'S 3D ROOFTOP GARDEN BLOOM (Tap Sprouts to Bloom · Avoid Weeds!)
+// 5. THY'S 3D BACKYARD GARDEN VS. SQUIRRELS (Raised Beds + Sneaky Squirrels!)
 // ============================================================================
 export function runGardenBloom3D(stage, ctx) {
   const DURATION = 25;
 
   const shell = createFullScreen3D(stage, ctx, {
-    badge: '3D WebGL · Thy’s Saigon Garden',
-    title: "Thy's Rooftop<br />Garden Bloom 3D",
-    subtitle: 'Tap green flower buds in the 3D terracotta pots to bloom sunflowers & lotuses—DON’T tap prickly purple weeds!',
+    badge: '3D WebGL · Thy’s Backyard Garden',
+    title: "Thy's Backyard<br />Garden vs. Squirrels",
+    subtitle: 'Tap flower buds in Thy’s raised cedar beds to bloom sunflowers & tomatoes—and TAP sneaky 3D squirrels fast before they dig up the garden!',
     legendHtml: `
-      <div><strong>🌱 TAP POT</strong>Bloom Giant<br />Flowers (+90)</div>
-      <div><strong>🌻 LOTUS</strong>Build Bloom<br />Streaks!</div>
-      <div><strong>🌵 AVOID</strong>Prickly Weeds<br />(-60 pts)</div>
+      <div><strong>🌱 TAP BUD</strong>Bloom Flowers<br />&amp; Veggies (+90)</div>
+      <div><strong>🐿️ SHOO!</strong>Tap Squirrels<br />Fast! (+100)</div>
+      <div><strong>🌵 AVOID</strong>Don’t Tap<br />Weeds (-60)</div>
     `,
-    startBtnLabel: 'Start Gardening →',
+    startBtnLabel: 'Defend the Garden →',
     statEmoji: '🌻',
     duration: DURATION,
     controlsHtml: `
-      <span class="fs3d-pill" style="pointer-events:none;">👆 Tap flower sprouts directly in the 3D garden pots!</span>
+      <span class="fs3d-pill" style="pointer-events:none;">👆 Tap buds to bloom &amp; tap sneaky 🐿️ squirrels to shoo them!</span>
     `,
-    bgHex: 0xf2b57c,
-    fogDensity: 0.008,
+    bgHex: 0xf2be85,
+    fogDensity: 0.0085,
     baseFov: 52,
     minAspect: 1.05
   });
 
   const { scene, camera, renderer } = shell;
-  camera.position.set(0, 7.6, 7.8);
-  camera.lookAt(0, 0.3, 0);
+  camera.position.set(0, 7.8, 8.2);
+  camera.lookAt(0, 0.4, -0.3);
 
   scene.add(new THREE.HemisphereLight(0xffe9c7, 0x1f5c3a, 1.1));
-  const sun = new THREE.DirectionalLight(0xffd28e, 1.5);
-  sun.position.set(8, 16, 8);
+  const sun = new THREE.DirectionalLight(0xffd494, 1.5);
+  sun.position.set(8, 16, 10);
   scene.add(sun);
 
-  addGradientSky(scene, 0x183446, 0xd96b6b, 0xf7c580, 0xffe9a6, [0, 22, -125]);
-  addSaigonSkyline(scene, -108);
+  addGradientSky(scene, 0x1d4e78, 0xd9736a, 0xf7c989, 0xffe9a6, [0, 22, -135]);
 
-  // Wooden Rooftop Terrace Floor
-  const deck = new THREE.Mesh(
-    new THREE.BoxGeometry(10, 0.5, 10),
-    new THREE.MeshStandardMaterial({ color: 0x7c4d2b, roughness: 0.78 })
+  // Lush Backyard Lawn
+  const lawn = new THREE.Mesh(
+    new THREE.PlaneGeometry(180, 180),
+    new THREE.MeshStandardMaterial({ color: 0x2f7040, roughness: 0.92 })
   );
-  deck.position.y = -0.25;
-  scene.add(deck);
+  lawn.rotation.x = -Math.PI / 2;
+  lawn.position.y = -0.02;
+  scene.add(lawn);
 
-  // 3x3 Grid of 3D Terracotta Pots
-  const pots = [];
-  const potMat = new THREE.MeshStandardMaterial({ color: 0xc25934, roughness: 0.72 });
+  // Cozy Wooden Backyard Privacy Fence around back & sides
+  const fenceMat = new THREE.MeshStandardMaterial({ color: 0x9c6b3b, roughness: 0.82 });
+  const backFence = new THREE.Mesh(new THREE.BoxGeometry(16, 2.6, 0.25), fenceMat);
+  backFence.position.set(0, 1.3, -5.6);
+  scene.add(backFence);
+  [-7.8, 7.8].forEach((fx) => {
+    const sideFence = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.6, 14), fenceMat);
+    sideFence.position.set(fx, 1.3, 1.2);
+    scene.add(sideFence);
+  });
+
+  // Cute glimpse of Minh & Thy's newly renovated cream & forest-green house behind the fence!
+  const houseBody = new THREE.Mesh(
+    new THREE.BoxGeometry(8.5, 4.4, 5),
+    new THREE.MeshStandardMaterial({ color: 0xfcf8f5, roughness: 0.8 })
+  );
+  houseBody.position.set(0, 2.2, -10.5);
+  scene.add(houseBody);
+  const houseRoof = new THREE.Mesh(
+    new THREE.ConeGeometry(6.6, 2.8, 4),
+    new THREE.MeshStandardMaterial({ color: 0x0a3d1f, roughness: 0.7 })
+  );
+  houseRoof.rotation.y = Math.PI / 4;
+  houseRoof.position.set(0, 5.7, -10.5);
+  scene.add(houseRoof);
+
+  // Backyard Trees peeking over the fence
+  const treeLeafMat = new THREE.MeshStandardMaterial({ color: 0x1a6b3c, roughness: 0.75 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24 });
+  [[-6.2, -7.2], [6.4, -7.4], [-9.2, -3.5], [9.2, -3.5]].forEach(([tx, tz]) => {
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 3.0, 6), trunkMat);
+    tr.position.set(tx, 1.5, tz);
+    scene.add(tr);
+    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7), treeLeafMat);
+    crown.position.set(tx, 3.8, tz);
+    scene.add(crown);
+  });
+
+  // 3x3 Raised Cedar Garden Beds!
+  const beds = [];
+  const cedarMat = new THREE.MeshStandardMaterial({ color: 0x8a542d, roughness: 0.75 });
   const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.95 });
   const hitTargets = [];
 
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
       const idx = r * 3 + c;
-      const x = (c - 1) * 2.4;
-      const z = (r - 1) * 2.4;
+      const x = (c - 1) * 2.45;
+      const z = (r - 1) * 2.45;
       const g = new THREE.Group();
       g.position.set(x, 0, z);
 
-      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.62, 0.85, 14), potMat);
-      pot.position.y = 0.42;
-      pot.userData.potIndex = idx;
-      g.add(pot);
-      hitTargets.push(pot);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.56, 1.9), cedarMat);
+      frame.position.y = 0.28;
+      frame.userData.bedIndex = idx;
+      g.add(frame);
+      hitTargets.push(frame);
 
-      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.1, 14), soilMat);
-      soil.position.y = 0.84;
-      soil.userData.potIndex = idx;
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.1, 1.68), soilMat);
+      soil.position.y = 0.54;
+      soil.userData.bedIndex = idx;
       g.add(soil);
       hitTargets.push(soil);
 
       scene.add(g);
-      pots.push({ group: g, x, z, state: 'empty', plant: null, timer: 0 });
+      beds.push({ group: g, x, z, state: 'empty', actor: null, timer: 0 });
     }
   }
 
-  function makeSproutMesh(isWeed) {
+  function makeBudMesh() {
     const g = new THREE.Group();
-    if (isWeed) {
-      const sp = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.5),
-        new THREE.MeshStandardMaterial({ color: 0x7e22ce, emissive: 0x3b0764, emissiveIntensity: 0.35 })
-      );
-      sp.position.y = 1.25;
-      g.add(sp);
-      const lbl = makeLabelSprite('WEED ❌', 'rgba(126,34,206,0.94)', '#fff', 1.35);
-      lbl.position.y = 2.0;
-      g.add(lbl);
-    } else {
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.8, 8), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
-      stem.position.y = 1.15;
-      g.add(stem);
-      const bud = new THREE.Mesh(
-        new THREE.SphereGeometry(0.36, 12, 10),
-        new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.4 })
-      );
-      bud.position.y = 1.65;
-      g.add(bud);
-    }
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.75, 8), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+    stem.position.y = 0.9;
+    g.add(stem);
+    const bud = new THREE.Mesh(
+      new THREE.SphereGeometry(0.35, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.4 })
+    );
+    bud.position.y = 1.38;
+    g.add(bud);
     return g;
   }
 
-  function makeBloomedFlower() {
+  function makeWeedMesh() {
     const g = new THREE.Group();
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 1.1, 8), new THREE.MeshStandardMaterial({ color: 0x15803d }));
-    stem.position.y = 1.25;
+    const sp = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.46),
+      new THREE.MeshStandardMaterial({ color: 0x7e22ce, emissive: 0x3b0764, emissiveIntensity: 0.35 })
+    );
+    sp.position.y = 1.0;
+    g.add(sp);
+    const lbl = makeLabelSprite('WEED ❌', 'rgba(126,34,206,0.94)', '#fff', 1.35);
+    lbl.position.y = 1.75;
+    g.add(lbl);
+    return g;
+  }
+
+  function makeSquirrelMesh() {
+    // Adorable mischievous 3D Backyard Squirrel with big upright fluffy tail!
+    const g = new THREE.Group();
+    const furMat = new THREE.MeshStandardMaterial({ color: 0x9a5b2c, roughness: 0.75 });
+    const bellyMat = new THREE.MeshStandardMaterial({ color: 0xe6c8a2, roughness: 0.8 });
+
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), furMat);
+    body.scale.set(0.95, 1.15, 1.1);
+    body.position.set(0, 0.9, 0.05);
+    g.add(body);
+
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), bellyMat);
+    belly.position.set(0, 0.88, 0.28);
+    g.add(belly);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), furMat);
+    head.position.set(0, 1.34, 0.2);
+    g.add(head);
+
+    [-0.14, 0.14].forEach((ex) => {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 6), furMat);
+      ear.position.set(ex, 1.58, 0.16);
+      g.add(ear);
+    });
+
+    // Big signature curved fluffy squirrel tail!
+    const tail1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), furMat);
+    tail1.scale.set(0.75, 1.25, 0.85);
+    tail1.position.set(0, 1.18, -0.38);
+    tail1.rotation.x = 0.35;
+    g.add(tail1);
+
+    const tail2 = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), furMat);
+    tail2.scale.set(0.75, 1.3, 0.9);
+    tail2.position.set(0, 1.58, -0.45);
+    tail2.rotation.x = -0.25;
+    g.add(tail2);
+
+    const lbl = makeLabelSprite('🐿️ SHOO! +100', 'rgba(180,83,9,0.96)', '#fff8e2', 1.65);
+    lbl.position.y = 2.2;
+    g.add(lbl);
+    return g;
+  }
+
+  function makeBloomedPlant() {
+    const g = new THREE.Group();
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 1.0, 8), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+    stem.position.y = 1.0;
     g.add(stem);
-    const isLotus = Math.random() < 0.45;
-    const petalCol = isLotus ? 0xf472b6 : 0xfacc15;
-    const center = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshStandardMaterial({ color: isLotus ? 0xfde047 : 0x5c3614 }));
-    center.position.y = 1.85;
-    g.add(center);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const p = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshStandardMaterial({ color: petalCol }));
-      p.scale.set(1.4, 0.45, 0.8);
-      p.position.set(Math.cos(a) * 0.42, 1.85, Math.sin(a) * 0.42);
-      p.rotation.y = -a;
-      g.add(p);
+    const roll = Math.random();
+    if (roll < 0.35) {
+      // Backyard cherry tomato plant!
+      [[-0.24, 1.38, 0.1], [0.22, 1.5, -0.05], [0, 1.25, 0.22]].forEach(([x, y, z]) => {
+        const tom = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 }));
+        tom.position.set(x, y, z);
+        g.add(tom);
+      });
+    } else {
+      const isPink = roll < 0.65;
+      const petalCol = isPink ? 0xf472b6 : 0xfacc15;
+      const center = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), new THREE.MeshStandardMaterial({ color: isPink ? 0xfde047 : 0x5c3614 }));
+      center.position.y = 1.58;
+      g.add(center);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), new THREE.MeshStandardMaterial({ color: petalCol }));
+        p.scale.set(1.4, 0.45, 0.8);
+        p.position.set(Math.cos(a) * 0.4, 1.58, Math.sin(a) * 0.4);
+        p.rotation.y = -a;
+        g.add(p);
+      }
     }
     return g;
   }
@@ -1297,42 +1391,50 @@ export function runGardenBloom3D(stage, ctx) {
   let phase = 'ready';
   let score = 0;
   let blooms = 0;
+  let squirrelsShooed = 0;
   let spawnAcc = 0;
   let startTime = 0;
   let rafId = 0;
   let alive = true;
 
-  function clearPot(p) {
-    if (p.plant) {
-      p.group.remove(p.plant);
-      p.plant = null;
+  function clearBed(b) {
+    if (b.actor) {
+      b.group.remove(b.actor);
+      b.actor = null;
     }
-    p.state = 'empty';
-    p.timer = 0;
+    b.state = 'empty';
+    b.timer = 0;
   }
 
-  function tapPot(idx) {
+  function tapBed(idx) {
     if (phase !== 'playing') return;
-    const p = pots[idx];
-    if (!p || p.state === 'empty' || p.state === 'bloomed') return;
+    const b = beds[idx];
+    if (!b || b.state === 'empty' || b.state === 'bloomed') return;
 
-    if (p.state === 'bud') {
-      clearPot(p);
-      p.plant = makeBloomedFlower();
-      p.group.add(p.plant);
-      p.state = 'bloomed';
-      p.timer = 0.75;
+    if (b.state === 'bud') {
+      clearBed(b);
+      b.actor = makeBloomedPlant();
+      b.group.add(b.actor);
+      b.state = 'bloomed';
+      b.timer = 0.85;
       blooms++;
       score += 90;
       shell.showBanner('BLOOMED! +90 🌻');
       ctx.sfx.correct();
-      particles.burst(new THREE.Vector3(p.x, 1.8, p.z), 0xfacc15, 16);
-    } else if (p.state === 'weed') {
-      clearPot(p);
+      particles.burst(new THREE.Vector3(b.x, 1.5, b.z), 0xfacc15, 14);
+    } else if (b.state === 'squirrel') {
+      clearBed(b);
+      squirrelsShooed++;
+      score += 100;
+      shell.showBanner('SHOOED SQUIRREL! +100 🐿️');
+      ctx.sfx.perfect();
+      particles.burst(new THREE.Vector3(b.x, 1.5, b.z), 0xd4a373, 18);
+    } else if (b.state === 'weed') {
+      clearBed(b);
       score = Math.max(0, score - 60);
-      shell.showBanner('OUCH! PRICKLY WEED! -60', true);
+      shell.showBanner('PRICKLY WEED! -60', true);
       ctx.sfx.wrong();
-      particles.burst(new THREE.Vector3(p.x, 1.4, p.z), 0x9333ea, 14);
+      particles.burst(new THREE.Vector3(b.x, 1.3, b.z), 0x9333ea, 14);
     }
   }
 
@@ -1343,32 +1445,31 @@ export function runGardenBloom3D(stage, ctx) {
     pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
 
-    // Check pots + plants cleanly
     const allTargets = [...hitTargets];
-    pots.forEach((p, idx) => {
-      if (p.plant) {
-        p.plant.traverse((ch) => {
-          if (ch.isMesh) { ch.userData.potIndex = idx; allTargets.push(ch); }
+    beds.forEach((b, idx) => {
+      if (b.actor) {
+        b.actor.traverse((ch) => {
+          if (ch.isMesh) { ch.userData.bedIndex = idx; allTargets.push(ch); }
         });
       }
     });
     const hits = raycaster.intersectObjects(allTargets, false);
-    if (hits.length > 0 && hits[0].object.userData.potIndex !== undefined) {
-      tapPot(hits[0].object.userData.potIndex);
+    if (hits.length > 0 && hits[0].object.userData.bedIndex !== undefined) {
+      tapBed(hits[0].object.userData.bedIndex);
     }
   });
 
   const onKey = (e) => {
     if (phase !== 'playing') return;
     const num = Number(e.key);
-    if (num >= 1 && num <= 9) tapPot(num - 1);
+    if (num >= 1 && num <= 9) tapBed(num - 1);
   };
   window.addEventListener('keydown', onKey);
 
   shell.onStart(() => {
     phase = 'playing';
     startTime = performance.now();
-    shell.showBanner('BLOOM THE BUDS!');
+    shell.showBanner('BLOOM BUDS · SHOO SQUIRRELS!');
   });
 
   const clock = new THREE.Clock();
@@ -1381,36 +1482,66 @@ export function runGardenBloom3D(stage, ctx) {
     if (phase === 'playing') {
       const left = Math.max(0, DURATION - (performance.now() - startTime) / 1000);
       spawnAcc += dt;
-      if (spawnAcc >= 0.58) {
+      if (spawnAcc >= 0.56) {
         spawnAcc = 0;
-        const empties = pots.filter((p) => p.state === 'empty');
+        const empties = beds.filter((b) => b.state === 'empty');
         if (empties.length > 0) {
           const pick = empties[Math.floor(Math.random() * empties.length)];
-          const isWeed = Math.random() < 0.28;
-          pick.state = isWeed ? 'weed' : 'bud';
-          pick.timer = isWeed ? 1.65 : 2.15;
-          pick.plant = makeSproutMesh(isWeed);
-          pick.group.add(pick.plant);
+          const r = Math.random();
+          if (r < 0.45) {
+            pick.state = 'bud';
+            pick.timer = 2.2;
+            pick.actor = makeBudMesh();
+          } else if (r < 0.80) {
+            pick.state = 'squirrel';
+            pick.timer = 1.95; // If not shooed before timer expires, squirrel digs up bed!
+            pick.actor = makeSquirrelMesh();
+          } else {
+            pick.state = 'weed';
+            pick.timer = 1.7;
+            pick.actor = makeWeedMesh();
+          }
+          pick.group.add(pick.actor);
         }
       }
 
-      pots.forEach((p) => {
-        if (p.state !== 'empty') {
-          p.timer -= dt;
-          if (p.plant) p.plant.rotation.y += dt * 1.8;
-          if (p.timer <= 0) clearPot(p);
+      beds.forEach((b) => {
+        if (b.state !== 'empty') {
+          b.timer -= dt;
+          if (b.actor) {
+            if (b.state === 'squirrel') {
+              // Cheeky digging wiggle!
+              b.actor.position.y = Math.abs(Math.sin(t * 14 + b.x)) * 0.14;
+              b.actor.rotation.y = Math.sin(t * 10 + b.z) * 0.35;
+            } else {
+              b.actor.rotation.y += dt * 1.8;
+            }
+          }
+          if (b.timer <= 0) {
+            if (b.state === 'squirrel') {
+              // Squirrel got away with digging up Thy's garden!
+              score = Math.max(0, score - 50);
+              shell.showBanner('SQUIRREL DUG UP A BED! -50 🐿️', true);
+              ctx.sfx.hit();
+              particles.burst(new THREE.Vector3(b.x, 0.9, b.z), 0x5c3c24, 14);
+            }
+            clearBed(b);
+          }
         }
       });
 
-      shell.setHud(score, blooms, left);
+      shell.setHud(score, `${blooms}🌻 ${squirrelsShooed}🐿️`, left);
       if (left <= 0) {
         phase = 'finished';
-        shell.complete(score, `Green thumb! You bloomed ${blooms} radiant flowers in Thy’s garden!`);
+        shell.complete(
+          score,
+          `Backyard hero! You bloomed ${blooms} plants and shooed away ${squirrelsShooed} mischievous squirrels!`
+        );
       }
     }
 
-    camera.position.x = Math.sin(t * 0.45) * 0.4;
-    camera.lookAt(0, 0.4, 0);
+    camera.position.x = Math.sin(t * 0.45) * 0.45;
+    camera.lookAt(0, 0.4, -0.3);
 
     particles.update(dt);
     renderer.render(scene, camera);
