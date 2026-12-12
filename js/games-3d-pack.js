@@ -1818,9 +1818,9 @@ function runRhythm3D(stage, ctx) {
   });
 }
 
-window.Wedding3DGames = {
+window.Wedding3DGames = Object.assign(window.Wedding3DGames || {}, {
   runImmigration3D,
   runCrossStreet3D,
   runSnacks3D,
   runRhythm3D
-};
+});

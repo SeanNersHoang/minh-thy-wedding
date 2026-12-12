@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Minh &amp; Thy — 3D Game Playtest Studio</title>
+  <title>Minh &amp; Thy — 15 Full-Screen 3D Games Playtest Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Italiana&family=Lora:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/game.css?v=4" />
+  <link rel="stylesheet" href="css/game.css?v=5" />
 </head>
 <body>
   <header class="game-topbar">
     <a href="host.html" class="topbar-back">← Host Screen</a>
-    <div class="topbar-brand">MINH &amp; THY · 3D PLAYTEST</div>
+    <div class="topbar-brand">MINH &amp; THY · 3D PLAYTEST (15 GAMES)</div>
     <div class="topbar-right">
       <a href="game.html" class="topbar-host">Full Game Show</a>
     </div>
@@ -21,47 +21,127 @@
   <main class="game-shell">
     <section id="pt-picker" class="stage-card">
       <div class="lobby-hero">
-        <span class="eyebrow-badge">Full-Screen 3D WebGL Playtest · Zero Firebase Writes</span>
-        <h1 class="display-title">3D Mini-Game<br />Playtest Studio</h1>
+        <span class="eyebrow-badge">15 Full-Bleed 3D WebGL Games · Zero Firebase Writes</span>
+        <h1 class="display-title">Minh &amp; Thy<br />3D Playtest Studio</h1>
         <p class="lobby-subtitle">
-          Tap any 3D game below to launch it in full-screen edge-to-edge 3D (just like Saigon Sunset Scooter!) with instant Restart and Back buttons.
+          Every game runs in full-screen edge-to-edge 3D (matching Saigon Sunset Scooter) with phone-first controls, instant Replay, and Next Game cycling. Tap any card to try it!
         </p>
       </div>
 
+      <div class="divider-label"><span>Outdoor Adventures &amp; Travels (New!)</span></div>
       <div class="arcade-grid">
-        <button type="button" class="arcade-tile arcade-tile--featured" data-game="immigration3d">
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="tahoeSki3d">
+          <span class="tile-emoji">⛷️</span>
+          <span class="tile-tag">3D WebGL · 1-Month Tahoe Trip</span>
+          <h3>Lake Tahoe 3D Ski Slalom</h3>
+          <p>Carve golden-hour snowy slopes, weave slalom flags, leap bumps &amp; grab hot cocoa!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="cloudHopper3d">
+          <span class="tile-emoji">✈️</span>
+          <span class="tile-tag">3D WebGL · Seattle ↔ Bay Area</span>
+          <h3>Long-Distance Cloud Hopper 3D</h3>
+          <p>Pilot Minh’s sunset plane through golden heart hoops &amp; dodge Seattle storm clouds!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="mountainHike3d">
+          <span class="tile-emoji">⛰️</span>
+          <span class="tile-tag">3D WebGL · Backpacking &amp; Hiking</span>
+          <h3>Mountain Summit Backpacker 3D</h3>
+          <p>Alternate LEFT / RIGHT strides to sprint uphill &amp; jump over fallen trail logs!</p>
+        </button>
+      </div>
+
+      <div class="divider-label"><span>Hobbies &amp; DIY Home (New!)</span></div>
+      <div class="arcade-grid">
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="woodBox3d">
+          <span class="tile-emoji">🪵</span>
+          <span class="tile-tag">3D WebGL · Minh’s Woodworking</span>
+          <h3>5-Year Wood Box Builder 3D</h3>
+          <p>Snap reclaimed-wood joints in the green sweet spot &amp; seal your 5-year anniversary letters!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="gardenBloom3d">
+          <span class="tile-emoji">🌻</span>
+          <span class="tile-tag">3D WebGL · Thy’s Gardening</span>
+          <h3>Thy's Rooftop Garden Bloom 3D</h3>
+          <p>Tap flower buds in 3D terracotta pots to bloom sunflowers &amp; lotuses—avoid purple weeds!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="houseReno3d">
+          <span class="tile-emoji">🎨</span>
+          <span class="tile-tag">3D WebGL · DIY Old House Reno</span>
+          <h3>Fixer-Upper Paint Rush 3D</h3>
+          <p>Tap peeling walls to roll fresh paint &amp; fix sparking DIY electrical outlets fast!</p>
+        </button>
+      </div>
+
+      <div class="divider-label"><span>Romance, Inside Jokes &amp; Traditions (New!)</span></div>
+      <div class="arcade-grid">
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="valentineSort3d">
+          <span class="tile-emoji">💐</span>
+          <span class="tile-tag">3D WebGL · Feb 14 Story</span>
+          <h3>Flowers for Thy, Choco for Minh</h3>
+          <p>Swipe LEFT for Thy (flowers &amp; gummies) and RIGHT for Minh (chocolate &amp; wood tools)!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="toadPond3d">
+          <span class="tile-emoji">🐸</span>
+          <span class="tile-tag">3D WebGL · Thơ "Con Cóc"</span>
+          <h3>Thơ Con Cóc 3D Toad Hop</h3>
+          <p>Leap across moonlit lotus lily pads as a tuxedo frog catching Minh’s love letters!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="snowballDance3d">
+          <span class="tile-emoji">💃</span>
+          <span class="tile-tag">3D WebGL · Castor Hall Ballroom</span>
+          <h3>Snowball Dance Floor 3D</h3>
+          <p>Steer Minh &amp; Thy to tag guests into a growing ballroom dance chain around banquet tables!</p>
+        </button>
+
+        <button type="button" class="arcade-tile arcade-tile--featured" data-game="mamQuaStack3d">
+          <span class="tile-emoji">🎁</span>
+          <span class="tile-tag">3D WebGL · Lễ Xin Dâu</span>
+          <h3>Mâm Quả 3D Tower Stacker</h3>
+          <p>Drop swinging lacquered red Vietnamese wedding gift trays cleanly to stack sky-high!</p>
+        </button>
+      </div>
+
+      <div class="divider-label"><span>Saigon &amp; Core Show 3D Classics</span></div>
+      <div class="arcade-grid">
+        <button type="button" class="arcade-tile" data-game="immigration3d">
           <span class="tile-emoji">🛂</span>
-          <span class="tile-tag">Full-Screen 3D · Swipe / Tap</span>
+          <span class="tile-tag">3D WebGL · SGN Terminal</span>
           <h3>SGN Immigration Stamp Rush 3D</h3>
-          <p>Sunlit Tan Son Nhat arrival desk with sunset runway — swipe left/right to slam 3D Approve &amp; Reject stamps!</p>
+          <p>Swipe passports left/right to slam 3D Approve &amp; Reject stamps at Tan Son Nhat!</p>
         </button>
 
-        <button type="button" class="arcade-tile arcade-tile--featured" data-game="cross3d">
+        <button type="button" class="arcade-tile" data-game="cross3d">
           <span class="tile-emoji">🛵</span>
-          <span class="tile-tag">Full-Screen 3D · Tap / Swipe</span>
+          <span class="tile-tag">3D WebGL · District 1</span>
           <h3>Cross the Vietnam Street 3D</h3>
-          <p>Golden-hour District 1 sunset skyline! Hop across 3D motorbikes &amp; Grab taxis to reach GEM Center!</p>
+          <p>Hop across golden-hour Saigon motorbikes &amp; Grab taxis to reach GEM Center!</p>
         </button>
 
-        <button type="button" class="arcade-tile arcade-tile--featured" data-game="snacks3d">
+        <button type="button" class="arcade-tile" data-game="snacks3d">
           <span class="tile-emoji">🐻</span>
-          <span class="tile-tag">Full-Screen 3D · Thumb Slider</span>
+          <span class="tile-tag">3D WebGL · Rooftop Café</span>
           <h3>Catch Thy's Snacks 3D</h3>
-          <p>Saigon rooftop terrace at sunset — catch 3D Gummy Bears &amp; Boba, DODGE crunchy Kẹo Lạc &amp; Cookies!</p>
+          <p>Catch 3D Gummy Bears &amp; Boba—DODGE crunchy Kẹo Lạc &amp; Cookies!</p>
         </button>
 
-        <button type="button" class="arcade-tile arcade-tile--featured" data-game="rhythm3d">
+        <button type="button" class="arcade-tile" data-game="rhythm3d">
           <span class="tile-emoji">🎵</span>
-          <span class="tile-tag">Full-Screen 3D · Dance Runway</span>
+          <span class="tile-tag">3D WebGL · Dance Highway</span>
           <h3>3D Dance-Floor Rhythm</h3>
-          <p>GEM Center Castor Hall grand ballroom stage with pulsing golden equalizer bars &amp; Fever combos!</p>
+          <p>Starlit Castor Hall beat runway with sweeping spotlights &amp; 3x Fever combos!</p>
         </button>
 
-        <a href="game-3d.html" class="arcade-tile arcade-tile--featured">
+        <a href="game-3d.html" class="arcade-tile">
           <span class="tile-emoji">🌆</span>
-          <span class="tile-tag">Full-Screen 3D · Bonus Runner</span>
+          <span class="tile-tag">3D WebGL · Original Classic</span>
           <h3>Saigon Sunset 3D Scooter</h3>
-          <p>Ride Minh &amp; Thy's wedding Vespa down the Saigon boulevard to GEM Center!</p>
+          <p>Ride Minh &amp; Thy’s emerald wedding Vespa down the Saigon boulevard to GEM Center!</p>
         </a>
       </div>
     </section>
@@ -69,12 +149,31 @@
     <section id="pt-stage" hidden></section>
   </main>
 
-  <script type="module" src="js/games-3d-pack.js?v=4"></script>
+  <script type="module" src="js/games-3d-pack.js?v=5"></script>
+  <script type="module" src="js/games-3d-adventures.js?v=5"></script>
+  <script type="module" src="js/games-3d-romance.js?v=5"></script>
   <script>
     (function () {
       'use strict';
 
-      const ORDER = ['immigration3d', 'cross3d', 'snacks3d', 'rhythm3d'];
+      const GAME_MAP = {
+        tahoeSki3d: 'runTahoeSki3D',
+        cloudHopper3d: 'runCloudHopper3D',
+        mountainHike3d: 'runMountainHike3D',
+        woodBox3d: 'runWoodBox3D',
+        gardenBloom3d: 'runGardenBloom3D',
+        houseReno3d: 'runHouseReno3D',
+        valentineSort3d: 'runValentineSort3D',
+        toadPond3d: 'runToadPond3D',
+        snowballDance3d: 'runSnowballDance3D',
+        mamQuaStack3d: 'runMamQuaStack3D',
+        immigration3d: 'runImmigration3D',
+        cross3d: 'runCrossStreet3D',
+        snacks3d: 'runSnacks3D',
+        rhythm3d: 'runRhythm3D'
+      };
+      const ORDER = Object.keys(GAME_MAP);
+
       const picker = document.getElementById('pt-picker');
       const stage = document.getElementById('pt-stage');
       let cleanups = [];
@@ -128,15 +227,18 @@
       }
 
       function launch(gameKey) {
+        const fnName = GAME_MAP[gameKey];
+        if (!fnName) return;
         runCleanups();
         picker.hidden = true;
         stage.hidden = false;
         stage.innerHTML = '';
 
+        let tries = 0;
         const startWhenReady = () => {
           const pack = window.Wedding3DGames;
-          if (!pack) {
-            setTimeout(startWhenReady, 80);
+          if (!pack || typeof pack[fnName] !== 'function') {
+            if (++tries < 80) setTimeout(startWhenReady, 80);
             return;
           }
           const ctx = {
@@ -150,15 +252,9 @@
               const next = ORDER[(ORDER.indexOf(gameKey) + 1) % ORDER.length];
               launch(next);
             },
-            finishRound(points, summaryText) {
-              // Handled inside full-screen end card when isPlaytest is true, or fallback
-              runCleanups();
-            }
+            finishRound() { runCleanups(); }
           };
-          if (gameKey === 'immigration3d') pack.runImmigration3D(stage, ctx);
-          else if (gameKey === 'cross3d') pack.runCrossStreet3D(stage, ctx);
-          else if (gameKey === 'snacks3d') pack.runSnacks3D(stage, ctx);
-          else if (gameKey === 'rhythm3d') pack.runRhythm3D(stage, ctx);
+          pack[fnName](stage, ctx);
         };
         startWhenReady();
       }
@@ -168,9 +264,7 @@
       });
 
       const paramGame = new URLSearchParams(window.location.search).get('game');
-      if (ORDER.includes(paramGame)) {
-        launch(paramGame);
-      }
+      if (GAME_MAP[paramGame]) launch(paramGame);
     })();
   </script>
 </body>
