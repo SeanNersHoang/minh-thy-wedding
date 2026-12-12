@@ -15,5 +15,5 @@
  */
 
 window.FIREBASE_CONFIG = {
-  databaseURL: '' // <-- Paste your Firebase Realtime Database URL here to go live!
+  databaseURL: 'https://wedding-games-3f9e9-default-rtdb.asia-southeast1.firebasedatabase.app'
 };
