@@ -14,7 +14,7 @@ import {
   makeLantern,
   makeStringLights,
   makePerson
-} from './engine-3d.js?v=8';
+} from './engine-3d.js?v=9';
 
 // ============================================================================
 // 7. FLOWERS FOR THY, CHOCOLATE FOR MINH 3D (Feb 14 Valentine's Sorter!)
@@ -150,8 +150,6 @@ export function runValentineSort3D(stage, ctx) {
   minh.scale.setScalar(1.25);
   scene.add(minh);
   const people = { thy, minh };
-  const bounce = { thy: 0, minh: 0 };
-  const shakeHead = { thy: 0, minh: 0 };
 
   // Name tags with direction arrows
   const thyTag = makeLabelSprite('← THY 💐', 'rgba(190,24,93,0.94)', '#fff', 1.8);
@@ -220,6 +218,7 @@ export function runValentineSort3D(stage, ctx) {
   let flyVelX = 0;
   let flyT = 0;
   let flySide = 'thy';
+  let pendingReaction = null;
   let phase = 'ready';
   let score = 0;
   let streak = 0;
@@ -241,14 +240,123 @@ export function runValentineSort3D(stage, ctx) {
   }
   spawnGift();
 
+  // ------------------------------------------------------------ reactions
+  // Happy: jump with both arms up, a little twirl and floating hearts.
+  // Sad: droop, frown, shake head, with a small rain cloud overhead.
+  const reactState = {
+    thy: { type: null, t: 0, baseScale: people.thy.scale.x, baseRotY: people.thy.rotation.y, baseY: people.thy.position.y },
+    minh: { type: null, t: 0, baseScale: people.minh.scale.x, baseRotY: people.minh.rotation.y, baseY: people.minh.position.y }
+  };
+  const floaters = [];
+
+  function emojiSprite(char, size) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const g2 = c.getContext('2d');
+    g2.font = '96px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    g2.textAlign = 'center';
+    g2.textBaseline = 'middle';
+    g2.fillText(char, 64, 70);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+    sp.scale.set(size, size, 1);
+    return sp;
+  }
+
+  function headTop(p) {
+    return p.position.y + ((p.userData.headY || 1.6) + 0.5) * p.scale.y;
+  }
+
+  function setFace(p, sad) {
+    (p.userData.happyFace || []).forEach((m) => (m.visible = !sad));
+    (p.userData.sadFace || []).forEach((m) => (m.visible = sad));
+  }
+
+  function react(who, type) {
+    const p = people[who];
+    const st = reactState[who];
+    st.type = type;
+    st.t = 0;
+    setFace(p, type === 'sad');
+    if (type === 'happy') {
+      for (let i = 0; i < 4; i++) {
+        const h = emojiSprite(['💖', '💕', '💗', '❤️'][i], 0.42);
+        h.position.set(p.position.x + (i - 1.5) * 0.28, headTop(p) - 0.2, p.position.z + 0.3);
+        scene.add(h);
+        floaters.push({ sprite: h, life: 1.2 + i * 0.12, vx: (i - 1.5) * 0.25, vy: 1.4 + Math.random() * 0.5, kind: 'heart' });
+      }
+    } else {
+      const cloud = emojiSprite('🌧️', 1.05);
+      cloud.position.set(p.position.x, headTop(p) + 0.15, p.position.z + 0.3);
+      scene.add(cloud);
+      floaters.push({ sprite: cloud, life: 1.3, vx: 0, vy: 0, kind: 'cloud', owner: p });
+    }
+  }
+
+  function animateReactions(dt) {
+    ['thy', 'minh'].forEach((who) => {
+      const p = people[who];
+      const st = reactState[who];
+      const arms = p.userData.arms || [];
+      if (!st.type) return;
+      st.t += dt;
+      if (st.type === 'happy') {
+        const k = Math.min(1, st.t / 0.9);
+        p.position.y = st.baseY + Math.sin(Math.min(1, st.t / 0.55) * Math.PI) * 0.55;
+        p.rotation.y = st.baseRotY + Math.sin(k * Math.PI) * Math.PI * 0.9 * (who === 'thy' ? 1 : -1) * (k < 1 ? 1 : 0);
+        const up = Math.sin(k * Math.PI); // raise then lower
+        arms.forEach((a) => {
+          a.rotation.z = a.userData.rest + a.userData.side * up * 2.5 + Math.sin(st.t * 22) * 0.15 * up;
+        });
+        if (k >= 1) {
+          st.type = null;
+          p.rotation.y = st.baseRotY;
+          p.position.y = st.baseY;
+          arms.forEach((a) => (a.rotation.z = a.userData.rest));
+        }
+      } else {
+        const k = Math.min(1, st.t / 1.1);
+        const droop = Math.sin(k * Math.PI);
+        p.scale.set(st.baseScale * (1 + droop * 0.03), st.baseScale * (1 - droop * 0.08), st.baseScale);
+        p.rotation.x = droop * 0.14;
+        p.rotation.y = st.baseRotY + Math.sin(st.t * 18) * 0.28 * Math.max(0, 1 - st.t / 0.8);
+        arms.forEach((a) => (a.rotation.z = a.userData.rest - a.userData.side * droop * 0.2));
+        if (k >= 1) {
+          st.type = null;
+          p.scale.setScalar(st.baseScale);
+          p.rotation.x = 0;
+          p.rotation.y = st.baseRotY;
+          arms.forEach((a) => (a.rotation.z = a.userData.rest));
+          setFace(p, false);
+        }
+      }
+    });
+
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      f.life -= dt;
+      if (f.kind === 'heart') {
+        f.sprite.position.x += f.vx * dt;
+        f.sprite.position.y += f.vy * dt;
+      } else {
+        f.sprite.position.x = f.owner.position.x + Math.sin(f.life * 10) * 0.05;
+      }
+      f.sprite.material.opacity = Math.max(0, Math.min(1, f.life * 2));
+      if (f.life <= 0) {
+        scene.remove(f.sprite);
+        floaters.splice(i, 1);
+      }
+    }
+  }
+
   function choose(side) {
     if (phase !== 'playing' || !currentMesh || flyVelX !== 0) return;
     const correct = side === currentTpl.owner;
     flyVelX = side === 'thy' ? -1 : 1;
     flySide = side;
     flyT = 0;
-    if (correct) bounce[side] = 1;
-    else shakeHead[side] = 1;
+    // Minh or Thy reacts (instead of showing points) when the gift lands in their arms
+    pendingReaction = { side, type: correct ? 'happy' : 'sad' };
 
     if (correct) {
       sorted++;
@@ -256,13 +364,10 @@ export function runValentineSort3D(stage, ctx) {
       const mult = streak >= 5 ? 2 : streak >= 3 ? 1.5 : 1;
       const pts = Math.round(80 * mult);
       score += pts;
-      shell.showBanner(`${side === 'thy' ? 'FOR THY!' : 'FOR MINH!'} +${pts}`);
       ctx.sfx.correct();
-      particles.burst(new THREE.Vector3(side === 'thy' ? -1.5 : 1.5, 1.1, 0), 0xf5d27a, 14);
     } else {
       streak = 0;
       score = Math.max(0, score - 40);
-      shell.showBanner(currentTpl.owner === 'thy' ? 'THAT’S FOR THY! -40' : 'MINH EATS THE CHOCO! -40', true);
       ctx.sfx.wrong();
     }
   }
@@ -308,7 +413,11 @@ export function runValentineSort3D(stage, ctx) {
         currentMesh.position.z = THREE.MathUtils.lerp(2.4, target.z + 0.4, flyT);
         currentMesh.position.y = 1.1 + Math.sin(flyT * Math.PI) * 1.4 + flyT * 0.4;
         currentMesh.scale.setScalar(1 - flyT * 0.55);
-        if (flyT >= 1) spawnGift();
+        if (flyT >= 1) {
+          if (pendingReaction) react(pendingReaction.side, pendingReaction.type);
+          pendingReaction = null;
+          spawnGift();
+        }
       } else {
         const s = currentMesh.scale.x + (1 - currentMesh.scale.x) * Math.min(1, dt * 12);
         currentMesh.scale.setScalar(s);
@@ -316,20 +425,7 @@ export function runValentineSort3D(stage, ctx) {
       }
     }
 
-    // Happy hop when they get the right gift, head-shake when they don't
-    ['thy', 'minh'].forEach((who) => {
-      const p = people[who];
-      if (bounce[who] > 0) {
-        bounce[who] = Math.max(0, bounce[who] - dt * 3.2);
-        p.position.y = Math.sin(bounce[who] * Math.PI) * 0.45;
-      } else {
-        p.position.y = 0;
-      }
-      if (shakeHead[who] > 0) {
-        shakeHead[who] = Math.max(0, shakeHead[who] - dt * 2.5);
-        p.rotation.y = (who === 'thy' ? 0.35 : -0.35) + Math.sin(shakeHead[who] * 28) * 0.35 * shakeHead[who];
-      }
-    });
+    animateReactions(dt);
     camera.position.x = Math.sin(clock.elapsedTime * 0.4) * 0.25;
     camera.lookAt(CAM_LOOK);
 

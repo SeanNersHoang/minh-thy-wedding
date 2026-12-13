@@ -534,12 +534,21 @@ export function makePerson(opts = {}) {
     tie.position.set(0, torso.position.y + 0.04, 0.21);
     g.add(tie);
   }
+  const arms = [];
   [-1, 1].forEach((s) => {
+    // Arms hang from a shoulder pivot so they can be raised in celebration
+    const pivot = new THREE.Group();
+    pivot.position.set(s * 0.25, torso.position.y + 0.26, 0);
+    pivot.rotation.z = s * 0.18;
+    pivot.userData.side = s;
+    pivot.userData.rest = s * 0.18;
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.6, 8), dress ? skinMat : topMat);
-    arm.position.set(s * 0.27, torso.position.y - 0.02, 0);
-    arm.rotation.z = s * 0.18;
-    g.add(arm);
+    arm.position.set(0, -0.28, 0);
+    pivot.add(arm);
+    g.add(pivot);
+    arms.push(pivot);
   });
+  g.userData.arms = arms;
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 8), skinMat);
   neck.position.y = torso.position.y + 0.36;
   g.add(neck);
@@ -556,6 +565,13 @@ export function makePerson(opts = {}) {
   smile.rotation.z = Math.PI;
   smile.position.set(0, head.position.y - 0.06, 0.19);
   g.add(smile);
+  const frown = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 12, Math.PI), new THREE.MeshBasicMaterial({ color: 0x9a3b3b }));
+  frown.position.set(0, head.position.y - 0.1, 0.19);
+  frown.visible = false;
+  g.add(frown);
+  g.userData.happyFace = [smile];
+  g.userData.sadFace = [frown];
+  g.userData.headY = head.position.y;
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.215, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
   cap.position.y = head.position.y + 0.01;
   cap.rotation.x = -0.25;
@@ -879,16 +895,24 @@ export function makeChibi(opts = {}) {
     torsoY = 0.82;
   }
 
-  // Arms with round hands
+  // Arms with round hands, on shoulder pivots so they can be raised
+  const arms = [];
   [-1, 1].forEach((s) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(s * 0.21, torsoY + 0.12, 0);
+    pivot.rotation.z = s * 0.25;
+    pivot.userData.side = s;
+    pivot.userData.rest = s * 0.25;
     const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.06, 0.32, 10), isThy ? skinM : topM);
-    sleeve.position.set(s * 0.25, torsoY - 0.02, 0);
-    sleeve.rotation.z = s * 0.25;
-    g.add(sleeve);
+    sleeve.position.set(0, -0.15, 0);
+    pivot.add(sleeve);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), skinM);
-    hand.position.set(s * 0.3, torsoY - 0.2, 0.02);
-    g.add(hand);
+    hand.position.set(0, -0.33, 0.02);
+    pivot.add(hand);
+    g.add(pivot);
+    arms.push(pivot);
   });
+  g.userData.arms = arms;
 
   // Big round head
   const headY = 1.3;
@@ -924,12 +948,21 @@ export function makeChibi(opts = {}) {
     teeth.position.set(0, headY - 0.112, 0.403);
     teeth.rotation.x = -0.18;
     g.add(teeth);
+    g.userData.happyFace = [mouth, teeth];
   } else {
     const smile = arc(0.06, 0.012, COZY.eye);
     smile.rotation.z = Math.PI;
     smile.position.set(0, headY - 0.14, 0.385);
     g.add(smile);
+    g.userData.happyFace = [smile];
   }
+  // Sad face (hidden until needed): a little frown
+  const frown = arc(0.06, 0.013, COZY.eye);
+  frown.position.set(0, headY - 0.17, 0.39);
+  frown.visible = false;
+  g.add(frown);
+  g.userData.sadFace = [frown];
+  g.userData.headY = headY;
 
   // Hair: ONE continuous surface around the head (no gaps between pieces).
   // `hairline(s)` gives how far down the hair reaches at each angle around the
