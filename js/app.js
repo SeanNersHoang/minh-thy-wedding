@@ -882,7 +882,6 @@
     document.documentElement.lang = state.lang;
     document.title = copy.pageTitle;
 
-    $('#announcement-text').textContent = copy.announcement;
     $('#site-title').textContent = copy.siteTitle;
 
     $$('.nav-link').forEach((link) => {

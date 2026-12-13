@@ -3,7 +3,7 @@
  * MINH & THY — WEDDING WEBSITE CONFIGURATION & BILINGUAL CONTENT
  * ============================================================================
  * Edit this single file to customize almost everything on your website:
- *   - Couple info, wedding date, and announcement banner
+ *   - Couple info and wedding date
  *   - Payment details (Venmo)
  *   - RSVP email delivery (seannershoang@gmail.com via FormSubmit)
  *   - Photo Gallery items
@@ -365,7 +365,6 @@ window.WEDDING_DATA = {
   i18n: {
     en: {
       pageTitle: 'Minh & Thy — December 25, 2026 | Ho Chi Minh City',
-      announcement: "We've combined the 2 weddings into one!",
       siteTitle: 'Minh & Thy',
       nav: {
         home: 'Home',
@@ -623,7 +622,6 @@ window.WEDDING_DATA = {
     // ------------------------------------------------------------------------
     vi: {
       pageTitle: 'Minh & Thy — 25 tháng 12, 2026 | TP. Hồ Chí Minh',
-      announcement: 'Chúng mình đã gộp 2 lễ cưới thành một ngày chung vui!',
       siteTitle: 'Minh & Thy',
       nav: {
         home: 'Trang chủ',

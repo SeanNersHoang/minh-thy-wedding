@@ -84,22 +84,8 @@ textarea {
 }
 
 /* ============================================================================
-   ANNOUNCEMENT BAR & HEADER
+   HEADER & NAVIGATION
    ============================================================================ */
-
-.announcement-bar {
-  background-color: var(--forest);
-  color: var(--text-light);
-  text-align: center;
-  padding: 10px 16px;
-  font-size: 14px;
-  letter-spacing: 0.02em;
-}
-
-.announcement-inner {
-  max-width: var(--max-width);
-  margin: 0 auto;
-}
 
 .site-header {
   position: sticky;
