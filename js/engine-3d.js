@@ -381,8 +381,8 @@ export function applySunsetLook(scene, renderer, opts = {}) {
 export function shadowize(obj, cast = true, receive = true) {
   obj.traverse((o) => {
     if (o.isMesh) {
-      o.castShadow = cast;
-      o.receiveShadow = receive;
+      o.castShadow = cast && !o.userData.noCastShadow;
+      o.receiveShadow = receive && !o.userData.noReceiveShadow;
     }
   });
   return obj;
@@ -828,7 +828,9 @@ export function makeChibi(opts = {}) {
   const skin = opts.skin && who === 'guest' ? opts.skin : COZY.skin;
 
   const g = new THREE.Group();
+  // Faces in the illustration are evenly lit: a soft glow keeps the shadow side light
   const skinM = toonMat(skin);
+  skinM.emissive = new THREE.Color(skin).multiplyScalar(0.38);
   const topM = toonMat(top);
   const bottomM = toonMat(bottom);
   const hairM = toonMat(hairColor);
@@ -915,30 +917,57 @@ export function makeChibi(opts = {}) {
   smile.position.set(0, headY - 0.14, 0.385);
   g.add(smile);
 
-  // Hair
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.44, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), hairM);
-  cap.position.y = headY + 0.03;
-  cap.rotation.x = -0.32;
-  g.add(cap);
-  if (isMinh || (!longHair && who === 'guest')) {
-    const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10), hairM);
-    fringe.scale.set(1.25, 0.42, 0.6);
-    fringe.position.set(-0.05, headY + 0.25, 0.22);
-    fringe.rotation.z = 0.15;
-    g.add(fringe);
-  }
-  if (longHair) {
-    // Open at the front (theta 0 = +Z) so the face shows
-    const back = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.41, 0.75, 20, 1, true, Math.PI * 0.32, Math.PI * 1.36), hairM);
-    back.material.side = THREE.DoubleSide;
-    back.position.set(0, headY - 0.22, -0.02);
-    g.add(back);
-    [-1, 1].forEach((s) => {
-      const lock = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.62, 0.16), hairM);
-      lock.position.set(s * 0.38, headY - 0.2, 0.17);
-      lock.rotation.z = s * 0.06;
-      g.add(lock);
+  // Hair: one smooth shell over the head with a window for the face, plus a
+  // fringe that lies flat on the forehead. (SphereGeometry: phi = PI/2 is the
+  // front of the face, theta is measured down from the top of the head.)
+  const HR = 0.452;
+  const shell = (phiStart, phiLen, thetaStart, thetaLen, r = HR) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18, phiStart, phiLen, thetaStart, thetaLen), hairM);
+    m.position.set(0, headY, 0);
+    m.scale.set(1, 0.95, 0.95);
+    g.add(m);
+    return m;
+  };
+  const PI = Math.PI;
+  const crownTop = shell(0, PI * 2, 0, PI * 0.3);
+  crownTop.scale.y = 1.0; // a little extra volume on top
+  // Band around the sides & back, open at the front for the face
+  shell(PI * 0.82, PI * 1.36, PI * 0.29, PI * (longHair ? 0.36 : 0.33));
+
+  if (!longHair) {
+    // Side-swept fringe: tilted so it sweeps from a high side part down across the forehead
+    [
+      [PI * 0.16, PI * 0.36, PI * 0.15, 0.006],
+      [PI * 0.5, PI * 0.2, PI * 0.12, 0.004],
+      [PI * 0.68, PI * 0.16, PI * 0.08, 0.002]
+    ].forEach(([ps, pl, tl, dr]) => {
+      const lock = shell(ps, pl, PI * 0.24, tl, HR + dr);
+      lock.rotation.z = -0.32;
     });
+    // Ears peeking out under the hair
+    [-1, 1].forEach((s) => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skinM);
+      ear.scale.set(0.55, 1, 0.8);
+      ear.position.set(s * 0.43, headY - 0.06, 0.02);
+      g.add(ear);
+    });
+  } else {
+    // Center part: two curtains sloping away from the part, then long hair
+    const curtainL = shell(PI * 0.2, PI * 0.29, PI * 0.22, PI * 0.15, HR + 0.005);
+    curtainL.rotation.z = -0.5;
+    const curtainR = shell(PI * 0.51, PI * 0.29, PI * 0.22, PI * 0.15, HR + 0.005);
+    curtainR.rotation.z = 0.5;
+    // Sides falling to the shoulders, framing the face
+    [-1, 1].forEach((s) => {
+      const fall = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.62, 12), hairM);
+      fall.position.set(s * 0.37, headY - 0.3, 0.06);
+      fall.scale.z = 1.4;
+      g.add(fall);
+    });
+    // Length down the back
+    const length = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.37, 0.7, 22, 1, false, PI * 0.6, PI * 0.8), hairM);
+    length.position.set(0, headY - 0.32, -0.02);
+    g.add(length);
   }
 
   // Minh's round glasses
@@ -956,6 +985,13 @@ export function makeChibi(opts = {}) {
     bridge.position.set(0, headY + 0.04, 0.42);
     g.add(bridge);
   }
+  g.traverse((o) => {
+    if (o.isMesh) {
+      o.userData.noReceiveShadow = true;
+      o.castShadow = true;
+      o.receiveShadow = false;
+    }
+  });
   g.userData.chibi = who;
   return g;
 }
