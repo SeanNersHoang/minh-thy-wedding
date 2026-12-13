@@ -669,13 +669,35 @@ export function runGardenBloom3D(stage, ctx) {
     pl.crop.scale.setScalar(Math.max(0.01, cropT) * bodyScale);
   }
 
-  // Floating "+100 🍅" popups
+  // Small, quiet "+100" text that floats up a little and fades (no label pill)
   const popups = [];
-  function popup(text, pos, color = 'rgba(10,61,31,0.92)') {
-    const s = makeLabelSprite(text, color, '#fff8e2', 2.3);
-    s.position.copy(pos);
-    scene.add(s);
-    popups.push({ sprite: s, life: 1 });
+  function popup(text, pos, color = '#fff8e2') {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 96;
+    const g2 = c.getContext('2d');
+    g2.font = 'bold 54px Georgia, serif';
+    g2.textAlign = 'center';
+    g2.textBaseline = 'middle';
+    g2.lineWidth = 8;
+    g2.strokeStyle = 'rgba(10, 40, 20, 0.55)';
+    g2.strokeText(text, 128, 50);
+    g2.fillStyle = color;
+    g2.fillText(text, 128, 50);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+    sprite.scale.set(1.15, 0.43, 1);
+    sprite.position.copy(pos);
+    scene.add(sprite);
+    popups.push({ sprite, life: 1 });
+  }
+
+  // Gentle bump on the score in the top bar instead of loud effects in the scene
+  const scoreEl = shell.root.querySelector('#fs3d-score');
+  function bumpScore(bad = false) {
+    if (!scoreEl) return;
+    scoreEl.classList.remove('is-bump', 'is-drop');
+    void scoreEl.offsetWidth; // restart the animation
+    scoreEl.classList.add(bad ? 'is-drop' : 'is-bump');
   }
 
   // ------------------------------------------------------------- squirrels
@@ -761,8 +783,9 @@ export function runGardenBloom3D(stage, ctx) {
     sq.fleeDir.copy(away.normalize());
     shooed++;
     score += 25;
-    popup('SHOO! +25', sq.group.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 'rgba(180,83,9,0.95)');
-    particles.burst(sq.group.position.clone().add(new THREE.Vector3(0, 0.6, 0)), 0xd4a373, 14);
+    popup('+25', sq.group.position.clone().add(new THREE.Vector3(0, 1.6, 0)));
+    particles.burst(sq.group.position.clone().add(new THREE.Vector3(0, 0.6, 0)), 0xd4a373, 5);
+    bumpScore();
     ctx.sfx.perfect();
   }
 
@@ -834,12 +857,13 @@ export function runGardenBloom3D(stage, ctx) {
           pl.root.rotation.z = Math.sin(t * 2 + b.x) * 0.04;
           if (pl.growth >= 1) {
             pl.ripeTimer += dt;
-            pl.root.scale.setScalar(1 + Math.sin(pl.ripeTimer * 18) * 0.06);
+            pl.root.scale.setScalar(1 + Math.sin(pl.ripeTimer * 7) * 0.04);
             if (pl.ripeTimer > 0.45) {
               harvested++;
               score += pl.type.pts;
-              popup(`+${pl.type.pts} ${pl.type.label}`, new THREE.Vector3(b.x, 2.3, b.z));
-              particles.burst(new THREE.Vector3(b.x, 1.3, b.z), 0xfacc15, 16);
+              popup(`+${pl.type.pts}`, new THREE.Vector3(b.x, 1.9, b.z));
+              particles.burst(new THREE.Vector3(b.x, 1.3, b.z), 0xfde68a, 5);
+              bumpScore();
               ctx.sfx.correct();
               b.group.remove(pl.root);
               b.plant = null;
@@ -914,8 +938,8 @@ export function runGardenBloom3D(stage, ctx) {
           b.targetedBy = null;
           lost++;
           score = Math.max(0, score - 50);
-          popup('-50 🐿️', new THREE.Vector3(b.x, 2.1, b.z), 'rgba(185,28,28,0.95)');
-          shell.showBanner('A SQUIRREL DUG UP A BED!', true);
+          popup('−50', new THREE.Vector3(b.x, 1.7, b.z), '#fca5a5');
+          bumpScore(true);
           ctx.sfx.hit();
           sq.state = 'fleeing';
           sq.fleeDir.copy(g.position).setY(0).normalize();
@@ -930,9 +954,9 @@ export function runGardenBloom3D(stage, ctx) {
 
     for (let i = popups.length - 1; i >= 0; i--) {
       const p = popups[i];
-      p.life -= dt * 1.1;
-      p.sprite.position.y += dt * 1.2;
-      p.sprite.material.opacity = Math.max(0, Math.min(1, p.life * 1.6));
+      p.life -= dt * 1.25;
+      p.sprite.position.y += dt * 0.6;
+      p.sprite.material.opacity = Math.max(0, Math.min(1, p.life * 2));
       if (p.life <= 0) {
         scene.remove(p.sprite);
         popups.splice(i, 1);
