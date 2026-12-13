@@ -14,7 +14,7 @@ import {
   makeLantern,
   makeStringLights,
   makePerson
-} from './engine-3d.js?v=9';
+} from './engine-3d.js?v=11';
 
 // ============================================================================
 // 7. FLOWERS FOR THY, CHOCOLATE FOR MINH 3D (Feb 14 Valentine's Sorter!)
