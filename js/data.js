@@ -624,7 +624,7 @@ window.WEDDING_DATA = {
             ]
           },
           {
-            q: 'Will the ceremony be indoors or outdoors?',
+            q: 'Will the reception be indoors or outdoors?',
             a: [
               "The reception will be held indoors in climate-controlled rooms, so you don't need to worry about humidity or rain during the celebration."
             ]
@@ -632,13 +632,13 @@ window.WEDDING_DATA = {
           {
             q: 'Will there be dancing during the wedding?',
             a: [
-              "Even though we don't have a dedicated social dance segment in the formal program, we'd love to celebrate our love for swing dance with friends through a mini jam and/or snowball dance. Please join us on the dance floor!"
+              "Yes! After our first dance at 9:00 PM, the floor opens for social swing dancing until 10:00 PM. Whether you've been dancing for years or have never tried swing, come join us on the dance floor!"
             ]
           },
           {
             q: 'What should I do if I have dietary restrictions?',
             a: [
-              'Your comfort is important to us, and we want everyone to enjoy the celebration. Because the wedding menu is set in advance, the venue is unable to make individual alterations or substitutions on the day of the event. A menu listing the ingredients for every dish will be provided at each table so you can navigate the meal safely.'
+              'Good news: the venue can accommodate dietary restrictions and allergies. Just add them in the “Dietary Notes or Allergies” field when you RSVP, and we’ll make sure the venue has them.'
             ]
           }
         ]
@@ -650,8 +650,8 @@ window.WEDDING_DATA = {
         labels: {
           fullName: 'Full Name *',
           fullNamePlaceholder: 'e.g., Sarah Fortune',
-          contact: 'Email or Phone / WhatsApp *',
-          contactPlaceholder: 'you@example.com or +1 / +84 ...',
+          contact: 'Email *',
+          contactPlaceholder: 'you@example.com',
           attending: 'Will you be attending the Wedding Reception? *',
           accept: 'Joyfully Accepts',
           decline: 'Regretfully Declines',
@@ -659,12 +659,13 @@ window.WEDDING_DATA = {
           guestNames: 'Additional Guest Name (if 2 guests)',
           guestNamesPlaceholder: 'Full name of your plus-one',
           dietary: 'Dietary Notes or Allergies',
-          dietaryPlaceholder: 'Optional — note that the banquet menu is fixed with ingredient cards at each table',
+          dietaryPlaceholder: 'Optional — e.g., vegetarian, shellfish or nut allergy',
           submit: 'Send RSVP',
           submitting: 'Sending...'
         },
         messages: {
-          validation: 'Please enter your full name, contact info, and whether you can attend.',
+          validation: 'Please enter your full name, email, and whether you can attend.',
+          invalidEmail: 'Please enter a valid email address (e.g., you@example.com).',
           successLive: 'Thank you, {name}! Your RSVP has been sent to Minh & Thy. We cannot wait to celebrate with you!',
           emailFallbackBtn: 'Send via Email App Instead',
           resetBtn: 'Submit Another Response',
@@ -940,13 +941,13 @@ window.WEDDING_DATA = {
           {
             q: 'Trong tiệc cưới có phần khiêu vũ không?',
             a: [
-              'Dù chương trình không có phần social dance riêng, tụi mình vẫn rất muốn chia sẻ tình yêu swing dance cùng bạn bè bằng một màn jam nhỏ hoặc snowball dance. Nhớ ra sàn nhảy chung vui cùng Minh & Thy nhé!'
+              'Có chứ! Sau điệu nhảy đầu tiên của cô dâu chú rể lúc 21:00, sàn nhảy sẽ mở cho mọi người cùng social dance swing đến 22:00. Dù bạn đã nhảy lâu năm hay chưa từng thử swing, hãy ra sàn chung vui cùng Minh & Thy nhé!'
             ]
           },
           {
             q: 'Nếu mình có dị ứng hoặc ăn kiêng thì sao?',
             a: [
-              'Sự thoải mái của bạn luôn là ưu tiên hàng đầu. Vì thực đơn tiệc cưới được đặt cố định từ trước nên nhà hàng không thể thay đổi từng món trong ngày tiệc. Tuy nhiên, trên mỗi bàn sẽ có thực đơn ghi rõ thành phần từng món để bạn dễ dàng lựa chọn an toàn.'
+              'Tin vui: nhà hàng có thể điều chỉnh món ăn cho khách ăn kiêng hoặc bị dị ứng. Bạn chỉ cần ghi chú trong mục “Ghi chú dị ứng / ăn kiêng” khi gửi RSVP, tụi mình sẽ báo lại với nhà hàng.'
             ]
           }
         ]
@@ -958,8 +959,8 @@ window.WEDDING_DATA = {
         labels: {
           fullName: 'Họ và tên *',
           fullNamePlaceholder: 'Ví dụ: Nguyễn Minh Anh',
-          contact: 'Email hoặc SĐT / WhatsApp *',
-          contactPlaceholder: 'ban@example.com hoặc +84 ...',
+          contact: 'Email *',
+          contactPlaceholder: 'ban@example.com',
           attending: 'Bạn có thể tham dự Tiệc Cưới không? *',
           accept: 'Hân hạnh tham dự',
           decline: 'Rất tiếc không thể tham dự',
@@ -967,12 +968,13 @@ window.WEDDING_DATA = {
           guestNames: 'Tên khách đi cùng (nếu đi 2 người)',
           guestNamesPlaceholder: 'Ghi rõ họ tên người đi cùng bạn',
           dietary: 'Ghi chú dị ứng / ăn kiêng',
-          dietaryPlaceholder: 'Không bắt buộc — trên mỗi bàn tiệc đều có danh sách thành phần món ăn',
+          dietaryPlaceholder: 'Không bắt buộc — ví dụ: ăn chay, dị ứng hải sản hoặc đậu phộng',
           submit: 'Gửi xác nhận',
           submitting: 'Đang gửi...'
         },
         messages: {
-          validation: 'Vui lòng điền họ tên, thông tin liên hệ và xác nhận tham dự.',
+          validation: 'Vui lòng điền họ tên, email và xác nhận tham dự.',
+          invalidEmail: 'Vui lòng nhập địa chỉ email hợp lệ (ví dụ: ban@example.com).',
           successLive: 'Cảm ơn {name}! Xác nhận của bạn đã được gửi đến Minh & Thy. Rất mong được gặp bạn trong ngày vui!',
           emailFallbackBtn: 'Gửi qua ứng dụng Email',
           resetBtn: 'Gửi thêm phản hồi khác',
