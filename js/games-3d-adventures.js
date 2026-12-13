@@ -16,7 +16,7 @@ import {
   makeStringLights,
   isCozy,
   makeChibi
-} from './engine-3d.js?v=7';
+} from './engine-3d.js?v=8';
 
 // ============================================================================
 // 4. MINH'S 3D WOOD CHOPPER (Timberman-Style 3D Lumberjack in Tahoe Sunset!)
