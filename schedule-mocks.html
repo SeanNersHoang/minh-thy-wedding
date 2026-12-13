@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minh &amp; Thy — Schedule Page Mocks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Italiana&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #fcf8f5;
+      --bg-sage: #f3f1eb;
+      --forest: #0a3d1f;
+      --forest-hover: #13542d;
+      --forest-muted: rgba(10, 61, 31, 0.72);
+      --forest-border: rgba(10, 61, 31, 0.16);
+      --gold: #c6a15b;
+      --white: #ffffff;
+      --font-display: 'Italiana', 'Cormorant Garamond', Georgia, serif;
+      --font-body: 'Lora', Georgia, serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-cream);
+      color: var(--forest);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ============================================================
+       SHARED COMPACT HEADER
+       ============================================================ */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: rgba(252, 248, 245, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(10, 61, 31, 0.08);
+    }
+
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .site-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--forest);
+      text-decoration: none;
+    }
+
+    .main-nav {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .nav-link {
+      font-size: 14px;
+      color: var(--forest);
+      text-decoration: none;
+      position: relative;
+      padding: 4px 0;
+    }
+
+    .nav-link.is-active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 1.5px;
+      background: var(--forest);
+    }
+
+    .lang-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--forest-border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+    }
+    .lang-pill .on { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .lang-pill .off { opacity: 0.45; }
+
+    /* Shared buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 4px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 170ms ease;
+      border: 1.5px solid var(--forest);
+    }
+    .btn-primary { background: var(--forest); color: #fff; }
+    .btn-primary:hover { background: var(--forest-hover); }
+    .btn-outline { background: transparent; color: var(--forest); }
+    .btn-outline:hover { background: var(--bg-sage); }
+
+    .mock-view { display: none; }
+    .mock-view.is-active { display: block; }
+
+    /* ============================================================
+       FLOATING SWITCHER BAR
+       ============================================================ */
+    .mock-toolbar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: rgba(10, 35, 20, 0.94);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 999px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.28);
+      max-width: calc(100vw - 24px);
+    }
+
+    .mock-tab {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: transparent;
+      color: rgba(255, 255, 255, 0.86);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 150ms ease;
+      white-space: nowrap;
+    }
+    .mock-tab:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+    .mock-tab.is-active { background: var(--bg-cream); color: var(--forest); border-color: var(--bg-cream); }
+
+    /* ============================================================
+       MOCK 1: VENUE CARD + EVENING TIMELINE (2-COLUMN EDITORIAL)
+       ============================================================ */
+    .m1-wrap {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 36px 28px 96px;
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 48px;
+      align-items: start;
+    }
+
+    .m1-card {
+      background: var(--white);
+      border: 1px solid var(--forest-border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(10, 61, 31, 0.08);
+    }
+
+    .m1-photo {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      object-position: center 35%;
+      display: block;
+    }
+
+    .m1-body {
+      padding: 26px 28px 28px;
+    }
+
+    .m1-eyebrow {
+      margin: 0 0 6px;
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .m1-title {
+      margin: 0 0 14px;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: 34px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    .m1-meta-list {
+      border-top: 1px solid var(--forest-border);
+      border-bottom: 1px solid var(--forest-border);
+      padding: 14px 0;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .m1-meta-row {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 12px;
+    }
+
+    .m1-meta-key {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--forest-muted);
+      padding-top: 2px;
+    }
+
+    .m1-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .m1-timeline-head {
+      margin-bottom: 24px;
+    }
+
+    .m1-timeline-head p {
+      margin: 0 0 6px;
+      font-size: 11.5px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--forest-muted);
+    }
+
+    .m1-timeline-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: 38px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .m1-timeline {
+      position: relative;
+      padding-left: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .m1-timeline::before {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 8px;
+      bottom: 8px;
+      width: 1px;
+      background: linear-gradient(to bottom, var(--gold), var(--forest-border));
+    }
+
+    .m1-step {
+      position: relative;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(10, 61, 31, 0.08);
+    }
+
+    .m1-step:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .m1-step::before {
+      content: '';
+      position: absolute;
+      left: -26px;
+      top: 6px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--bg-cream);
+      border: 2px solid var(--gold);
+    }
+
+    .m1-time {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin: 0 0 3px;
+    }
+
+    .m1-step-title {
+      margin: 0 0 4px;
+      font-family: var(--font-display);
+      font-size: 22px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 400;
+    }
+
+    .m1-step-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--forest-muted);
+      line-height: 1.55;
+    }
+
+    /* ============================================================
+       MOCK 2: CLASSIC PRINTED PROGRAM (STATIONERY FRAME)
+       ============================================================ */
+    .m2-wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 32px 24px 96px;
+    }
+
+    .m2-paper {
+      background: var(--white);
+      border: 1px solid var(--forest-border);
+      border-radius: 6px;
+      padding: 14px;
+      box-shadow: 0 22px 54px rgba(10, 61, 31, 0.08);
+    }
+
+    .m2-inner {
+      border: 1px solid rgba(198, 161, 91, 0.45);
+      padding: 36px 42px;
+      text-align: center;
+    }
+
+    .m2-eyebrow {
+      margin: 0 0 8px;
+      font-size: 11.5px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .m2-title {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: 40px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .m2-venue-line {
+      margin: 0 0 18px;
+      font-size: 14.5px;
+      color: var(--forest-muted);
+    }
+
+    .m2-pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .m2-pill {
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--bg-sage);
+      font-size: 12.5px;
+      color: var(--forest);
+    }
+
+    .m2-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+
+    .m2-list {
+      text-align: left;
+      border-top: 1px solid var(--forest-border);
+      padding-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .m2-row {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 20px;
+      align-items: baseline;
+      padding-bottom: 14px;
+      border-bottom: 1px dotted rgba(10, 61, 31, 0.18);
+    }
+
+    .m2-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .m2-time {
+      font-family: var(--font-display);
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      color: var(--forest);
+      text-align: right;
+    }
+
+    .m2-row h4 {
+      margin: 0 0 2px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .m2-row p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--forest-muted);
+    }
+
+    /* ============================================================
+       MOCK 3: MODERN BENTO GRID (FITS ON ONE SCREEN!)
+       ============================================================ */
+    .m3-wrap {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 28px 28px 92px;
+    }
+
+    .m3-hero-bar {
+      background: var(--forest);
+      color: var(--bg-cream);
+      border-radius: 10px;
+      padding: 26px 32px;
+      display: grid;
+      grid-template-columns: 1.3fr auto;
+      gap: 24px;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .m3-hero-bar h1 {
+      margin: 4px 0 8px;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: 36px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .m3-hero-eyebrow {
+      margin: 0;
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .m3-hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 13.5px;
+      color: rgba(252, 248, 245, 0.86);
+    }
+
+    .m3-hero-btns {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .m3-hero-bar .btn-primary {
+      background: var(--bg-cream);
+      color: var(--forest);
+      border-color: var(--bg-cream);
+    }
+
+    .m3-hero-bar .btn-outline {
+      color: var(--bg-cream);
+      border-color: rgba(252, 248, 245, 0.4);
+    }
+    .m3-hero-bar .btn-outline:hover { background: rgba(252, 248, 245, 0.12); }
+
+    .m3-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .m3-card {
+      background: var(--white);
+      border: 1px solid var(--forest-border);
+      border-radius: 8px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .m3-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .m3-badge {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--forest);
+      background: var(--bg-sage);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .m3-num {
+      font-family: var(--font-display);
+      font-size: 22px;
+      color: var(--gold);
+    }
+
+    .m3-card h3 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: 22px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .m3-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--forest-muted);
+      line-height: 1.55;
+    }
+
+    /* ============================================================
+       MOCK 4: MINIMAL LUXURY SINGLE CARD (KEEPS SURPRISES SECRET)
+       ============================================================ */
+    .m4-wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 40px 28px 96px;
+      min-height: calc(100vh - 64px);
+      display: flex;
+      align-items: center;
+    }
+
+    .m4-card {
+      width: 100%;
+      background: var(--white);
+      border: 1px solid var(--forest-border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 0.96fr 1.04fr;
+      box-shadow: 0 24px 60px rgba(10, 61, 31, 0.1);
+    }
+
+    .m4-photo-pane {
+      position: relative;
+      min-height: 440px;
+      background: #102418;
+    }
+
+    .m4-photo-pane img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 36%;
+    }
+
+    .m4-photo-tag {
+      position: absolute;
+      left: 20px;
+      bottom: 20px;
+      background: rgba(10, 35, 20, 0.8);
+      backdrop-filter: blur(8px);
+      color: var(--bg-cream);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .m4-content {
+      padding: 40px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .m4-eyebrow {
+      margin: 0 0 8px;
+      font-size: 11.5px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .m4-title {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: 40px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .m4-date {
+      margin: 0 0 22px;
+      font-size: 15px;
+      color: var(--forest-muted);
+    }
+
+    .m4-rows {
+      border-top: 1px solid var(--forest-border);
+      border-bottom: 1px solid var(--forest-border);
+      padding: 16px 0;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      font-size: 14.5px;
+    }
+
+    .m4-row {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 12px;
+    }
+
+    .m4-key {
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--forest-muted);
+      padding-top: 2px;
+    }
+
+    .m4-note {
+      margin: 0 0 24px;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--forest-muted);
+    }
+
+    .m4-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 900px) {
+      .main-nav { display: none; }
+      .m1-wrap, .m4-card { grid-template-columns: 1fr; }
+      .m3-grid { grid-template-columns: 1fr; }
+      .m3-hero-bar { grid-template-columns: 1fr; }
+      .m2-inner { padding: 24px 18px; }
+      .m2-row { grid-template-columns: 80px 1fr; gap: 12px; }
+      .m4-photo-pane { min-height: 260px; }
+      .m4-content { padding: 26px 22px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#" class="site-title">MINH &amp; THY</a>
+      <nav class="main-nav">
+        <a href="#" class="nav-link">Home</a>
+        <a href="#" class="nav-link is-active">Schedule</a>
+        <a href="#" class="nav-link">Travel</a>
+        <a href="#" class="nav-link">Gallery</a>
+        <a href="#" class="nav-link">Registry</a>
+        <a href="#" class="nav-link">FAQs</a>
+        <a href="#" class="nav-link">RSVP</a>
+      </nav>
+      <div class="lang-pill"><span class="on">EN</span> <span>|</span> <span class="off">VI</span></div>
+    </div>
+  </header>
+
+  <!-- ================================================================
+       MOCK 1: VENUE CARD + EVENING TIMELINE
+       ================================================================ -->
+  <section id="view-1" class="mock-view is-active">
+    <div class="m1-wrap">
+      <aside class="m1-card">
+        <img src="assets/images/hero-2.jpg" alt="Minh and Thy dancing at sunset" class="m1-photo" />
+        <div class="m1-body">
+          <p class="m1-eyebrow">Friday, December 25, 2026</p>
+          <h1 class="m1-title">Wedding Reception</h1>
+          <div class="m1-meta-list">
+            <div class="m1-meta-row">
+              <span class="m1-meta-key">Time</span>
+              <span><strong>5:30 PM – 10:00 PM</strong></span>
+            </div>
+            <div class="m1-meta-row">
+              <span class="m1-meta-key">Venue</span>
+              <span><strong>GEM Center</strong> · Castor Hall (5th Floor)</span>
+            </div>
+            <div class="m1-meta-row">
+              <span class="m1-meta-key">Address</span>
+              <span>8 Nguyễn Bỉnh Khiêm, Đa Kao, District 1, Ho Chi Minh City</span>
+            </div>
+            <div class="m1-meta-row">
+              <span class="m1-meta-key">Attire</span>
+              <span>Semi-Formal / Cocktail · Indoor (A/C)</span>
+            </div>
+          </div>
+          <div class="m1-actions">
+            <a href="#" class="btn btn-outline">Google Maps</a>
+            <a href="#" class="btn btn-primary">Add to Calendar</a>
+          </div>
+        </div>
+      </aside>
+
+      <div>
+        <div class="m1-timeline-head">
+          <p>Order of the Evening</p>
+          <h2>Evening Itinerary</h2>
+        </div>
+        <div class="m1-timeline">
+          <article class="m1-step">
+            <p class="m1-time">5:30 PM</p>
+            <h3 class="m1-step-title">Welcome &amp; Photos</h3>
+            <p class="m1-step-desc">Arrive at Castor Hall (5th Floor), grab a welcome drink, and take photos with Minh &amp; Thy.</p>
+          </article>
+          <article class="m1-step">
+            <p class="m1-time">7:00 PM</p>
+            <h3 class="m1-step-title">Grand Entrance &amp; Time-Capsule Ritual</h3>
+            <p class="m1-step-desc">Welcoming the bride &amp; groom, assembling their handcrafted reclaimed-wood box, and sealing letters for their 5th anniversary.</p>
+          </article>
+          <article class="m1-step">
+            <p class="m1-time">7:30 PM</p>
+            <h3 class="m1-step-title">Dinner &amp; Family Toasts</h3>
+            <p class="m1-step-desc">Raise a glass — Một, hai, ba, Dô! Enjoy dinner as Minh, Thy, and both families visit each table.</p>
+          </article>
+          <article class="m1-step">
+            <p class="m1-time">8:20 PM</p>
+            <h3 class="m1-step-title">Live Saxophone &amp; Friends' Speeches</h3>
+            <p class="m1-step-desc">Live saxophone ballads by Khôi followed by heartfelt words from Michael, Tài, and Rosetta.</p>
+          </article>
+          <article class="m1-step">
+            <p class="m1-time">9:00 PM – 10:00 PM</p>
+            <h3 class="m1-step-title">Swing First Dance, Snowball &amp; Farewell</h3>
+            <p class="m1-step-desc">First dance to <em>Mill House Stomp</em>, Steal Jam, Snowball dance floor, flower wrapping, and bouquet toss!</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       MOCK 2: CLASSIC PRINTED PROGRAM
+       ============================================================ -->
+  <section id="view-2" class="mock-view">
+    <div class="m2-wrap">
+      <div class="m2-paper">
+        <div class="m2-inner">
+          <p class="m2-eyebrow">The Wedding Reception · Christmas Evening</p>
+          <h1 class="m2-title">Friday, December 25, 2026</h1>
+          <p class="m2-venue-line">GEM Center · Castor Hall (5th Floor) · 8 Nguyễn Bỉnh Khiêm, District 1, Ho Chi Minh City</p>
+          <div class="m2-pills">
+            <span class="m2-pill">5:30 PM – 10:00 PM</span>
+            <span class="m2-pill">Semi-Formal / Cocktail Attire</span>
+            <span class="m2-pill">Indoor · Air-Conditioned</span>
+          </div>
+          <div class="m2-actions">
+            <a href="#" class="btn btn-outline">Open in Google Maps</a>
+            <a href="#" class="btn btn-primary">Add to Calendar</a>
+          </div>
+
+          <div class="m2-list">
+            <div class="m2-row">
+              <span class="m2-time">5:30 PM</span>
+              <div><h4>Welcome &amp; Cocktail Hour</h4><p>Photos, mingling, and holiday cheer in Castor Hall (5F).</p></div>
+            </div>
+            <div class="m2-row">
+              <span class="m2-time">7:00 PM</span>
+              <div><h4>Entrance &amp; 5-Year Wood Box Ritual</h4><p>Minh &amp; Thy enter and seal their letters inside a box crafted from their home renovation.</p></div>
+            </div>
+            <div class="m2-row">
+              <span class="m2-time">7:30 PM</span>
+              <div><h4>Dinner Banquet &amp; Cheers</h4><p>Family toast and dinner service.</p></div>
+            </div>
+            <div class="m2-row">
+              <span class="m2-time">8:20 PM</span>
+              <div><h4>Live Saxophone &amp; Toasts</h4><p>Romantic saxophone set by Khôi and speeches from close friends.</p></div>
+            </div>
+            <div class="m2-row">
+              <span class="m2-time">9:00 PM</span>
+              <div><h4>Swing Jazz First Dance &amp; Snowball</h4><p>Join us on the floor for our Steal Jam, Snowball dance, and open dancing until 10:00 PM.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       MOCK 3: MODERN BENTO GRID (1-SCREEN OVERVIEW)
+       ================================================================ -->
+  <section id="view-3" class="mock-view">
+    <div class="m3-wrap">
+      <div class="m3-hero-bar">
+        <div>
+          <p class="m3-hero-eyebrow">The Wedding Day · Friday, December 25, 2026</p>
+          <h1>Wedding Reception at GEM Center</h1>
+          <div class="m3-hero-meta">
+            <span>5:30 PM – 10:00 PM</span>
+            <span>·</span>
+            <span>Castor Hall, 5th Floor · District 1, HCMC</span>
+            <span>·</span>
+            <span>Semi-Formal / Cocktail · Indoor</span>
+          </div>
+        </div>
+        <div class="m3-hero-btns">
+          <a href="#" class="btn btn-outline">Map</a>
+          <a href="#" class="btn btn-primary">Add to Calendar</a>
+        </div>
+      </div>
+
+      <div class="m3-grid">
+        <article class="m3-card">
+          <div class="m3-card-top"><span class="m3-badge">5:30 PM</span><span class="m3-num">01</span></div>
+          <h3>Welcome &amp; Photos</h3>
+          <p>Doors open at Castor Hall (5F). Come say hi, sign the guestbook, and take photos before the ceremony begins.</p>
+        </article>
+        <article class="m3-card">
+          <div class="m3-card-top"><span class="m3-badge">7:00 PM</span><span class="m3-num">02</span></div>
+          <h3>Entrance &amp; Wood Box</h3>
+          <p>Bride &amp; groom entrance followed by assembling their handcrafted wooden time-capsule box for year five.</p>
+        </article>
+        <article class="m3-card">
+          <div class="m3-card-top"><span class="m3-badge">7:30 PM</span><span class="m3-num">03</span></div>
+          <h3>Dinner &amp; Toasts</h3>
+          <p>Champagne cheer with both families and banquet dinner served while Minh &amp; Thy visit every table.</p>
+        </article>
+        <article class="m3-card">
+          <div class="m3-card-top"><span class="m3-badge">8:20 PM</span><span class="m3-num">04</span></div>
+          <h3>Live Saxophone</h3>
+          <p>Enjoy classic love songs played live on saxophone by Khôi while the evening transitions into speeches.</p>
+        </article>
+        <article class="m3-card">
+          <div class="m3-card-top"><span class="m3-badge">8:35 PM</span><span class="m3-num">05</span></div>
+          <h3>Friends Share</h3>
+          <p>Warm stories and toasts from Michael, Tài (who introduced Minh &amp; Thy!), and Rosetta.</p>
+        </article>
+        <article class="m3-card">
+          <div class="m3-card-top"><span class="m3-badge">9:00 – 10:00</span><span class="m3-num">06</span></div>
+          <h3>Swing Dance &amp; Farewell</h3>
+          <p>First dance, Steal Jam, Snowball dance floor, flower wrapping favors, and bouquet toss to close the night.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       MOCK 4: MINIMAL LUXURY CARD (NO DETAILED TIMELINE / KEEPS SURPRISES)
+       ================================================================ -->
+  <section id="view-4" class="mock-view">
+    <div class="m4-wrap">
+      <div class="m4-card">
+        <div class="m4-photo-pane">
+          <img src="assets/images/hero-2.jpg" alt="Minh and Thy dancing at sunset" />
+          <span class="m4-photo-tag">Ho Chi Minh City · Dec 25, 2026</span>
+        </div>
+        <div class="m4-content">
+          <p class="m4-eyebrow">The Wedding Day</p>
+          <h1 class="m4-title">Wedding Reception</h1>
+          <p class="m4-date">Friday, December 25, 2026 · Christmas Evening</p>
+          <div class="m4-rows">
+            <div class="m4-row">
+              <span class="m4-key">Time</span>
+              <span><strong>5:30 PM – 10:00 PM</strong></span>
+            </div>
+            <div class="m4-row">
+              <span class="m4-key">Venue</span>
+              <span><strong>GEM Center</strong> — Castor Hall, 5th Floor</span>
+            </div>
+            <div class="m4-row">
+              <span class="m4-key">Address</span>
+              <span>8 Đường Nguyễn Bỉnh Khiêm, Đa Kao, District 1, HCMC</span>
+            </div>
+            <div class="m4-row">
+              <span class="m4-key">Attire</span>
+              <span>Semi-Formal / Cocktail Attire · Indoor (Air-Conditioned)</span>
+            </div>
+          </div>
+          <p class="m4-note">Join us for an evening of dinner, heartfelt toasts, live music, and swing dancing as we celebrate our marriage together in the heart of Saigon.</p>
+          <div class="m4-actions">
+            <a href="#" class="btn btn-primary">Add to Calendar</a>
+            <a href="#" class="btn btn-outline">Open in Google Maps</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Floating Switcher -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Switch schedule mockups">
+    <button type="button" class="mock-tab is-active" data-view="1">1 · Split Card + Timeline</button>
+    <button type="button" class="mock-tab" data-view="2">2 · Printed Program</button>
+    <button type="button" class="mock-tab" data-view="3">3 · 1-Screen Bento Grid</button>
+    <button type="button" class="mock-tab" data-view="4">4 · Minimal Card (No Spoilers)</button>
+  </div>
+
+  <script>
+    function setView(id) {
+      document.querySelectorAll('.mock-view').forEach((el) => el.classList.toggle('is-active', el.id === 'view-' + id));
+      document.querySelectorAll('.mock-tab').forEach((b) => b.classList.toggle('is-active', b.dataset.view === id));
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    document.querySelectorAll('.mock-tab').forEach((btn) => {
+      btn.addEventListener('click', () => setView(btn.dataset.view));
+    });
+    const params = new URLSearchParams(window.location.search);
+    if (['1', '2', '3', '4'].includes(params.get('mock'))) {
+      setView(params.get('mock'));
+    }
+  </script>
+</body>
+</html>
