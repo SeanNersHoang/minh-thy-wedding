@@ -701,7 +701,7 @@
         attending,
         partySize: isAttending ? $('#rsvp-party-size').value : '0',
         guestNames: isAttending ? $('#rsvp-guest-names').value.trim() : '',
-        events: isAttending ? 'Wedding Reception at GEM Center (5:30 PM – 10:00 PM)' : '',
+        events: isAttending ? 'Wedding Reception at GEM Center (6:00 PM – 10:00 PM)' : '',
         dietary: isAttending ? $('#rsvp-dietary').value.trim() : ''
       };
 
