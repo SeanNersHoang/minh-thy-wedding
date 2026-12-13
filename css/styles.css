@@ -343,12 +343,16 @@ textarea {
   margin: 0 0 12px;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(40px, 5vw, 68px);
+  font-size: clamp(38px, 4.6vw, 64px);
   letter-spacing: 0.08em;
-  line-height: 1.05;
+  line-height: 1.08;
   text-transform: uppercase;
   color: var(--bg-cream);
   text-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+}
+
+.cinema-names span {
+  white-space: nowrap;
 }
 
 .cinema-amp {

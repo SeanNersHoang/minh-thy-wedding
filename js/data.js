@@ -619,9 +619,9 @@ window.WEDDING_DATA = {
       },
       hero: {
         eyebrow: 'Chung Vui Cùng Tụi Mình Tại Sài Gòn',
-        bride: 'Thy Đỗ',
+        bride: 'Phương Thy',
         and: '&',
-        groom: 'Minh Hoàng',
+        groom: 'Hoàng Minh',
         date: '25 tháng 12, 2026',
         location: 'TP. Hồ Chí Minh, Việt Nam',
         cta: 'Xác nhận tham dự',
