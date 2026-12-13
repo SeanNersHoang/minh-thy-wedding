@@ -1528,43 +1528,6 @@ main {
 }
 
 /* ============================================================================
-   FOOTER
-   ============================================================================ */
-
-.site-footer {
-  text-align: center;
-  padding: 44px 20px 64px;
-  border-top: 1px solid var(--forest-border);
-  margin-top: 32px;
-}
-
-.footer-monogram {
-  margin: 0 0 6px;
-  font-family: var(--font-display);
-  font-size: 28px;
-  letter-spacing: 0.16em;
-}
-
-.footer-date {
-  margin: 0 0 4px;
-  font-size: 14px;
-}
-
-.footer-tagline {
-  margin: 0 0 18px;
-  font-size: 13px;
-  font-style: italic;
-  color: var(--forest-muted);
-}
-
-.footer-top-link {
-  font-size: 13px;
-  text-decoration: none;
-  border-bottom: 1px solid var(--forest-border);
-  padding-bottom: 2px;
-}
-
-/* ============================================================================
    RESPONSIVE BREAKPOINTS
    ============================================================================ */
 

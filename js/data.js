@@ -574,11 +574,6 @@ window.WEDDING_DATA = {
           resetBtn: 'Submit Another Response',
           error: 'Could not send automatically right now. Please try again or tap below to send your RSVP directly by email.'
         }
-      },
-      footer: {
-        tagline: 'With love from Ho Chi Minh City',
-        dateLine: 'Minh Hoang & Thy Do · December 25, 2026',
-        backToTop: 'Back to top'
       }
     },
 
@@ -796,11 +791,6 @@ window.WEDDING_DATA = {
           resetBtn: 'Gửi thêm phản hồi khác',
           error: 'Chưa thể gửi tự động lúc này. Vui lòng thử lại hoặc nhấn nút bên dưới để gửi RSVP trực tiếp qua email.'
         }
-      },
-      footer: {
-        tagline: 'Gửi trọn yêu thương từ TP. Hồ Chí Minh',
-        dateLine: 'Minh Hoàng & Thy Đỗ · 25 tháng 12, 2026',
-        backToTop: 'Lên đầu trang'
       }
     }
   }

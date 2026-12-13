@@ -873,10 +873,6 @@
     $('#hero-location').textContent = copy.hero.location;
     $('#hero-cta').textContent = copy.hero.cta;
 
-    $('#footer-date').textContent = copy.footer.dateLine;
-    $('#footer-tagline').textContent = copy.footer.tagline;
-    $('#footer-top-link').textContent = `${copy.footer.backToTop} ↑`;
-
     $$('.lang-btn').forEach((btn) => {
       const active = btn.dataset.lang === state.lang;
       btn.classList.toggle('is-active', active);
