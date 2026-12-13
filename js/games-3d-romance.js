@@ -158,47 +158,6 @@ export function runValentineSort3D(stage, ctx) {
   scene.add(minh);
   const people = { thy, minh };
 
-  // Name tags with direction arrows
-  // Thought bubbles with pictures of what each of them loves (no words)
-  function thoughtBubble(emojis) {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 300;
-    const g2 = c.getContext('2d');
-    g2.fillStyle = 'rgba(255,255,255,0.95)';
-    g2.strokeStyle = 'rgba(90,59,38,0.85)';
-    g2.lineWidth = 8;
-    const r = 70;
-    g2.beginPath();
-    g2.moveTo(40 + r, 20);
-    g2.arcTo(472, 20, 472, 200, r);
-    g2.arcTo(472, 200, 40, 200, r);
-    g2.arcTo(40, 200, 40, 20, r);
-    g2.arcTo(40, 20, 472, 20, r);
-    g2.closePath();
-    g2.fill();
-    g2.stroke();
-    [[256, 236, 20], [256, 276, 11]].forEach(([x, y, rr]) => {
-      g2.beginPath();
-      g2.arc(x, y, rr, 0, Math.PI * 2);
-      g2.fill();
-      g2.stroke();
-    });
-    g2.font = '78px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-    g2.textAlign = 'center';
-    g2.textBaseline = 'middle';
-    const step = 400 / emojis.length;
-    emojis.forEach((em, i) => g2.fillText(em, 56 + step * (i + 0.5), 116));
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
-    sp.scale.set(2.0, 1.17, 1);
-    return sp;
-  }
-  const thyTag = thoughtBubble(['🌹', '🌻', '🐻', '🍵']);
-  thyTag.position.set(-2.35, 2.9, 0.9);
-  scene.add(thyTag);
-  const minhTag = thoughtBubble(['🥖', '🍪', '🍫', '🔨']);
-  minhTag.position.set(2.35, 2.9, 0.9);
-  scene.add(minhTag);
   if (thy.userData.chibi) {
     // Storybook chibis are shorter: make them bigger and bring them beside the table
     [thy, minh].forEach((p, i) => {
@@ -206,8 +165,6 @@ export function runValentineSort3D(stage, ctx) {
       p.position.set(i === 0 ? -2.45 : 2.45, 0, 1.3);
     });
     table.scale.y = 0.62; // a lower table so the chibis show
-    thyTag.position.set(-2.45, 3.35, 1.5);
-    minhTag.position.set(2.45, 3.35, 1.5);
   }
 
   shadowize(scene);
@@ -290,16 +247,49 @@ export function runValentineSort3D(stage, ctx) {
         break;
       }
       case 'bread': {
-        // Crusty loaf with scored slashes and a baguette on a wooden board
-        add(new THREE.BoxGeometry(1.5, 0.1, 0.9), M(0xb07a4a), 0, 0.05);
-        add(new THREE.SphereGeometry(0.42, 20, 14), M(0xc8843d, { roughness: 0.75 }), -0.15, 0.36, 0).scale.set(1.45, 0.75, 1.0);
-        [-0.35, -0.12, 0.1].forEach((x) =>
-          add(new THREE.BoxGeometry(0.07, 0.04, 0.42), M(0xf3d29a), x - 0.05, 0.66, 0.02, 0.2, 0.5, 0)
-        );
-        add(new THREE.CapsuleGeometry(0.11, 1.2, 6, 12), M(0xd99a4e, { roughness: 0.7 }), 0.42, 0.55, 0.05, 0, 0, 1.15);
-        [-0.25, 0, 0.25].forEach((d) =>
-          add(new THREE.BoxGeometry(0.04, 0.03, 0.16), M(0xf3d29a), 0.42 + d * Math.cos(1.15) * -1, 0.55 + d * Math.sin(1.15), 0.15, 0, 0, 0.4)
-        );
+        // Japanese milk bread (shokupan): glossy domed top, soft cream crumb at the cut end,
+        // with a slice lying on the board
+        const crust = M(0xc56a24, { roughness: 0.32, emissive: 0x5a2a08, emissiveIntensity: 0.25 });
+        const side = M(0xd48c42, { roughness: 0.6 });
+        const crumb = M(0xfbecb8, { roughness: 0.95, emissive: 0xfbecb8, emissiveIntensity: 0.15 });
+        add(new THREE.BoxGeometry(1.6, 0.08, 1.15), M(0xc89a62), 0, 0.04, 0); // board
+        const loaf = new THREE.Group();
+        const part = (geo, mat, x, y, z) => {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(x, y, z);
+          loaf.add(m);
+          return m;
+        };
+        part(new THREE.BoxGeometry(0.8, 0.5, 1.0), side, 0, 0.25, 0); // loaf body
+        // Three puffy domes along the top; the front one is cut in half at the cut end
+        const dome = (phiStart, phiLen) => new THREE.SphereGeometry(0.4, 24, 14, phiStart, phiLen, 0, Math.PI / 2);
+        part(dome(0, Math.PI * 2), crust, 0, 0.5, -0.28).scale.set(1, 0.75, 0.62);
+        part(dome(0, Math.PI * 2), crust, 0, 0.5, 0.1).scale.set(1, 0.8, 0.62);
+        part(dome(Math.PI, Math.PI), crust, 0, 0.5, 0.5).scale.set(1, 0.8, 0.62);
+        // Soft cream crumb on the cut end
+        part(new THREE.BoxGeometry(0.72, 0.44, 0.02), crumb, 0, 0.27, 0.5);
+        part(new THREE.CircleGeometry(0.38, 24, 0, Math.PI), crumb, 0, 0.49, 0.512).scale.set(1, 0.8, 1);
+        loaf.position.set(-0.2, 0.08, -0.1);
+        loaf.rotation.y = 0.5;
+        g.add(loaf);
+        // A slice lying in front, tipped up a little so the crumb shows
+        const sliceShape = (w, h, k) => {
+          const sh = new THREE.Shape();
+          sh.moveTo(-w, 0);
+          sh.lineTo(w, 0);
+          sh.lineTo(w, h);
+          sh.absellipse(0, h, w, w * k, 0, Math.PI, false);
+          sh.lineTo(-w, 0);
+          return sh;
+        };
+        const slice = new THREE.Group();
+        const sc = new THREE.Mesh(new THREE.ExtrudeGeometry(sliceShape(0.3, 0.32, 0.75), { depth: 0.07, bevelEnabled: false }), side);
+        const sf = new THREE.Mesh(new THREE.ExtrudeGeometry(sliceShape(0.26, 0.3, 0.72), { depth: 0.01, bevelEnabled: false }), crumb);
+        sf.position.set(0, 0.03, 0.07);
+        slice.add(sc, sf);
+        slice.position.set(0.42, 0.13, 0.42);
+        slice.rotation.set(-1.15, 0, -0.35);
+        g.add(slice);
         break;
       }
       case 'truffles': {
