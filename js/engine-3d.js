@@ -836,8 +836,8 @@ export function makeChibi(opts = {}) {
   const isThy = who === 'thy';
   const isMinh = who === 'minh';
   const dress = isThy ? true : who === 'guest' ? !!opts.dress : false;
-  const top = isMinh ? 0xf1e4c3 : isThy ? 0x2b2522 : opts.top || 0x0a3d1f;
-  const bottom = isMinh ? 0x8c877c : opts.bottom || 0x3a3a44;
+  const top = isMinh ? 0xf7f6f2 : isThy ? 0x2b2522 : opts.top || 0x0a3d1f; // Minh: white polo
+  const bottom = isMinh ? 0x3d3f45 : opts.bottom || 0x3a3a44; // Minh: dark gray trousers
   const guestHair = [0x2a1d15, 0x4a3020, 0x1f1a17, 0x6b4423, 0x3b2a20][Math.floor(((opts.top || 0) % 97) / 20) % 5];
   const hairColor = isMinh ? 0x1c1512 : isThy ? 0x2a1c16 : opts.hair || guestHair;
   const longHair = isThy || (!isMinh && !!opts.longHair);
@@ -848,6 +848,7 @@ export function makeChibi(opts = {}) {
   const skinM = toonMat(skin);
   skinM.emissive = new THREE.Color(skin).multiplyScalar(0.38);
   const topM = toonMat(top);
+  if (isMinh) topM.emissive = new THREE.Color(0x4a4a48); // keeps the white polo reading white in warm light
   const bottomM = toonMat(bottom);
   const hairM = toonMat(hairColor);
   const shoeM = toonMat(isThy ? 0xf6f1e6 : 0x2a2420);
@@ -890,6 +891,12 @@ export function makeChibi(opts = {}) {
         collar.position.set(s * 0.07, 1.02, 0.13);
         collar.rotation.z = s * 0.35;
         g.add(collar);
+      });
+      // Polo placket with two little buttons
+      [0.97, 0.91].forEach((y) => {
+        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), toonMat(0xc9c6bd));
+        btn.position.set(0, y, 0.195);
+        g.add(btn);
       });
     }
     torsoY = 0.82;
