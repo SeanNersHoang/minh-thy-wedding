@@ -18,14 +18,21 @@
   <!-- Leaflet for Interactive Saigon Map -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
-  <link rel="stylesheet" href="css/styles.css?v=7" />
+  <link rel="stylesheet" href="css/styles.css?v=8" />
 </head>
 <body>
   <!-- Site Header & Navigation -->
   <header class="site-header" id="site-header">
-    <div class="header-top">
-      <div class="header-spacer" aria-hidden="true"></div>
+    <div class="header-inner">
       <a href="#home" class="site-title" id="site-title">MINH &amp; THY</a>
+      <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+        <a href="#home" class="nav-link is-active" data-nav="home">Home</a>
+        <a href="#schedule" class="nav-link" data-nav="schedule">Schedule</a>
+        <a href="#travel" class="nav-link" data-nav="travel">Travel</a>
+        <a href="#registry" class="nav-link" data-nav="registry">Registry</a>
+        <a href="#faqs" class="nav-link" data-nav="faqs">FAQs</a>
+        <a href="#rsvp" class="nav-link" data-nav="rsvp">RSVP</a>
+      </nav>
       <div class="header-controls">
         <div class="lang-toggle" role="group" aria-label="Language switcher">
           <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
@@ -39,24 +46,16 @@
         </button>
       </div>
     </div>
-
-    <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
-      <a href="#home" class="nav-link is-active" data-nav="home">Home</a>
-      <a href="#schedule" class="nav-link" data-nav="schedule">Schedule</a>
-      <a href="#travel" class="nav-link" data-nav="travel">Travel</a>
-      <a href="#registry" class="nav-link" data-nav="registry">Registry</a>
-      <a href="#faqs" class="nav-link" data-nav="faqs">FAQs</a>
-      <a href="#rsvp" class="nav-link" data-nav="rsvp">RSVP</a>
-    </nav>
   </header>
 
   <main>
     <!-- ================================================================
-         HOME / HERO PAGE
+         HOME / FULL-BLEED CINEMA HERO PAGE
          ================================================================ -->
     <section id="home" class="hero-section page-view is-active">
       <div class="hero-slideshow" id="hero-slideshow" aria-label="Engagement photo slideshow">
         <div class="hero-slides" id="hero-slides"></div>
+        <div class="hero-scrim" aria-hidden="true"></div>
 
         <button type="button" class="hero-arrow hero-arrow--prev" id="hero-prev" aria-label="Previous photo">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -65,29 +64,32 @@
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </button>
 
-        <div class="hero-indicators" id="hero-indicators" role="tablist" aria-label="Choose a hero photo"></div>
-      </div>
-
-      <!-- Couple Lockup with Symmetrical Botanical Garlands -->
-      <div class="couple-lockup-wrap">
-        <div class="couple-lockup">
-          <img src="assets/images/garland-left.png" alt="" class="garland garland--left" aria-hidden="true" />
-          <div class="couple-center">
-            <h1 class="couple-names">
+        <div class="hero-overlay">
+          <div class="hero-overlay-left">
+            <p class="hero-eyebrow" id="hero-eyebrow">Celebrate With Us in Saigon</p>
+            <h1 class="cinema-names">
               <span id="hero-bride">Thy Do</span>
-              <span class="couple-and" id="hero-and">and</span>
+              <span class="cinema-amp" id="hero-and">&amp;</span>
               <span id="hero-groom">Minh Hoang</span>
             </h1>
-
-            <p class="wedding-date" id="hero-date">December 25, 2026</p>
-            <p class="wedding-location" id="hero-location">Ho Chi Minh City, Vietnam</p>
-
-            <div class="countdown" id="countdown" aria-live="polite"></div>
-
-            <a href="#rsvp" class="btn btn-primary btn-hero-rsvp" id="hero-cta">RSVP</a>
+            <p class="cinema-meta">
+              <span id="hero-date">December 25, 2026</span>
+              <span class="cinema-dot" aria-hidden="true">·</span>
+              <span>GEM Center</span>
+              <span class="cinema-dot" aria-hidden="true">·</span>
+              <span id="hero-location">Ho Chi Minh City, Vietnam</span>
+            </p>
           </div>
-          <img src="assets/images/garland-right.png" alt="" class="garland garland--right" aria-hidden="true" />
+
+          <div class="hero-overlay-right">
+            <div class="cinema-countdown">
+              <div class="countdown" id="countdown" aria-live="polite"></div>
+            </div>
+            <a href="#rsvp" class="btn btn-cinema-rsvp" id="hero-cta">RSVP</a>
+          </div>
         </div>
+
+        <div class="hero-indicators" id="hero-indicators" role="tablist" aria-label="Choose a hero photo"></div>
       </div>
     </section>
 
@@ -279,7 +281,7 @@
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- Wedding Data & App Logic -->
-  <script src="js/data.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/data.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>

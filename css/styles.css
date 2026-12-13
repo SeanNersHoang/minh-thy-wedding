@@ -84,7 +84,7 @@ textarea {
 }
 
 /* ============================================================================
-   HEADER & NAVIGATION
+   SLIM SINGLE-ROW HEADER & NAVIGATION
    ============================================================================ */
 
 .site-header {
@@ -93,46 +93,42 @@ textarea {
   z-index: 900;
   background-color: rgba(252, 248, 245, 0.96);
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid transparent;
-  transition: border-color var(--transition), box-shadow var(--transition), padding var(--transition);
+  border-bottom: 1px solid rgba(10, 61, 31, 0.08);
+  transition: border-color var(--transition), box-shadow var(--transition);
 }
 
 .site-header.is-scrolled {
   border-bottom-color: var(--forest-border);
-  box-shadow: 0 4px 20px rgba(10, 61, 31, 0.05);
+  box-shadow: 0 4px 20px rgba(10, 61, 31, 0.06);
 }
 
-.header-top {
-  max-width: var(--max-width);
+.header-inner {
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 20px 24px 10px;
+  padding: 13px 28px;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 12px;
-}
-
-.site-header.is-scrolled .header-top {
-  padding: 12px 24px 6px;
+  gap: 20px;
 }
 
 .site-title {
   font-family: var(--font-display);
-  font-size: clamp(28px, 3.6vw, 38px);
+  font-size: clamp(22px, 2.2vw, 27px);
   font-weight: 400;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-decoration: none;
   color: var(--forest);
-  line-height: 1.2;
-  text-align: center;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 
 .header-controls {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 10px;
 }
 
 .lang-toggle {
@@ -195,19 +191,14 @@ textarea {
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 26px;
-  padding: 8px 20px 16px;
-}
-
-.site-header.is-scrolled .main-nav {
-  padding-bottom: 12px;
+  gap: 6px 26px;
 }
 
 .nav-link {
   position: relative;
   text-decoration: none;
-  font-size: 15px;
-  padding: 4px 2px 6px;
+  font-size: 14.5px;
+  padding: 4px 2px 5px;
   color: var(--forest);
   transition: opacity var(--transition);
 }
@@ -218,7 +209,7 @@ textarea {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 2px;
+  height: 1.5px;
   background-color: var(--forest);
   transform: scaleX(0);
   transform-origin: center;
@@ -231,7 +222,7 @@ textarea {
 }
 
 /* ============================================================================
-   HERO SLIDESHOW & COUPLE LOCKUP
+   FULL-BLEED CINEMA HERO
    ============================================================================ */
 
 .hero-section {
@@ -241,9 +232,11 @@ textarea {
 .hero-slideshow {
   position: relative;
   width: 100%;
-  height: clamp(400px, 68vh, 680px);
+  height: calc(100dvh - 60px);
+  min-height: 540px;
+  max-height: 920px;
   overflow: hidden;
-  background-color: #e8e0d8;
+  background-color: #0d2116;
 }
 
 .hero-slides {
@@ -256,7 +249,7 @@ textarea {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 750ms ease;
+  transition: opacity 850ms ease;
   pointer-events: none;
 }
 
@@ -269,19 +262,34 @@ textarea {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 20%;
+  object-position: center 34%;
+}
+
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(10, 32, 18, 0.14) 0%,
+    rgba(10, 32, 18, 0.03) 38%,
+    rgba(10, 32, 18, 0.58) 74%,
+    rgba(10, 32, 18, 0.86) 100%
+  );
 }
 
 .hero-arrow {
   position: absolute;
-  top: 50%;
+  top: 44%;
   transform: translateY(-50%);
-  z-index: 3;
+  z-index: 4;
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  background: rgba(10, 61, 31, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(10, 35, 20, 0.28);
+  backdrop-filter: blur(6px);
   color: var(--white);
   display: grid;
   place-items: center;
@@ -292,7 +300,7 @@ textarea {
 
 .hero-arrow:hover {
   opacity: 1;
-  background: rgba(10, 61, 31, 0.62);
+  background: rgba(10, 35, 20, 0.62);
 }
 
 .hero-arrow--prev {
@@ -303,132 +311,160 @@ textarea {
   right: 20px;
 }
 
-.hero-indicators {
+.hero-overlay {
   position: absolute;
-  left: 50%;
-  bottom: 22px;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: 48px;
   z-index: 3;
-  display: flex;
-  gap: 8px;
-}
-
-.hero-bar {
-  width: 34px;
-  height: 4px;
-  border: none;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.45);
-  cursor: pointer;
-  padding: 0;
-  transition: background-color var(--transition), transform var(--transition);
-}
-
-.hero-bar.is-active {
-  background: var(--white);
-  transform: scaleY(1.2);
-}
-
-/* Couple Lockup with Garlands */
-.couple-lockup-wrap {
-  max-width: 1080px;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 56px 20px 44px;
+  padding: 0 36px;
+  color: var(--bg-cream);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
 }
 
-.couple-lockup {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(120px, 270px) minmax(260px, 1fr) minmax(120px, 270px);
-  align-items: center;
-  justify-items: center;
-  gap: 12px;
+.hero-overlay-left {
+  max-width: 640px;
 }
 
-.garland {
-  width: 100%;
-  max-width: 265px;
-  height: auto;
-  object-fit: contain;
-  user-select: none;
-  pointer-events: none;
+.hero-eyebrow {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(252, 248, 245, 0.86);
 }
 
-.couple-center {
-  text-align: center;
-  padding: 8px 6px;
-}
-
-.couple-names {
-  margin: 0 0 22px;
+.cinema-names {
+  margin: 0 0 12px;
   font-family: var(--font-display);
   font-weight: 400;
+  font-size: clamp(40px, 5vw, 68px);
+  letter-spacing: 0.08em;
+  line-height: 1.05;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
-  line-height: 1.25;
-  font-size: clamp(34px, 4.6vw, 56px);
+  color: var(--bg-cream);
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+}
+
+.cinema-amp {
+  font-family: var(--font-display);
+  opacity: 0.92;
+  margin: 0 4px;
+}
+
+.cinema-meta {
+  margin: 0;
+  font-size: clamp(14px, 1.5vw, 16px);
+  letter-spacing: 0.06em;
+  color: rgba(252, 248, 245, 0.92);
+}
+
+.cinema-dot {
+  margin: 0 8px;
+  opacity: 0.65;
+}
+
+.hero-overlay-right {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-end;
+  gap: 14px;
 }
 
-.couple-and {
-  font-family: var(--font-body);
-  font-style: italic;
-  text-transform: lowercase;
-  font-size: clamp(18px, 2vw, 22px);
-  letter-spacing: 0.04em;
-  opacity: 0.85;
-}
-
-.wedding-date {
-  margin: 0 0 6px;
-  font-family: var(--font-display);
-  font-size: clamp(22px, 2.6vw, 30px);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.wedding-location {
-  margin: 0 0 24px;
-  font-size: 16px;
-  color: var(--forest-muted);
+.cinema-countdown {
+  background: rgba(252, 248, 245, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(252, 248, 245, 0.28);
+  border-radius: 8px;
+  padding: 12px 22px;
 }
 
 .countdown {
   display: flex;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 14px 22px;
-  margin: 0 0 30px;
+  align-items: baseline;
+  gap: 18px;
+  margin: 0;
 }
 
 .countdown-unit {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 60px;
+  min-width: 46px;
 }
 
 .countdown-num {
   font-family: var(--font-display);
-  font-size: 32px;
-  line-height: 1.1;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--bg-cream);
 }
 
 .countdown-label {
-  font-size: 12px;
-  letter-spacing: 0.08em;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--forest-muted);
-  margin-top: 3px;
+  color: rgba(252, 248, 245, 0.8);
+  margin-top: 4px;
 }
 
 .countdown-status {
   font-style: italic;
-  font-size: 17px;
+  font-size: 16px;
+  color: var(--bg-cream);
+}
+
+.btn-cinema-rsvp {
+  background-color: var(--bg-cream);
   color: var(--forest);
+  border-color: var(--bg-cream);
+  padding: 13px 40px;
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.btn-cinema-rsvp:hover {
+  background-color: var(--white);
+  border-color: var(--white);
+  color: var(--forest);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.hero-indicators {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+}
+
+.hero-bar {
+  width: 32px;
+  height: 3.5px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.38);
+  cursor: pointer;
+  padding: 0;
+  transition: background-color var(--transition), transform var(--transition);
+}
+
+.hero-bar.is-active {
+  background: var(--bg-cream);
+  transform: scaleY(1.25);
 }
 
 /* ============================================================================
@@ -1406,29 +1442,17 @@ main {
   .registry-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-
-  .couple-lockup {
-    grid-template-columns: minmax(90px, 180px) 1fr minmax(90px, 180px);
-  }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 860px) {
   html {
-    scroll-padding-top: 84px;
+    scroll-padding-top: 68px;
   }
 
-  .header-top {
-    grid-template-columns: auto 1fr auto;
-    padding: 14px 16px;
-  }
-
-  .header-spacer {
-    display: none;
-  }
-
-  .site-title {
-    text-align: left;
-    font-size: 24px;
+  .header-inner {
+    grid-template-columns: 1fr auto;
+    padding: 12px 16px;
+    gap: 10px;
   }
 
   .mobile-menu-btn {
@@ -1437,9 +1461,12 @@ main {
 
   .main-nav {
     display: none;
+    grid-column: 1 / -1;
+    order: 3;
     flex-direction: column;
+    align-items: center;
     gap: 6px;
-    padding: 8px 20px 18px;
+    padding: 10px 8px 6px;
     border-top: 1px solid var(--forest-border);
   }
 
@@ -1448,16 +1475,62 @@ main {
   }
 
   .hero-slideshow {
-    height: clamp(320px, 52vh, 460px);
+    height: calc(100dvh - 58px);
+    min-height: 560px;
+    max-height: none;
   }
 
-  .couple-lockup {
-    grid-template-columns: 1fr;
-    gap: 0;
+  .hero-scrim {
+    background: linear-gradient(
+      to bottom,
+      rgba(10, 32, 18, 0.14) 0%,
+      rgba(10, 32, 18, 0.04) 34%,
+      rgba(10, 32, 18, 0.7) 64%,
+      rgba(10, 32, 18, 0.92) 100%
+    );
   }
 
-  .garland {
-    display: none;
+  .hero-arrow {
+    top: 34%;
+    width: 36px;
+    height: 36px;
+  }
+
+  .hero-arrow--prev {
+    left: 12px;
+  }
+
+  .hero-arrow--next {
+    right: 12px;
+  }
+
+  .hero-overlay {
+    bottom: 40px;
+    padding: 0 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .hero-overlay-right {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .cinema-countdown {
+    padding: 10px 14px;
+  }
+
+  .countdown {
+    gap: 12px;
+  }
+
+  .countdown-num {
+    font-size: 26px;
+  }
+
+  .btn-cinema-rsvp {
+    width: 100%;
   }
 
   .split-card {
@@ -1498,7 +1571,6 @@ main {
     grid-template-columns: 1fr;
   }
 
-  .btn-hero-rsvp,
   .btn-submit,
   .event-actions .btn {
     width: 100%;

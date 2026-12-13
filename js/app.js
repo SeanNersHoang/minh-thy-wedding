@@ -65,7 +65,7 @@
       .map(
         (photo, i) => `
         <div class="hero-slide ${i === state.heroIndex ? 'is-active' : ''}" data-slide="${i}">
-          <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt[state.lang] || photo.alt.en)}" ${i > 0 ? 'loading="lazy"' : ''} />
+          <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt[state.lang] || photo.alt.en)}" style="object-position: ${escapeHtml(photo.focalPoint || 'center 30%')};" ${i > 0 ? 'loading="lazy"' : ''} />
         </div>
       `
       )
@@ -807,6 +807,7 @@
       if (copy.nav[key]) link.textContent = copy.nav[key];
     });
 
+    $('#hero-eyebrow').textContent = copy.hero.eyebrow;
     $('#hero-bride').textContent = copy.hero.bride;
     $('#hero-and').textContent = copy.hero.and;
     $('#hero-groom').textContent = copy.hero.groom;

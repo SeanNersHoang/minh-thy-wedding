@@ -42,11 +42,25 @@ window.WEDDING_DATA = {
   },
 
   // --------------------------------------------------------------------------
-  // 2. HERO SLIDESHOW PHOTOS
+  // 2. HERO SLIDESHOW PHOTOS (Starts with Golden Gate Bridge beach shot)
   // --------------------------------------------------------------------------
   photos: [
     {
+      src: 'assets/images/hero-3.jpg',
+      focalPoint: 'center 34%',
+      alt: {
+        en: 'Minh and Thy holding hands on the beach with the Golden Gate Bridge behind them',
+        vi: 'Minh và Thy nắm tay nhau trên bãi biển với cầu Cổng Vàng phía sau'
+      },
+      caption: {
+        en: 'Baker Beach & the Golden Gate',
+        vi: 'Bãi biển Baker & Cầu Cổng Vàng'
+      },
+      featured: true
+    },
+    {
       src: 'assets/images/hero-1.jpg',
+      focalPoint: 'center 28%',
       alt: {
         en: 'Minh and Thy embracing on the beach at sunset',
         vi: 'Minh và Thy ôm nhau trên bãi biển lúc hoàng hôn'
@@ -59,33 +73,10 @@ window.WEDDING_DATA = {
     },
     {
       src: 'assets/images/hero-2.jpg',
+      focalPoint: 'center 32%',
       alt: {
-        en: 'Minh and Thy engagement portrait at sunset',
-        vi: 'Ảnh đính hôn của Minh và Thy lúc hoàng hôn'
-      },
-      caption: {
-        en: 'Walking into forever',
-        vi: 'Cùng nhau bước vào chương mới'
-      },
-      featured: true
-    },
-    {
-      src: 'assets/images/hero-3.jpg',
-      alt: {
-        en: 'Minh and Thy smiling together by the waves',
-        vi: 'Minh và Thy mỉm cười bên sóng biển'
-      },
-      caption: {
-        en: 'Laughter & ocean breeze',
-        vi: 'Tiếng cười và gió biển'
-      },
-      featured: true
-    },
-    {
-      src: 'assets/images/hero-4.jpg',
-      alt: {
-        en: 'Minh and Thy dancing at sunset on the shore',
-        vi: 'Minh và Thy khiêu vũ trên bờ biển lúc hoàng hôn'
+        en: 'Minh and Thy dancing on the beach at sunset',
+        vi: 'Minh và Thy khiêu vũ trên bãi biển lúc hoàng hôn'
       },
       caption: {
         en: 'Always ready for a dance',
@@ -94,10 +85,24 @@ window.WEDDING_DATA = {
       featured: true
     },
     {
-      src: 'assets/images/hero-5.jpg',
+      src: 'assets/images/hero-4.jpg',
+      focalPoint: 'center 22%',
       alt: {
-        en: 'Minh and Thy silhouette against the sunset sky',
-        vi: 'Minh và Thy dưới bầu trời hoàng hôn'
+        en: 'Minh and Thy smiling together on the shore',
+        vi: 'Minh và Thy mỉm cười bên nhau trên bờ biển'
+      },
+      caption: {
+        en: 'Laughter & ocean breeze',
+        vi: 'Tiếng cười và gió biển'
+      },
+      featured: true
+    },
+    {
+      src: 'assets/images/hero-5.jpg',
+      focalPoint: 'center 22%',
+      alt: {
+        en: 'Minh and Thy engagement portrait by the Golden Gate',
+        vi: 'Ảnh đính hôn của Minh và Thy bên cầu Cổng Vàng'
       },
       caption: {
         en: 'December 25, 2026 — Ho Chi Minh City',
@@ -375,8 +380,9 @@ window.WEDDING_DATA = {
         rsvp: 'RSVP'
       },
       hero: {
+        eyebrow: 'Celebrate With Us in Saigon',
         bride: 'Thy Do',
-        and: 'and',
+        and: '&',
         groom: 'Minh Hoang',
         date: 'December 25, 2026',
         location: 'Ho Chi Minh City, Vietnam',
@@ -384,8 +390,8 @@ window.WEDDING_DATA = {
         countdown: {
           days: 'days',
           hours: 'hours',
-          minutes: 'minutes',
-          seconds: 'seconds',
+          minutes: 'min',
+          seconds: 'sec',
           today: 'Today is the day! Welcome to Ho Chi Minh City!',
           married: 'Happily Married!'
         }
@@ -586,8 +592,9 @@ window.WEDDING_DATA = {
         rsvp: 'Xác nhận'
       },
       hero: {
+        eyebrow: 'Chung Vui Cùng Tụi Mình Tại Sài Gòn',
         bride: 'Thy Đỗ',
-        and: 'và',
+        and: '&',
         groom: 'Minh Hoàng',
         date: '25 tháng 12, 2026',
         location: 'TP. Hồ Chí Minh, Việt Nam',
