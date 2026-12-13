@@ -3,7 +3,7 @@
  * Built with Three.js (WebGL) — 60fps desktop & mobile touch/swipe 3D runner.
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { installGameStyle, isCozy, makeChibi } from './engine-3d.js?v=8';
+import { installGameStyle, isCozy, makeChibi } from './engine-3d.js?v=9';
 
 const $ = (sel) => document.querySelector(sel);
 
