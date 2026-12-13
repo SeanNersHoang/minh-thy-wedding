@@ -23,19 +23,19 @@ export function runValentineSort3D(stage, ctx) {
   const DURATION = ctx.duration || 15;
 
   // Every gift is a clear 3D object (no text needed):
-  // Thy loves flowers, gardening, gummy bears & boba; Minh loves chocolate & woodworking.
+  // Thy loves flowers, gardening, gummy bears & matcha; Minh loves bread, cookies,
+  // chocolate & woodworking.
   const GIFTS = [
     { owner: 'thy', shape: 'roses' },
     { owner: 'thy', shape: 'sunflower' },
     { owner: 'thy', shape: 'gummy' },
-    { owner: 'thy', shape: 'boba' },
+    { owner: 'thy', shape: 'matcha' },
     { owner: 'thy', shape: 'wateringCan' },
-    { owner: 'minh', shape: 'chocoBar' },
+    { owner: 'minh', shape: 'bread' },
     { owner: 'minh', shape: 'truffles' },
-    { owner: 'minh', shape: 'iceCream' },
+    { owner: 'minh', shape: 'cookies' },
     { owner: 'minh', shape: 'hammer' },
-    { owner: 'minh', shape: 'saw' },
-    { owner: 'minh', shape: 'birdhouse' }
+    { owner: 'minh', shape: 'saw' }
   ];
 
   const shell = createFullScreen3D(stage, ctx, {
@@ -193,10 +193,10 @@ export function runValentineSort3D(stage, ctx) {
     sp.scale.set(2.0, 1.17, 1);
     return sp;
   }
-  const thyTag = thoughtBubble(['🌹', '🌻', '🐻', '🧋']);
+  const thyTag = thoughtBubble(['🌹', '🌻', '🐻', '🍵']);
   thyTag.position.set(-2.35, 2.9, 0.9);
   scene.add(thyTag);
-  const minhTag = thoughtBubble(['🍫', '🍦', '🔨', '🪚']);
+  const minhTag = thoughtBubble(['🥖', '🍪', '🍫', '🔨']);
   minhTag.position.set(2.35, 2.9, 0.9);
   scene.add(minhTag);
   if (thy.userData.chibi) {
@@ -251,29 +251,32 @@ export function runValentineSort3D(stage, ctx) {
         break;
       }
       case 'gummy': {
-        // A big, shiny gummy bear
-        const jelly = M(0xef4444, { roughness: 0.15, transparent: true, opacity: 0.88 });
-        add(new THREE.SphereGeometry(0.42, 16, 12), jelly, 0, 0.55).scale.set(1, 1.15, 0.85);
-        add(new THREE.SphereGeometry(0.32, 16, 12), jelly, 0, 1.12);
-        [-0.22, 0.22].forEach((x) => {
-          add(new THREE.SphereGeometry(0.11, 10, 8), jelly, x, 1.38, 0);
-          add(new THREE.SphereGeometry(0.13, 10, 8), jelly, x * 1.8, 0.7, 0.05);
-          add(new THREE.SphereGeometry(0.15, 10, 8), jelly, x, 0.15, 0.08);
-          add(new THREE.SphereGeometry(0.035, 6, 6), new THREE.MeshBasicMaterial({ color: 0x3b0d0d }), x * 0.45, 1.18, 0.29);
+        // A chunky, glossy gummy bear: thick and rounded, embossed (no painted face)
+        const colors = [0x8fd14f, 0xfacc15, 0xf97316, 0xdc2626, 0xf472b6];
+        const col = colors[Math.floor(Math.random() * colors.length)];
+        const jelly = M(col, { roughness: 0.12, transparent: true, opacity: 0.86, emissive: col, emissiveIntensity: 0.18 });
+        const blob = (r, x, y, z, sx = 1, sy = 1, sz = 0.62) => add(new THREE.SphereGeometry(r, 16, 12), jelly, x, y, z).scale.set(sx, sy, sz);
+        blob(0.36, 0, 0.55, 0, 1.0, 1.12); // body
+        blob(0.2, 0, 0.5, 0.12, 1.1, 1.0, 0.7); // belly
+        blob(0.31, 0, 1.08, 0, 1.12, 0.95); // head
+        blob(0.13, 0, 1.0, 0.17, 1.2, 0.85, 0.8); // snout
+        [-1, 1].forEach((sd) => {
+          blob(0.12, sd * 0.25, 1.3, 0, 1, 1, 0.7); // ears
+          blob(0.13, sd * 0.28, 0.72, 0.12, 1.0, 1.25, 0.75); // arms hugging the tummy
+          blob(0.16, sd * 0.2, 0.22, 0.1, 1.0, 1.1, 0.8); // feet
         });
-        add(new THREE.SphereGeometry(0.1, 10, 8), jelly, 0, 1.05, 0.28).scale.set(1.2, 0.8, 0.8);
         break;
       }
-      case 'boba': {
-        // Clear cup of milk tea with dark pearls, dome lid and a fat straw
-        add(new THREE.CylinderGeometry(0.36, 0.28, 1.05, 18), M(0xffffff, { transparent: true, opacity: 0.35, roughness: 0.1 }), 0, 0.53);
-        add(new THREE.CylinderGeometry(0.33, 0.27, 0.9, 18), M(0xd6a874), 0, 0.48);
-        for (let i = 0; i < 14; i++) {
-          const a = (i / 14) * Math.PI * 2;
-          add(new THREE.SphereGeometry(0.065, 8, 6), M(0x2a1608), Math.cos(a) * 0.2, 0.12 + (i % 2) * 0.1, Math.sin(a) * 0.2 + 0.05);
-        }
-        add(new THREE.SphereGeometry(0.37, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffffff, { transparent: true, opacity: 0.5 }), 0, 1.05);
-        add(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 10), M(0xec4899), 0.08, 1.3, 0, 0, 0, -0.15);
+      case 'matcha': {
+        // Iced matcha latte: clear cup, milk at the bottom, green matcha on top, ice and a straw
+        add(new THREE.CylinderGeometry(0.36, 0.28, 1.05, 20), M(0xffffff, { transparent: true, opacity: 0.3, roughness: 0.08 }), 0, 0.53);
+        add(new THREE.CylinderGeometry(0.33, 0.27, 0.45, 20), M(0xf8f4ea), 0, 0.26);
+        add(new THREE.CylinderGeometry(0.34, 0.33, 0.12, 20), M(0xb5d98a), 0, 0.53);
+        add(new THREE.CylinderGeometry(0.345, 0.335, 0.38, 20), M(0x6aa84f), 0, 0.78);
+        [[-0.12, 0.98, 0.05, 0.3], [0.13, 0.96, -0.06, 0.8], [0.02, 1.0, 0.14, 1.2]].forEach(([x, y, z, r]) =>
+          add(new THREE.BoxGeometry(0.15, 0.15, 0.15), M(0xe0f2fe, { transparent: true, opacity: 0.75, roughness: 0.05 }), x, y, z, r, r, 0)
+        );
+        add(new THREE.CylinderGeometry(0.045, 0.045, 1.1, 10), M(0x2f8a3c), 0.1, 1.15, 0, 0, 0, -0.18);
         break;
       }
       case 'wateringCan': {
@@ -286,16 +289,17 @@ export function runValentineSort3D(stage, ctx) {
         add(new THREE.SphereGeometry(0.05, 6, 6), M(0x60a5fa), 1.08, 0.72, 0.05);
         break;
       }
-      case 'chocoBar': {
-        // Chocolate bar with squares, half in a red wrapper with gold foil
-        const choc = M(0x5a3214, { roughness: 0.4 });
-        add(new THREE.BoxGeometry(0.75, 1.1, 0.16), choc, 0, 0.75);
-        for (let r = 0; r < 3; r++) {
-          for (let c = 0; c < 2; c++) add(new THREE.BoxGeometry(0.3, 0.16, 0.06), M(0x6b3d1b), -0.17 + c * 0.34, 1.18 - r * 0.2, 0.1);
-        }
-        add(new THREE.BoxGeometry(0.8, 0.55, 0.2), M(0xdc2626), 0, 0.42);
-        add(new THREE.BoxGeometry(0.8, 0.06, 0.21), M(0xe0b354, { metalness: 0.5 }), 0, 0.72);
-        g.rotation.z = 0.25; // a jaunty tilt so it reads as a bar, not a box
+      case 'bread': {
+        // Crusty loaf with scored slashes and a baguette on a wooden board
+        add(new THREE.BoxGeometry(1.5, 0.1, 0.9), M(0xb07a4a), 0, 0.05);
+        add(new THREE.SphereGeometry(0.42, 20, 14), M(0xc8843d, { roughness: 0.75 }), -0.15, 0.36, 0).scale.set(1.45, 0.75, 1.0);
+        [-0.35, -0.12, 0.1].forEach((x) =>
+          add(new THREE.BoxGeometry(0.07, 0.04, 0.42), M(0xf3d29a), x - 0.05, 0.66, 0.02, 0.2, 0.5, 0)
+        );
+        add(new THREE.CapsuleGeometry(0.11, 1.2, 6, 12), M(0xd99a4e, { roughness: 0.7 }), 0.42, 0.55, 0.05, 0, 0, 1.15);
+        [-0.25, 0, 0.25].forEach((d) =>
+          add(new THREE.BoxGeometry(0.04, 0.03, 0.16), M(0xf3d29a), 0.42 + d * Math.cos(1.15) * -1, 0.55 + d * Math.sin(1.15), 0.15, 0, 0, 0.4)
+        );
         break;
       }
       case 'truffles': {
@@ -308,11 +312,26 @@ export function runValentineSort3D(stage, ctx) {
         g.rotation.x = 0.45; // tip the open box toward you so the chocolates show
         break;
       }
-      case 'iceCream': {
-        add(new THREE.ConeGeometry(0.3, 0.85, 14), M(0xe0a96d), 0, 0.5, 0, Math.PI);
-        add(new THREE.SphereGeometry(0.34, 14, 12), M(0x5a3214, { roughness: 0.45 }), 0, 1.05);
-        add(new THREE.SphereGeometry(0.28, 14, 12), M(0x6b3d1b, { roughness: 0.45 }), 0, 1.4);
-        add(new THREE.SphereGeometry(0.07, 8, 6), M(0xdc2626), 0, 1.7);
+      case 'cookies': {
+        // A little stack of chocolate chip cookies, one leaning up so the chips show
+        const dough = M(0xd9a05b, { roughness: 0.8 });
+        const chip = M(0x3b1e0a, { roughness: 0.5 });
+        const cookie = (x, y, z, rx, rz) => {
+          const c = new THREE.Group();
+          c.add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 22), dough));
+          [[0.18, 0.1], [-0.15, 0.2], [0.05, -0.2], [-0.22, -0.12], [0.26, -0.16], [0, 0.02], [-0.05, 0.3]].forEach(([cx, cz]) => {
+            const ch = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), chip);
+            ch.position.set(cx, 0.05, cz);
+            c.add(ch);
+          });
+          c.position.set(x, y, z);
+          c.rotation.set(rx, 0, rz);
+          g.add(c);
+        };
+        cookie(0, 0.06, 0, 0, 0);
+        cookie(0.03, 0.17, 0.02, 0, 0.05);
+        cookie(-0.02, 0.28, -0.01, 0, -0.04);
+        cookie(0.05, 0.75, 0.15, 1.15, 0.1); // standing cookie facing you
         break;
       }
       case 'hammer': {
@@ -330,15 +349,6 @@ export function runValentineSort3D(stage, ctx) {
         }
         add(new THREE.BoxGeometry(0.4, 0.5, 0.12), M(0xb45309), -0.6, 1.0);
         add(new THREE.TorusGeometry(0.1, 0.04, 6, 12), M(0x7c2d12), -0.6, 1.0, 0.04);
-        break;
-      }
-      case 'birdhouse':
-      default: {
-        add(new THREE.BoxGeometry(0.75, 0.7, 0.65), M(0xc68a4e), 0, 0.6);
-        add(new THREE.ConeGeometry(0.62, 0.45, 4), M(0x7c2d12), 0, 1.18, 0, 0, Math.PI / 4);
-        add(new THREE.CircleGeometry(0.13, 16), new THREE.MeshBasicMaterial({ color: 0x2a1608 }), 0, 0.68, 0.33);
-        add(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 6), M(0x7c4d2b), 0, 0.48, 0.42, Math.PI / 2);
-        add(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 6), M(0x7c4d2b), 0, 0.1, 0);
         break;
       }
     }
