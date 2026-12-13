@@ -24,3 +24,10 @@ The `.github/workflows/pr-preview.yml` workflow also posts preview links as a co
 - Site content (both English and Vietnamese) lives in `js/data.js`; rendering is in `js/app.js`; styles in `css/styles.css`.
 - Keep English and Vietnamese text in sync when changing content.
 - All asset paths are relative — keep them that way so the preview links work.
+
+## Reception game (hidden until Dec 26, 2026)
+
+- `game.html` (guest phones), `host.html` (projector: QR + live leaderboard), `js/game.js`, `js/host.js`, `js/live-sync.js` (Firebase Realtime DB, falls back to local multi-tab mode), `js/games-3d-pack.js` (the 4 show mini-games, EN/VI text via `ctx.lang`).
+- Self-paced: each guest starts their own ~5 min run (12 questions + 4 x 20s mini-games); score = accuracy + speed. Rooms starting with `TEST` are practice rooms (replays allowed).
+- The navbar "Games" link appears automatically from Dec 26 (Vietnam time); preview with `index.html?showgames=1`.
+- Private admin page (not linked, noindex): `admin-cb5d9a.html` — hosting links, test play, room manager, high scores.
