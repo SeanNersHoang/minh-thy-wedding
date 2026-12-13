@@ -413,41 +413,37 @@ window.WEDDING_DATA = {
           mapsUrl: 'https://maps.google.com/?cid=8149787302180688878',
           attire: 'Semi-Formal / Cocktail Attire · Indoor',
           description: [
-            'Join Minh & Thy for their Christmas evening wedding reception at GEM Center (Castor Hall, 5th Floor) — doors open at 6:00 PM, wedding ceremony, dinner banquet, live saxophone, and swing dancing.'
+            'Join Minh & Thy for their Christmas evening wedding reception at GEM Center (Castor Hall, 5th Floor) — doors open at 6:00 PM, ceremony starts promptly at 7:00 PM, dinner banquet, live music, and swing dancing.'
           ]
         },
         program: [
           {
             time: '6:00 PM',
-            title: 'Doors Open & Welcome',
-            desc: 'Arrive at Castor Hall (5F), take photos with Minh & Thy, and enjoy the Christmas evening.'
+            title: 'Doors Open & Welcome Photos',
+            desc: 'Arrive at Castor Hall (5th Floor), enjoy welcome drinks, and take photos with Minh & Thy. Ceremony begins promptly at 7:00 PM.'
           },
           {
             time: '7:00 PM',
-            title: 'Wedding Ceremony & Family Toasts',
-            desc: 'Grand entrance of the bride & groom, ceremony celebration, speeches from both families, and champagne cheers.'
+            title: 'Wedding Ceremony & Opening Toast',
+            desc: 'Grand entrance of the bride & groom, ceremony celebration, and our opening champagne toast.'
           },
           {
             time: '7:30 PM',
-            title: 'Dinner Banquet & Table Greetings',
-            desc: 'Cheers (Một, hai, ba, Dô!) and dinner service as Minh, Thy, and both families visit every table.'
+            title: 'Dinner Banquet',
+            desc: 'Multi-course dinner served as Minh, Thy, and both families visit every table.'
           },
           {
-            time: '8:10 PM',
-            title: 'Parents Tribute, Live Saxophone & Friends’ Speeches',
-            desc: 'A heartfelt thank-you to both sets of parents, a live saxophone set by Khôi, and speeches from Michael, Tài, and Rosetta.'
+            time: '8:15 PM',
+            title: 'Live Music & Toasts',
+            desc: 'Live music and heartfelt speeches from family and close friends.'
           },
           {
             time: '9:00 PM',
             title: 'First Dance & Swing Dancing',
-            desc: 'Our first dance as newlyweds, followed by swing dancing with friends and family on the dance floor.'
-          },
-          {
-            time: '9:30 PM',
-            title: 'Open Dance Floor, Bouquet Toss & Farewell',
-            desc: 'Open social dancing, bouquet toss, flower wrapping, and warm goodbyes until 10:00 PM.'
+            desc: 'Our first dance as newlyweds, followed by open swing dancing and warm farewells until 10:00 PM.'
           }
-        ]
+        ],
+        arrivalNote: 'Christmas night tip: District 1 traffic can be lively on December 25 — we recommend leaving 15–20 minutes early via Grab and heading straight up to Castor Hall on the 5th Floor.'
       },
       travel: {
         eyebrow: 'Visiting Ho Chi Minh City',
@@ -654,41 +650,37 @@ window.WEDDING_DATA = {
           mapsUrl: 'https://maps.google.com/?cid=8149787302180688878',
           attire: 'Trang phục dự tiệc / Cocktail · Trong nhà',
           description: [
-            'Tiệc cưới đêm Giáng sinh của Minh & Thy tại GEM Center (Sảnh Castor, Lầu 5) — đón khách lúc 18:00, lễ thành hôn, khai tiệc, nhạc saxophone và khiêu vũ swing.'
+            'Tiệc cưới đêm Giáng sinh của Minh & Thy tại GEM Center (Sảnh Castor, Lầu 5) — đón khách lúc 18:00, lễ thành hôn lúc 19:00, tiệc tối, âm nhạc và khiêu vũ swing.'
           ]
         },
         program: [
           {
             time: '18:00',
             title: 'Đón khách & Chụp hình',
-            desc: 'Đón khách tại Sảnh Castor (Lầu 5), chụp hình lưu niệm và hòa vào không khí đêm Giáng sinh.'
+            desc: 'Đón khách tại Sảnh Castor (Lầu 5), chụp hình lưu niệm cùng Minh & Thy. Lễ thành hôn bắt đầu đúng 19:00.'
           },
           {
             time: '19:00',
-            title: 'Lễ thành hôn & Nâng ly chúc mừng',
-            desc: 'Cô dâu chú rể tiến vào lễ đường, nghi thức thành hôn, phát biểu của gia đình hai bên và dâng rượu tri ân.'
+            title: 'Lễ thành hôn & Nâng ly khai tiệc',
+            desc: 'Cô dâu chú rể tiến vào lễ đường, nghi thức thành hôn và nâng ly chúc mừng cùng hai bên gia đình.'
           },
           {
             time: '19:30',
-            title: 'Khai tiệc & Chào bàn',
-            desc: 'Nâng ly chúc mừng (Một, hai, ba, Dô!) và thưởng thức tiệc tối khi Minh, Thy cùng ba mẹ hai bên đi chào từng bàn.'
+            title: 'Tiệc tối & Chào bàn',
+            desc: 'Thưởng thức tiệc tối khi Minh, Thy cùng ba mẹ hai bên đến từng bàn gửi lời cảm ơn.'
           },
           {
-            time: '20:10',
-            title: 'Tri ân ba mẹ, Saxophone & Bạn bè chia sẻ',
-            desc: 'Lời cảm ơn gửi ba mẹ hai bên, tiếng saxophone ngọt ngào của Khôi và đôi lời chia sẻ từ Michael, anh Tài và Rosetta.'
+            time: '20:15',
+            title: 'Âm nhạc & Chia sẻ',
+            desc: 'Tiết mục âm nhạc trực tiếp và những lời chúc ấm áp từ gia đình và bạn bè thân thiết.'
           },
           {
             time: '21:00',
             title: 'First Dance & Khiêu vũ Swing',
-            desc: 'Điệu nhảy đầu tiên của cô dâu chú rể, tiếp nối bằng những giai điệu swing sôi động cùng gia đình và bạn bè.'
-          },
-          {
-            time: '21:30',
-            title: 'Mở sàn nhảy, Tung hoa & Tiễn khách',
-            desc: 'Sàn nhảy mở cho tất cả mọi người, tung hoa cưới, gói hoa và gửi lời cảm ơn đến 22:00.'
+            desc: 'Điệu nhảy đầu tiên của cô dâu chú rể, tiếp nối bằng những giai điệu swing sôi động và lời chào tạm biệt đến 22:00.'
           }
-        ]
+        ],
+        arrivalNote: 'Lưu ý đêm Giáng sinh: Khu vực Quận 1 tối 25/12 khá nhộn nhịp — quý khách nên di chuyển sớm hơn 15–20 phút (ưu tiên đi Grab) và lên thẳng Sảnh Castor ở Lầu 5 nhé!'
       },
       travel: {
         eyebrow: 'Hướng Dẫn Đến TP. Hồ Chí Minh',

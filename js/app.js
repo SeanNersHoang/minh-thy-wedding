@@ -222,6 +222,10 @@
       )
       .join('');
 
+    const noteHtml = sched.arrivalNote
+      ? `<p class="program-note">${escapeHtml(sched.arrivalNote)}</p>`
+      : '';
+
     container.innerHTML = `
       <div class="program-paper">
         <div class="program-inner">
@@ -234,6 +238,7 @@
             <button type="button" class="btn btn-primary" id="schedule-ics-btn">${escapeHtml(sched.addToCalendar)}</button>
           </div>
           <div class="program-list">${rowsHtml}</div>
+          ${noteHtml}
         </div>
       </div>
     `;

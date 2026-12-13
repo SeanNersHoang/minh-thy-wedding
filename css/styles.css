@@ -740,6 +740,17 @@ main {
   line-height: 1.55;
 }
 
+.program-note {
+  margin: 24px 0 0;
+  padding: 12px 18px;
+  background: var(--bg-sage-tint);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--forest-muted);
+  line-height: 1.6;
+  text-align: center;
+}
+
 /* ============================================================================
    INTERACTIVE SAIGON MAP
    ============================================================================ */
