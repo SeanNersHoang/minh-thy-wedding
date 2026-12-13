@@ -397,24 +397,50 @@ window.WEDDING_DATA = {
         }
       },
       schedule: {
-        eyebrow: 'The Wedding Day',
+        eyebrow: 'The Wedding Reception · Christmas Evening',
         heading: 'Friday, December 25, 2026',
+        venueLine: 'GEM Center · Castor Hall (5th Floor) · 8 Nguyễn Bỉnh Khiêm, District 1, Ho Chi Minh City',
+        pills: ['5:30 PM – 10:00 PM', 'Semi-Formal / Cocktail Attire', 'Indoor · Air-Conditioned'],
         addToCalendar: 'Add to Calendar',
-        mapBtn: 'Map',
-        events: [
+        mapBtn: 'Open in Google Maps',
+        event: {
+          id: 'wedding-reception',
+          title: 'Wedding Reception',
+          startICS: '20261225T173000',
+          endICS: '20261225T220000',
+          venue: 'GEM Center — Castor Hall (5th Floor)',
+          address: '8 Đường Nguyễn Bỉnh Khiêm, Đa Kao, District 1, Ho Chi Minh City 70000, Vietnam',
+          mapsUrl: 'https://maps.google.com/?cid=8149787302180688878',
+          attire: 'Semi-Formal / Cocktail Attire · Indoor',
+          description: [
+            'Join Minh & Thy for their Christmas evening wedding reception at GEM Center (Castor Hall, 5th Floor) — cocktails, 5-year wood box ritual, dinner banquet, live saxophone, and swing dancing.'
+          ]
+        },
+        program: [
           {
-            id: 'wedding-reception',
-            title: 'Wedding Reception',
-            time: '5:30 PM – 10:00 PM',
-            startICS: '20261225T173000',
-            endICS: '20261225T220000',
-            venue: 'GEM Center',
-            address: '8 Đường Nguyễn Bỉnh Khiêm, Đa Kao, Thành phố Hồ Chí Minh 70000, Vietnam',
-            mapsUrl: 'https://maps.google.com/?cid=8149787302180688878',
-            attire: 'Semi-Formal / Cocktail Attire · Indoor',
-            description: [
-              'Join us for an evening of dinner, heartfelt toasts, and swing dancing as we celebrate our marriage at the GEM Center in District 1.'
-            ]
+            time: '5:30 PM',
+            title: 'Welcome & Cocktail Hour',
+            desc: 'Photos, mingling, and holiday cheer in Castor Hall (5F).'
+          },
+          {
+            time: '7:00 PM',
+            title: 'Entrance & 5-Year Wood Box Ritual',
+            desc: 'Minh & Thy enter and seal their letters inside a box crafted from their home renovation.'
+          },
+          {
+            time: '7:30 PM',
+            title: 'Dinner Banquet & Cheers',
+            desc: 'Family toast and dinner service.'
+          },
+          {
+            time: '8:20 PM',
+            title: 'Live Saxophone & Toasts',
+            desc: 'Romantic saxophone set by Khôi and speeches from close friends.'
+          },
+          {
+            time: '9:00 PM',
+            title: 'Swing Jazz First Dance & Snowball',
+            desc: 'Join us on the floor for our Steal Jam, Snowball dance, and open dancing until 10:00 PM.'
           }
         ]
       },
@@ -609,24 +635,50 @@ window.WEDDING_DATA = {
         }
       },
       schedule: {
-        eyebrow: 'Ngày Trọng Đại',
-        heading: 'Thứ Sáu, ngày 25 tháng 12 năm 2026',
+        eyebrow: 'Tiệc Cưới Chiêu Đãi · Đêm Giáng Sinh',
+        heading: 'Thứ Sáu, ngày 25 tháng 12, 2026',
+        venueLine: 'GEM Center · Sảnh Castor (Lầu 5) · 8 Nguyễn Bỉnh Khiêm, Quận 1, TP. Hồ Chí Minh',
+        pills: ['17:30 – 22:00', 'Trang phục dự tiệc / Cocktail', 'Trong nhà · Máy lạnh'],
         addToCalendar: 'Thêm vào Lịch',
-        mapBtn: 'Xem bản đồ',
-        events: [
+        mapBtn: 'Mở trên Google Maps',
+        event: {
+          id: 'wedding-reception',
+          title: 'Tiệc Cưới Chiêu Đãi Minh & Thy',
+          startICS: '20261225T173000',
+          endICS: '20261225T220000',
+          venue: 'GEM Center — Sảnh Castor (Lầu 5)',
+          address: '8 Đường Nguyễn Bỉnh Khiêm, Đa Kao, Quận 1, TP. Hồ Chí Minh',
+          mapsUrl: 'https://maps.google.com/?cid=8149787302180688878',
+          attire: 'Trang phục dự tiệc / Cocktail · Trong nhà',
+          description: [
+            'Tiệc cưới đêm Giáng sinh của Minh & Thy tại GEM Center (Sảnh Castor, Lầu 5) — đón khách, nghi thức hộp gỗ 5 năm, khai tiệc, nhạc saxophone và khiêu vũ swing.'
+          ]
+        },
+        program: [
           {
-            id: 'wedding-reception',
-            title: 'Tiệc Cưới Chiêu Đãi',
-            time: '17:30 – 22:00',
-            startICS: '20261225T173000',
-            endICS: '20261225T220000',
-            venue: 'GEM Center',
-            address: '8 Đường Nguyễn Bỉnh Khiêm, Đa Kao, Quận 1, TP. Hồ Chí Minh',
-            mapsUrl: 'https://maps.google.com/?cid=8149787302180688878',
-            attire: 'Trang phục dự tiệc / Cocktail · Trong nhà',
-            description: [
-              'Gia đình trân trọng kính mời quý quan khách, họ hàng và bạn bè đến chung vui tiệc tối, nâng ly chúc mừng và hòa mình vào giai điệu swing cùng Minh & Thy tại GEM Center, Quận 1.'
-            ]
+            time: '17:30',
+            title: 'Đón khách & Chụp hình',
+            desc: 'Giao lưu, chụp hình lưu niệm và hòa vào không khí Giáng sinh tại Sảnh Castor (Lầu 5).'
+          },
+          {
+            time: '19:00',
+            title: 'Lễ thành hôn & Nghi thức hộp gỗ 5 năm',
+            desc: 'Minh & Thy tiến vào lễ đường, lắp ghép chiếc hộp gỗ kỷ niệm và niêm phong thư gửi 5 năm sau.'
+          },
+          {
+            time: '19:30',
+            title: 'Khai tiệc & Nâng ly chúc mừng',
+            desc: 'Nâng ly chúc phúc cùng gia đình hai bên và thưởng thức tiệc tối.'
+          },
+          {
+            time: '20:20',
+            title: 'Nhạc Saxophone & Chia sẻ từ bạn bè',
+            desc: 'Giai điệu saxophone lãng mạn từ Khôi và những lời chúc ấm áp từ bạn bè thân thiết.'
+          },
+          {
+            time: '21:00',
+            title: 'First Dance, Snowball & Khiêu vũ',
+            desc: 'Điệu nhảy Swing đầu tiên, Steal Jam, Snowball và mở sàn nhảy đến 22:00.'
           }
         ]
       },

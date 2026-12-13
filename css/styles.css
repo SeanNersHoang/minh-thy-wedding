@@ -597,81 +597,128 @@ main {
 }
 
 /* ============================================================================
-   SCHEDULE SECTION (Zola Centered Event Stack)
+   SCHEDULE SECTION (Printed Program Stationery)
    ============================================================================ */
 
-.schedule-list {
-  display: flex;
-  flex-direction: column;
-  gap: 56px;
+.section--program {
+  max-width: 860px;
+  padding: 36px 24px 64px;
 }
 
-.event-block {
+.program-paper {
+  background: var(--white);
+  border: 1px solid var(--forest-border);
+  border-radius: 6px;
+  padding: 14px;
+  box-shadow: 0 22px 54px rgba(10, 61, 31, 0.08);
+}
+
+.program-inner {
+  border: 1px solid rgba(198, 161, 91, 0.45);
+  padding: 38px 44px;
   text-align: center;
-  max-width: 680px;
-  margin: 0 auto;
 }
 
-.event-icon {
-  width: 58px;
-  height: 58px;
-  margin: 0 auto 14px;
-  color: var(--forest);
+.program-eyebrow {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold-accent);
+  font-weight: 600;
 }
 
-.event-title {
+.program-title {
   margin: 0 0 8px;
   font-family: var(--font-display);
   font-weight: 400;
+  font-size: clamp(28px, 3.8vw, 40px);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  letter-spacing: 0.09em;
-  font-size: clamp(22px, 2.8vw, 30px);
+  line-height: 1.2;
 }
 
-.event-time {
-  margin: 0 0 6px;
-  font-weight: 700;
-  font-size: 16px;
-}
-
-.event-venue {
-  margin: 0 0 4px;
-  font-size: 16px;
-}
-
-.event-address {
-  margin: 0 0 10px;
-  font-size: 14px;
+.program-venue-line {
+  margin: 0 0 18px;
+  font-size: 14.5px;
   color: var(--forest-muted);
 }
 
-.event-attire {
-  display: inline-block;
-  margin: 6px 0 16px;
-  padding: 4px 14px;
-  background: var(--bg-sage-tint);
+.program-pills {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.program-pill {
+  padding: 5px 14px;
   border-radius: 999px;
-  font-size: 13px;
-  font-style: italic;
+  background: var(--bg-sage-tint);
+  font-size: 12.5px;
+  color: var(--forest);
 }
 
-.event-desc {
-  margin: 0 0 12px;
-  font-size: 15px;
-  line-height: 1.75;
-}
-
-.event-actions {
+.program-actions {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 22px;
+  margin-bottom: 30px;
 }
 
-.event-actions .btn {
-  min-width: 175px;
-  padding: 13px 22px;
+.program-actions .btn {
+  padding: 11px 22px;
+  font-size: 13px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.program-list {
+  text-align: left;
+  border-top: 1px solid var(--forest-border);
+  padding-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.program-row {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 20px;
+  align-items: baseline;
+  padding-bottom: 14px;
+  border-bottom: 1px dotted rgba(10, 61, 31, 0.18);
+}
+
+.program-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.program-time {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  color: var(--forest);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.program-row-body h4 {
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.program-row-body p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--forest-muted);
+  line-height: 1.55;
 }
 
 /* ============================================================================
@@ -1572,8 +1619,25 @@ main {
   }
 
   .btn-submit,
-  .event-actions .btn {
+  .program-actions .btn {
     width: 100%;
+  }
+
+  .program-paper {
+    padding: 8px;
+  }
+
+  .program-inner {
+    padding: 24px 18px;
+  }
+
+  .program-row {
+    grid-template-columns: 78px 1fr;
+    gap: 12px;
+  }
+
+  .program-time {
+    font-size: 16px;
   }
 
   .amount-chips {

@@ -44,16 +44,6 @@
   }
 
   // --------------------------------------------------------------------------
-  // INLINE SVGS (Matching Zola's Interlocking Hearts & Clean Travel Icons)
-  // --------------------------------------------------------------------------
-  const HEARTS_SVG = `
-    <svg class="event-icon" viewBox="0 0 70 70" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M26.5 47.5C26.5 47.5 11 37.8 11 26.8C11 21.4 15.2 17.5 20.1 17.5C23.3 17.5 26 19.3 27.3 21.9C28.6 19.3 31.3 17.5 34.5 17.5C39.4 17.5 43.6 21.4 43.6 26.8C43.6 37.8 28.1 47.5 28.1 47.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M43.5 52.5C43.5 52.5 59 42.8 59 31.8C59 26.4 54.8 22.5 49.9 22.5C46.7 22.5 44 24.3 42.7 26.9C41.4 24.3 38.7 22.5 35.5 22.5C30.6 22.5 26.4 26.4 26.4 31.8C26.4 42.8 41.9 52.5 41.9 52.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-  `;
-
-  // --------------------------------------------------------------------------
   // HERO SLIDESHOW
   // --------------------------------------------------------------------------
   function renderHeroSlides() {
@@ -210,45 +200,48 @@
 
   function renderSchedule() {
     const sched = t().schedule;
-    $('#schedule-eyebrow').textContent = sched.eyebrow;
-    $('#schedule-heading').textContent = sched.heading;
+    const ev = sched.event;
+    const container = $('#schedule-program');
+    if (!container || !ev) return;
 
-    const listEl = $('#schedule-list');
-    listEl.innerHTML = sched.events
-      .map((ev) => {
-        const addressHtml = ev.address
-          ? ev.mapsUrl
-            ? `<p class="event-address"><a href="${escapeHtml(ev.mapsUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ev.address)}</a></p>`
-            : `<p class="event-address">${escapeHtml(ev.address)}</p>`
-          : '';
-        const mapBtnHtml = ev.mapsUrl
-          ? `<a href="${escapeHtml(ev.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">${escapeHtml(sched.mapBtn)}</a>`
-          : '';
-
-        return `
-          <article class="event-block">
-            ${HEARTS_SVG}
-            <h3 class="event-title">${escapeHtml(ev.title)}</h3>
-            <p class="event-time">${escapeHtml(ev.time)}</p>
-            <p class="event-venue">${escapeHtml(ev.venue)}</p>
-            ${addressHtml}
-            <span class="event-attire">${escapeHtml(ev.attire)}</span>
-            ${ev.description.map((p) => `<p class="event-desc">${escapeHtml(p)}</p>`).join('')}
-            <div class="event-actions">
-              ${mapBtnHtml}
-              <button type="button" class="btn btn-primary" data-ics-id="${escapeHtml(ev.id)}">${escapeHtml(sched.addToCalendar)}</button>
-            </div>
-          </article>
-        `;
-      })
+    const pillsHtml = (sched.pills || [])
+      .map((pill) => `<span class="program-pill">${escapeHtml(pill)}</span>`)
       .join('');
 
-    $$('[data-ics-id]', listEl).forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const ev = sched.events.find((item) => item.id === btn.dataset.icsId);
-        if (ev) downloadICS(ev);
-      });
-    });
+    const rowsHtml = (sched.program || [])
+      .map(
+        (item) => `
+        <div class="program-row">
+          <span class="program-time">${escapeHtml(item.time)}</span>
+          <div class="program-row-body">
+            <h4>${escapeHtml(item.title)}</h4>
+            <p>${escapeHtml(item.desc)}</p>
+          </div>
+        </div>
+      `
+      )
+      .join('');
+
+    container.innerHTML = `
+      <div class="program-paper">
+        <div class="program-inner">
+          <p class="program-eyebrow">${escapeHtml(sched.eyebrow)}</p>
+          <h2 class="program-title">${escapeHtml(sched.heading)}</h2>
+          <p class="program-venue-line">${escapeHtml(sched.venueLine)}</p>
+          <div class="program-pills">${pillsHtml}</div>
+          <div class="program-actions">
+            <a href="${escapeHtml(ev.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">${escapeHtml(sched.mapBtn)}</a>
+            <button type="button" class="btn btn-primary" id="schedule-ics-btn">${escapeHtml(sched.addToCalendar)}</button>
+          </div>
+          <div class="program-list">${rowsHtml}</div>
+        </div>
+      </div>
+    `;
+
+    const icsBtn = $('#schedule-ics-btn', container);
+    if (icsBtn) {
+      icsBtn.addEventListener('click', () => downloadICS(ev));
+    }
   }
 
   // --------------------------------------------------------------------------
