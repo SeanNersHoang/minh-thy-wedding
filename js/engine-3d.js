@@ -964,8 +964,10 @@ export function makeChibi(opts = {}) {
           [PI * 0.68, PI * 0.16, PI * 0.08, 0.002]
         ];
     fringe.forEach(([ps, pl, tl, dr]) => {
-      const lock = shell(ps, pl, PI * 0.22, tl, HR + dr);
-      lock.rotation.z = isMinh ? -0.38 : -0.32;
+      // Minh's hair sweeps the other way: mirror the pieces across the face
+      const start = isMinh ? PI - ps - pl : ps;
+      const lock = shell(start, pl, PI * 0.22, tl, HR + dr);
+      lock.rotation.z = isMinh ? 0.38 : -0.32;
     });
 
     // Ears peeking out under the hair
@@ -977,11 +979,11 @@ export function makeChibi(opts = {}) {
     });
   } else {
     // Center part: two curtains sloping away from the part, then long hair
-    // Side part: a big sweep to one side, a smaller one to the other
-    const curtainL = shell(PI * 0.2, PI * 0.2, PI * 0.22, PI * 0.15, HR + 0.005);
-    curtainL.rotation.z = -0.5;
-    const curtainR = shell(PI * 0.4, PI * 0.4, PI * 0.2, PI * 0.18, HR + 0.007);
-    curtainR.rotation.z = 0.32;
+    // No bangs: clear forehead, side part with the hair swept back over one temple
+    const sweep = shell(PI * 0.66, PI * 0.18, PI * 0.2, PI * 0.16, HR + 0.006);
+    sweep.rotation.z = 0.25;
+    const sweepOther = shell(PI * 0.16, PI * 0.1, PI * 0.22, PI * 0.12, HR + 0.004);
+    sweepOther.rotation.z = -0.2;
     // Sides falling to the shoulders, framing the face
     [-1, 1].forEach((s) => {
       const fall = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.78, 12), hairM);
