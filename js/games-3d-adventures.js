@@ -652,7 +652,7 @@ export function runGardenBloom3D(stage, ctx) {
       type,
       ...p,
       growth: headStart,
-      growTime: 5.2 + Math.random() * 2.6,
+      growTime: 8 + Math.random() * 3,
       ripeTimer: 0,
       digProgress: 0
     };
@@ -723,11 +723,11 @@ export function runGardenBloom3D(stage, ctx) {
 
   const squirrels = [];
   function spawnSquirrel() {
-    const candidates = beds.filter((b) => b.plant && !b.targetedBy);
+    // Squirrels go for plants that are still growing (not about to be harvested)
+    let candidates = beds.filter((b) => b.plant && !b.targetedBy && b.plant.growth < 0.7);
+    if (!candidates.length) candidates = beds.filter((b) => b.plant && !b.targetedBy);
     if (!candidates.length) return;
-    // Squirrels go for the juiciest (most grown) plants first
-    candidates.sort((a, b2) => b2.plant.growth - a.plant.growth);
-    const bed = candidates[Math.floor(Math.random() * Math.min(3, candidates.length))];
+    const bed = candidates[Math.floor(Math.random() * candidates.length)];
     const { group, hit } = makeSquirrelMesh();
     const fromSide = Math.random();
     const start =
@@ -808,7 +808,7 @@ export function runGardenBloom3D(stage, ctx) {
   shell.onStart(() => {
     phase = 'playing';
     startTime = performance.now();
-    squirrelAcc = 0.6;
+    squirrelAcc = 0;
     shell.showBanner('PROTECT THE GARDEN! 🐿️');
   });
 
@@ -858,10 +858,11 @@ export function runGardenBloom3D(stage, ctx) {
       });
 
       // More squirrels as time goes on
-      const interval = THREE.MathUtils.lerp(1.3, 0.55, Math.min(1, elapsed / DURATION));
+      // Slow start (one squirrel every ~3s), building to about one a second
+      const interval = THREE.MathUtils.lerp(3.0, 1.0, Math.min(1, elapsed / DURATION));
       squirrelAcc += dt;
       const active = squirrels.filter((s) => s.state !== 'fleeing').length;
-      if (squirrelAcc >= interval && active < 5 && left > 1.2) {
+      if (squirrelAcc >= interval && active < 4 && left > 1.2) {
         squirrelAcc = 0;
         spawnSquirrel();
       }
@@ -884,7 +885,7 @@ export function runGardenBloom3D(stage, ctx) {
       if (sq.state === 'running') {
         tmpV.set(sq.bed.x, 0, sq.bed.z).sub(g.position).setY(0);
         const dist = tmpV.length();
-        const speed = 3.9;
+        const speed = 3.0;
         if (dist < 0.55) {
           sq.state = 'digging';
         } else {
@@ -901,7 +902,7 @@ export function runGardenBloom3D(stage, ctx) {
         if (Math.random() < 0.3) particles.burst(new THREE.Vector3(sq.bed.x, 0.8, sq.bed.z), 0x5c3c24, 2);
         sq.dig += dt;
         if (sq.bed.plant) sq.bed.plant.root.rotation.x = Math.sin(t * 30) * 0.15;
-        if (sq.dig >= 1.25) {
+        if (sq.dig >= 1.7) {
           // The squirrel wrecked this bed
           const b = sq.bed;
           if (b.plant) {
