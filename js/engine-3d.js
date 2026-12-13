@@ -931,70 +931,90 @@ export function makeChibi(opts = {}) {
     g.add(smile);
   }
 
-  // Hair: one smooth shell over the head with a window for the face, plus a
-  // fringe that lies flat on the forehead. (SphereGeometry: phi = PI/2 is the
-  // front of the face, theta is measured down from the top of the head.)
-  const HR = 0.452;
-  const shell = (phiStart, phiLen, thetaStart, thetaLen, r = HR) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18, phiStart, phiLen, thetaStart, thetaLen), hairM);
-    m.position.set(0, headY, 0);
-    m.scale.set(1, 0.95, 0.95);
-    g.add(m);
-    return m;
-  };
+  // Hair: ONE continuous surface around the head (no gaps between pieces).
+  // `hairline(s)` gives how far down the hair reaches at each angle around the
+  // head (s = 0 is the middle of the face). Past the equator the surface
+  // drops straight down, which makes long hair.
   const PI = Math.PI;
-  const crownTop = shell(0, PI * 2, 0, PI * 0.3, isMinh ? HR + 0.03 : HR);
-  if (isMinh) crownTop.scale.y = 1.05; // fuller hair on top
-  // Band around the sides & back, open at the front for the face
-  shell(PI * 0.82, PI * 1.36, PI * 0.29, PI * (longHair ? 0.36 : isMinh ? 0.4 : 0.33));
+  const R = 0.43;
+  const smooth = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const longStyle = longHair;
+  const sweepDir = isMinh ? -1 : 1; // which side the fringe falls lower on
+  function hairline(sAng) {
+    const a = Math.abs(sAng);
+    if (longStyle) {
+      // Soft middle part, hair falls down both sides framing the face
+      const partOffset = 0.05 * PI;
+      const fromPart = Math.abs(sAng - partOffset);
+      const forehead = 0.21 * PI + 0.27 * PI * smooth(0, 0.42 * PI, fromPart);
+      const length = PI / 2 + 2.05; // well past the shoulders
+      return forehead + (length - forehead) * smooth(0.36 * PI, 0.5 * PI, a);
+    }
+    // Short hair with a fringe sweeping diagonally across the forehead
+    const across = Math.max(-1, Math.min(1, sAng / (0.42 * PI)));
+    const fringe = 0.35 * PI + 0.11 * PI * ((sweepDir * across + 1) / 2) ** 1.2 + 0.01 * PI * Math.sin(across * 9);
+    const sides = 0.56 * PI; // covers the tops of the ears
+    const nape = PI / 2 + 0.22;
+    const sideBlend = smooth(0.4 * PI, 0.52 * PI, a);
+    const backBlend = smooth(0.6 * PI, 0.85 * PI, a);
+    return fringe + (sides - fringe) * sideBlend + (nape - sides) * backBlend;
+  }
+  function hairPoint(phi, t, out) {
+    // A bit of extra volume on top, especially for short hair
+    const vol = (theta) => 0.018 + (longStyle ? 0.02 : 0.075) * Math.max(0, Math.cos(theta)) ** 1.5;
+    if (t <= PI / 2) {
+      const r = R + vol(t);
+      out.set(-r * Math.cos(phi) * Math.sin(t), r * Math.cos(t), r * Math.sin(phi) * Math.sin(t));
+    } else {
+      const d = (t - PI / 2) * R;
+      const r = R + vol(PI / 2) + 0.05 * d; // slight flare toward the ends
+      out.set(-r * Math.cos(phi), -d, r * Math.sin(phi));
+    }
+    return out;
+  }
+  const COLS = 72;
+  const ROWS = 30;
+  const positions = [];
+  const indices = [];
+  const v = new THREE.Vector3();
+  for (let i = 0; i <= COLS; i++) {
+    const phi = (i / COLS) * PI * 2;
+    let sAng = phi - PI / 2;
+    if (sAng > PI) sAng -= PI * 2;
+    const T = hairline(sAng);
+    for (let j = 0; j <= ROWS; j++) {
+      hairPoint(phi, (T * j) / ROWS, v);
+      positions.push(v.x, v.y, v.z);
+    }
+  }
+  for (let i = 0; i < COLS; i++) {
+    for (let j = 0; j < ROWS; j++) {
+      const a = i * (ROWS + 1) + j;
+      const b = (i + 1) * (ROWS + 1) + j;
+      indices.push(a, a + 1, b, b, a + 1, b + 1); // outward-facing
+    }
+  }
+  const hairGeo = new THREE.BufferGeometry();
+  hairGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  hairGeo.setIndex(indices);
+  hairGeo.computeVertexNormals();
+  hairM.side = THREE.DoubleSide; // the inside of long hair shows next to the face
+  const hairMesh = new THREE.Mesh(hairGeo, hairM);
+  hairMesh.position.set(0, headY, 0);
+  hairMesh.scale.set(1, 0.95, 0.95);
+  g.add(hairMesh);
 
-  if (!longHair) {
-    // Side-swept fringe: tilted so it sweeps from a high side part down across the forehead
-    const fringe = isMinh
-      ? [
-          // Minh: longer, fuller fringe that falls across his forehead
-          [PI * 0.14, PI * 0.3, PI * 0.2, 0.012],
-          [PI * 0.42, PI * 0.18, PI * 0.19, 0.01],
-          [PI * 0.58, PI * 0.14, PI * 0.15, 0.008],
-          [PI * 0.7, PI * 0.14, PI * 0.12, 0.006]
-        ]
-      : [
-          [PI * 0.16, PI * 0.36, PI * 0.15, 0.006],
-          [PI * 0.5, PI * 0.2, PI * 0.12, 0.004],
-          [PI * 0.68, PI * 0.16, PI * 0.08, 0.002]
-        ];
-    fringe.forEach(([ps, pl, tl, dr]) => {
-      // Minh's hair sweeps the other way: mirror the pieces across the face
-      const start = isMinh ? PI - ps - pl : ps;
-      const lock = shell(start, pl, PI * 0.22, tl, HR + dr);
-      lock.rotation.z = isMinh ? 0.38 : -0.32;
-    });
-
+  if (!longStyle) {
     // Ears peeking out under the hair
-    [-1, 1].forEach((s) => {
+    [-1, 1].forEach((side) => {
       const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skinM);
       ear.scale.set(0.55, 1, 0.8);
-      ear.position.set(s * 0.43, headY - (isMinh ? 0.1 : 0.06), 0.02);
+      ear.position.set(side * 0.43, headY - 0.1, 0.02);
       g.add(ear);
     });
-  } else {
-    // Center part: two curtains sloping away from the part, then long hair
-    // No bangs: clear forehead, side part with the hair swept back over one temple
-    const sweep = shell(PI * 0.66, PI * 0.18, PI * 0.2, PI * 0.16, HR + 0.006);
-    sweep.rotation.z = 0.25;
-    const sweepOther = shell(PI * 0.16, PI * 0.1, PI * 0.22, PI * 0.12, HR + 0.004);
-    sweepOther.rotation.z = -0.2;
-    // Sides falling to the shoulders, framing the face
-    [-1, 1].forEach((s) => {
-      const fall = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.78, 12), hairM);
-      fall.position.set(s * 0.37, headY - 0.38, 0.06);
-      fall.scale.z = 1.4;
-      g.add(fall);
-    });
-    // Length down the back
-    const length = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.36, 0.86, 22, 1, false, PI * 0.6, PI * 0.8), hairM);
-    length.position.set(0, headY - 0.4, -0.02);
-    g.add(length);
   }
 
   // Round glasses (off by default: Minh doesn't wear them in the photo)
