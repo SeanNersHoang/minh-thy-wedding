@@ -234,7 +234,6 @@ textarea {
   width: 100%;
   height: calc(100dvh - 60px);
   min-height: 540px;
-  max-height: 920px;
   overflow: hidden;
   background-color: #0d2116;
 }
@@ -465,6 +464,24 @@ textarea {
 .hero-bar.is-active {
   background: var(--bg-cream);
   transform: scaleY(1.25);
+}
+
+/* Ultrawide monitors (21:9 / 32:9): keep full viewport height with natural 16:9 cinema framing so photos never zoom/crop heads */
+@media (min-aspect-ratio: 19/10) and (min-width: 1100px) {
+  .hero-section {
+    padding: 14px 24px;
+    min-height: calc(100dvh - 60px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hero-slideshow {
+    height: calc(100dvh - 88px);
+    max-width: calc((100dvh - 88px) * 1.72);
+    border-radius: 10px;
+    box-shadow: 0 22px 60px rgba(10, 61, 31, 0.16);
+  }
 }
 
 /* ============================================================================

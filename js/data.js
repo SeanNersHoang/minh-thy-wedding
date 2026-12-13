@@ -73,7 +73,7 @@ window.WEDDING_DATA = {
     },
     {
       src: 'assets/images/hero-2.jpg',
-      focalPoint: 'center 32%',
+      focalPoint: 'center 20%',
       alt: {
         en: 'Minh and Thy dancing on the beach at sunset',
         vi: 'Minh và Thy khiêu vũ trên bãi biển lúc hoàng hôn'
