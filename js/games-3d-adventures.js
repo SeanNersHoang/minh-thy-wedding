@@ -5,13 +5,16 @@
  */
 import {
   THREE,
-  addGradientSky,
-  addSaigonSkyline,
   addMountainRange,
   makeLabelSprite,
   createParticlePool,
-  createFullScreen3D
-} from './engine-3d.js?v=2';
+  createFullScreen3D,
+  applySunsetLook,
+  shadowize,
+  makePine,
+  makeFluffyTree,
+  makeStringLights
+} from './engine-3d.js?v=3';
 
 // ============================================================================
 // 4. MINH'S 3D WOOD CHOPPER (Timberman-Style 3D Lumberjack in Tahoe Sunset!)
@@ -42,40 +45,69 @@ export function runWoodChop3D(stage, ctx) {
   });
 
   const { scene, camera, renderer, root } = shell;
-  camera.position.set(0, 4.1, 8.6);
-  camera.lookAt(0, 3.0, 0);
+  // Tahoe forest clearing at golden hour: haze fades the pines into the sunset.
+  const CAM_LOOK = new THREE.Vector3(0, 3.1, 0);
+  camera.position.set(0, 3.2, 10.2);
+  camera.lookAt(CAM_LOOK);
 
-  scene.add(new THREE.HemisphereLight(0xffe9c7, 0x1e4d2e, 1.1));
-  const sun = new THREE.DirectionalLight(0xffd494, 1.55);
-  sun.position.set(12, 22, 10);
-  scene.add(sun);
+  applySunsetLook(scene, renderer, { fogDensity: 0.02, sunPos: [-9, 16, 14], shadowExtent: 9, skySunPos: [-18, 14, -150] });
+  addMountainRange(scene, -120, 0x5b6f73, true);
 
-  addGradientSky(scene, 0x1d4e78, 0xd9736a, 0xf7c989, 0xffe9a6, [0, 24, -140]);
-  addMountainRange(scene, -112, 0x3b5249, true);
-
-  // Forest clearing ground + background pines
+  // Grass with a worn dirt patch around the chopping stump
   const clearing = new THREE.Mesh(
-    new THREE.PlaneGeometry(220, 220),
-    new THREE.MeshStandardMaterial({ color: 0x265938, roughness: 0.92 })
+    new THREE.PlaneGeometry(240, 240),
+    new THREE.MeshStandardMaterial({ color: 0x4d8a4a, roughness: 0.95 })
   );
   clearing.rotation.x = -Math.PI / 2;
+  clearing.receiveShadow = true;
   scene.add(clearing);
+  const dirt = new THREE.Mesh(new THREE.CircleGeometry(3.4, 32), new THREE.MeshStandardMaterial({ color: 0x9a7552, roughness: 1 }));
+  dirt.rotation.x = -Math.PI / 2;
+  dirt.position.y = 0.01;
+  dirt.receiveShadow = true;
+  scene.add(dirt);
+  // Scattered wood chips
+  const chipMat = new THREE.MeshStandardMaterial({ color: 0xe3b882, roughness: 0.8 });
+  for (let i = 0; i < 26; i++) {
+    const chip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.09), chipMat);
+    const a = Math.random() * Math.PI * 2;
+    const r = 1.1 + Math.random() * 1.9;
+    chip.position.set(Math.cos(a) * r, 0.03, Math.sin(a) * r);
+    chip.rotation.y = Math.random() * Math.PI;
+    scene.add(chip);
+  }
+  // Split-log pile beside the clearing
+  const logMat = new THREE.MeshStandardMaterial({ color: 0x7a4f2c, roughness: 0.85 });
+  const logEndMat = new THREE.MeshStandardMaterial({ color: 0xe3b882, roughness: 0.7 });
+  [[0, 0.22], [0.5, 0.22], [1.0, 0.22], [0.25, 0.62], [0.75, 0.62], [0.5, 1.0]].forEach(([dx, y]) => {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.5, 10), [logMat, logEndMat, logEndMat]);
+    log.rotation.x = Math.PI / 2;
+    log.position.set(3.6 + dx, y, -1.4);
+    scene.add(log);
+  });
 
-  const bgPineMat = new THREE.MeshStandardMaterial({ color: 0x14472a, roughness: 0.85 });
-  const bgTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24 });
-  [[-6.8, -6], [-4.8, -11], [5.0, -10], [7.0, -5], [-8.5, -14], [8.5, -13]].forEach(([px, pz]) => {
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.8, 6), bgTrunkMat);
-    tr.position.set(px, 0.9, pz);
-    scene.add(tr);
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.8, 7), bgPineMat);
-    crown.position.set(px, 3.2, pz);
-    scene.add(crown);
+  // A whole forest of layered pines receding into the haze
+  const pineColors = [0x1f5a35, 0x24633b, 0x1b4f30, 0x2b6b40];
+  for (let i = 0; i < 70; i++) {
+    const x = (Math.random() - 0.5) * 70;
+    const z = -6 - Math.random() * 60;
+    if (Math.abs(x) < 4.5 && z > -14) continue;
+    const pine = makePine(3.5 + Math.random() * 4.5, pineColors[i % pineColors.length]);
+    pine.position.set(x, 0, z);
+    scene.add(pine);
+  }
+  [[-7.5, -3.5, 6], [7.8, -3, 6.5], [-10, -6, 7.5], [10.5, -6.5, 8]].forEach(([x, z, h]) => {
+    const pine = makePine(h, 0x1f5a35);
+    pine.position.set(x, 0, z);
+    scene.add(pine);
   });
 
   // Base Stump
-  const barkMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.88 });
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x8a5a34, roughness: 0.88 });
   const innerWoodMat = new THREE.MeshStandardMaterial({ color: 0xe3b882, roughness: 0.7 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x1a6b3c, roughness: 0.75 });
+  const barkMatAlt = new THREE.MeshStandardMaterial({ color: 0x7a4c2b, roughness: 0.9 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2b7a45, roughness: 0.8, flatShading: true });
+  const leafMatDark = new THREE.MeshStandardMaterial({ color: 0x1f5a35, roughness: 0.85, flatShading: true });
 
   const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 0.6, 12), barkMat);
   stump.position.y = 0.3;
@@ -119,7 +151,11 @@ export function runWoodChop3D(stage, ctx) {
   lumber.add(axePivot);
 
   lumber.position.set(-1.95, 0, 0.25);
+  lumber.scale.set(1.45, 1.45, 1.45);
   scene.add(lumber);
+  shadowize(scene);
+  clearing.castShadow = false;
+  dirt.castShadow = false;
 
   // Towering 3D Tree Trunk made of stacked segments with Left / Right / None branches
   const SEG_H = 1.05;
@@ -129,15 +165,17 @@ export function runWoodChop3D(stage, ctx) {
 
   const segments = [];
   const flyingLogs = [];
+  const shadowizeLater = [];
   const particles = createParticlePool(scene);
 
   function makeSegmentMesh(branchSide, isAlt) {
     const g = new THREE.Group();
     const cyl = new THREE.Mesh(
       new THREE.CylinderGeometry(0.82, 0.85, SEG_H - 0.03, 12),
-      [isAlt ? barkMat : new THREE.MeshStandardMaterial({ color: 0x5c371e, roughness: 0.9 }), innerWoodMat, innerWoodMat]
+      [isAlt ? barkMat : barkMatAlt, innerWoodMat, innerWoodMat]
     );
     g.add(cyl);
+    shadowizeLater.push(g);
 
     if (branchSide !== 0) {
       const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.9, 8), barkMat);
@@ -145,10 +183,15 @@ export function runWoodChop3D(stage, ctx) {
       limb.position.set(branchSide * 1.45, 0.05, 0);
       g.add(limb);
 
-      const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68), leafMat);
-      foliage.scale.set(1.4, 0.72, 0.9);
-      foliage.position.set(branchSide * 2.05, 0.22, 0);
-      g.add(foliage);
+      // Pine bough: little layered cones along the limb
+      [[1.35, 0.55, 0.62, leafMatDark], [1.95, 0.5, 0.56, leafMat], [2.45, 0.38, 0.48, leafMat]].forEach(([dx, r, h, mat]) => {
+        const tuft = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), mat);
+        tuft.position.set(branchSide * dx, 0.32, 0);
+        g.add(tuft);
+        const tuft2 = new THREE.Mesh(new THREE.ConeGeometry(r * 0.72, h * 0.8, 7), mat);
+        tuft2.position.set(branchSide * dx, 0.62, 0);
+        g.add(tuft2);
+      });
     }
     return g;
   }
@@ -168,6 +211,7 @@ export function runWoodChop3D(stage, ctx) {
     segCounter++;
     const idx = segments.length;
     mesh.position.y = 0.6 + idx * SEG_H + SEG_H / 2;
+    shadowize(mesh, true, true);
     treeGroup.add(mesh);
     segments.push({ branch, mesh });
   }
@@ -195,7 +239,7 @@ export function runWoodChop3D(stage, ctx) {
 
     side = chosenSide;
     lumber.position.x = side * 1.95;
-    lumber.scale.x = side === -1 ? 1 : -1;
+    lumber.scale.x = side === -1 ? 1.45 : -1.45;
     swingAnim = 1;
 
     // Check if current bottom segment has a branch right over the player!
@@ -332,7 +376,7 @@ export function runWoodChop3D(stage, ctx) {
     } else {
       camera.position.x = Math.sin(t * 0.5) * 0.2;
     }
-    camera.lookAt(0, 3.0, 0);
+    camera.lookAt(CAM_LOOK);
 
     particles.update(dt);
     renderer.render(scene, camera);
@@ -365,9 +409,7 @@ export function runGardenBloom3D(stage, ctx) {
     startBtnLabel: 'Defend the Garden →',
     statEmoji: '🌻',
     duration: DURATION,
-    controlsHtml: `
-      <span class="fs3d-pill" style="pointer-events:none;">👆 Tap buds to bloom &amp; tap sneaky 🐿️ squirrels to shoo them!</span>
-    `,
+    controlsHtml: '',
     bgHex: 0xf2be85,
     fogDensity: 0.0085,
     baseFov: 52,
@@ -375,67 +417,92 @@ export function runGardenBloom3D(stage, ctx) {
   });
 
   const { scene, camera, renderer } = shell;
-  camera.position.set(0, 7.8, 8.2);
-  camera.lookAt(0, 0.4, -0.3);
+  // Thy's backyard at golden hour: picket fence, fluffy trees, string lights.
+  const CAM_LOOK = new THREE.Vector3(0, 0.2, -1.4);
+  camera.position.set(0, 7.4, 9.4);
+  camera.lookAt(CAM_LOOK);
 
-  scene.add(new THREE.HemisphereLight(0xffe9c7, 0x1f5c3a, 1.1));
-  const sun = new THREE.DirectionalLight(0xffd494, 1.5);
-  sun.position.set(8, 16, 10);
-  scene.add(sun);
+  applySunsetLook(scene, renderer, { fogDensity: 0.016, sunPos: [-8, 16, 12], shadowExtent: 11, skySunPos: [8, 16, -150] });
 
-  addGradientSky(scene, 0x1d4e78, 0xd9736a, 0xf7c989, 0xffe9a6, [0, 22, -135]);
-
-  // Lush Backyard Lawn
+  // Soft green lawn with a lighter mown stripe pattern
   const lawn = new THREE.Mesh(
     new THREE.PlaneGeometry(180, 180),
-    new THREE.MeshStandardMaterial({ color: 0x2f7040, roughness: 0.92 })
+    new THREE.MeshStandardMaterial({ color: 0x4e8f4b, roughness: 0.95 })
   );
   lawn.rotation.x = -Math.PI / 2;
   lawn.position.y = -0.02;
+  lawn.receiveShadow = true;
   scene.add(lawn);
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0x5a9c55, roughness: 0.95 });
+  for (let x = -7; x <= 7; x += 2.8) {
+    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 14), stripeMat);
+    stripe.rotation.x = -Math.PI / 2;
+    stripe.position.set(x, -0.01, 0.5);
+    stripe.receiveShadow = true;
+    scene.add(stripe);
+  }
 
-  // Cozy Wooden Backyard Privacy Fence around back & sides
-  const fenceMat = new THREE.MeshStandardMaterial({ color: 0x9c6b3b, roughness: 0.82 });
-  const backFence = new THREE.Mesh(new THREE.BoxGeometry(16, 2.6, 0.25), fenceMat);
-  backFence.position.set(0, 1.3, -5.6);
-  scene.add(backFence);
+  // White picket fence around the back and sides
+  const picketMat = new THREE.MeshStandardMaterial({ color: 0xfcf8f5, roughness: 0.6 });
+  const backZ = -5.8;
+  for (let x = -7.6; x <= 7.6; x += 0.42) {
+    const picket = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.3, 0.07), picketMat);
+    picket.position.set(x, 0.65, backZ);
+    scene.add(picket);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.22, 4), picketMat);
+    tip.rotation.y = Math.PI / 4;
+    tip.position.set(x, 1.41, backZ);
+    scene.add(tip);
+  }
+  [0.4, 1.0].forEach((y) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.1, 0.05), picketMat);
+    rail.position.set(0, y, backZ - 0.06);
+    scene.add(rail);
+  });
   [-7.8, 7.8].forEach((fx) => {
-    const sideFence = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.6, 14), fenceMat);
-    sideFence.position.set(fx, 1.3, 1.2);
-    scene.add(sideFence);
+    for (let z = backZ; z <= 5; z += 0.42) {
+      const picket = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.3, 0.26), picketMat);
+      picket.position.set(fx, 0.65, z);
+      scene.add(picket);
+    }
   });
 
-  // Cute glimpse of Minh & Thy's newly renovated cream & forest-green house behind the fence!
-  const houseBody = new THREE.Mesh(
-    new THREE.BoxGeometry(8.5, 4.4, 5),
-    new THREE.MeshStandardMaterial({ color: 0xfcf8f5, roughness: 0.8 })
-  );
-  houseBody.position.set(0, 2.2, -10.5);
+  // Minh & Thy's cream house with a forest-green roof, further back
+  const houseBody = new THREE.Mesh(new THREE.BoxGeometry(7, 3.4, 4), new THREE.MeshStandardMaterial({ color: 0xfcf3e6, roughness: 0.8 }));
+  houseBody.position.set(-4.5, 1.7, -16);
   scene.add(houseBody);
-  const houseRoof = new THREE.Mesh(
-    new THREE.ConeGeometry(6.6, 2.8, 4),
-    new THREE.MeshStandardMaterial({ color: 0x0a3d1f, roughness: 0.7 })
-  );
+  const houseRoof = new THREE.Mesh(new THREE.ConeGeometry(5.2, 2.2, 4), new THREE.MeshStandardMaterial({ color: 0x0a3d1f, roughness: 0.7 }));
   houseRoof.rotation.y = Math.PI / 4;
-  houseRoof.position.set(0, 5.7, -10.5);
+  houseRoof.position.set(-4.5, 4.5, -16);
   scene.add(houseRoof);
-
-  // Backyard Trees peeking over the fence
-  const treeLeafMat = new THREE.MeshStandardMaterial({ color: 0x1a6b3c, roughness: 0.75 });
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24 });
-  [[-6.2, -7.2], [6.4, -7.4], [-9.2, -3.5], [9.2, -3.5]].forEach(([tx, tz]) => {
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 3.0, 6), trunkMat);
-    tr.position.set(tx, 1.5, tz);
-    scene.add(tr);
-    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7), treeLeafMat);
-    crown.position.set(tx, 3.8, tz);
-    scene.add(crown);
+  const windowMat = new THREE.MeshStandardMaterial({ color: 0xffd88a, emissive: 0xffb84d, emissiveIntensity: 0.8 });
+  [-6, -3].forEach((x) => {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), windowMat);
+    w.position.set(x, 2.0, -13.98);
+    scene.add(w);
   });
+
+  // Fluffy trees peeking over the fence
+  [[-6.2, -8, 1.5, 0x2f7a43], [4.5, -9.5, 1.8, 0x3a8a4c], [8.5, -7, 1.3, 0x2b6e3e], [-11, -9, 1.6, 0x34804a], [12, -10, 1.5, 0x2f7a43], [1.5, -14, 2.0, 0x2b6e3e]].forEach(([x, z, sz, col]) => {
+    const tree = makeFluffyTree(sz, col);
+    tree.position.set(x, 0, z);
+    scene.add(tree);
+  });
+
+  // String lights along the back fence posts
+  [-7.6, 0, 7.6].forEach((x) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.4, 8), new THREE.MeshStandardMaterial({ color: 0x5c3c24 }));
+    pole.position.set(x, 1.7, backZ + 0.2);
+    scene.add(pole);
+  });
+  scene.add(makeStringLights([-7.6, 3.3, backZ + 0.2], [0, 3.3, backZ + 0.2], 14, 0.55));
+  scene.add(makeStringLights([0, 3.3, backZ + 0.2], [7.6, 3.3, backZ + 0.2], 14, 0.55));
 
   // 3x3 Raised Cedar Garden Beds!
   const beds = [];
-  const cedarMat = new THREE.MeshStandardMaterial({ color: 0x8a542d, roughness: 0.75 });
-  const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.95 });
+  const cedarMat = new THREE.MeshStandardMaterial({ color: 0xb07040, roughness: 0.7 });
+  const cedarRimMat = new THREE.MeshStandardMaterial({ color: 0xc98a52, roughness: 0.65 });
+  const soilMat = new THREE.MeshStandardMaterial({ color: 0x4a2f1c, roughness: 1 });
   const hitTargets = [];
 
   for (let r = 0; r < 3; r++) {
@@ -452,11 +519,18 @@ export function runGardenBloom3D(stage, ctx) {
       g.add(frame);
       hitTargets.push(frame);
 
-      const soil = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.1, 1.68), soilMat);
-      soil.position.y = 0.54;
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 2.0), cedarRimMat);
+      rim.position.y = 0.58;
+      rim.userData.bedIndex = idx;
+      g.add(rim);
+      hitTargets.push(rim);
+
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.12, 1.68), soilMat);
+      soil.position.y = 0.6;
       soil.userData.bedIndex = idx;
       g.add(soil);
       hitTargets.push(soil);
+      shadowize(g);
 
       scene.add(g);
       beds.push({ group: g, x, z, state: 'empty', actor: null, timer: 0 });
@@ -683,6 +757,7 @@ export function runGardenBloom3D(stage, ctx) {
             pick.timer = 1.7;
             pick.actor = makeWeedMesh();
           }
+          shadowize(pick.actor, true, false);
           pick.group.add(pick.actor);
         }
       }
@@ -722,8 +797,13 @@ export function runGardenBloom3D(stage, ctx) {
       }
     }
 
+    // Closer framing on tall phone screens so the beds fill the view
+    const portrait = camera.aspect < 1;
+    camera.position.y += ((portrait ? 8.6 : 7.4) - camera.position.y) * 0.2;
+    camera.position.z += ((portrait ? 8.4 : 9.4) - camera.position.z) * 0.2;
+    CAM_LOOK.z += ((portrait ? -0.4 : -1.4) - CAM_LOOK.z) * 0.2;
     camera.position.x = Math.sin(t * 0.45) * 0.45;
-    camera.lookAt(0, 0.4, -0.3);
+    camera.lookAt(CAM_LOOK);
 
     particles.update(dt);
     renderer.render(scene, camera);

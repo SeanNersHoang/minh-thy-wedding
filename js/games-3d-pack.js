@@ -11,6 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+import { makePerson, makePalm, makeLantern, makeStringLights, shadowize } from './engine-3d.js?v=3';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -236,7 +237,7 @@ function createFullScreen3D(stage, ctx, opts) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = !isPortrait();
+  renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -387,16 +388,20 @@ function runCrossStreet3D(stage, ctx) {
       <button type="button" class="fs3d-ctrl" id="cs-right">→</button>
     `,
     bgHex: 0xf2b57c,
-    fogDensity: 0.009,
+    fogDensity: 0.016,
     baseFov: 56,
     minAspect: 1.12
   });
 
   const { scene, camera, renderer, root } = shell;
-  scene.add(new THREE.HemisphereLight(0xffe9c7, 0x1b4d32, 1.0));
-  const sun = new THREE.DirectionalLight(0xffd28e, 1.55);
-  sun.position.set(14, 24, -20);
+  scene.add(new THREE.HemisphereLight(0xffe9c7, 0x1b4d32, 0.95));
+  const sun = new THREE.DirectionalLight(0xffd28e, 1.6);
+  sun.position.set(-10, 22, 12);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 80 });
   scene.add(sun);
+  scene.add(sun.target);
 
   addSunsetSkyAndSkyline(scene, -110);
 
@@ -412,22 +417,42 @@ function runCrossStreet3D(stage, ctx) {
   ground.position.set(0, -0.32, -40);
   scene.add(ground);
 
-  const lanternRed = new THREE.MeshStandardMaterial({ color: 0xe64a3b, emissive: 0xc92a1e, emissiveIntensity: 0.85 });
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6e4f37, roughness: 0.9 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x1a6b3c, roughness: 0.75 });
 
   for (let r = -1; r <= 10; r++) {
     const z = -r * ROW_SIZE;
     const isRoad = ROAD_ROWS.includes(r);
     const isFinish = r >= 8;
-    const col = isFinish ? 0x9b1c1c : isRoad ? 0x2d3432 : 0x1f5c3a;
+    // Asphalt lanes, warm Saigon sidewalk tiles between them, red carpet at GEM Center
+    const col = isFinish ? 0xa3242a : isRoad ? 0x3a4140 : 0xcfae8c;
 
     const strip = new THREE.Mesh(
       new THREE.BoxGeometry(36, 0.3, ROW_SIZE - 0.05),
       new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 })
     );
     strip.position.set(0, -0.15, z);
+    strip.receiveShadow = true;
     scene.add(strip);
+    if (!isRoad && !isFinish) {
+      // Sidewalk tile seams
+      for (let x = -15; x <= 15; x += 1.1) {
+        const seam = new THREE.Mesh(new THREE.PlaneGeometry(0.03, ROW_SIZE - 0.1), new THREE.MeshBasicMaterial({ color: 0xb8936f }));
+        seam.rotation.x = -Math.PI / 2;
+        seam.position.set(x, 0.005, z);
+        scene.add(seam);
+      }
+    }
+    // Palms & red lanterns lining both sides of the boulevard (like the scooter ride)
+    if (r === 0 || r === 4 || r === 9) {
+      [-7.6, 7.6].forEach((px) => {
+        const palm = makePalm(3.8);
+        palm.position.set(px, 0, z);
+        shadowize(palm, true, false);
+        scene.add(palm);
+        const lantern = makeLantern(0.28);
+        lantern.position.set(px * 0.84, 2.7, z);
+        scene.add(lantern);
+      });
+    }
 
     if (isRoad) {
       for (let x = -14; x <= 14; x += 3.0) {
@@ -442,22 +467,7 @@ function runCrossStreet3D(stage, ctx) {
     }
 
     if (r === 4) {
-      [-6.5, 6.5].forEach((px) => {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.22, 3.0, 7), trunkMat);
-        trunk.position.set(px, 1.5, z);
-        scene.add(trunk);
-        for (let i = 0; i < 5; i++) {
-          const a = (i / 5) * Math.PI * 2;
-          const f = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.8, 4), leafMat);
-          f.position.set(px + Math.cos(a) * 0.7, 3.1, z + Math.sin(a) * 0.7);
-          f.rotation.z = -Math.cos(a) * 1.1;
-          f.rotation.x = Math.sin(a) * 1.1;
-          scene.add(f);
-        }
-        const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), lanternRed);
-        lantern.position.set(px * 0.78, 2.5, z);
-        scene.add(lantern);
-      });
+      scene.add(makeStringLights([-7.4, 3.6, z], [7.4, 3.6, z], 18, 0.6));
     }
   }
 
@@ -490,26 +500,11 @@ function runCrossStreet3D(stage, ctx) {
   archBeam.position.set(0, 5.1, archZ);
   scene.add(archBeam);
 
-  // Wedding Guest Character
-  const guest = new THREE.Group();
-  const gBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.72, 0.9, 0.58),
-    new THREE.MeshStandardMaterial({ color: 0x0a3d1f, roughness: 0.55 })
-  );
-  gBody.position.y = 0.48;
-  guest.add(gBody);
-  const gTie = new THREE.Mesh(
-    new THREE.BoxGeometry(0.15, 0.36, 0.62),
-    new THREE.MeshStandardMaterial({ color: 0xe0b354 })
-  );
-  gTie.position.y = 0.62;
-  guest.add(gTie);
-  const gHead = new THREE.Mesh(
-    new THREE.SphereGeometry(0.34, 12, 10),
-    new THREE.MeshStandardMaterial({ color: 0xf4c7a1, roughness: 0.6 })
-  );
-  gHead.position.y = 1.22;
-  guest.add(gHead);
+  // Wedding guest in a forest-green suit
+  const guest = makePerson({ top: 0x0a3d1f, bottom: 0x0a2a16, accent: 0xe0b354 });
+  guest.rotation.y = Math.PI; // walk away from the camera, toward GEM Center
+  guest.scale.setScalar(1.05);
+  shadowize(guest, true, false);
   scene.add(guest);
 
   // 3D Vehicles with glowing headlights
@@ -555,6 +550,7 @@ function runCrossStreet3D(stage, ctx) {
       g.add(helm);
     }
     if (dir < 0) g.rotation.y = Math.PI;
+    shadowize(g, true, false);
     return g;
   }
 
@@ -738,6 +734,9 @@ function runCrossStreet3D(stage, ctx) {
       camera.position.x += (Math.random() - 0.5) * 0.3;
     }
     camera.lookAt(guest.position.x * 0.25, 0.8, guest.position.z - 4.5);
+    // Keep the sun's shadow box centred on the guest as they walk up the street
+    sun.position.set(guest.position.x - 10, 22, guest.position.z + 12);
+    sun.target.position.set(guest.position.x, 0, guest.position.z - 3);
 
     particles.update(dt);
     renderer.render(scene, camera);
@@ -809,8 +808,8 @@ function runRhythm3D(stage, ctx) {
       <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" data-lane="1">${L.lanes[1]}</button>
       <button type="button" class="fs3d-ctrl fs3d-ctrl--pink" data-lane="2">${L.lanes[2]}</button>
     `,
-    bgHex: 0x071a12,
-    fogDensity: 0.02,
+    bgHex: 0x24122a,
+    fogDensity: 0.03,
     baseFov: 56,
     minAspect: 1.12
   });
@@ -823,8 +822,8 @@ function runRhythm3D(stage, ctx) {
   const skyGeo = new THREE.SphereGeometry(160, 24, 16);
   const pos = skyGeo.attributes.position;
   const colors = [];
-  const cTop = new THREE.Color(0x040d18);
-  const cLow = new THREE.Color(0x0f472a);
+  const cTop = new THREE.Color(0x0b1026);
+  const cLow = new THREE.Color(0x4a1d3c);
   const tmp = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const y = Math.max(0, pos.getY(i) / 160);
@@ -834,7 +833,10 @@ function runRhythm3D(stage, ctx) {
   skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   scene.add(new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
 
-  scene.add(new THREE.HemisphereLight(0xfff3cf, 0x05180d, 0.95));
+  scene.add(new THREE.HemisphereLight(0xffe2c4, 0x1a0c1c, 1.05));
+  const warmFill = new THREE.PointLight(0xffb86b, 5, 30, 1.4);
+  warmFill.position.set(0, 4.5, 2.5);
+  scene.add(warmFill);
   const stageLight = new THREE.PointLight(0xf5d27a, 3.6, 55);
   stageLight.position.set(0, 7.5, -8);
   scene.add(stageLight);
@@ -842,7 +844,7 @@ function runRhythm3D(stage, ctx) {
   // Glossy dark emerald dance runway
   const runway = new THREE.Mesh(
     new THREE.BoxGeometry(6.0, 0.2, 40),
-    new THREE.MeshStandardMaterial({ color: 0x0c2c1b, metalness: 0.45, roughness: 0.25 })
+    new THREE.MeshStandardMaterial({ color: 0x14301f, metalness: 0.5, roughness: 0.22 })
   );
   runway.position.set(0, -0.1, -13);
   scene.add(runway);
@@ -874,14 +876,59 @@ function runRhythm3D(stage, ctx) {
   for (let z = -2; z >= -28; z -= 4.2) {
     [-4.3, 4.3].forEach((x) => {
       const p = new THREE.Mesh(
-        new THREE.BoxGeometry(0.45, 3.8, 0.45),
-        new THREE.MeshStandardMaterial({ color: 0x165e37, emissive: 0x0f4d2b, emissiveIntensity: 0.8 })
+        new THREE.BoxGeometry(0.14, 2.2, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0x5c4416, emissive: 0x8a6420, emissiveIntensity: 0.9 })
       );
-      p.position.set(x, 1.9, z);
+      p.position.set(Math.sign(x) * 3.4, 1.1, z);
       scene.add(p);
       eqTowers.push(p);
     });
   }
+
+  // Reception guests dancing along both sides of the floor
+  const outfitColors = [0x0a3d1f, 0x7f1d1d, 0x1e3a5f, 0xfcf3e6, 0xbe185d, 0x3f2a56, 0xe0b354, 0x14532d];
+  const crowd = [];
+  for (let z = -1.5, i = 0; z >= -26; z -= 2.2, i++) {
+    [-1, 1].forEach((side, j) => {
+      const isDress = (i + j) % 2 === 0;
+      const person = makePerson({
+        top: outfitColors[(i * 2 + j) % outfitColors.length],
+        bottom: 0x1c1c24,
+        dress: isDress,
+        longHair: isDress,
+        skin: [0xf1c6a0, 0xe0b08a, 0xc99470][(i + j) % 3]
+      });
+      person.position.set(side * (4.9 + ((i + j) % 2) * 0.9), 0, z + j * 0.6);
+      person.rotation.y = side < 0 ? 0.9 : -0.9;
+      person.scale.setScalar(1.35);
+      scene.add(person);
+      crowd.push({ mesh: person, phase: Math.random() * Math.PI * 2 });
+    });
+  }
+
+  // Round banquet tables with white cloths and candles further out
+  const clothMat = new THREE.MeshStandardMaterial({ color: 0xfdf6ee, roughness: 0.9 });
+  const flameMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+  for (let z = -4; z >= -26; z -= 7) {
+    [-9.2, 9.2].forEach((x) => {
+      const table = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 1.0, 20), clothMat);
+      table.position.set(x, 0.5, z);
+      scene.add(table);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 8), flameMat);
+      flame.position.set(x, 1.15, z);
+      scene.add(flame);
+    });
+  }
+
+  // String lights & lanterns over the dance floor
+  for (let z = -3; z >= -27; z -= 6) {
+    scene.add(makeStringLights([-7, 5.6, z], [7, 5.6, z], 20, 0.9));
+  }
+  [[-2.6, 4.4, -6], [2.6, 4.4, -12], [-2.6, 4.4, -18], [2.6, 4.4, -24]].forEach(([x, y, z]) => {
+    const l = makeLantern(0.3);
+    l.position.set(x, y, z);
+    scene.add(l);
+  });
 
   // Sweeping translucent ballroom spotlights
   const spotMat = new THREE.MeshBasicMaterial({ color: 0xf5d27a, transparent: true, opacity: 0.1, side: THREE.DoubleSide });
@@ -1033,7 +1080,13 @@ function runRhythm3D(stage, ctx) {
     eqTowers.forEach((p, i) => {
       const wave = 0.5 + 0.5 * Math.sin(t * 7 + i * 0.6);
       p.scale.y = 0.65 + wave * 0.55;
-      p.material.emissive.setHex(combo >= 5 ? (i % 2 === 0 ? 0xe0b354 : 0x22c55e) : 0x125a34);
+      p.material.emissive.setHex(combo >= 5 ? (i % 2 === 0 ? 0xf5c84c : 0xf472b6) : 0x8a6420);
+    });
+    // Guests bob and sway to the beat (more when your combo is hot)
+    const groove = combo >= 5 ? 1.6 : 1;
+    crowd.forEach((c) => {
+      c.mesh.position.y = Math.abs(Math.sin(t * 6.98 + c.phase)) * 0.12 * groove;
+      c.mesh.rotation.z = Math.sin(t * 3.49 + c.phase) * 0.06 * groove;
     });
 
     hitRings.forEach((r, idx) => {
