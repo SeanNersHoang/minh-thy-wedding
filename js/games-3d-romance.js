@@ -22,13 +22,20 @@ import {
 export function runValentineSort3D(stage, ctx) {
   const DURATION = ctx.duration || 15;
 
+  // Every gift is a clear 3D object (no text needed):
+  // Thy loves flowers, gardening, gummy bears & boba; Minh loves chocolate & woodworking.
   const GIFTS = [
-    { owner: 'thy', label: 'RED ROSES 💐', color: 0xe11d48, shape: 'rose' },
-    { owner: 'minh', label: 'CHOCOLATE BOX 🍫', color: 0x5c3317, shape: 'choco' },
-    { owner: 'thy', label: 'GUMMY BEARS 🐻', color: 0xff9f1c, shape: 'gummy' },
-    { owner: 'minh', label: 'WOOD MALLET 🔨', color: 0xb87a46, shape: 'mallet' },
-    { owner: 'thy', label: 'SUNFLOWER POT 🌻', color: 0xfacc15, shape: 'flower' },
-    { owner: 'minh', label: 'DARK TRUFFLES 🍫', color: 0x3b1e0a, shape: 'choco' }
+    { owner: 'thy', shape: 'roses' },
+    { owner: 'thy', shape: 'sunflower' },
+    { owner: 'thy', shape: 'gummy' },
+    { owner: 'thy', shape: 'boba' },
+    { owner: 'thy', shape: 'wateringCan' },
+    { owner: 'minh', shape: 'chocoBar' },
+    { owner: 'minh', shape: 'truffles' },
+    { owner: 'minh', shape: 'iceCream' },
+    { owner: 'minh', shape: 'hammer' },
+    { owner: 'minh', shape: 'saw' },
+    { owner: 'minh', shape: 'birdhouse' }
   ];
 
   const shell = createFullScreen3D(stage, ctx, {
@@ -44,8 +51,8 @@ export function runValentineSort3D(stage, ctx) {
     statEmoji: '🔥',
     duration: DURATION,
     controlsHtml: `
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--pink" id="vs-thy" style="max-width:190px;">💐 ← FOR THY</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="vs-minh" style="max-width:190px;">FOR MINH → 🍫</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--pink" id="vs-thy" aria-label="Give to Thy" style="max-width:190px;font-size:30px;">⬅️ 🌹</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="vs-minh" aria-label="Give to Minh" style="max-width:190px;font-size:30px;">🍫 ➡️</button>
     `,
     bgHex: 0x3d1c2e,
     fogDensity: 0.01,
@@ -152,10 +159,44 @@ export function runValentineSort3D(stage, ctx) {
   const people = { thy, minh };
 
   // Name tags with direction arrows
-  const thyTag = makeLabelSprite('← THY 💐', 'rgba(190,24,93,0.94)', '#fff', 1.8);
+  // Thought bubbles with pictures of what each of them loves (no words)
+  function thoughtBubble(emojis) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 300;
+    const g2 = c.getContext('2d');
+    g2.fillStyle = 'rgba(255,255,255,0.95)';
+    g2.strokeStyle = 'rgba(90,59,38,0.85)';
+    g2.lineWidth = 8;
+    const r = 70;
+    g2.beginPath();
+    g2.moveTo(40 + r, 20);
+    g2.arcTo(472, 20, 472, 200, r);
+    g2.arcTo(472, 200, 40, 200, r);
+    g2.arcTo(40, 200, 40, 20, r);
+    g2.arcTo(40, 20, 472, 20, r);
+    g2.closePath();
+    g2.fill();
+    g2.stroke();
+    [[256, 236, 20], [256, 276, 11]].forEach(([x, y, rr]) => {
+      g2.beginPath();
+      g2.arc(x, y, rr, 0, Math.PI * 2);
+      g2.fill();
+      g2.stroke();
+    });
+    g2.font = '78px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    g2.textAlign = 'center';
+    g2.textBaseline = 'middle';
+    const step = 400 / emojis.length;
+    emojis.forEach((em, i) => g2.fillText(em, 56 + step * (i + 0.5), 116));
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+    sp.scale.set(2.0, 1.17, 1);
+    return sp;
+  }
+  const thyTag = thoughtBubble(['🌹', '🌻', '🐻', '🧋']);
   thyTag.position.set(-2.35, 2.9, 0.9);
   scene.add(thyTag);
-  const minhTag = makeLabelSprite('MINH 🍫 →', 'rgba(10,61,31,0.94)', '#f5d27a', 1.8);
+  const minhTag = thoughtBubble(['🍫', '🍦', '🔨', '🪚']);
   minhTag.position.set(2.35, 2.9, 0.9);
   scene.add(minhTag);
   if (thy.userData.chibi) {
@@ -172,43 +213,135 @@ export function runValentineSort3D(stage, ctx) {
   shadowize(scene);
   floor.castShadow = false;
 
+  const M = (color, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55 }, extra));
+
   function buildGiftMesh(tpl) {
     const g = new THREE.Group();
-    if (tpl.shape === 'choco') {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 1.2), new THREE.MeshStandardMaterial({ color: tpl.color, roughness: 0.4 }));
-      box.position.y = 0.26;
-      g.add(box);
-      const ribbon = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.48, 0.22), new THREE.MeshStandardMaterial({ color: 0xe0b354 }));
-      ribbon.position.y = 0.26;
-      g.add(ribbon);
-    } else if (tpl.shape === 'rose' || tpl.shape === 'flower') {
-      const wrap = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.25, 10), new THREE.MeshStandardMaterial({ color: 0xfcf8f5 }));
-      wrap.rotation.x = Math.PI;
-      wrap.position.y = 0.65;
-      g.add(wrap);
-      [[-0.22, 1.32, 0.1], [0.22, 1.32, 0.1], [0, 1.4, -0.15]].forEach(([x, y, z]) => {
-        const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshStandardMaterial({ color: tpl.color }));
-        bloom.position.set(x, y, z);
-        g.add(bloom);
-      });
-    } else if (tpl.shape === 'mallet') {
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.3, 8), new THREE.MeshStandardMaterial({ color: 0xd4a373 }));
-      handle.position.y = 0.65;
-      g.add(handle);
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.45, 0.45), new THREE.MeshStandardMaterial({ color: 0x7c4d2b }));
-      head.position.y = 1.25;
-      g.add(head);
-    } else {
-      const bear = new THREE.Mesh(new THREE.SphereGeometry(0.52, 12, 10), new THREE.MeshStandardMaterial({ color: tpl.color, roughness: 0.2 }));
-      bear.position.y = 0.6;
-      g.add(bear);
-      const bHead = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), new THREE.MeshStandardMaterial({ color: tpl.color, roughness: 0.2 }));
-      bHead.position.y = 1.18;
-      g.add(bHead);
+    const add = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      g.add(m);
+      return m;
+    };
+    switch (tpl.shape) {
+      case 'roses': {
+        // Bouquet: paper cone, green leaves, five red roses, pink ribbon
+        add(new THREE.ConeGeometry(0.5, 1.1, 12, 1, true), M(0xfdf2f8, { side: THREE.DoubleSide }), 0, 0.6, 0, Math.PI);
+        add(new THREE.TorusGeometry(0.2, 0.06, 8, 16), M(0xec4899), 0, 0.45, 0, Math.PI / 2);
+        [[-0.3, 1.2, 0.05], [0.3, 1.2, 0.05], [0, 1.3, -0.15]].forEach(([x, y, z]) =>
+          add(new THREE.SphereGeometry(0.17, 8, 6), M(0x2f8a3c), x, y, z).scale.set(1, 0.5, 1.4)
+        );
+        [[0, 1.42, 0.08], [-0.24, 1.34, -0.05], [0.24, 1.34, -0.05], [-0.12, 1.3, 0.25], [0.14, 1.3, 0.24]].forEach(([x, y, z]) => {
+          add(new THREE.SphereGeometry(0.16, 12, 10), M(0xdc2626), x, y, z);
+          add(new THREE.TorusGeometry(0.1, 0.035, 6, 14), M(0xb91c1c), x, y + 0.1, z, Math.PI / 2);
+        });
+        break;
+      }
+      case 'sunflower': {
+        add(new THREE.CylinderGeometry(0.34, 0.26, 0.45, 14), M(0xc2410c), 0, 0.22);
+        add(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 14), M(0x4a2f1c), 0, 0.45);
+        add(new THREE.CylinderGeometry(0.035, 0.04, 0.9, 8), M(0x2f8a3c), 0, 0.9);
+        add(new THREE.SphereGeometry(0.16, 8, 6), M(0x2f8a3c), 0.17, 0.8, 0, 0, 0, -0.5).scale.set(1.6, 0.4, 0.9);
+        add(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 18), M(0x5c3614), 0, 1.45, 0.02, Math.PI / 2 - 0.25);
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          add(new THREE.SphereGeometry(0.11, 8, 6), M(0xfacc15), Math.cos(a) * 0.3, 1.45 + Math.sin(a) * 0.29, 0.05, 0, 0, a).scale.set(1.6, 0.6, 0.35);
+        }
+        break;
+      }
+      case 'gummy': {
+        // A big, shiny gummy bear
+        const jelly = M(0xef4444, { roughness: 0.15, transparent: true, opacity: 0.88 });
+        add(new THREE.SphereGeometry(0.42, 16, 12), jelly, 0, 0.55).scale.set(1, 1.15, 0.85);
+        add(new THREE.SphereGeometry(0.32, 16, 12), jelly, 0, 1.12);
+        [-0.22, 0.22].forEach((x) => {
+          add(new THREE.SphereGeometry(0.11, 10, 8), jelly, x, 1.38, 0);
+          add(new THREE.SphereGeometry(0.13, 10, 8), jelly, x * 1.8, 0.7, 0.05);
+          add(new THREE.SphereGeometry(0.15, 10, 8), jelly, x, 0.15, 0.08);
+          add(new THREE.SphereGeometry(0.035, 6, 6), new THREE.MeshBasicMaterial({ color: 0x3b0d0d }), x * 0.45, 1.18, 0.29);
+        });
+        add(new THREE.SphereGeometry(0.1, 10, 8), jelly, 0, 1.05, 0.28).scale.set(1.2, 0.8, 0.8);
+        break;
+      }
+      case 'boba': {
+        // Clear cup of milk tea with dark pearls, dome lid and a fat straw
+        add(new THREE.CylinderGeometry(0.36, 0.28, 1.05, 18), M(0xffffff, { transparent: true, opacity: 0.35, roughness: 0.1 }), 0, 0.53);
+        add(new THREE.CylinderGeometry(0.33, 0.27, 0.9, 18), M(0xd6a874), 0, 0.48);
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          add(new THREE.SphereGeometry(0.065, 8, 6), M(0x2a1608), Math.cos(a) * 0.2, 0.12 + (i % 2) * 0.1, Math.sin(a) * 0.2 + 0.05);
+        }
+        add(new THREE.SphereGeometry(0.37, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffffff, { transparent: true, opacity: 0.5 }), 0, 1.05);
+        add(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 10), M(0xec4899), 0.08, 1.3, 0, 0, 0, -0.15);
+        break;
+      }
+      case 'wateringCan': {
+        const tin = M(0x14b8a6, { metalness: 0.2 });
+        add(new THREE.CylinderGeometry(0.38, 0.38, 0.7, 18), tin, 0, 0.45);
+        add(new THREE.CylinderGeometry(0.05, 0.07, 0.85, 8), tin, 0.55, 0.65, 0, 0, 0, -0.9);
+        add(new THREE.CylinderGeometry(0.1, 0.05, 0.12, 10), tin, 0.88, 0.92, 0, 0, 0, -0.9);
+        add(new THREE.TorusGeometry(0.26, 0.05, 8, 18, Math.PI), tin, -0.05, 0.85, 0, 0, 0, 0.2);
+        add(new THREE.SphereGeometry(0.06, 6, 6), M(0x60a5fa), 1.0, 0.86, 0);
+        add(new THREE.SphereGeometry(0.05, 6, 6), M(0x60a5fa), 1.08, 0.72, 0.05);
+        break;
+      }
+      case 'chocoBar': {
+        // Chocolate bar with squares, half in a red wrapper with gold foil
+        const choc = M(0x5a3214, { roughness: 0.4 });
+        add(new THREE.BoxGeometry(0.75, 1.1, 0.16), choc, 0, 0.75);
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 2; c++) add(new THREE.BoxGeometry(0.3, 0.16, 0.06), M(0x6b3d1b), -0.17 + c * 0.34, 1.18 - r * 0.2, 0.1);
+        }
+        add(new THREE.BoxGeometry(0.8, 0.55, 0.2), M(0xdc2626), 0, 0.42);
+        add(new THREE.BoxGeometry(0.8, 0.06, 0.21), M(0xe0b354, { metalness: 0.5 }), 0, 0.72);
+        g.rotation.z = 0.25; // a jaunty tilt so it reads as a bar, not a box
+        break;
+      }
+      case 'truffles': {
+        // Open box of round chocolate truffles
+        add(new THREE.BoxGeometry(1.3, 0.25, 0.95), M(0xb91c1c), 0, 0.3);
+        add(new THREE.BoxGeometry(1.3, 0.7, 0.08), M(0xb91c1c), 0, 0.7, -0.47, -0.3);
+        [[-0.4, -0.2], [0, -0.2], [0.4, -0.2], [-0.4, 0.2], [0, 0.2], [0.4, 0.2]].forEach(([x, z], i) => {
+          add(new THREE.SphereGeometry(0.16, 12, 10), M(i % 2 ? 0x3b1e0a : 0x6b3d1b, { roughness: 0.35 }), x, 0.52, z);
+        });
+        g.rotation.x = 0.45; // tip the open box toward you so the chocolates show
+        break;
+      }
+      case 'iceCream': {
+        add(new THREE.ConeGeometry(0.3, 0.85, 14), M(0xe0a96d), 0, 0.5, 0, Math.PI);
+        add(new THREE.SphereGeometry(0.34, 14, 12), M(0x5a3214, { roughness: 0.45 }), 0, 1.05);
+        add(new THREE.SphereGeometry(0.28, 14, 12), M(0x6b3d1b, { roughness: 0.45 }), 0, 1.4);
+        add(new THREE.SphereGeometry(0.07, 8, 6), M(0xdc2626), 0, 1.7);
+        break;
+      }
+      case 'hammer': {
+        add(new THREE.CylinderGeometry(0.07, 0.09, 1.3, 10), M(0xd4a373), 0, 0.7);
+        add(new THREE.BoxGeometry(0.75, 0.24, 0.24), M(0x9ca3af, { metalness: 0.6, roughness: 0.3 }), 0.05, 1.38);
+        add(new THREE.CylinderGeometry(0.12, 0.12, 0.1, 12), M(0x9ca3af, { metalness: 0.6 }), -0.37, 1.38, 0, 0, 0, Math.PI / 2);
+        break;
+      }
+      case 'saw': {
+        // Hand saw: steel blade with teeth and a wooden handle
+        const steel = M(0xcbd5e1, { metalness: 0.6, roughness: 0.3 });
+        add(new THREE.BoxGeometry(1.25, 0.42, 0.03), steel, 0.15, 0.95, 0, 0, 0, -0.12);
+        for (let i = 0; i < 11; i++) {
+          add(new THREE.ConeGeometry(0.05, 0.1, 4), steel, -0.4 + i * 0.12, 0.72 - i * 0.012 * 1.2, 0, Math.PI, 0, -0.12);
+        }
+        add(new THREE.BoxGeometry(0.4, 0.5, 0.12), M(0xb45309), -0.6, 1.0);
+        add(new THREE.TorusGeometry(0.1, 0.04, 6, 12), M(0x7c2d12), -0.6, 1.0, 0.04);
+        break;
+      }
+      case 'birdhouse':
+      default: {
+        add(new THREE.BoxGeometry(0.75, 0.7, 0.65), M(0xc68a4e), 0, 0.6);
+        add(new THREE.ConeGeometry(0.62, 0.45, 4), M(0x7c2d12), 0, 1.18, 0, 0, Math.PI / 4);
+        add(new THREE.CircleGeometry(0.13, 16), new THREE.MeshBasicMaterial({ color: 0x2a1608 }), 0, 0.68, 0.33);
+        add(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 6), M(0x7c4d2b), 0, 0.48, 0.42, Math.PI / 2);
+        add(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 6), M(0x7c4d2b), 0, 0.1, 0);
+        break;
+      }
     }
-    const lbl = makeLabelSprite(tpl.label, 'rgba(10,61,31,0.92)', '#fff8e2', 1.7);
-    lbl.position.y = 1.85;
-    g.add(lbl);
     return g;
   }
 
@@ -229,7 +362,11 @@ export function runValentineSort3D(stage, ctx) {
 
   function spawnGift() {
     if (currentMesh) scene.remove(currentMesh);
-    currentTpl = GIFTS[Math.floor(Math.random() * GIFTS.length)];
+    let next;
+    do {
+      next = GIFTS[Math.floor(Math.random() * GIFTS.length)];
+    } while (next === currentTpl && GIFTS.length > 1);
+    currentTpl = next;
     currentMesh = buildGiftMesh(currentTpl);
     currentMesh.position.set(0, table.scale.y < 1 ? 0.7 : 1.1, 2.4);
     currentMesh.scale.setScalar(0.01);
@@ -378,7 +515,6 @@ export function runValentineSort3D(stage, ctx) {
   shell.onStart(() => {
     phase = 'playing';
     startTime = performance.now();
-    shell.showBanner('SORT FAST!');
   });
 
   root.querySelector('#vs-thy').addEventListener('pointerdown', (e) => { e.preventDefault(); choose('thy'); });
