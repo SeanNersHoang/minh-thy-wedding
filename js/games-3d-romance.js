@@ -4,12 +4,17 @@
  */
 import {
   THREE,
-  addGradientSky,
   addSaigonSkyline,
   makeLabelSprite,
   createParticlePool,
-  createFullScreen3D
-} from './engine-3d.js?v=2';
+  createFullScreen3D,
+  applySunsetLook,
+  shadowize,
+  makePalm,
+  makeLantern,
+  makeStringLights,
+  makePerson
+} from './engine-3d.js?v=3';
 
 // ============================================================================
 // 7. FLOWERS FOR THY, CHOCOLATE FOR MINH 3D (Feb 14 Valentine's Sorter!)
@@ -49,31 +54,115 @@ export function runValentineSort3D(stage, ctx) {
   });
 
   const { scene, camera, renderer, root } = shell;
-  camera.position.set(0, 4.4, 6.4);
-  camera.lookAt(0, 0.8, -1.0);
+  // Rooftop dinner at sunset above District 1: Thy on the left, Minh on the right.
+  const CAM_LOOK = new THREE.Vector3(0, 1.35, -3.2);
+  camera.position.set(0, 3.5, 8.8);
+  camera.lookAt(CAM_LOOK);
 
-  scene.add(new THREE.HemisphereLight(0xffe6eb, 0x2b1420, 1.1));
-  const candle = new THREE.PointLight(0xffd28e, 3.2, 30);
-  candle.position.set(0, 4.5, 2.5);
-  scene.add(candle);
+  applySunsetLook(scene, renderer, { fogDensity: 0.011, sunPos: [10, 18, -24], shadowExtent: 10, skySunPos: [0, 16, -150] });
+  addSaigonSkyline(scene, -118);
 
-  addGradientSky(scene, 0x1f1135, 0x8f2d56, 0xf2b57c, 0xffe9a6, [0, 16, -120]);
+  // Warm terracotta rooftop floor
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(18, 0.3, 15), new THREE.MeshStandardMaterial({ color: 0xb8673f, roughness: 0.85 }));
+  floor.position.set(0, -0.15, -0.5);
+  floor.receiveShadow = true;
+  scene.add(floor);
+  // Tile grout lines
+  const groutMat = new THREE.MeshBasicMaterial({ color: 0x9a5233 });
+  for (let x = -8; x <= 8; x += 1.6) {
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 15), groutMat);
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(x, 0.005, -0.5);
+    scene.add(line);
+  }
+  for (let z = -7.5; z <= 6.5; z += 1.6) {
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(18, 0.04), groutMat);
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(0, 0.005, z);
+    scene.add(line);
+  }
 
-  // Candlelit Romantic Table
-  const table = new THREE.Mesh(
-    new THREE.BoxGeometry(10.5, 0.5, 7),
-    new THREE.MeshStandardMaterial({ color: 0x5c3621, roughness: 0.65 })
-  );
-  table.position.y = -0.25;
+  // Cream rooftop railing with the city beyond
+  const railMat = new THREE.MeshStandardMaterial({ color: 0xfcf8f5, roughness: 0.5 });
+  const railZ = -7.6;
+  const topRail = new THREE.Mesh(new THREE.BoxGeometry(18, 0.12, 0.12), railMat);
+  topRail.position.set(0, 1.05, railZ);
+  scene.add(topRail);
+  for (let x = -8.8; x <= 8.8; x += 0.55) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.05, 0.06), railMat);
+    post.position.set(x, 0.52, railZ);
+    scene.add(post);
+  }
+
+  // Potted palms & lanterns at the corners
+  const potMat = new THREE.MeshStandardMaterial({ color: 0x7c4d2b, roughness: 0.7 });
+  [[-6.4, -5.6], [6.4, -5.6], [-7.2, 0.6], [7.2, 0.6]].forEach(([x, z], i) => {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.42, 0.8, 12), potMat);
+    pot.position.set(x, 0.4, z);
+    scene.add(pot);
+    const palm = makePalm(i < 2 ? 3.6 : 3.0);
+    palm.position.set(x, 0.75, z);
+    scene.add(palm);
+  });
+
+  // String lights criss-crossing overhead + hanging lanterns
+  scene.add(makeStringLights([-7.5, 4.3, railZ + 0.3], [7.5, 4.3, railZ + 0.3], 22, 0.7));
+  scene.add(makeStringLights([-7.5, 4.3, railZ + 0.3], [7.5, 4.6, 2.5], 20, 0.9));
+  scene.add(makeStringLights([7.5, 4.3, railZ + 0.3], [-7.5, 4.6, 2.5], 20, 0.9));
+  [[-3.6, 3.35, -4.2], [3.6, 3.35, -4.2], [0, 3.1, -1.6]].forEach(([x, y, z]) => {
+    const l = makeLantern(0.26);
+    l.position.set(x, y, z);
+    scene.add(l);
+  });
+  const warmGlow = new THREE.PointLight(0xffc36b, 6, 14, 1.6);
+  warmGlow.position.set(0, 3.2, 0.5);
+  scene.add(warmGlow);
+
+  // Dinner table with white cloth, candles and a little vase
+  const table = new THREE.Group();
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.62, 2.0), new THREE.MeshStandardMaterial({ color: 0xfdf6ee, roughness: 0.9 }));
+  cloth.position.y = 0.78;
+  table.add(cloth);
+  const runner = new THREE.Mesh(new THREE.BoxGeometry(5.22, 0.64, 0.5), new THREE.MeshStandardMaterial({ color: 0xbe185d, roughness: 0.8 }));
+  runner.position.y = 0.79;
+  table.add(runner);
+  const flameMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+  [-1.9, 1.9].forEach((x) => {
+    const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.42, 10), new THREE.MeshStandardMaterial({ color: 0xfff7e0 }));
+    candle.position.set(x, 1.3, -0.35);
+    table.add(candle);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 8), flameMat);
+    flame.position.set(x, 1.58, -0.35);
+    table.add(flame);
+  });
+  table.position.set(0, 0, 2.7);
   scene.add(table);
 
-  // Left & Right Destination Signs
-  const thyTag = makeLabelSprite('💐 THY (LEFT)', 'rgba(190,24,93,0.94)', '#fff', 2.0);
-  thyTag.position.set(-2.6, 2.1, -1.2);
+  // Thy (left) and Minh (right) waiting for their gifts
+  const thy = makePerson({ top: 0xd6336c, dress: true, longHair: true, skin: 0xf3cba8 });
+  thy.position.set(-2.35, 0, 0.9);
+  thy.rotation.y = 0.35;
+  thy.scale.setScalar(1.25);
+  scene.add(thy);
+  const minh = makePerson({ top: 0x0a3d1f, bottom: 0x0a2a16, accent: 0xe0b354, skin: 0xe9bd94 });
+  minh.position.set(2.35, 0, 0.9);
+  minh.rotation.y = -0.35;
+  minh.scale.setScalar(1.25);
+  scene.add(minh);
+  const people = { thy, minh };
+  const bounce = { thy: 0, minh: 0 };
+  const shakeHead = { thy: 0, minh: 0 };
+
+  // Name tags with direction arrows
+  const thyTag = makeLabelSprite('← THY 💐', 'rgba(190,24,93,0.94)', '#fff', 1.8);
+  thyTag.position.set(-2.35, 2.9, 0.9);
   scene.add(thyTag);
-  const minhTag = makeLabelSprite('MINH (RIGHT) 🍫', 'rgba(10,61,31,0.94)', '#f5d27a', 2.1);
-  minhTag.position.set(2.6, 2.1, -1.2);
+  const minhTag = makeLabelSprite('MINH 🍫 →', 'rgba(10,61,31,0.94)', '#f5d27a', 1.8);
+  minhTag.position.set(2.35, 2.9, 0.9);
   scene.add(minhTag);
+
+  shadowize(scene);
+  floor.castShadow = false;
 
   function buildGiftMesh(tpl) {
     const g = new THREE.Group();
@@ -109,8 +198,8 @@ export function runValentineSort3D(stage, ctx) {
       bHead.position.y = 1.18;
       g.add(bHead);
     }
-    const lbl = makeLabelSprite(tpl.label, 'rgba(10,61,31,0.92)', '#fff8e2', 2.1);
-    lbl.position.y = 2.05;
+    const lbl = makeLabelSprite(tpl.label, 'rgba(10,61,31,0.92)', '#fff8e2', 1.7);
+    lbl.position.y = 1.85;
     g.add(lbl);
     return g;
   }
@@ -119,6 +208,8 @@ export function runValentineSort3D(stage, ctx) {
   let currentTpl = GIFTS[0];
   let currentMesh = null;
   let flyVelX = 0;
+  let flyT = 0;
+  let flySide = 'thy';
   let phase = 'ready';
   let score = 0;
   let streak = 0;
@@ -131,16 +222,23 @@ export function runValentineSort3D(stage, ctx) {
     if (currentMesh) scene.remove(currentMesh);
     currentTpl = GIFTS[Math.floor(Math.random() * GIFTS.length)];
     currentMesh = buildGiftMesh(currentTpl);
-    currentMesh.position.set(0, 0.05, -2.5);
+    currentMesh.position.set(0, 1.1, 2.4);
+    currentMesh.scale.setScalar(0.01);
+    shadowize(currentMesh, true, false);
     scene.add(currentMesh);
     flyVelX = 0;
+    flyT = 0;
   }
   spawnGift();
 
   function choose(side) {
     if (phase !== 'playing' || !currentMesh || flyVelX !== 0) return;
     const correct = side === currentTpl.owner;
-    flyVelX = side === 'thy' ? -18 : 18;
+    flyVelX = side === 'thy' ? -1 : 1;
+    flySide = side;
+    flyT = 0;
+    if (correct) bounce[side] = 1;
+    else shakeHead[side] = 1;
 
     if (correct) {
       sorted++;
@@ -193,13 +291,37 @@ export function runValentineSort3D(stage, ctx) {
     if (currentMesh) {
       currentMesh.rotation.y += dt * 1.4;
       if (flyVelX !== 0) {
-        currentMesh.position.x += flyVelX * dt;
-        currentMesh.position.y += dt * 3.5;
-        if (Math.abs(currentMesh.position.x) > 5.5) spawnGift();
+        // Arc the gift into the chosen person's arms
+        flyT = Math.min(1, flyT + dt * 3.6);
+        const target = people[flySide].position;
+        currentMesh.position.x = THREE.MathUtils.lerp(0, target.x, flyT);
+        currentMesh.position.z = THREE.MathUtils.lerp(2.4, target.z + 0.4, flyT);
+        currentMesh.position.y = 1.1 + Math.sin(flyT * Math.PI) * 1.4 + flyT * 0.4;
+        currentMesh.scale.setScalar(1 - flyT * 0.55);
+        if (flyT >= 1) spawnGift();
       } else {
-        currentMesh.position.z += (0.2 - currentMesh.position.z) * Math.min(1, dt * 14);
+        const s = currentMesh.scale.x + (1 - currentMesh.scale.x) * Math.min(1, dt * 12);
+        currentMesh.scale.setScalar(s);
+        currentMesh.position.y = 1.1 + Math.sin(clock.elapsedTime * 3) * 0.05;
       }
     }
+
+    // Happy hop when they get the right gift, head-shake when they don't
+    ['thy', 'minh'].forEach((who) => {
+      const p = people[who];
+      if (bounce[who] > 0) {
+        bounce[who] = Math.max(0, bounce[who] - dt * 3.2);
+        p.position.y = Math.sin(bounce[who] * Math.PI) * 0.45;
+      } else {
+        p.position.y = 0;
+      }
+      if (shakeHead[who] > 0) {
+        shakeHead[who] = Math.max(0, shakeHead[who] - dt * 2.5);
+        p.rotation.y = (who === 'thy' ? 0.35 : -0.35) + Math.sin(shakeHead[who] * 28) * 0.35 * shakeHead[who];
+      }
+    });
+    camera.position.x = Math.sin(clock.elapsedTime * 0.4) * 0.25;
+    camera.lookAt(CAM_LOOK);
 
     if (phase === 'playing') {
       const left = Math.max(0, DURATION - (performance.now() - startTime) / 1000);

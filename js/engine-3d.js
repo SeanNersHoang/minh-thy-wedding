@@ -343,3 +343,225 @@ export function createFullScreen3D(stage, ctx, opts) {
     }
   };
 }
+
+// ============================================================================
+// SAIGON SUNSET LOOK (matches Saigon Sunset Scooter): warm haze that melts into
+// the sky, golden key light with soft shadows, and reusable scenery props.
+// ============================================================================
+export const SUNSET = { top: 0x183446, mid: 0xd96b6b, low: 0xf7c580, fog: 0xf2b57c, sun: 0xffe9a6 };
+
+export function applySunsetLook(scene, renderer, opts = {}) {
+  const { fogDensity = 0.012, sunPos = [16, 26, -34], shadowExtent = 16, sky = true, skySunPos = [0, 20, -150] } = opts;
+  scene.background = new THREE.Color(SUNSET.fog);
+  scene.fog = new THREE.FogExp2(SUNSET.fog, fogDensity);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const hemi = new THREE.HemisphereLight(0xffe9c7, 0x1b4d32, 0.95);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffd28e, 1.65);
+  sun.position.set(sunPos[0], sunPos[1], sunPos[2]);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, {
+    left: -shadowExtent,
+    right: shadowExtent,
+    top: shadowExtent,
+    bottom: -shadowExtent,
+    near: 1,
+    far: 140
+  });
+  sun.shadow.bias = -0.0006;
+  scene.add(sun);
+  if (sky) addGradientSky(scene, SUNSET.top, SUNSET.mid, SUNSET.low, SUNSET.sun, skySunPos);
+  return { hemi, sun };
+}
+
+export function shadowize(obj, cast = true, receive = true) {
+  obj.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = cast;
+      o.receiveShadow = receive;
+    }
+  });
+  return obj;
+}
+
+const _std = (color, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.8 }, extra));
+
+// Layered low-poly pine (three stacked cones)
+export function makePine(height = 4, color = 0x1f5a35) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * height / 4, 0.18 * height / 4, height * 0.3, 6), _std(0x5c3c24));
+  trunk.position.y = height * 0.15;
+  g.add(trunk);
+  const leaf = _std(color, { roughness: 0.85, flatShading: true });
+  [
+    [0.42, 0.42, 0.34],
+    [0.34, 0.36, 0.56],
+    [0.24, 0.3, 0.76]
+  ].forEach(([r, h, y]) => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(height * r, height * h, 7), leaf);
+    cone.position.y = height * y;
+    g.add(cone);
+  });
+  return g;
+}
+
+// Round fluffy broadleaf tree (cluster of spheres)
+export function makeFluffyTree(size = 1.6, color = 0x2f7a43) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * size, 0.24 * size, 1.8 * size, 7), _std(0x6b4a30));
+  trunk.position.y = 0.9 * size;
+  g.add(trunk);
+  const leaf = _std(color, { roughness: 0.9, flatShading: true });
+  [
+    [0, 2.25, 0, 1.0],
+    [-0.6, 1.95, 0.2, 0.72],
+    [0.62, 2.0, -0.1, 0.75],
+    [0.1, 2.75, -0.15, 0.68]
+  ].forEach(([x, y, z, r]) => {
+    const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r * size, 1), leaf);
+    s.position.set(x * size, y * size, z * size);
+    g.add(s);
+  });
+  return g;
+}
+
+// Saigon palm (like the scooter boulevard)
+export function makePalm(height = 4.2) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, height, 7), _std(0x7a5a3c));
+  trunk.position.y = height / 2;
+  trunk.rotation.z = 0.06;
+  g.add(trunk);
+  const frondMat = _std(0x2e6b3a, { roughness: 0.75, flatShading: true, side: THREE.DoubleSide });
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.32, 2.2, 4), frondMat);
+    f.scale.set(1, 1, 0.35);
+    f.position.set(Math.cos(a) * 0.85, height + 0.05, Math.sin(a) * 0.85);
+    f.rotation.z = -Math.cos(a) * 1.25;
+    f.rotation.x = Math.sin(a) * 1.25;
+    g.add(f);
+  }
+  return g;
+}
+
+// Red Tết-style lantern
+export function makeLantern(radius = 0.3) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.SphereGeometry(radius, 12, 10),
+    _std(0xe64a3b, { emissive: 0xc92a1e, emissiveIntensity: 0.9 })
+  );
+  body.scale.y = 1.15;
+  g.add(body);
+  const capMat = _std(0xe0b354, { metalness: 0.4, roughness: 0.4 });
+  [-1, 1].forEach((s) => {
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.45, radius * 0.45, radius * 0.18, 10), capMat);
+    cap.position.y = s * radius * 1.12;
+    g.add(cap);
+  });
+  return g;
+}
+
+// Warm string of bulbs that sags between two points
+export function makeStringLights(a, b, count = 14, sag = 0.6, color = 0xffd88a) {
+  const g = new THREE.Group();
+  const pts = [];
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24;
+    pts.push(
+      new THREE.Vector3(
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag,
+        a[2] + (b[2] - a[2]) * t
+      )
+    );
+  }
+  g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x2b2118 })));
+  const bulbMat = new THREE.MeshBasicMaterial({ color });
+  const bulbGeo = new THREE.SphereGeometry(0.075, 8, 6);
+  for (let i = 1; i < count; i++) {
+    const t = i / count;
+    const bulb = new THREE.Mesh(bulbGeo, bulbMat);
+    bulb.position.set(
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag - 0.09,
+      a[2] + (b[2] - a[2]) * t
+    );
+    g.add(bulb);
+  }
+  return g;
+}
+
+// Simple, friendly low-poly person (~1.75 tall). Faces +Z.
+export function makePerson(opts = {}) {
+  const {
+    skin = 0xf1c6a0,
+    hair = 0x1c1410,
+    top = 0x0a3d1f,
+    bottom = 0x22303a,
+    dress = false,
+    longHair = false,
+    accent = null
+  } = opts;
+  const g = new THREE.Group();
+  const skinMat = _std(skin, { roughness: 0.6 });
+  const topMat = _std(top, { roughness: 0.7 });
+  const bottomMat = _std(bottom, { roughness: 0.75 });
+  const hairMat = _std(hair, { roughness: 0.55 });
+
+  if (dress) {
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.42, 0.95, 14), topMat);
+    skirt.position.y = 0.5;
+    g.add(skirt);
+  } else {
+    [-0.11, 0.11].forEach((x) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.07, 0.8, 8), bottomMat);
+      leg.position.set(x, 0.4, 0);
+      g.add(leg);
+    });
+  }
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.62, 12), topMat);
+  torso.position.y = dress ? 1.2 : 1.12;
+  g.add(torso);
+  if (accent !== null) {
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.02), _std(accent));
+    tie.position.set(0, torso.position.y + 0.04, 0.21);
+    g.add(tie);
+  }
+  [-1, 1].forEach((s) => {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.6, 8), dress ? skinMat : topMat);
+    arm.position.set(s * 0.27, torso.position.y - 0.02, 0);
+    arm.rotation.z = s * 0.18;
+    g.add(arm);
+  });
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 8), skinMat);
+  neck.position.y = torso.position.y + 0.36;
+  g.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), skinMat);
+  head.position.y = torso.position.y + 0.56;
+  g.add(head);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1c1410 });
+  [-0.07, 0.07].forEach((x) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), eyeMat);
+    eye.position.set(x, head.position.y + 0.02, 0.185);
+    g.add(eye);
+  });
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 12, Math.PI), new THREE.MeshBasicMaterial({ color: 0x9a3b3b }));
+  smile.rotation.z = Math.PI;
+  smile.position.set(0, head.position.y - 0.06, 0.19);
+  g.add(smile);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.215, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+  cap.position.y = head.position.y + 0.01;
+  cap.rotation.x = -0.25;
+  g.add(cap);
+  if (longHair) {
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.16, 0.55, 12, 1, true, Math.PI * 0.5, Math.PI), hairMat);
+    back.position.set(0, head.position.y - 0.2, -0.04);
+    g.add(back);
+  }
+  return g;
+}
