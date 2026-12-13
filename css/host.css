@@ -548,3 +548,78 @@ body {
   .host-layout { grid-template-columns: 1fr; }
   .lobby-grid { grid-template-columns: 1fr; }
 }
+
+/* ============================================================================
+   Self-paced reception game: single-column stage, bigger QR, counters
+   ============================================================================ */
+.host-layout--single {
+  grid-template-columns: 1fr;
+  max-width: 1500px;
+}
+
+.host-layout--single .host-stage {
+  min-height: calc(100vh - 120px);
+}
+
+.host-layout--single .lobby-grid {
+  grid-template-columns: minmax(300px, 380px) 1fr;
+}
+
+.host-layout--single .room-qr {
+  width: min(100%, 320px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.qr-hint {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #3d634d;
+}
+
+.player-counters {
+  display: flex;
+  gap: 12px;
+}
+
+.host-btn-sm--gold {
+  background: var(--gold-bright);
+  color: var(--forest);
+  border-color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.lb-progress {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+  background: rgba(252, 248, 245, 0.14);
+  color: var(--cream);
+}
+
+.lb-progress--done {
+  background: rgba(74, 222, 128, 0.2);
+  color: #bbf7d0;
+}
+
+.sync-explain {
+  margin: 18px 0 0;
+  font-size: 12px;
+  opacity: 0.7;
+  text-align: center;
+}
+
+.sync-explain a {
+  color: var(--gold-bright);
+}
+
+@media (max-width: 900px) {
+  .host-layout--single .lobby-grid {
+    grid-template-columns: 1fr;
+  }
+}

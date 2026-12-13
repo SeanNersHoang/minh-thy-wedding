@@ -56,9 +56,16 @@ In Firebase Console → **Realtime Database → Rules**, you can paste these rul
 
 ---
 
-## How to Run the Live Show at GEM Center
-1. Connect a laptop to the banquet hall projector/TV and open:
-   `https://seannershoang.github.io/minh-thy-wedding/host.html`
-2. Guests scan the **big QR code** on screen with their phone camera (opens `game.html?room=XXXX` automatically).
-3. Watch guest names pop into the live lobby on the big screen!
-4. Click **Start Round**—all 20–30 phones launch each quiz/mini-game together, and the big screen updates the **Top 10 Leaderboard** live as everyone finishes!
+## How to Run the Game at the Reception
+1. Connect a laptop to the projector/TV and open `https://minhthywedding.com/host.html`.
+   It creates a room and shows a big QR code plus a live Top 10 leaderboard.
+2. Guests scan the QR code (it opens `game.html?room=XXXX`), type their name and tap **Start**.
+   Everyone plays at their own pace: 12 questions + 4 mini-games, about 5 minutes.
+   Score = accuracy + speed. One scored game per phone; a reload resumes where they left off.
+3. Scores appear on the big screen as each round finishes.
+4. When you're ready, click **Reveal winners 🏆** to freeze the standings and show the podium.
+   (**Live board** goes back; **New room** starts over with a new QR code.)
+
+### Practice / test play
+Open `host.html?room=TEST` (any room code starting with TEST is a practice room):
+players can replay as many times as they like, and it never touches the real game room.
