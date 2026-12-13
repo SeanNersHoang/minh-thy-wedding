@@ -1,7 +1,7 @@
 /**
  * Minh & Thy — Wedding Game (game.html)
  *
- * One ~5-minute run: 4 short quiz chapters (3 questions each) and 3
+ * One ~4-5 minute run: 4 short quiz chapters (3 questions each) and 2
  * 20-second 3D mini-games. Score = accuracy + speed.
  *
  * Modes
@@ -219,14 +219,14 @@
           },
           answer: 0,
           fact: {
-            en: 'Gummy Bears! Grab every Gummy Bear you see in the next mini-game!',
-            vi: 'Kẹo dẻo gấu! Hãy hứng thật nhiều kẹo dẻo gấu trong trò chơi tiếp theo nhé!'
+            en: 'Gummy Bears! Chewy, colorful and always in Thy’s bag.',
+            vi: 'Kẹo dẻo gấu! Dẻo dai, nhiều màu và lúc nào cũng có trong túi của Thy.'
           }
         },
         {
           q: {
-            en: 'Heads up for the next game! What crunchy sweet snack does Thy strictly AVOID?',
-            vi: 'Chú ý trò chơi tiếp theo! Thy tuyệt đối TRÁNH món ngọt giòn nào?'
+            en: 'What crunchy sweet snack does Thy strictly AVOID?',
+            vi: 'Thy tuyệt đối TRÁNH món ngọt giòn nào?'
           },
           options: {
             en: ['Boba tea', 'Soft mochi', 'Crunchy sweet things (like Oreos & Cookies!)', 'Savory bánh mì'],
@@ -234,8 +234,8 @@
           },
           answer: 2,
           fact: {
-            en: 'REMEMBER THIS! In Catch Thy’s Snacks next, DODGE Oreos, cookies & waffle cones or lose points!',
-            vi: 'NHỚ KỸ NHÉ! Trong trò Hứng Đồ Ăn Vặt Của Thy, hãy NÉ Oreo, bánh quy và ốc quế kẻo bị trừ điểm!'
+            en: 'Oreos, cookies & waffle cones are a hard pass for our bride—crunchy sweets just aren’t her thing!',
+            vi: 'Oreo, bánh quy và ốc quế thì cô dâu xin kiếu — đồ ngọt giòn không phải gu của Thy!'
           }
         }
       ]
@@ -329,7 +329,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // THE ~5-MINUTE SHOW: 12 questions + 3 x 20s mini-games.
+  // THE ~5-MINUTE SHOW: 12 questions + 2 x 20s mini-games.
   // Mini-game raw points are scaled so a strong run (`par`) is worth ~1000,
   // which keeps games and quizzes (max 400 per question) roughly balanced.
   // --------------------------------------------------------------------------
@@ -342,7 +342,6 @@
     { type: 'quiz', blockKey: 'ch2_saigon', pick: [1, 2, 3] },
     { type: 'cross3d', run: 'runCrossStreet3D', par: 1200, name: { en: 'Cross the Vietnam Street', vi: 'Băng Qua Đường Sài Gòn' } },
     { type: 'quiz', blockKey: 'ch3_snacks', pick: [1, 2, 3] },
-    { type: 'snacks3d', run: 'runSnacks3D', par: 1400, name: { en: "Catch Thy's Snacks", vi: 'Hứng Đồ Ăn Vặt Của Thy' } },
     { type: 'quiz', blockKey: 'ch4_dance', pick: [0, 1, 3] },
     { type: 'rhythm3d', run: 'runRhythm3D', par: 3600, name: { en: 'Dance-Floor Rhythm Finale', vi: 'Sàn Nhảy Theo Nhịp' } }
   ];
@@ -358,7 +357,7 @@
       brand: 'MINH & THY · WEDDING GAME',
       eyebrow: 'Christmas Reception Game',
       title: 'Minh & Thy<br />Wedding Game',
-      subtitle: `${TOTAL_QUESTIONS} quick questions about Minh & Thy and 3 mini-games — about 5 minutes. Your score is accuracy + speed, so answer right and answer fast!`,
+      subtitle: `${TOTAL_QUESTIONS} quick questions about Minh & Thy and 2 mini-games — about 5 minutes. Your score is accuracy + speed, so answer right and answer fast!`,
       liveBadge: (code) => `Live room ${code} · your score shows on the big screen`,
       practiceBadge: (code) => `Practice room ${code} · replay as often as you like`,
       nameLabel: 'Your name (shown on the big screen)',
@@ -399,9 +398,9 @@
       accuracy: (c, n) => `${c}/${n} questions right`,
       speed: (s) => `${s}s average answer`,
       bestRank: [
-        [4600, 'Wedding Game Legend 🏆'],
-        [3400, 'Honorary Saigon Local 🌟'],
-        [2200, 'Certified Wedding Pro 🎉'],
+        [4200, 'Wedding Game Legend 🏆'],
+        [3000, 'Honorary Saigon Local 🌟'],
+        [1900, 'Certified Wedding Pro 🎉'],
         [0, 'Here for the Snacks & Vibes 🧋']
       ],
       liveBoard: (code) => `Room ${code} — live leaderboard`,
@@ -425,7 +424,7 @@
       brand: 'MINH & THY · TRÒ CHƠI',
       eyebrow: 'Trò chơi tiệc Giáng sinh',
       title: 'Minh & Thy<br />Trò Chơi Đám Cưới',
-      subtitle: `${TOTAL_QUESTIONS} câu hỏi nhanh về Minh & Thy và 3 trò chơi nhỏ — khoảng 5 phút. Điểm tính theo độ chính xác + tốc độ, nên hãy trả lời đúng và thật nhanh!`,
+      subtitle: `${TOTAL_QUESTIONS} câu hỏi nhanh về Minh & Thy và 2 trò chơi nhỏ — khoảng 5 phút. Điểm tính theo độ chính xác + tốc độ, nên hãy trả lời đúng và thật nhanh!`,
       liveBadge: (code) => `Phòng ${code} · điểm của bạn hiện trên màn hình lớn`,
       practiceBadge: (code) => `Phòng tập ${code} · chơi lại bao nhiêu lần cũng được`,
       nameLabel: 'Tên của bạn (hiện trên màn hình lớn)',
@@ -466,9 +465,9 @@
       accuracy: (c, n) => `Đúng ${c}/${n} câu`,
       speed: (s) => `Trả lời trung bình ${s} giây`,
       bestRank: [
-        [4600, 'Huyền thoại trò chơi đám cưới 🏆'],
-        [3400, 'Dân Sài Gòn danh dự 🌟'],
-        [2200, 'Khách mời chuyên nghiệp 🎉'],
+        [4200, 'Huyền thoại trò chơi đám cưới 🏆'],
+        [3000, 'Dân Sài Gòn danh dự 🌟'],
+        [1900, 'Khách mời chuyên nghiệp 🎉'],
         [0, 'Đến vì đồ ăn & không khí 🧋']
       ],
       liveBoard: (code) => `Phòng ${code} — bảng xếp hạng trực tiếp`,

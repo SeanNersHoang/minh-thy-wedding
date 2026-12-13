@@ -177,7 +177,7 @@
             const progress =
               p.status === 'done'
                 ? '✓ done'
-                : `round ${Math.min((Number(p.progress) || 0) + 1, Number(p.roundCount) || 7)}/${Number(p.roundCount) || 7}`;
+                : `round ${Math.min((Number(p.progress) || 0) + 1, Number(p.roundCount) || 6)}/${Number(p.roundCount) || 6}`;
             const correct = p.answered ? `${p.correct || 0}/${p.answered}` : '—';
             return `
               <tr>
@@ -218,7 +218,7 @@
   async function resetRoom() {
     if (!roomCode) return;
     if (!window.confirm(`Reset room ${roomCode}? This removes every player and score in it.`)) return;
-    await Sync.createRoom(roomCode, 7);
+    await Sync.createRoom(roomCode, 6);
   }
 
   // ----------------------------------------------------------- high scores

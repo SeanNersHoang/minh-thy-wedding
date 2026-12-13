@@ -60,7 +60,7 @@ In Firebase Console → **Realtime Database → Rules**, you can paste these rul
 1. Connect a laptop to the projector/TV and open `https://minhthywedding.com/host.html`.
    It creates a room and shows a big QR code plus a live Top 10 leaderboard.
 2. Guests scan the QR code (it opens `game.html?room=XXXX`), type their name and tap **Start**.
-   Everyone plays at their own pace: 12 questions + 3 mini-games, about 5 minutes.
+   Everyone plays at their own pace: 12 questions + 2 mini-games, about 4–5 minutes.
    Score = accuracy + speed. One scored game per phone; a reload resumes where they left off.
 3. Scores appear on the big screen as each round finishes.
 4. When you're ready, click **Reveal winners 🏆** to freeze the standings and show the podium.
