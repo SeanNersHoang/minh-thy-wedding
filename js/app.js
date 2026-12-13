@@ -230,7 +230,7 @@
       : '';
 
     return `
-      <details class="trip-card">
+      <details class="trip-card ${options.extraClass || ''}">
         <summary class="trip-summary">
           <span class="trip-summary-text">
             <span class="program-eyebrow">${escapeHtml(section.eyebrow)}</span>
@@ -281,6 +281,7 @@
       : '';
 
     container.innerHTML = `
+      ${renderCollapsibleProgramCard(sched.morning, { isDate: false, extraClass: 'trip-card--top' })}
       <div class="program-paper">
         <div class="program-inner">
           <p class="program-eyebrow">${escapeHtml(sched.eyebrow)}</p>
@@ -295,7 +296,6 @@
           ${noteHtml}
         </div>
       </div>
-      ${renderCollapsibleProgramCard(sched.morning, { isDate: false })}
       ${renderCollapsibleProgramCard(sched.hoian, { isDate: true })}
     `;
 

@@ -761,6 +761,11 @@ main {
   overflow: hidden;
 }
 
+.trip-card--top {
+  margin-top: 0;
+  margin-bottom: 24px;
+}
+
 .trip-summary {
   list-style: none;
   cursor: pointer;
