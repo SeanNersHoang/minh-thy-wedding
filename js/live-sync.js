@@ -124,7 +124,7 @@
     const code = normalizeCode(roomCode) || generateRoomCode();
     const initialRoom = {
       code,
-      status: 'lobby', // 'lobby' | 'playing' | 'leaderboard' | 'podium'
+      status: 'open', // 'open' (guests play at their own pace) | 'podium' (winners revealed)
       roundIndex: 0,
       roundCount: roundCount || 7,
       roundNonce: Date.now(),
@@ -171,18 +171,21 @@
   /**
    * Guest joins a live room.
    */
-  async function joinRoom(roomCode, playerName) {
+  async function joinRoom(roomCode, playerName, extra) {
     const code = normalizeCode(roomCode);
     const cleanName = String(playerName || 'Wedding Guest').trim().slice(0, 28) || 'Wedding Guest';
     const playerId = generatePlayerId();
-    const playerData = {
-      id: playerId,
-      name: cleanName,
-      totalScore: 0,
-      lastDelta: 0,
-      rounds: {},
-      joinedAt: Date.now()
-    };
+    const playerData = Object.assign(
+      {
+        id: playerId,
+        name: cleanName,
+        totalScore: 0,
+        lastDelta: 0,
+        rounds: {},
+        joinedAt: Date.now()
+      },
+      extra || {}
+    );
 
     const fb = await ensureFirebase();
     if (fb) {
@@ -192,9 +195,9 @@
         if (!room) {
           room = {
             code,
-            status: 'lobby',
+            status: 'open',
             roundIndex: 0,
-            roundCount: 7,
+            roundCount: 8,
             roundNonce: Date.now(),
             createdAt: Date.now(),
             players: {}
@@ -211,7 +214,7 @@
   /**
    * Guest submits points for a completed round (idempotent per roundIndex).
    */
-  async function submitRoundScore(roomCode, playerId, roundIndex, points) {
+  async function submitRoundScore(roomCode, playerId, roundIndex, points, extraPatch) {
     const code = normalizeCode(roomCode);
     const pts = Math.max(0, Math.round(Number(points) || 0));
     const fb = await ensureFirebase();
@@ -223,13 +226,19 @@
       const rounds = Object.assign({}, player.rounds || {});
       rounds[String(roundIndex)] = pts;
       const totalScore = Object.values(rounds).reduce((sum, v) => sum + (Number(v) || 0), 0);
-      await fb.mod.update(playerRef, {
-        rounds,
-        totalScore,
-        lastDelta: pts,
-        lastRoundSubmitted: roundIndex,
-        updatedAt: Date.now()
-      });
+      await fb.mod.update(
+        playerRef,
+        Object.assign(
+          {
+            rounds,
+            totalScore,
+            lastDelta: pts,
+            lastRoundSubmitted: roundIndex,
+            updatedAt: Date.now()
+          },
+          extraPatch || {}
+        )
+      );
       return totalScore;
     }
 
@@ -244,9 +253,27 @@
       p.lastDelta = pts;
       p.lastRoundSubmitted = roundIndex;
       p.updatedAt = Date.now();
+      Object.assign(p, extraPatch || {});
       return room;
     });
     return total;
+  }
+
+  /**
+   * Patch a single player's record (status, progress, stats...).
+   */
+  async function updatePlayer(roomCode, playerId, patch) {
+    const code = normalizeCode(roomCode);
+    const fb = await ensureFirebase();
+    if (fb) {
+      await fb.mod.update(fb.mod.ref(fb.db, `rooms/${code}/players/${playerId}`), patch);
+      return;
+    }
+    localMutateRoom(code, (room) => {
+      if (!room || !room.players || !room.players[playerId]) return room;
+      Object.assign(room.players[playerId], patch);
+      return room;
+    });
   }
 
   /**
@@ -326,6 +353,10 @@
       if ((b.totalScore || 0) !== (a.totalScore || 0)) {
         return (b.totalScore || 0) - (a.totalScore || 0);
       }
+      // Same score: whoever finished first ranks higher
+      const af = a.finishedAt || Infinity;
+      const bf = b.finishedAt || Infinity;
+      if (af !== bf) return af - bf;
       return (a.joinedAt || 0) - (b.joinedAt || 0);
     });
   }
@@ -340,6 +371,7 @@
     getRoom,
     joinRoom,
     submitRoundScore,
+    updatePlayer,
     subscribeRoom,
     submitHighScore,
     getHighScores,

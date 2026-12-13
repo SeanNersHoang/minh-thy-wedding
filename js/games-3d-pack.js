@@ -14,6 +14,11 @@
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
 
+// Pick the English or Vietnamese text set for the current player (ctx.lang).
+function pickLang(ctx, sets) {
+  return (ctx && ctx.lang === 'vi' && sets.vi) || sets.en;
+}
+
 function isPortrait() {
   return window.innerHeight > window.innerWidth;
 }
@@ -185,7 +190,7 @@ function createFullScreen3D(stage, ctx, opts) {
     <div class="fs3d-viewport"></div>
 
     <header class="fs3d-top">
-      <button type="button" class="fs3d-back-btn" id="fs3d-exit">← ${ctx.isPlaytest ? 'Studio' : 'Lobby'}</button>
+      <button type="button" class="fs3d-back-btn" id="fs3d-exit">← ${ctx.isPlaytest ? 'Studio' : ctx.lang === 'vi' ? 'Thoát' : 'Exit'}</button>
       <div class="fs3d-stats">
         <span class="fs3d-pill">${statEmoji} <strong id="fs3d-stat">0</strong></span>
         <span class="fs3d-pill fs3d-pill--gold">★ <strong id="fs3d-score">0</strong></span>
@@ -333,7 +338,45 @@ function createFullScreen3D(stage, ctx, opts) {
 // 1. SGN IMMIGRATION STAMP RUSH 3D (Sunlit Terminal + Sunset Runway Airplane!)
 // ============================================================================
 function runImmigration3D(stage, ctx) {
-  const DURATION = 25;
+  const DURATION = ctx.duration || 25;
+  const L = pickLang(ctx, {
+    en: {
+      title: 'SGN Immigration<br />Stamp Rush 3D',
+      subtitle: 'Guests are landing in Saigon! Inspect each 3D passport—approve valid wedding guests and reject expired or ridiculous fakes!',
+      legend: `
+      <div><strong>← / SWIPE</strong>Reject Fake<br />&amp; Expired</div>
+      <div><strong>→ / SWIPE</strong>Approve<br />VIP Guests</div>
+      <div><strong>🔥 STREAK</strong>Up to 2x<br />Speed Bonus</div>
+    `,
+      start: 'Open SGN Desk →',
+      reject: '❌ REJECT',
+      approve: '✅ APPROVE',
+      approved: (n) => `APPROVED! +${n}`,
+      caught: (n) => `CAUGHT! +${n}`,
+      realGuest: 'REAL GUEST! -40',
+      wrongFake: (reason) => `${reason.toUpperCase()} -40`,
+      open: 'DESK OPEN! STAMP FAST!',
+      summary: (c, p) => `SGN Desk cleared! ${c}/${p} passports stamped right!`
+    },
+    vi: {
+      title: 'Đóng Dấu Nhập Cảnh<br />Sân Bay SGN 3D',
+      subtitle: 'Khách cưới đang hạ cánh xuống Sài Gòn! Kiểm tra từng hộ chiếu — duyệt khách mời hợp lệ, từ chối hộ chiếu hết hạn hoặc giả mạo!',
+      legend: `
+      <div><strong>← / VUỐT</strong>Từ chối<br />giả &amp; hết hạn</div>
+      <div><strong>→ / VUỐT</strong>Duyệt<br />khách mời</div>
+      <div><strong>🔥 CHUỖI</strong>Tối đa x2<br />điểm thưởng</div>
+    `,
+      start: 'Mở quầy SGN →',
+      reject: '❌ TỪ CHỐI',
+      approve: '✅ DUYỆT',
+      approved: (n) => `DUYỆT! +${n}`,
+      caught: (n) => `BẮT ĐƯỢC! +${n}`,
+      realGuest: 'KHÁCH THẬT ĐÓ! -40',
+      wrongFake: () => 'HỘ CHIẾU GIẢ! -40',
+      open: 'MỞ QUẦY! ĐÓNG DẤU NHANH!',
+      summary: (c, p) => `Xong quầy SGN! Đóng dấu đúng ${c}/${p} hộ chiếu!`
+    }
+  });
 
   const PASSPORTS = [
     { valid: true, name: 'TAI (MATCHMAKER)', country: 'USA · VIP E-VISA', expiry: 'EXP: DEC 2028', purpose: 'Introduced Minh & Thy!', avatar: '🕶️' },
@@ -351,20 +394,16 @@ function runImmigration3D(stage, ctx) {
   ];
 
   const shell = createFullScreen3D(stage, ctx, {
-    badge: '3D WebGL · Tan Son Nhat (SGN)',
-    title: 'SGN Immigration<br />Stamp Rush 3D',
-    subtitle: 'Guests are landing in Saigon! Inspect each 3D passport—approve valid wedding guests and reject expired or ridiculous fakes!',
-    legendHtml: `
-      <div><strong>← / SWIPE</strong>Reject Fake<br />&amp; Expired</div>
-      <div><strong>→ / SWIPE</strong>Approve<br />VIP Guests</div>
-      <div><strong>🔥 STREAK</strong>Up to 2x<br />Speed Bonus</div>
-    `,
-    startBtnLabel: 'Open SGN Desk →',
+    badge: 'Tan Son Nhat Airport (SGN)',
+    title: L.title,
+    subtitle: L.subtitle,
+    legendHtml: L.legend,
+    startBtnLabel: L.start,
     statEmoji: '🔥',
     duration: DURATION,
     controlsHtml: `
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--reject" id="im-reject">❌ REJECT</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--approve" id="im-approve">✅ APPROVE</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--reject" id="im-reject">${L.reject}</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--approve" id="im-approve">${L.approve}</button>
     `,
     bgHex: 0xf2b57c,
     fogDensity: 0.008,
@@ -620,13 +659,13 @@ function runImmigration3D(stage, ctx) {
       const mult = streak >= 5 ? 2 : streak >= 3 ? 1.5 : 1;
       const earned = Math.round(90 * mult);
       score += earned;
-      shell.showBanner(currentCard.valid ? `APPROVED! +${earned}` : `CAUGHT! +${earned}`, false);
+      shell.showBanner(currentCard.valid ? L.approved(earned) : L.caught(earned), false);
       ctx.sfx.correct();
       particles.burst(new THREE.Vector3(0, 0.6, 0.1), 0xf5d27a, 16);
     } else {
       streak = 0;
       score = Math.max(0, score - 40);
-      shell.showBanner(currentCard.valid ? 'REAL GUEST! -40' : `${currentCard.reason.toUpperCase()} -40`, true);
+      shell.showBanner(currentCard.valid ? L.realGuest : L.wrongFake(currentCard.reason), true);
       ctx.sfx.wrong();
       particles.burst(new THREE.Vector3(0, 0.6, 0.1), 0xe05252, 14);
     }
@@ -635,7 +674,7 @@ function runImmigration3D(stage, ctx) {
   shell.onStart(() => {
     phase = 'playing';
     startTime = performance.now();
-    shell.showBanner('DESK OPEN! STAMP FAST!');
+    shell.showBanner(L.open);
   });
 
   root.querySelector('#im-approve').addEventListener('pointerdown', (e) => { e.preventDefault(); decide(true); });
@@ -713,7 +752,7 @@ function runImmigration3D(stage, ctx) {
 
       if (left <= 0) {
         phase = 'finished';
-        shell.complete(score, `SGN Desk cleared! ${correctCount}/${processed} passports stamped right!`);
+        shell.complete(score, L.summary(correctCount, processed));
       }
     } else {
       passportGroup.rotation.y = Math.sin(t * 1.2) * 0.08;
@@ -743,23 +782,49 @@ function runImmigration3D(stage, ctx) {
 // 2. CROSS THE VIETNAM STREET 3D (Golden-Hour Sunset Boulevard + Skyline!)
 // ============================================================================
 function runCrossStreet3D(stage, ctx) {
-  const DURATION = 25;
-
-  const shell = createFullScreen3D(stage, ctx, {
-    badge: '3D WebGL · District 1 Saigon',
-    title: 'Cross the Vietnam<br />Street 3D',
-    subtitle: 'Golden hour in District 1! Walk steadily across waves of 3D motorbikes & Grab taxis, grab iced coffee, and reach GEM Center!',
-    legendHtml: `
+  const DURATION = ctx.duration || 25;
+  const L = pickLang(ctx, {
+    en: {
+      title: 'Cross the Vietnam<br />Street 3D',
+      subtitle: 'Golden hour in District 1! Walk steadily across waves of 3D motorbikes & Grab taxis, grab iced coffee, and reach GEM Center!',
+      legend: `
       <div><strong>TAP / ↑</strong>Hop Forward<br />One Lane</div>
       <div><strong>← / →</strong>Sidestep<br />Traffic</div>
       <div><strong>☕ &amp; ★</strong>+60 Coffee<br />+200 Crossing</div>
     `,
-    startBtnLabel: 'Cross District 1 →',
+      start: 'Cross District 1 →',
+      hop: 'HOP ↑',
+      go: 'CROSS TO GEM CENTER!',
+      beep: 'BEEP BEEP! -50',
+      summary: (n) => `Saigon traffic pro! You crossed the boulevard ${n} time${n === 1 ? '' : 's'}!`
+    },
+    vi: {
+      title: 'Băng Qua Đường<br />Sài Gòn 3D',
+      subtitle: 'Hoàng hôn ở Quận 1! Bước đều qua dòng xe máy và taxi Grab, nhặt ly cà phê sữa đá và đến GEM Center!',
+      legend: `
+      <div><strong>CHẠM / ↑</strong>Tiến lên<br />một làn</div>
+      <div><strong>← / →</strong>Né<br />xe cộ</div>
+      <div><strong>☕ &amp; ★</strong>+60 cà phê<br />+200 qua đường</div>
+    `,
+      start: 'Băng qua Quận 1 →',
+      hop: 'TIẾN ↑',
+      go: 'ĐẾN GEM CENTER NÀO!',
+      beep: 'BÍP BÍP! -50',
+      summary: (n) => `Cao thủ qua đường Sài Gòn! Bạn đã băng qua ${n} lần!`
+    }
+  });
+
+  const shell = createFullScreen3D(stage, ctx, {
+    badge: 'District 1 · Saigon',
+    title: L.title,
+    subtitle: L.subtitle,
+    legendHtml: L.legend,
+    startBtnLabel: L.start,
     statEmoji: '🏁',
     duration: DURATION,
     controlsHtml: `
       <button type="button" class="fs3d-ctrl" id="cs-left">←</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="cs-up">HOP ↑</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="cs-up">${L.hop}</button>
       <button type="button" class="fs3d-ctrl" id="cs-right">→</button>
     `,
     bgHex: 0xf2b57c,
@@ -1017,7 +1082,7 @@ function runCrossStreet3D(stage, ctx) {
   shell.onStart(() => {
     phase = 'playing';
     startTime = performance.now();
-    shell.showBanner('CROSS TO GEM CENTER!');
+    shell.showBanner(L.go);
   });
 
   root.querySelector('#cs-up').addEventListener('pointerdown', (e) => { e.preventDefault(); stepMove(1, 0); });
@@ -1060,7 +1125,7 @@ function runCrossStreet3D(stage, ctx) {
         shake = 0.3;
         row = Math.max(0, row - 1);
         score = Math.max(0, score - 50);
-        shell.showBanner('BEEP BEEP! -50', true);
+        shell.showBanner(L.beep, true);
         ctx.sfx.hit();
         particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.9, 0)), 0xe05252, 14);
       }
@@ -1101,7 +1166,7 @@ function runCrossStreet3D(stage, ctx) {
       if (left <= 0) {
         phase = 'finished';
         guest.visible = true;
-        shell.complete(score, `Saigon traffic pro! You crossed the boulevard ${crossings} time${crossings === 1 ? '' : 's'}!`);
+        shell.complete(score, L.summary(crossings));
       }
     }
 
@@ -1132,23 +1197,57 @@ function runCrossStreet3D(stage, ctx) {
 // 3. CATCH THY'S SNACKS 3D (Saigon Sunset Rooftop Café Terrace!)
 // ============================================================================
 function runSnacks3D(stage, ctx) {
-  const DURATION = 25;
-
-  const shell = createFullScreen3D(stage, ctx, {
-    badge: '3D WebGL · Saigon Rooftop Café',
-    title: "Catch Thy's<br />Snacks 3D",
-    subtitle: 'Slide your woven basket to catch Thy’s favorites—Gummy Bears, Boba & Mochi—and DODGE crunchy sweet things like Oreos, Cookies & Waffle Cones!',
-    legendHtml: `
+  const DURATION = ctx.duration || 25;
+  const L = pickLang(ctx, {
+    en: {
+      title: "Catch Thy's<br />Snacks 3D",
+      subtitle: 'Slide your woven basket to catch Thy’s favorites—Gummy Bears, Boba & Mochi—and DODGE crunchy sweet things like Oreos, Cookies & Waffle Cones!',
+      legend: `
       <div><strong>🐻 +100</strong>Gummy Bears<br />Thy’s #1!</div>
       <div><strong>🧋 +70</strong>Boba Tea &amp;<br />Soft Mochi</div>
       <div><strong>❌ -90</strong>Dodge Oreos<br />&amp; Cookies!</div>
     `,
-    startBtnLabel: 'Start Catching →',
+      start: 'Start Catching →',
+      slide: '◀ SLIDE BASKET ▶',
+      go: 'CATCH GUMMY BEARS!',
+      gummy: 'GUMMY BEAR! +100',
+      yum: (n) => `YUM! +${n}`,
+      oreo: 'NOOO OREO! -90 ❌',
+      waffle: 'CRUNCHY WAFFLE! -70 ❌',
+      cookie: 'CRUNCHY COOKIE! -70 ❌',
+      summary: (g, b) => `Thy approves! You caught ${g} gummy bears (with only ${b} crunchy-sweet slip-ups)!`
+    },
+    vi: {
+      title: 'Hứng Đồ Ăn Vặt<br />Của Thy 3D',
+      subtitle: 'Trượt giỏ để hứng món Thy thích — kẹo dẻo gấu, trà sữa và mochi — và NÉ đồ ngọt giòn như Oreo, bánh quy và ốc quế!',
+      legend: `
+      <div><strong>🐻 +100</strong>Kẹo dẻo gấu<br />món số 1 của Thy!</div>
+      <div><strong>🧋 +70</strong>Trà sữa &amp;<br />mochi mềm</div>
+      <div><strong>❌ -90</strong>Né Oreo<br />&amp; bánh quy!</div>
+    `,
+      start: 'Bắt đầu hứng →',
+      slide: '◀ TRƯỢT GIỎ ▶',
+      go: 'HỨNG KẸO DẺO NÀO!',
+      gummy: 'KẸO DẺO GẤU! +100',
+      yum: (n) => `NGON! +${n}`,
+      oreo: 'ÔI KHÔNG, OREO! -90 ❌',
+      waffle: 'ỐC QUẾ GIÒN! -70 ❌',
+      cookie: 'BÁNH QUY GIÒN! -70 ❌',
+      summary: (g, b) => `Thy duyệt! Bạn hứng được ${g} kẹo dẻo gấu (chỉ lỡ tay ${b} lần với đồ ngọt giòn)!`
+    }
+  });
+
+  const shell = createFullScreen3D(stage, ctx, {
+    badge: 'Saigon Rooftop Café',
+    title: L.title,
+    subtitle: L.subtitle,
+    legendHtml: L.legend,
+    startBtnLabel: L.start,
     statEmoji: '🐻',
     duration: DURATION,
     controlsHtml: `
       <div class="fs3d-slider-track" id="sn3-slider" aria-label="Slide to move basket">
-        <div class="fs3d-slider-knob" id="sn3-knob">◀ SLIDE BASKET ▶</div>
+        <div class="fs3d-slider-knob" id="sn3-knob">${L.slide}</div>
       </div>
     `,
     bgHex: 0xf2b57c,
@@ -1490,7 +1589,7 @@ function runSnacks3D(stage, ctx) {
   shell.onStart(() => {
     phase = 'playing';
     startTime = performance.now();
-    shell.showBanner('CATCH GUMMY BEARS!');
+    shell.showBanner(L.go);
   });
 
   const clock = new THREE.Clock();
@@ -1564,9 +1663,9 @@ function runSnacks3D(stage, ctx) {
           if (!it.bad) {
             if (it.kind === 'gummy') {
               gummies++;
-              shell.showBanner('GUMMY BEAR! +100', false);
+              shell.showBanner(L.gummy, false);
             } else {
-              shell.showBanner(`YUM! +${it.pts}`, false);
+              shell.showBanner(L.yum(it.pts), false);
             }
             ctx.sfx.pickup();
             particles.burst(new THREE.Vector3(basketX, 0.9, 0), 0xff9f1c, 15);
@@ -1574,11 +1673,7 @@ function runSnacks3D(stage, ctx) {
             badHits++;
             shake = 0.3;
             shell.showBanner(
-              it.kind === 'oreo'
-                ? 'NOOO OREO! -90 ❌'
-                : it.kind === 'waffle'
-                ? 'CRUNCHY WAFFLE! -70 ❌'
-                : 'CRUNCHY COOKIE! -70 ❌',
+              it.kind === 'oreo' ? L.oreo : it.kind === 'waffle' ? L.waffle : L.cookie,
               true
             );
             ctx.sfx.hit();
@@ -1594,7 +1689,7 @@ function runSnacks3D(stage, ctx) {
 
       if (left <= 0) {
         phase = 'finished';
-        shell.complete(score, `Thy approves! You caught ${gummies} gummy bears (with only ${badHits} crunchy-sweet slip-ups)!`);
+        shell.complete(score, L.summary(gummies, badHits));
       }
     } else {
       basket.position.x = Math.sin(t * 1.1) * 1.8;
@@ -1627,28 +1722,58 @@ function runSnacks3D(stage, ctx) {
 // 4. 3D DANCE-FLOOR RHYTHM HIGHWAY (GEM Center Castor Hall Grand Stage 3D!)
 // ============================================================================
 function runRhythm3D(stage, ctx) {
-  const DURATION = 25;
+  const DURATION = ctx.duration || 25;
+  const L = pickLang(ctx, {
+    en: {
+      title: '3D Dance-Floor<br />Rhythm Finale',
+      subtitle: 'Step onto Minh & Thy’s wedding dance floor! Hit each glowing 3D beat diamond right inside the ring to build 3x Fever Mode!',
+      legend: `
+      <div><strong>STEP</strong>Left Lane<br />(A / ←)</div>
+      <div><strong>SPIN</strong>Center Lane<br />(S / ↓)</div>
+      <div><strong>GROOVE</strong>Right Lane<br />(D / →)</div>
+    `,
+      start: 'Hit the Floor →',
+      lanes: ['STEP', 'SPIN', 'GROOVE'],
+      perfect: 'PERFECT!',
+      great: 'GREAT!',
+      miss: 'FEEL THE BEAT!',
+      open: 'DANCE FLOOR OPEN!',
+      summary: (h, m) => `Dance-floor star! ${h} beats hit with a ${m}x max combo!`
+    },
+    vi: {
+      title: 'Sàn Nhảy 3D<br />Theo Nhịp',
+      subtitle: 'Bước lên sàn nhảy đám cưới Minh & Thy! Chạm từng viên kim cương ngay trong vòng sáng để bật chế độ Fever x3!',
+      legend: `
+      <div><strong>BƯỚC</strong>Làn trái<br />(A / ←)</div>
+      <div><strong>XOAY</strong>Làn giữa<br />(S / ↓)</div>
+      <div><strong>LẮC</strong>Làn phải<br />(D / →)</div>
+    `,
+      start: 'Ra sàn nhảy →',
+      lanes: ['BƯỚC', 'XOAY', 'LẮC'],
+      perfect: 'HOÀN HẢO!',
+      great: 'TUYỆT!',
+      miss: 'BẮT NHỊP NÀO!',
+      open: 'SÀN NHẢY ĐÃ MỞ!',
+      summary: (h, m) => `Ngôi sao sàn nhảy! Trúng ${h} nhịp, combo cao nhất x${m}!`
+    }
+  });
   const LANE_X = [-1.75, 0, 1.75];
   const HIT_Z = 2.0;
   const SPAWN_Z = -30;
   const NOTE_SPEED = 14.5;
 
   const shell = createFullScreen3D(stage, ctx, {
-    badge: '3D WebGL · Castor Hall Dance Floor',
-    title: '3D Dance-Floor<br />Rhythm Finale',
-    subtitle: 'Step onto Minh & Thy’s wedding dance floor! Hit each glowing 3D beat diamond right inside the ring to build 3x Fever Mode!',
-    legendHtml: `
-      <div><strong>STEP</strong>Left Lane<br />(A / ←)</div>
-      <div><strong>SPIN</strong>Center Lane<br />(S / ↓)</div>
-      <div><strong>GROOVE</strong>Right Lane<br />(D / →)</div>
-    `,
-    startBtnLabel: 'Hit the Floor →',
+    badge: 'Castor Hall Dance Floor',
+    title: L.title,
+    subtitle: L.subtitle,
+    legendHtml: L.legend,
+    startBtnLabel: L.start,
     statEmoji: '🔥',
     duration: DURATION,
     controlsHtml: `
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--cyan" data-lane="0">STEP</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" data-lane="1">SPIN</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--pink" data-lane="2">GROOVE</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--cyan" data-lane="0">${L.lanes[0]}</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" data-lane="1">${L.lanes[1]}</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--pink" data-lane="2">${L.lanes[2]}</button>
     `,
     bgHex: 0x071a12,
     fogDensity: 0.02,
@@ -1816,13 +1941,13 @@ function runRhythm3D(stage, ctx) {
       const isPerfect = bestDist <= 1.2;
       const pts = Math.round((isPerfect ? 60 : 35) * mult);
       score += pts;
-      shell.showBanner(isPerfect ? `PERFECT! +${pts}${mult > 1 ? ` (${mult}x)` : ''}` : `GREAT! +${pts}`, false);
+      shell.showBanner(isPerfect ? `${L.perfect} +${pts}${mult > 1 ? ` (${mult}x)` : ''}` : `${L.great} +${pts}`, false);
       if (isPerfect) ctx.sfx.perfect();
       else ctx.sfx.good();
       particles.burst(new THREE.Vector3(LANE_X[lane], 0.5, HIT_Z), laneColors[lane], isPerfect ? 18 : 10);
     } else {
       combo = 0;
-      shell.showBanner('FEEL THE BEAT!', true);
+      shell.showBanner(L.miss, true);
       ctx.sfx.tap();
     }
   }
@@ -1831,7 +1956,7 @@ function runRhythm3D(stage, ctx) {
     phase = 'playing';
     startTime = performance.now();
     beatCount = -1;
-    shell.showBanner('DANCE FLOOR OPEN!');
+    shell.showBanner(L.open);
   });
 
   root.querySelectorAll('.fs3d-ctrl[data-lane]').forEach((btn) => {
@@ -1921,7 +2046,7 @@ function runRhythm3D(stage, ctx) {
 
       if (left <= 0) {
         phase = 'finished';
-        shell.complete(score, `Dance-floor star! ${hits} beats hit with a ${maxCombo}x max combo!`);
+        shell.complete(score, L.summary(hits, maxCombo));
       }
     }
 

@@ -954,7 +954,18 @@
     }
   }
 
+  // The reception game stays hidden until after the wedding: the "Games" nav
+  // link appears automatically from Dec 26, 2026 (00:00 in Vietnam, UTC+7).
+  const GAMES_PUBLIC_FROM = Date.UTC(2026, 11, 25, 17, 0, 0);
+
+  function showGamesLinkIfTime() {
+    const link = $('#nav-games');
+    if (!link) return;
+    link.hidden = Date.now() < GAMES_PUBLIC_FROM;
+  }
+
   function bindNavigation() {
+    showGamesLinkIfTime();
     const header = $('#site-header');
     const nav = $('#main-nav');
     const menuBtn = $('#mobile-menu-btn');

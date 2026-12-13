@@ -376,6 +376,7 @@ window.WEDDING_DATA = {
         schedule: 'Schedule',
         travel: 'Travel',
         registry: 'Registry',
+        games: 'Games',
         faqs: 'FAQs',
         rsvp: 'RSVP'
       },
@@ -685,6 +686,7 @@ window.WEDDING_DATA = {
         schedule: 'Lịch trình',
         travel: 'Di chuyển',
         registry: 'Mừng cưới',
+        games: 'Trò chơi',
         faqs: 'Hỏi đáp',
         rsvp: 'Xác nhận'
       },
