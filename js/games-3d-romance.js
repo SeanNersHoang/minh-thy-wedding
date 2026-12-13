@@ -14,7 +14,7 @@ import {
   makeLantern,
   makeStringLights,
   makePerson
-} from './engine-3d.js?v=3';
+} from './engine-3d.js?v=4';
 
 // ============================================================================
 // 7. FLOWERS FOR THY, CHOCOLATE FOR MINH 3D (Feb 14 Valentine's Sorter!)
@@ -139,12 +139,12 @@ export function runValentineSort3D(stage, ctx) {
   scene.add(table);
 
   // Thy (left) and Minh (right) waiting for their gifts
-  const thy = makePerson({ top: 0xd6336c, dress: true, longHair: true, skin: 0xf3cba8 });
+  const thy = makePerson({ who: 'thy', top: 0xd6336c, dress: true, longHair: true, skin: 0xf3cba8 });
   thy.position.set(-2.35, 0, 0.9);
   thy.rotation.y = 0.35;
   thy.scale.setScalar(1.25);
   scene.add(thy);
-  const minh = makePerson({ top: 0x0a3d1f, bottom: 0x0a2a16, accent: 0xe0b354, skin: 0xe9bd94 });
+  const minh = makePerson({ who: 'minh', top: 0x0a3d1f, bottom: 0x0a2a16, accent: 0xe0b354, skin: 0xe9bd94 });
   minh.position.set(2.35, 0, 0.9);
   minh.rotation.y = -0.35;
   minh.scale.setScalar(1.25);
@@ -160,6 +160,16 @@ export function runValentineSort3D(stage, ctx) {
   const minhTag = makeLabelSprite('MINH 🍫 →', 'rgba(10,61,31,0.94)', '#f5d27a', 1.8);
   minhTag.position.set(2.35, 2.9, 0.9);
   scene.add(minhTag);
+  if (thy.userData.chibi) {
+    // Storybook chibis are shorter: make them bigger and bring them beside the table
+    [thy, minh].forEach((p, i) => {
+      p.scale.setScalar(1.6);
+      p.position.set(i === 0 ? -2.45 : 2.45, 0, 1.3);
+    });
+    table.scale.y = 0.62; // a lower table so the chibis show
+    thyTag.position.set(-2.45, 3.35, 1.5);
+    minhTag.position.set(2.45, 3.35, 1.5);
+  }
 
   shadowize(scene);
   floor.castShadow = false;
@@ -222,7 +232,7 @@ export function runValentineSort3D(stage, ctx) {
     if (currentMesh) scene.remove(currentMesh);
     currentTpl = GIFTS[Math.floor(Math.random() * GIFTS.length)];
     currentMesh = buildGiftMesh(currentTpl);
-    currentMesh.position.set(0, 1.1, 2.4);
+    currentMesh.position.set(0, table.scale.y < 1 ? 0.7 : 1.1, 2.4);
     currentMesh.scale.setScalar(0.01);
     shadowize(currentMesh, true, false);
     scene.add(currentMesh);
@@ -302,7 +312,7 @@ export function runValentineSort3D(stage, ctx) {
       } else {
         const s = currentMesh.scale.x + (1 - currentMesh.scale.x) * Math.min(1, dt * 12);
         currentMesh.scale.setScalar(s);
-        currentMesh.position.y = 1.1 + Math.sin(clock.elapsedTime * 3) * 0.05;
+        currentMesh.position.y = (table.scale.y < 1 ? 0.7 : 1.1) + Math.sin(clock.elapsedTime * 3) * 0.05;
       }
     }
 
