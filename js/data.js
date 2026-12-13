@@ -439,8 +439,8 @@ window.WEDDING_DATA = {
           },
           {
             time: '9:00 PM',
-            title: 'Swing Jazz First Dance, Steal Jam & Snowball',
-            desc: 'First dance to Mill House Stomp, Steal Jam, and Snowball dance floor.'
+            title: 'First Dance & Swing Dancing',
+            desc: 'Our first dance as newlyweds, followed by swing dancing with friends and family on the dance floor.'
           },
           {
             time: '9:30 PM',
@@ -680,8 +680,8 @@ window.WEDDING_DATA = {
           },
           {
             time: '21:00',
-            title: 'Swing Jazz First Dance, Steal Jam & Snowball',
-            desc: 'Điệu nhảy đầu tiên (Mill House Stomp), Steal Jam và màn khiêu vũ Snowball sôi động.'
+            title: 'First Dance & Khiêu vũ Swing',
+            desc: 'Điệu nhảy đầu tiên của cô dâu chú rể, tiếp nối bằng những giai điệu swing sôi động cùng gia đình và bạn bè.'
           },
           {
             time: '21:30',
