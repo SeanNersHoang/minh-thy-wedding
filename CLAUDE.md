@@ -27,7 +27,7 @@ The `.github/workflows/pr-preview.yml` workflow also posts preview links as a co
 
 ## Reception game (hidden until Dec 26, 2026)
 
-- `game.html` (guest phones), `host.html` (projector: QR + live leaderboard), `js/game.js`, `js/host.js`, `js/live-sync.js` (Firebase Realtime DB, falls back to local multi-tab mode), `js/games-3d-pack.js` (the 3 show mini-games, EN/VI text via `ctx.lang`).
-- Self-paced: each guest starts their own ~5 min run (12 questions + 3 x 20s mini-games); score = accuracy + speed. Rooms starting with `TEST` are practice rooms (replays allowed).
+- `game.html` (guest phones), `host.html` (projector: QR + live leaderboard), `js/game.js`, `js/host.js`, `js/live-sync.js` (Firebase Realtime DB, falls back to local multi-tab mode), `js/games-3d-pack.js` (the 2 show mini-games, EN/VI text via `ctx.lang`).
+- Self-paced: each guest starts their own ~5 min run (12 questions + 2 x 20s mini-games); score = accuracy + speed. Rooms starting with `TEST` are practice rooms (replays allowed).
 - The navbar "Games" link appears automatically from Dec 26 (Vietnam time); preview with `index.html?showgames=1`.
 - Private admin page (not linked, noindex): `admin-cb5d9a.html` — hosting links, test play, room manager, high scores.

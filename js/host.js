@@ -17,7 +17,7 @@
   if (!Sync) return;
 
   const $ = (sel) => document.querySelector(sel);
-  const ROUND_COUNT = 7;
+  const ROUND_COUNT = 6;
 
   let roomCode = '';
   let currentRoom = null;
