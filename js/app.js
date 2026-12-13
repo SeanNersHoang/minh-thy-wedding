@@ -8,7 +8,7 @@
   const DATA = window.WEDDING_DATA;
   if (!DATA) return;
 
-  const VALID_PAGES = ['home', 'schedule', 'travel', 'gallery', 'registry', 'faqs', 'rsvp'];
+  const VALID_PAGES = ['home', 'schedule', 'travel', 'registry', 'faqs', 'rsvp'];
 
   const state = {
     lang: localStorage.getItem('minhThyLang') || DATA.config.defaultLang || 'en',
@@ -18,7 +18,6 @@
     registryFilter: 'all',
     activeFundId: null,
     giftAmount: 100,
-    lightboxIndex: 0,
     map: null,
     mapMarkers: {},
     activePinId: 'gem-center'
@@ -409,64 +408,6 @@
       `
       )
       .join('');
-  }
-
-  // --------------------------------------------------------------------------
-  // PHOTO GALLERY & LIGHTBOX
-  // --------------------------------------------------------------------------
-  function renderGallery() {
-    const gal = t().gallery;
-    $('#gallery-eyebrow').textContent = gal.eyebrow;
-    $('#gallery-heading').textContent = gal.heading;
-    $('#gallery-subtitle').textContent = gal.subtitle;
-
-    const grid = $('#gallery-grid');
-    grid.innerHTML = DATA.photos
-      .map(
-        (photo, i) => `
-        <figure class="gallery-item" data-gallery-idx="${i}" tabindex="0" role="button" aria-label="${escapeHtml(photo.alt[state.lang] || photo.alt.en)}">
-          <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt[state.lang] || photo.alt.en)}" loading="lazy" />
-          <figcaption class="gallery-caption">${escapeHtml(photo.caption[state.lang] || photo.caption.en)}</figcaption>
-        </figure>
-      `
-      )
-      .join('');
-
-    $$('.gallery-item', grid).forEach((item) => {
-      const open = () => openLightbox(Number(item.dataset.galleryIdx));
-      item.addEventListener('click', open);
-      item.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          open();
-        }
-      });
-    });
-  }
-
-  function openLightbox(index) {
-    const total = DATA.photos.length;
-    state.lightboxIndex = ((index % total) + total) % total;
-    const photo = DATA.photos[state.lightboxIndex];
-    $('#lightbox-img').src = photo.src;
-    $('#lightbox-img').alt = photo.alt[state.lang] || photo.alt.en;
-    $('#lightbox-caption').textContent = photo.caption[state.lang] || photo.caption.en;
-    $('#lightbox').hidden = false;
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeLightbox() {
-    $('#lightbox').hidden = true;
-    document.body.style.overflow = '';
-  }
-
-  function bindLightbox() {
-    $('#lightbox-close').addEventListener('click', closeLightbox);
-    $('#lightbox-prev').addEventListener('click', () => openLightbox(state.lightboxIndex - 1));
-    $('#lightbox-next').addEventListener('click', () => openLightbox(state.lightboxIndex + 1));
-    $('#lightbox').addEventListener('click', (e) => {
-      if (e.target.id === 'lightbox') closeLightbox();
-    });
   }
 
   // --------------------------------------------------------------------------
@@ -886,7 +827,6 @@
     updateCountdown();
     renderSchedule();
     renderTravel();
-    renderGallery();
     renderRegistry();
     renderFaqs();
     renderRsvpLabels();
@@ -962,7 +902,7 @@
       menuBtn.setAttribute('aria-expanded', String(open));
     });
 
-    // Intercept internal page links (#home, #story, #schedule, #travel, #gallery, #registry, #faqs, #rsvp)
+    // Intercept internal page links (#home, #schedule, #travel, #registry, #faqs, #rsvp)
     document.addEventListener('click', (e) => {
       const link = e.target.closest('a[href^="#"]');
       if (!link) return;
@@ -998,13 +938,9 @@
       });
     });
 
-    // Global keyboard shortcuts for modals & lightbox
+    // Global keyboard shortcut for gift modal
     document.addEventListener('keydown', (e) => {
-      if (!$('#lightbox').hidden) {
-        if (e.key === 'Escape') closeLightbox();
-        if (e.key === 'ArrowLeft') openLightbox(state.lightboxIndex - 1);
-        if (e.key === 'ArrowRight') openLightbox(state.lightboxIndex + 1);
-      } else if (!$('#gift-modal').hidden && e.key === 'Escape') {
+      if (!$('#gift-modal').hidden && e.key === 'Escape') {
         closeGiftModal();
       }
     });
@@ -1018,7 +954,6 @@
     renderAll();
     bindNavigation();
     bindHeroControls();
-    bindLightbox();
     bindRegistryControls();
     bindRsvpForm();
     navigateTo(state.activePage, { updateHash: false, scrollTop: false });

@@ -6,7 +6,7 @@
  *   - Couple info and wedding date
  *   - Payment details (Venmo)
  *   - RSVP email delivery (seannershoang@gmail.com via FormSubmit)
- *   - Photo Gallery items
+ *   - Engagement hero photos
  *   - Schedule, Travel, Saigon Map pins, Registry funds, and FAQs (EN & VI)
  */
 
@@ -42,7 +42,7 @@ window.WEDDING_DATA = {
   },
 
   // --------------------------------------------------------------------------
-  // 2. HERO SLIDESHOW & GALLERY PHOTOS
+  // 2. HERO SLIDESHOW PHOTOS
   // --------------------------------------------------------------------------
   photos: [
     {
@@ -370,7 +370,6 @@ window.WEDDING_DATA = {
         home: 'Home',
         schedule: 'Schedule',
         travel: 'Travel',
-        gallery: 'Gallery',
         registry: 'Registry',
         faqs: 'FAQs',
         rsvp: 'RSVP'
@@ -467,11 +466,6 @@ window.WEDDING_DATA = {
             ]
           }
         ]
-      },
-      gallery: {
-        eyebrow: 'Engagement Photos',
-        heading: 'Gallery',
-        subtitle: 'Click any photo to view full screen.'
       },
       registry: {
         eyebrow: 'Wedding Gifts',
@@ -587,7 +581,6 @@ window.WEDDING_DATA = {
         home: 'Trang chủ',
         schedule: 'Lịch trình',
         travel: 'Di chuyển',
-        gallery: 'Thư viện ảnh',
         registry: 'Mừng cưới',
         faqs: 'Hỏi đáp',
         rsvp: 'Xác nhận'
@@ -684,11 +677,6 @@ window.WEDDING_DATA = {
             ]
           }
         ]
-      },
-      gallery: {
-        eyebrow: 'Khoảnh Khắc Đáng Nhớ',
-        heading: 'Thư Viện Ảnh',
-        subtitle: 'Nhấn vào ảnh bất kỳ để xem toàn màn hình.'
       },
       registry: {
         eyebrow: 'Quà Mừng Cưới',

@@ -7,7 +7,6 @@ A standalone, zero-build wedding website for **Thy Do & Minh Hoang** (December 2
 - **Clean editorial aesthetic**: Warm cream (`#FCF8F5`), deep forest green (`#0A3D1F`), editorial serif typography, local copies of all 5 sunset beach engagement photos, watercolor botanical garlands, and 8 registry illustrations.
 - **English / Vietnamese (`EN | VI`) bilingual toggle**: Translates every section and saves the guest's language choice.
 - **Interactive Saigon Map**: Built-in Leaflet map pinning **GEM Center**, **Tan Son Nhat Airport (SGN)**, and Districts **1, 3, 2 (Thảo Điền), and 7** with quick-focus pills and Google Maps links.
-- **Photo Gallery Lightbox**: Full-screen engagement photo viewer.
 - **Schedule with `.ics` Calendar Export**: Guests can download a calendar invite for the *GEM Center Wedding Reception* (with `Asia/Ho_Chi_Minh` timezone).
 - **Standalone Cash-Fund Registry**: Filterable funds with a **Venmo** payment modal (`@Minh-Hoang-1`, copy buttons, prefilled Venmo link, and optional QR image).
 - **Email RSVP Form**: Collects party size, guest names, dietary notes, and swing-dance song requests for the GEM Center reception—emails every response directly to `seannershoang@gmail.com` via FormSubmit (with an automatic email-app fallback).

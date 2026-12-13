@@ -18,7 +18,7 @@
   <!-- Leaflet for Interactive Saigon Map -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
-  <link rel="stylesheet" href="css/styles.css?v=6" />
+  <link rel="stylesheet" href="css/styles.css?v=7" />
 </head>
 <body>
   <!-- Site Header & Navigation -->
@@ -44,7 +44,6 @@
       <a href="#home" class="nav-link is-active" data-nav="home">Home</a>
       <a href="#schedule" class="nav-link" data-nav="schedule">Schedule</a>
       <a href="#travel" class="nav-link" data-nav="travel">Travel</a>
-      <a href="#gallery" class="nav-link" data-nav="gallery">Gallery</a>
       <a href="#registry" class="nav-link" data-nav="registry">Registry</a>
       <a href="#faqs" class="nav-link" data-nav="faqs">FAQs</a>
       <a href="#rsvp" class="nav-link" data-nav="rsvp">RSVP</a>
@@ -133,18 +132,6 @@
 
       <!-- Travel Split Cards (Zola 2-column vertical-line style) -->
       <div class="split-card-list" id="travel-list"></div>
-    </section>
-
-    <!-- ================================================================
-         PHOTO GALLERY PAGE
-         ================================================================ -->
-    <section id="gallery" class="section page-view">
-      <div class="section-header">
-        <p class="section-eyebrow" id="gallery-eyebrow">Engagement Photos</p>
-        <h2 class="section-title" id="gallery-heading">Gallery</h2>
-        <p class="section-intro" id="gallery-subtitle">Click any photo to view full screen.</p>
-      </div>
-      <div class="gallery-grid" id="gallery-grid"></div>
     </section>
 
     <!-- ================================================================
@@ -289,23 +276,10 @@
     </div>
   </div>
 
-  <!-- ==================================================================
-       PHOTO GALLERY LIGHTBOX MODAL
-       ================================================================== -->
-  <div class="lightbox-backdrop" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
-    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close photo viewer">×</button>
-    <button type="button" class="lightbox-nav lightbox-nav--prev" id="lightbox-prev" aria-label="Previous photo">‹</button>
-    <figure class="lightbox-figure">
-      <img id="lightbox-img" src="" alt="" />
-      <figcaption id="lightbox-caption"></figcaption>
-    </figure>
-    <button type="button" class="lightbox-nav lightbox-nav--next" id="lightbox-next" aria-label="Next photo">›</button>
-  </div>
-
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- Wedding Data & App Logic -->
-  <script src="js/data.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/data.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>
