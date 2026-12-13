@@ -225,6 +225,19 @@
         ? `<div class="trip-actions"><button type="button" class="btn btn-outline" id="hoian-ics-btn">${escapeHtml(section.addToCalendar)}</button></div>`
         : '';
 
+    const stay = section.stay;
+    const stayHtml = stay
+      ? `<div class="trip-stay">
+          <p class="trip-stay-label">${escapeHtml(stay.label)}</p>
+          <p class="trip-stay-name">${escapeHtml(stay.name)}</p>
+          <p class="trip-stay-address">${escapeHtml(stay.address)}</p>
+          <div class="trip-actions">
+            <a href="${escapeHtml(stay.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">${escapeHtml(stay.mapBtn)}</a>
+            <a href="${escapeHtml(stay.bookingUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">${escapeHtml(stay.bookingBtn)}</a>
+          </div>
+        </div>`
+      : '';
+
     const footerNoteHtml = section.tentative
       ? `<p class="trip-tentative">${escapeHtml(section.tentative)}</p>`
       : '';
@@ -244,6 +257,7 @@
         </summary>
         <div class="trip-body">
           <p class="trip-note">${escapeHtml(section.note)}</p>
+          ${stayHtml}
           ${calBtnHtml}
           <div class="program-list">${rowsHtml}</div>
           ${footerNoteHtml}
