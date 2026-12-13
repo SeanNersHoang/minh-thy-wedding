@@ -1447,3 +1447,27 @@ body.is-playing-3d {
   35% { opacity: 1; }
   to { transform: scale(1); opacity: 0.92; }
 }
+
+/* Quiet score feedback: the HUD number bumps instead of loud pop-ups */
+#fs3d-score {
+  display: inline-block;
+}
+
+#fs3d-score.is-bump {
+  animation: fs3dScoreBump 0.32s ease-out;
+}
+
+#fs3d-score.is-drop {
+  animation: fs3dScoreDrop 0.4s ease-out;
+}
+
+@keyframes fs3dScoreBump {
+  40% { transform: scale(1.28); }
+  to { transform: scale(1); }
+}
+
+@keyframes fs3dScoreDrop {
+  30% { transform: translateX(-3px); color: #b91c1c; }
+  60% { transform: translateX(3px); color: #b91c1c; }
+  to { transform: none; }
+}
