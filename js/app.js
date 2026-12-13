@@ -961,7 +961,8 @@
   function showGamesLinkIfTime() {
     const link = $('#nav-games');
     if (!link) return;
-    link.hidden = Date.now() < GAMES_PUBLIC_FROM;
+    const preview = new URLSearchParams(window.location.search).get('showgames') === '1';
+    link.hidden = !preview && Date.now() < GAMES_PUBLIC_FROM;
   }
 
   function bindNavigation() {

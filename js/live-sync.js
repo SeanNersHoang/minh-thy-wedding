@@ -277,6 +277,38 @@
   }
 
   /**
+   * Admin: remove one player from a room.
+   */
+  async function removePlayer(roomCode, playerId) {
+    const code = normalizeCode(roomCode);
+    const fb = await ensureFirebase();
+    // Mark as removed first so a phone that is still playing can't re-add itself.
+    if (fb) {
+      await fb.mod.set(fb.mod.ref(fb.db, `rooms/${code}/removed/${playerId}`), true);
+      await fb.mod.remove(fb.mod.ref(fb.db, `rooms/${code}/players/${playerId}`));
+      return;
+    }
+    localMutateRoom(code, (room) => {
+      if (!room) return room;
+      room.removed = Object.assign({}, room.removed, { [playerId]: true });
+      if (room.players) delete room.players[playerId];
+      return room;
+    });
+  }
+
+  /**
+   * Admin: wipe a solo high-score board.
+   */
+  async function clearHighScores(boardKey) {
+    const fb = await ensureFirebase();
+    if (fb) {
+      await fb.mod.remove(fb.mod.ref(fb.db, `highscores/${boardKey}`));
+      return;
+    }
+    localWrite(`highscores_${boardKey}`, []);
+  }
+
+  /**
    * Subscribe to live room updates. Returns an unsubscribe function.
    */
   async function subscribeRoom(roomCode, callback) {
@@ -349,7 +381,10 @@
    */
   function getRankedPlayers(room) {
     if (!room || !room.players) return [];
-    return Object.values(room.players).sort((a, b) => {
+    const removed = room.removed || {};
+    return Object.values(room.players)
+      .filter((p) => p && p.id && !removed[p.id] && p.name)
+      .sort((a, b) => {
       if ((b.totalScore || 0) !== (a.totalScore || 0)) {
         return (b.totalScore || 0) - (a.totalScore || 0);
       }
@@ -372,6 +407,8 @@
     joinRoom,
     submitRoundScore,
     updatePlayer,
+    removePlayer,
+    clearHighScores,
     subscribeRoom,
     submitHighScore,
     getHighScores,
