@@ -214,6 +214,26 @@
 
     .overlay[hidden] { display: none !important; }
 
+    .countdown {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      font-family: 'Italiana', 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(96px, 30vw, 170px);
+      color: #fcf8f5;
+      text-shadow: 0 8px 34px rgba(0, 0, 0, 0.5);
+    }
+    .countdown[hidden] { display: none !important; }
+    .countdown span { animation: countPop 0.62s ease-out both; }
+    @keyframes countPop {
+      from { transform: scale(1.7); opacity: 0; }
+      35% { opacity: 1; }
+      to { transform: scale(1); opacity: 0.92; }
+    }
+
     .overlay-card {
       width: 100%;
       max-width: 480px;
@@ -328,12 +348,12 @@
 
   <!-- Top HUD -->
   <header class="hud-top">
-    <a href="game.html" class="back-link">← Game Show</a>
+    <a href="playtest.html" class="back-link">← Arcade</a>
     <div class="hud-stats">
       <span class="stat-pill">💍 <strong id="hud-rings">0</strong></span>
       <span class="stat-pill">🔥 <strong id="hud-combo">1x</strong></span>
       <span class="stat-pill stat-pill--gold">★ <strong id="hud-score">0</strong></span>
-      <span class="stat-pill">⏱ <strong id="hud-time">30s</strong></span>
+      <span class="stat-pill">⏱ <strong id="hud-time">20s</strong></span>
     </div>
   </header>
 
@@ -352,25 +372,8 @@
     <button type="button" class="ctrl-btn" id="btn-right" aria-label="Move right">→</button>
   </div>
 
-  <!-- Start Overlay -->
-  <div class="overlay" id="overlay-start">
-    <div class="overlay-card">
-      <span class="badge">3D WebGL Mini-Game · Three.js</span>
-      <h1 class="overlay-title">Saigon Sunset 3D<br />Race to GEM Center</h1>
-      <p class="overlay-sub">
-        Help Minh &amp; Thy zip down a golden-hour Ho Chi Minh City boulevard on their wedding scooter! Grab spinning gold rings &amp; boba, jump traffic cones, and dodge Saigon taxis before the 30-second countdown hits zero.
-      </p>
-      <div class="controls-legend">
-        <div><strong>← / →</strong>Switch Lanes<br />(or Swipe)</div>
-        <div><strong>SPACE / ↑</strong>Jump Cones<br />(or Swipe Up)</div>
-        <div><strong>💍 &amp; 🧋</strong>+100 / +50<br />Build Combo!</div>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-primary" id="btn-play">Start 3D Race →</button>
-        <a href="game.html" class="btn btn-outline">Back to Arcade</a>
-      </div>
-    </div>
-  </div>
+  <!-- 3-2-1 countdown (no instruction screen) -->
+  <div class="countdown" id="countdown" aria-live="polite"></div>
 
   <!-- Finish Overlay -->
   <div class="overlay" id="overlay-end" hidden>
@@ -386,13 +389,13 @@
       </div>
       <div class="btn-row">
         <button type="button" class="btn btn-primary" id="btn-replay">Race Again</button>
-        <a href="game.html" class="btn btn-outline">Back to Game Show</a>
+        <a href="playtest.html" class="btn btn-outline">Back to Arcade</a>
       </div>
     </div>
   </div>
 
   <script src="js/firebase-config.js"></script>
   <script src="js/live-sync.js"></script>
-  <script type="module" src="js/game-3d.js"></script>
+  <script type="module" src="js/game-3d.js?v=2"></script>
 </body>
 </html>

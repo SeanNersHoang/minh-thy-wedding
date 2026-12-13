@@ -1423,3 +1423,27 @@ body.is-playing-3d {
   padding: 6px 8px;
   gap: 10px;
 }
+
+/* 3-2-1 countdown that replaces the old instruction screen */
+.fs3d-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-size: clamp(96px, 30vw, 170px);
+  color: #fcf8f5;
+  text-shadow: 0 8px 34px rgba(0, 0, 0, 0.5);
+}
+
+.fs3d-countdown span {
+  animation: fs3dCountPop 0.62s ease-out both;
+}
+
+@keyframes fs3dCountPop {
+  from { transform: scale(1.7); opacity: 0; }
+  35% { opacity: 1; }
+  to { transform: scale(1); opacity: 0.92; }
+}

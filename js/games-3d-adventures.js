@@ -11,13 +11,13 @@ import {
   makeLabelSprite,
   createParticlePool,
   createFullScreen3D
-} from './engine-3d.js';
+} from './engine-3d.js?v=2';
 
 // ============================================================================
 // 4. MINH'S 3D WOOD CHOPPER (Timberman-Style 3D Lumberjack in Tahoe Sunset!)
 // ============================================================================
 export function runWoodChop3D(stage, ctx) {
-  const DURATION = 25;
+  const DURATION = ctx.duration || 15;
 
   const shell = createFullScreen3D(stage, ctx, {
     badge: '3D WebGL · Minh’s Woodworking & Tahoe',
@@ -351,7 +351,7 @@ export function runWoodChop3D(stage, ctx) {
 // 5. THY'S 3D BACKYARD GARDEN VS. SQUIRRELS (Raised Beds + Sneaky Squirrels!)
 // ============================================================================
 export function runGardenBloom3D(stage, ctx) {
-  const DURATION = 25;
+  const DURATION = ctx.duration || 20;
 
   const shell = createFullScreen3D(stage, ctx, {
     badge: '3D WebGL · Thy’s Backyard Garden',
