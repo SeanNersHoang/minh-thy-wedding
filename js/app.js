@@ -702,7 +702,6 @@
     $('#lbl-partySize').textContent = r.labels.partySize;
     $('#lbl-guestNames').textContent = r.labels.guestNames;
     $('#rsvp-guest-names').placeholder = r.labels.guestNamesPlaceholder;
-    $('#lbl-events').textContent = r.labels.events;
     $('#lbl-dietary').textContent = r.labels.dietary;
     $('#rsvp-dietary').placeholder = r.labels.dietaryPlaceholder;
     $('#lbl-songNote').textContent = r.labels.songNote;
@@ -710,21 +709,6 @@
     $('#rsvp-submit').textContent = r.labels.submit;
     $('#rsvp-email-fallback').textContent = r.messages.emailFallbackBtn;
     $('#rsvp-reset-btn').textContent = r.messages.resetBtn;
-
-    // Preserve currently checked event IDs across language toggle
-    const checkedIds = new Set($$('input[name="events"]:checked').map((i) => i.value));
-    if (checkedIds.size === 0) checkedIds.add('reception');
-
-    $('#rsvp-event-options').innerHTML = r.labels.eventOptions
-      .map(
-        (opt) => `
-        <label class="checkbox-item">
-          <input type="checkbox" name="events" value="${escapeHtml(opt.id)}" ${checkedIds.has(opt.id) ? 'checked' : ''} />
-          <span>${escapeHtml(opt.label)}</span>
-        </label>
-      `
-      )
-      .join('');
   }
 
   function buildRsvpMailto(payload) {
@@ -779,13 +763,6 @@
 
       const isAttending = attendingEl.value === 'yes';
       const attending = isAttending ? 'Joyfully Accepts' : 'Regretfully Declines';
-      const enEvents = DATA.i18n.en.rsvp.labels.eventOptions;
-      const selectedEvents = isAttending
-        ? $$('input[name="events"]:checked', form).map((el) => {
-            const match = enEvents.find((opt) => opt.id === el.value);
-            return match ? match.label : el.value;
-          })
-        : [];
 
       const payload = {
         fullName,
@@ -793,7 +770,7 @@
         attending,
         partySize: isAttending ? $('#rsvp-party-size').value : '0',
         guestNames: isAttending ? $('#rsvp-guest-names').value.trim() : '',
-        events: selectedEvents.join(' | '),
+        events: isAttending ? 'Wedding Reception at GEM Center (5:30 PM – 10:00 PM)' : '',
         dietary: isAttending ? $('#rsvp-dietary').value.trim() : '',
         songNote: $('#rsvp-song-note').value.trim()
       };

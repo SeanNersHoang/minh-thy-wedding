@@ -16,8 +16,8 @@ window.WEDDING_DATA = {
   // --------------------------------------------------------------------------
   config: {
     defaultLang: 'en', // 'en' or 'vi'
-    // Wedding start time in Ho Chi Minh City (UTC+07:00) for the live countdown
-    weddingDateISO: '2026-12-25T09:00:00+07:00',
+    // Wedding reception start time in Ho Chi Minh City (UTC+07:00) for the live countdown
+    weddingDateISO: '2026-12-25T17:30:00+07:00',
 
     // Direct RSVP email configuration (sends formatted RSVP emails directly to your inbox):
     // Powered by FormSubmit.co (free, no backend required). On the very first submission
@@ -398,35 +398,6 @@ window.WEDDING_DATA = {
         mapBtn: 'Map',
         events: [
           {
-            id: 'le-xin-dau',
-            title: 'Lễ Xin Dâu (Bride Asking Ceremony)',
-            time: '9:00 AM – 11:00 AM',
-            startICS: '20261225T090000',
-            endICS: '20261225T110000',
-            venue: "Thy's Home",
-            address: '',
-            mapsUrl: '',
-            attire: 'Semi-Formal / Traditional Áo Dài',
-            description: [
-              "Lễ Xin Dâu is a formal visit by the groom's (Minh's) family to Thy's home on the wedding day. During this ceremony, Minh's representatives request permission from Thy's family for her to join his household. It typically involves traditional greetings, an exchange of speeches, and the presentation of symbolic gift trays (mâm quả). This step emphasizes respect, gratitude, family approval, and the joining of two families."
-            ]
-          },
-          {
-            id: 'le-ruoc-dau',
-            title: 'Lễ Rước Dâu (Bride Procession Ceremony)',
-            time: '11:00 AM – 1:00 PM',
-            startICS: '20261225T110000',
-            endICS: '20261225T130000',
-            venue: "Minh's Home",
-            address: '',
-            mapsUrl: '',
-            attire: 'Semi-Formal / Traditional Áo Dài',
-            description: [
-              "Lễ Rước Dâu is the ceremonial procession in which the groom (Minh), accompanied by his family and friends, formally escorts the bride from Thy's home to Minh's residence. Following the approval granted during Lễ Xin Dâu, Thy says farewell to her family and joins Minh's family.",
-              "During this ceremony, they will exchange rings and officially become husband and wife. It also marks Thy's formal introduction into Minh's family, as their families and loved ones witness the beginning of their life together as a married couple."
-            ]
-          },
-          {
             id: 'wedding-reception',
             title: 'Wedding Reception',
             time: '5:30 PM – 10:00 PM',
@@ -437,7 +408,7 @@ window.WEDDING_DATA = {
             mapsUrl: 'https://maps.google.com/?cid=8149787302180688878',
             attire: 'Semi-Formal / Cocktail Attire · Indoor',
             description: [
-              "Although the traditional ceremonies (Lễ Xin Dâu and Lễ Rước Dâu) take place privately at Thy's and Minh's homes, a dinner reception for extended family and friends will follow at the GEM Center."
+              'Join us for an evening of dinner, heartfelt toasts, and swing dancing as we celebrate our marriage at the GEM Center in District 1.'
             ]
           }
         ]
@@ -577,24 +548,18 @@ window.WEDDING_DATA = {
       rsvp: {
         eyebrow: 'Kindly Reply',
         heading: 'RSVP',
-        intro: "Please let us know if you'll be joining us in Ho Chi Minh City! If you're responding for your partner or family, you can include your entire party below.",
+        intro: "Please let us know if you'll be joining us for our Wedding Reception at GEM Center in Ho Chi Minh City (December 25, 2026 · 5:30 PM – 10:00 PM)! If you're responding for your partner or family, you can include your entire party below.",
         labels: {
           fullName: 'Full Name *',
           fullNamePlaceholder: 'e.g., Sarah Fortune',
           contact: 'Email or Phone / WhatsApp *',
           contactPlaceholder: 'you@example.com or +1 / +84 ...',
-          attending: 'Will you be attending? *',
+          attending: 'Will you be attending the Wedding Reception? *',
           accept: 'Joyfully Accepts',
           decline: 'Regretfully Declines',
           partySize: 'Total Guests in Your Party',
           guestNames: 'Additional Guest Names (if applicable)',
           guestNamesPlaceholder: 'List full names of everyone in your group',
-          events: 'Which events will you attend?',
-          eventOptions: [
-            { id: 'reception', label: 'Wedding Reception at GEM Center (5:30 PM – 10:00 PM)' },
-            { id: 'xin-dau', label: "Lễ Xin Dâu — Thy's Home (9:00 AM, Family & Invited Guests)" },
-            { id: 'ruoc-dau', label: "Lễ Rước Dâu — Minh's Home (11:00 AM, Family & Invited Guests)" }
-          ],
           dietary: 'Dietary Notes or Allergies',
           dietaryPlaceholder: 'Optional — note that the banquet menu is fixed with ingredient cards at each table',
           songNote: 'Swing Dance Song Request or Note for Minh & Thy',
@@ -655,35 +620,6 @@ window.WEDDING_DATA = {
         mapBtn: 'Xem bản đồ',
         events: [
           {
-            id: 'le-xin-dau',
-            title: 'Lễ Xin Dâu',
-            time: '9:00 – 11:00',
-            startICS: '20261225T090000',
-            endICS: '20261225T110000',
-            venue: 'Tư gia nhà gái (Nhà Thy)',
-            address: '',
-            mapsUrl: '',
-            attire: 'Trang trọng / Áo Dài truyền thống',
-            description: [
-              'Lễ Xin Dâu là nghi thức truyền thống khi gia đình nhà trai (Minh) sang thăm nhà gái (Thy) trong ngày cưới. Đại diện hai họ trao đổi lời chào, phát biểu chúc phúc và trao nhận mâm quả tượng trưng—thể hiện lòng tôn kính, tri ân và sự gắn kết của hai gia đình.'
-            ]
-          },
-          {
-            id: 'le-ruoc-dau',
-            title: 'Lễ Rước Dâu',
-            time: '11:00 – 13:00',
-            startICS: '20261225T110000',
-            endICS: '20261225T130000',
-            venue: 'Tư gia nhà trai (Nhà Minh)',
-            address: '',
-            mapsUrl: '',
-            attire: 'Trang trọng / Áo Dài truyền thống',
-            description: [
-              'Lễ Rước Dâu là nghi thức chú rể Minh cùng gia đình và bạn bè đón cô dâu Thy về nhà trai. Sau lời chào tạm biệt gia đình nhà gái, Thy chính thức ra mắt gia tiên và gia đình nhà chồng.',
-              'Trong buổi lễ, cô dâu chú rể sẽ trao nhẫn cưới và chính thức nên duyên vợ chồng trước sự chứng kiến của người thân yêu.'
-            ]
-          },
-          {
             id: 'wedding-reception',
             title: 'Tiệc Cưới Chiêu Đãi',
             time: '17:30 – 22:00',
@@ -694,7 +630,7 @@ window.WEDDING_DATA = {
             mapsUrl: 'https://maps.google.com/?cid=8149787302180688878',
             attire: 'Trang phục dự tiệc / Cocktail · Trong nhà',
             description: [
-              'Các nghi lễ truyền thống buổi sáng diễn ra thân mật tại tư gia hai bên gia đình. Buổi tối, gia đình trân trọng kính mời họ hàng và bạn bè đến chung vui tiệc tối tại GEM Center.'
+              'Gia đình trân trọng kính mời quý quan khách, họ hàng và bạn bè đến chung vui tiệc tối, nâng ly chúc mừng và hòa mình vào giai điệu swing cùng Minh & Thy tại GEM Center, Quận 1.'
             ]
           }
         ]
@@ -834,24 +770,18 @@ window.WEDDING_DATA = {
       rsvp: {
         eyebrow: 'Xác Nhận Tham Dự',
         heading: 'RSVP',
-        intro: 'Hãy cho chúng mình biết bạn có thể đến chung vui tại TP. Hồ Chí Minh không nhé! Nếu bạn đi cùng người thương hoặc gia đình, có thể điền chung cho cả nhóm bên dưới.',
+        intro: 'Hãy cho chúng mình biết bạn có thể đến chung vui Tiệc Cưới tại GEM Center, TP. Hồ Chí Minh (25/12/2026 · 17:30 – 22:00) không nhé! Nếu bạn đi cùng người thương hoặc gia đình, có thể điền chung cho cả nhóm bên dưới.',
         labels: {
           fullName: 'Họ và tên *',
           fullNamePlaceholder: 'Ví dụ: Nguyễn Minh Anh',
           contact: 'Email hoặc SĐT / WhatsApp *',
           contactPlaceholder: 'ban@example.com hoặc +84 ...',
-          attending: 'Bạn có thể tham dự không? *',
+          attending: 'Bạn có thể tham dự Tiệc Cưới không? *',
           accept: 'Hân hạnh tham dự',
           decline: 'Rất tiếc không thể tham dự',
           partySize: 'Tổng số khách trong nhóm',
           guestNames: 'Tên các khách đi cùng (nếu có)',
           guestNamesPlaceholder: 'Ghi rõ họ tên mọi người đi cùng bạn',
-          events: 'Bạn sẽ tham dự những phần nào?',
-          eventOptions: [
-            { id: 'reception', label: 'Tiệc tối tại GEM Center (17:30 – 22:00)' },
-            { id: 'xin-dau', label: 'Lễ Xin Dâu — Nhà gái (9:00, Gia đình & khách mời)' },
-            { id: 'ruoc-dau', label: 'Lễ Rước Dâu — Nhà trai (11:00, Gia đình & khách mời)' }
-          ],
           dietary: 'Ghi chú dị ứng / ăn kiêng',
           dietaryPlaceholder: 'Không bắt buộc — trên mỗi bàn tiệc đều có danh sách thành phần món ăn',
           songNote: 'Yêu cầu nhạc Swing hoặc lời chúc gửi Minh & Thy',
