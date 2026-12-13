@@ -470,13 +470,10 @@ textarea {
 @media (min-aspect-ratio: 19/10) and (min-width: 1100px) {
   .hero-section {
     padding: 14px 24px;
-    min-height: calc(100dvh - 60px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
 
   .hero-slideshow {
+    margin: 0 auto;
     height: calc(100dvh - 88px);
     max-width: calc((100dvh - 88px) * 1.72);
     border-radius: 10px;
