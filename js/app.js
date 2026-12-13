@@ -723,7 +723,7 @@
     const body = encodeURIComponent(
       [
         `Name: ${payload.fullName}`,
-        `Contact: ${payload.contact}`,
+        `Email: ${payload.contact}`,
         `Response: ${payload.attending}`,
         `Party Size: ${payload.partySize}`,
         payload.guestNames ? `Additional Guests: ${payload.guestNames}` : '',
@@ -766,6 +766,13 @@
         return;
       }
 
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
+        errEl.textContent = r.messages.invalidEmail;
+        errEl.hidden = false;
+        $('#rsvp-contact').focus();
+        return;
+      }
+
       const isAttending = attendingEl.value === 'yes';
       const attending = isAttending ? 'Joyfully Accepts' : 'Regretfully Declines';
 
@@ -781,7 +788,7 @@
 
       const emailPayload = {
         'Full Name': payload.fullName,
-        Contact: payload.contact,
+        Email: payload.contact,
         Response: payload.attending,
         'Party Size': payload.partySize,
         'Additional Guests': payload.guestNames || '—',
