@@ -3,6 +3,7 @@
  * Built with Three.js (WebGL) — 60fps desktop & mobile touch/swipe 3D runner.
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+import { installGameStyle, isCozy, makeChibi } from './engine-3d.js?v=4';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -111,6 +112,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 container.appendChild(renderer.domElement);
+installGameStyle(scene, renderer, container);
 
 // Warm golden-hour lighting
 const hemiLight = new THREE.HemisphereLight(0xffe9c7, 0x1b4d32, 0.95);
@@ -426,6 +428,22 @@ const veil = new THREE.Mesh(
 veil.position.set(0, 1.82, 0.96);
 veil.rotation.x = Math.PI * 0.42;
 scooter.add(veil);
+
+// Storybook style: chibi Minh drives, chibi Thy rides behind and looks back at you
+if (isCozy()) {
+  [minhTorso, minhHead, minhHelmet, thyTorso, thyHead, thyHair].forEach((m) => scooter.remove(m));
+  const chibiMinh = makeChibi({ who: 'minh' });
+  chibiMinh.rotation.y = Math.PI - 0.5; // glancing back over his shoulder
+  chibiMinh.scale.setScalar(0.8);
+  chibiMinh.position.set(0.2, 0.72, -0.1);
+  scooter.add(chibiMinh);
+  const chibiThy = makeChibi({ who: 'thy' });
+  chibiThy.rotation.y = 0.55; // turned toward you, waving
+  chibiThy.scale.setScalar(0.78);
+  chibiThy.position.set(-0.22, 0.68, 0.48);
+  scooter.add(chibiThy);
+  veil.visible = false;
+}
 
 // ----------------------------------------------------------------------------
 // 3D COLLECTIBLES, OBSTACLES, GEM CENTER ARCH & PARTICLES

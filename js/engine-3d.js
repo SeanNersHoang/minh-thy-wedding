@@ -248,6 +248,7 @@ export function createFullScreen3D(stage, ctx, opts) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   viewport.appendChild(renderer.domElement);
+  installGameStyle(scene, renderer, root);
 
   const onResize = () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -498,6 +499,7 @@ export function makeStringLights(a, b, count = 14, sag = 0.6, color = 0xffd88a) 
 
 // Simple, friendly low-poly person (~1.75 tall). Faces +Z.
 export function makePerson(opts = {}) {
+  if (isCozy()) return makeChibi(opts);
   const {
     skin = 0xf1c6a0,
     hair = 0x1c1410,
@@ -563,5 +565,397 @@ export function makePerson(opts = {}) {
     back.position.set(0, head.position.y - 0.2, -0.04);
     g.add(back);
   }
+  return g;
+}
+
+// ============================================================================
+// COZY STORYBOOK STYLE (alternative look, from Minh & Thy's illustration):
+// flat cel shading, soft brown outlines, blue sky with cream clouds, paper
+// grain, and chibi Minh & Thy. Turn on with ?style=cozy (remembered), or
+// ?style=sunset to go back.
+// ============================================================================
+const STYLE_KEY = 'minhThyGameStyle';
+
+export function getGameStyle() {
+  try {
+    const q = new URLSearchParams(window.location.search).get('style');
+    if (q === 'cozy' || q === 'sunset') {
+      localStorage.setItem(STYLE_KEY, q);
+      return q;
+    }
+    return localStorage.getItem(STYLE_KEY) === 'cozy' ? 'cozy' : 'sunset';
+  } catch (_) {
+    return 'sunset';
+  }
+}
+
+export function isCozy() {
+  return getGameStyle() === 'cozy';
+}
+
+export const COZY = {
+  skyTop: 0x5fa8d3,
+  skyLow: 0xcfe7ee,
+  fog: 0xd6e8e4,
+  outline: 0x5a3b26,
+  skin: 0xf6c596,
+  cheek: 0xf2a293,
+  nose: 0xe2543f,
+  eye: 0x3b2618,
+  cloud: 0xf6e7b4
+};
+
+let _toonGradient = null;
+function toonGradient() {
+  if (_toonGradient) return _toonGradient;
+  const data = new Uint8Array([178, 178, 178, 255, 224, 224, 224, 255, 255, 255, 255, 255]);
+  _toonGradient = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+  _toonGradient.minFilter = THREE.NearestFilter;
+  _toonGradient.magFilter = THREE.NearestFilter;
+  _toonGradient.needsUpdate = true;
+  return _toonGradient;
+}
+
+// Soft storybook grade: lift dark tones, keep colors warm and a little muted
+function cozyColor(c) {
+  const hsl = {};
+  c.getHSL(hsl);
+  const l = 0.16 + hsl.l * 0.8;
+  const s = Math.min(1, hsl.s * 0.85 + 0.05);
+  return new THREE.Color().setHSL(hsl.h, s, l);
+}
+
+const _toonCache = new Map();
+function toToon(mat) {
+  if (!mat || mat.userData.cozy) return mat;
+  if (_toonCache.has(mat)) return _toonCache.get(mat);
+  let out = mat;
+  if (mat.isMeshStandardMaterial || mat.isMeshPhongMaterial || mat.isMeshLambertMaterial) {
+    out = new THREE.MeshToonMaterial({
+      color: cozyColor(mat.color),
+      gradientMap: toonGradient(),
+      emissive: mat.emissive ? mat.emissive.clone() : new THREE.Color(0),
+      emissiveIntensity: mat.emissiveIntensity !== undefined ? mat.emissiveIntensity * 0.8 : 1,
+      map: mat.map || null,
+      transparent: mat.transparent,
+      opacity: mat.opacity,
+      side: mat.side,
+      vertexColors: mat.vertexColors
+    });
+    out.userData.cozy = true;
+  }
+  _toonCache.set(mat, out);
+  return out;
+}
+
+const _outlineMat = new THREE.MeshBasicMaterial({ color: COZY.outline, side: THREE.BackSide });
+_outlineMat.userData.cozy = true;
+
+function addOutline(mesh) {
+  const geo = mesh.geometry;
+  if (!geo) return;
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  const r = geo.boundingSphere ? geo.boundingSphere.radius : 0;
+  // Skip huge things (ground, sky, skyline) and specks
+  if (r < 0.06 || r > 7) return;
+  if (geo.type === 'PlaneGeometry' || geo.type === 'CircleGeometry') return;
+  const hull = new THREE.Mesh(geo, _outlineMat);
+  hull.userData.cozyOutline = true;
+  hull.raycast = () => {};
+  const t = 1 + Math.min(0.14, 0.035 / Math.max(r, 0.05));
+  hull.scale.setScalar(t);
+  hull.castShadow = false;
+  hull.receiveShadow = false;
+  mesh.add(hull);
+}
+
+function makeCloud(scale = 1) {
+  const g = new THREE.Group();
+  // Flat cream puffs with a slightly darker underside, like the illustration
+  const mat = new THREE.MeshBasicMaterial({ color: COZY.cloud, fog: false });
+  const under = new THREE.MeshBasicMaterial({ color: 0xe8cf8e, fog: false });
+  mat.userData.cozy = true;
+  under.userData.cozy = true;
+  [[0, 0, 0, 1], [-1.2, -0.25, 0, 0.75], [1.25, -0.2, 0, 0.8], [0.5, 0.45, 0, 0.7], [-0.55, 0.35, 0, 0.6]].forEach(([x, y, z, r]) => {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mat);
+    puff.position.set(x, y, z);
+    puff.scale.z = 0.5;
+    puff.userData.cozyDone = true;
+    g.add(puff);
+  });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.35, 0.4), under);
+  base.position.set(0, -0.55, 0.05);
+  base.userData.cozyDone = true;
+  g.add(base);
+  g.scale.setScalar(scale);
+  g.userData.cozyDone = true;
+  return g;
+}
+
+function addCozySky(scene) {
+  const skyGeo = new THREE.SphereGeometry(190, 24, 16);
+  const pos = skyGeo.attributes.position;
+  const colors = [];
+  const top = new THREE.Color(COZY.skyTop);
+  const low = new THREE.Color(COZY.skyLow);
+  const tmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const y = Math.max(0, pos.getY(i) / 190);
+    tmp.copy(low).lerp(top, Math.min(1, Math.pow(y * 1.6, 0.8)));
+    colors.push(tmp.r, tmp.g, tmp.b);
+  }
+  skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const sky = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }));
+  sky.material.userData.cozy = true;
+  sky.userData.cozyDone = true;
+  scene.add(sky);
+  [[-60, 46, -150, 9], [40, 56, -160, 11], [95, 36, -140, 7], [-120, 40, -120, 8], [10, 70, -170, 8]].forEach(([x, y, z, s]) => {
+    const c = makeCloud(s);
+    c.position.set(x, y, z);
+    scene.add(c);
+  });
+}
+
+function addPaperGrain(root) {
+  if (!root || root.querySelector('.cozy-grain')) return;
+  const grain = document.createElement('div');
+  grain.className = 'cozy-grain';
+  grain.setAttribute('aria-hidden', 'true');
+  const svg =
+    "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.24 0 0 0 0 0.12 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>";
+  Object.assign(grain.style, {
+    position: 'absolute',
+    inset: '0',
+    pointerEvents: 'none',
+    zIndex: '1',
+    backgroundImage: `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`,
+    mixBlendMode: 'multiply',
+    opacity: '0.5',
+    boxShadow: 'inset 0 0 120px rgba(120, 80, 30, 0.25)'
+  });
+  const host = root.querySelector('.fs3d-viewport') || root;
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  host.appendChild(grain);
+}
+
+// Convert everything in the scene (and anything spawned later) to the cozy look.
+function cozifyScene(scene, state) {
+  if (!state.skyDone) {
+    state.skyDone = true;
+    // Hide the sunset sky dome and sun disc
+    scene.children.forEach((o) => {
+      if (o.isMesh && o.material && o.material.side === THREE.BackSide && o.geometry && o.geometry.type === 'SphereGeometry') o.visible = false;
+      if (o.isMesh && o.geometry && o.geometry.type === 'CircleGeometry' && o.material && o.material.isMeshBasicMaterial && o.position.z < -100) o.visible = false;
+    });
+    addCozySky(scene);
+    scene.background = new THREE.Color(COZY.fog);
+    if (scene.fog) {
+      scene.fog.color = new THREE.Color(COZY.fog);
+      if (scene.fog.density !== undefined) scene.fog.density *= 0.55;
+    }
+    scene.traverse((o) => {
+      if (o.isHemisphereLight) {
+        o.color.set(0xfff6e0);
+        o.groundColor.set(0x8a9a6a);
+        o.intensity = Math.max(o.intensity, 1.6);
+      } else if (o.isDirectionalLight) {
+        o.color.set(0xfff1d6);
+        o.intensity = Math.max(o.intensity, 1.2);
+      }
+    });
+  }
+  scene.traverse((o) => {
+    if (!o.isMesh || o.userData.cozyDone || o.userData.cozyOutline) return;
+    o.userData.cozyDone = true;
+    if (Array.isArray(o.material)) o.material = o.material.map(toToon);
+    else o.material = toToon(o.material);
+    // Far-away skyline & mountains: soft pastel blocks, like a painted backdrop
+    if (o.parent === scene && o.position.z < -90 && !Array.isArray(o.material) && o.material.isMeshToonMaterial) {
+      const pastels = [0xb8d0d8, 0xcdbfdc, 0xead6b0, 0xbcd5b6, 0xd8c3b4];
+      o.material = o.material.clone();
+      o.material.color.set(pastels[(state.pastel = (state.pastel || 0) + 1) % pastels.length]);
+      o.material.emissive.set(0x000000);
+    }
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (m && m.isMeshToonMaterial && !m.transparent && o.visible) addOutline(o);
+  });
+}
+
+/**
+ * Call once after creating a scene + renderer. In cozy mode it restyles the
+ * scene on every frame (cheap: only new objects are converted).
+ */
+export function installGameStyle(scene, renderer, root) {
+  if (!isCozy()) return;
+  document.body.classList.add('style-cozy');
+  renderer.toneMapping = THREE.NoToneMapping;
+  addPaperGrain(root);
+  const state = {};
+  const render = renderer.render.bind(renderer);
+  renderer.render = (s, c) => {
+    if (s === scene) cozifyScene(scene, state);
+    render(s, c);
+  };
+}
+
+// ---------------------------------------------------------------- chibis
+function toonMat(color) {
+  const m = new THREE.MeshToonMaterial({ color, gradientMap: toonGradient() });
+  m.userData.cozy = true;
+  return m;
+}
+
+function arc(radius, tube, color, arcAngle = Math.PI) {
+  const m = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 6, 14, arcAngle), new THREE.MeshBasicMaterial({ color }));
+  m.userData.cozyDone = true;
+  return m;
+}
+
+/**
+ * Chibi in the style of Minh & Thy's illustration (~1.75 tall, faces +Z).
+ * who: 'minh' | 'thy' | 'guest'
+ */
+export function makeChibi(opts = {}) {
+  const who = opts.who || 'guest';
+  const isThy = who === 'thy';
+  const isMinh = who === 'minh';
+  const dress = isThy ? true : who === 'guest' ? !!opts.dress : false;
+  const top = isMinh ? 0xf1e4c3 : isThy ? 0x2b2522 : opts.top || 0x0a3d1f;
+  const bottom = isMinh ? 0x8c877c : opts.bottom || 0x3a3a44;
+  const guestHair = [0x2a1d15, 0x4a3020, 0x1f1a17, 0x6b4423, 0x3b2a20][Math.floor(((opts.top || 0) % 97) / 20) % 5];
+  const hairColor = isMinh ? 0x1f1a17 : isThy ? 0x4a3020 : opts.hair || guestHair;
+  const longHair = isThy || (!isMinh && !!opts.longHair);
+  const skin = opts.skin && who === 'guest' ? opts.skin : COZY.skin;
+
+  const g = new THREE.Group();
+  const skinM = toonMat(skin);
+  const topM = toonMat(top);
+  const bottomM = toonMat(bottom);
+  const hairM = toonMat(hairColor);
+  const shoeM = toonMat(isThy ? 0xf6f1e6 : 0x2a2420);
+
+  // Shoes & legs
+  [-0.13, 0.13].forEach((x) => {
+    const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), shoeM);
+    shoe.scale.set(1, 0.6, 1.45);
+    shoe.position.set(x, 0.05, 0.04);
+    g.add(shoe);
+    if (!dress || isThy) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, dress ? 0.2 : 0.38, 10), dress ? skinM : bottomM);
+      leg.position.set(x, dress ? 0.18 : 0.26, 0);
+      g.add(leg);
+    }
+  });
+
+  let torsoY;
+  if (dress) {
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.36, 0.55, 16), topM);
+    skirt.position.y = 0.52;
+    g.add(skirt);
+    const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.32, 14), topM);
+    bodice.position.y = 0.94;
+    g.add(bodice);
+    torsoY = 0.94;
+  } else {
+    const pants = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.16, 14), bottomM);
+    pants.position.y = 0.5;
+    g.add(pants);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.05, 14), toonMat(0x2a2420));
+    belt.position.y = 0.6;
+    g.add(belt);
+    const shirt = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.4, 14), topM);
+    shirt.position.y = 0.82;
+    g.add(shirt);
+    if (isMinh) {
+      [-1, 1].forEach((s) => {
+        const collar = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.025, 0.09), topM);
+        collar.position.set(s * 0.07, 1.02, 0.13);
+        collar.rotation.z = s * 0.35;
+        g.add(collar);
+      });
+    }
+    torsoY = 0.82;
+  }
+
+  // Arms with round hands
+  [-1, 1].forEach((s) => {
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.06, 0.32, 10), isThy ? skinM : topM);
+    sleeve.position.set(s * 0.25, torsoY - 0.02, 0);
+    sleeve.rotation.z = s * 0.25;
+    g.add(sleeve);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), skinM);
+    hand.position.set(s * 0.3, torsoY - 0.2, 0.02);
+    g.add(hand);
+  });
+
+  // Big round head
+  const headY = 1.3;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 16), skinM);
+  head.position.y = headY;
+  head.scale.set(1, 0.95, 0.95);
+  g.add(head);
+
+  // Face: closed happy eyes, red nose, rosy cheeks, smile
+  [-0.15, 0.15].forEach((x) => {
+    const eye = arc(0.055, 0.014, COZY.eye);
+    eye.position.set(x, headY + 0.02, 0.39);
+    g.add(eye);
+    const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.07, 14), new THREE.MeshBasicMaterial({ color: COZY.cheek, transparent: true, opacity: 0.85 }));
+    cheek.userData.cozyDone = true;
+    cheek.position.set(x * 1.45, headY - 0.1, 0.37);
+    cheek.rotation.y = x > 0 ? 0.45 : -0.45;
+    g.add(cheek);
+  });
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: COZY.nose }));
+  nose.userData.cozyDone = true;
+  nose.position.set(0, headY - 0.05, 0.41);
+  g.add(nose);
+  const smile = arc(0.06, 0.012, COZY.eye);
+  smile.rotation.z = Math.PI;
+  smile.position.set(0, headY - 0.14, 0.385);
+  g.add(smile);
+
+  // Hair
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.44, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), hairM);
+  cap.position.y = headY + 0.03;
+  cap.rotation.x = -0.32;
+  g.add(cap);
+  if (isMinh || (!longHair && who === 'guest')) {
+    const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10), hairM);
+    fringe.scale.set(1.25, 0.42, 0.6);
+    fringe.position.set(-0.05, headY + 0.25, 0.22);
+    fringe.rotation.z = 0.15;
+    g.add(fringe);
+  }
+  if (longHair) {
+    // Open at the front (theta 0 = +Z) so the face shows
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.41, 0.75, 20, 1, true, Math.PI * 0.32, Math.PI * 1.36), hairM);
+    back.material.side = THREE.DoubleSide;
+    back.position.set(0, headY - 0.22, -0.02);
+    g.add(back);
+    [-1, 1].forEach((s) => {
+      const lock = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.62, 0.16), hairM);
+      lock.position.set(s * 0.38, headY - 0.2, 0.17);
+      lock.rotation.z = s * 0.06;
+      g.add(lock);
+    });
+  }
+
+  // Minh's round glasses
+  if (isMinh) {
+    const frameMat = new THREE.MeshBasicMaterial({ color: 0x1a1512 });
+    [-0.15, 0.15].forEach((x) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.016, 8, 22), frameMat);
+      ring.userData.cozyDone = true;
+      ring.position.set(x, headY + 0.02, 0.405);
+      g.add(ring);
+    });
+    const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 6), frameMat);
+    bridge.userData.cozyDone = true;
+    bridge.rotation.z = Math.PI / 2;
+    bridge.position.set(0, headY + 0.04, 0.42);
+    g.add(bridge);
+  }
+  g.userData.chibi = who;
   return g;
 }
