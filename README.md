@@ -4,7 +4,7 @@ A standalone, zero-build wedding website for **Thy Do & Minh Hoang** (December 2
 
 ## What's Included
 
-- **Zola Merryton-inspired aesthetic**: Warm cream (`#FCF8F5`), deep forest green (`#0A3D1F`), editorial serif typography, local copies of all 5 sunset beach engagement photos, watercolor botanical garlands, butterfly motif, and 8 registry illustrations.
+- **Clean editorial aesthetic**: Warm cream (`#FCF8F5`), deep forest green (`#0A3D1F`), editorial serif typography, local copies of all 5 sunset beach engagement photos, watercolor botanical garlands, and 8 registry illustrations.
 - **English / Vietnamese (`EN | VI`) bilingual toggle**: Translates every section and saves the guest's language choice.
 - **Interactive Saigon Map**: Built-in Leaflet map pinning **GEM Center**, **Tan Son Nhat Airport (SGN)**, and Districts **1, 3, 2 (Thảo Điền), and 7** with quick-focus pills and Google Maps links.
 - **Photo Gallery Lightbox**: Full-screen engagement photo viewer.

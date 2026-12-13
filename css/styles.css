@@ -499,12 +499,6 @@ textarea {
   padding: 36px 20px;
 }
 
-.butterfly-motif {
-  width: 78px;
-  height: auto;
-  opacity: 0.92;
-}
-
 .hairline-rule {
   display: block;
   width: 120px;
@@ -1556,11 +1550,6 @@ main {
   padding: 44px 20px 64px;
   border-top: 1px solid var(--forest-border);
   margin-top: 32px;
-}
-
-.butterfly-motif--footer {
-  margin: 0 auto 16px;
-  width: 64px;
 }
 
 .footer-monogram {
