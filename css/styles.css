@@ -751,6 +751,127 @@ main {
   text-align: center;
 }
 
+/* Collapsible Hội An trip card */
+.trip-card {
+  margin-top: 24px;
+  background: var(--white);
+  border: 1px solid var(--forest-border);
+  border-radius: 6px;
+  box-shadow: 0 14px 36px rgba(10, 61, 31, 0.06);
+  overflow: hidden;
+}
+
+.trip-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 22px 28px;
+  transition: background-color var(--transition);
+}
+
+.trip-summary::-webkit-details-marker {
+  display: none;
+}
+
+.trip-summary:hover {
+  background: var(--bg-sage-tint);
+}
+
+.trip-summary-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trip-summary .program-eyebrow {
+  margin: 0;
+}
+
+.trip-title {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3vw, 30px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.trip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1.5px solid var(--forest);
+  border-radius: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.trip-toggle-close,
+.trip-card[open] .trip-toggle-open {
+  display: none;
+}
+
+.trip-card[open] .trip-toggle-close {
+  display: inline;
+}
+
+.trip-chevron {
+  display: inline-block;
+  line-height: 1;
+  transform: translateY(-2px);
+  transition: transform var(--transition);
+}
+
+.trip-card[open] .trip-chevron {
+  transform: rotate(180deg) translateY(-2px);
+}
+
+.trip-body {
+  padding: 4px 28px 26px;
+  border-top: 1px solid var(--forest-border);
+}
+
+.trip-note {
+  margin: 18px 0 18px;
+  font-size: 14px;
+  color: var(--forest-muted);
+  line-height: 1.6;
+}
+
+.trip-actions {
+  margin: 0 0 20px;
+}
+
+.trip-actions .btn {
+  padding: 10px 18px;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.trip-body .program-list {
+  border-top: none;
+  padding-top: 0;
+}
+
+.trip-date {
+  font-size: 17px;
+}
+
+.trip-tentative {
+  margin: 18px 0 0;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--forest-muted);
+}
+
 /* ============================================================================
    INTERACTIVE SAIGON MAP
    ============================================================================ */
@@ -1670,6 +1791,18 @@ main {
 
   .program-time {
     font-size: 16px;
+  }
+
+  .trip-summary {
+    padding: 18px 18px;
+  }
+
+  .trip-body {
+    padding: 4px 18px 22px;
+  }
+
+  .trip-actions .btn {
+    width: 100%;
   }
 
   .amount-chips {

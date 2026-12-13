@@ -171,7 +171,13 @@
   // --------------------------------------------------------------------------
   function downloadICS(ev) {
     const locationStr = [ev.venue, ev.address].filter(Boolean).join(', ');
-    const descStr = [ev.attire, ...ev.description].filter(Boolean).join('\\n\\n');
+    const descStr = [ev.attire, ...(ev.description || [])].filter(Boolean).join('\\n\\n');
+    const dtLines = ev.allDayStart
+      ? [`DTSTART;VALUE=DATE:${ev.allDayStart}`, `DTEND;VALUE=DATE:${ev.allDayEnd}`]
+      : [
+          `DTSTART;TZID=Asia/Ho_Chi_Minh:${ev.startICS}`,
+          `DTEND;TZID=Asia/Ho_Chi_Minh:${ev.endICS}`
+        ];
     const lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -179,8 +185,7 @@
       'CALSCALE:GREGORIAN',
       'BEGIN:VEVENT',
       `UID:${ev.id}-20261225@minhandthy`,
-      `DTSTART;TZID=Asia/Ho_Chi_Minh:${ev.startICS}`,
-      `DTEND;TZID=Asia/Ho_Chi_Minh:${ev.endICS}`,
+      ...dtLines,
       `SUMMARY:${ev.title} — Minh & Thy`,
       `LOCATION:${locationStr.replace(/,/g, '\\,')}`,
       `DESCRIPTION:${descStr.replace(/\n/g, '\\n')}`,
@@ -196,6 +201,55 @@
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  }
+
+  function renderCollapsibleProgramCard(section, options = {}) {
+    if (!section) return '';
+    const rows = section.items || section.days || [];
+    const rowsHtml = rows
+      .map(
+        (row) => `
+        <div class="program-row">
+          <span class="program-time ${options.isDate ? 'trip-date' : ''}">${escapeHtml(row.time || row.date)}</span>
+          <div class="program-row-body">
+            <h4>${escapeHtml(row.title)}</h4>
+            <p>${escapeHtml(row.desc)}</p>
+          </div>
+        </div>
+      `
+      )
+      .join('');
+
+    const calBtnHtml =
+      section.icsEvent && section.addToCalendar
+        ? `<div class="trip-actions"><button type="button" class="btn btn-outline" id="hoian-ics-btn">${escapeHtml(section.addToCalendar)}</button></div>`
+        : '';
+
+    const footerNoteHtml = section.tentative
+      ? `<p class="trip-tentative">${escapeHtml(section.tentative)}</p>`
+      : '';
+
+    return `
+      <details class="trip-card">
+        <summary class="trip-summary">
+          <span class="trip-summary-text">
+            <span class="program-eyebrow">${escapeHtml(section.eyebrow)}</span>
+            <span class="trip-title">${escapeHtml(section.title)}</span>
+          </span>
+          <span class="trip-toggle">
+            <span class="trip-toggle-open">${escapeHtml(section.expandLabel)}</span>
+            <span class="trip-toggle-close">${escapeHtml(section.collapseLabel)}</span>
+            <span class="trip-chevron" aria-hidden="true">⌄</span>
+          </span>
+        </summary>
+        <div class="trip-body">
+          <p class="trip-note">${escapeHtml(section.note)}</p>
+          ${calBtnHtml}
+          <div class="program-list">${rowsHtml}</div>
+          ${footerNoteHtml}
+        </div>
+      </details>
+    `;
   }
 
   function renderSchedule() {
@@ -241,11 +295,18 @@
           ${noteHtml}
         </div>
       </div>
+      ${renderCollapsibleProgramCard(sched.morning, { isDate: false })}
+      ${renderCollapsibleProgramCard(sched.hoian, { isDate: true })}
     `;
 
     const icsBtn = $('#schedule-ics-btn', container);
     if (icsBtn) {
       icsBtn.addEventListener('click', () => downloadICS(ev));
+    }
+
+    const hoianIcsBtn = $('#hoian-ics-btn', container);
+    if (hoianIcsBtn && sched.hoian && sched.hoian.icsEvent) {
+      hoianIcsBtn.addEventListener('click', () => downloadICS(sched.hoian.icsEvent));
     }
   }
 

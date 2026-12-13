@@ -443,7 +443,83 @@ window.WEDDING_DATA = {
             desc: 'Our first dance as newlyweds, followed by open swing dancing and warm farewells until 10:00 PM.'
           }
         ],
-        arrivalNote: 'Christmas night tip: District 1 traffic can be lively on December 25 — we recommend leaving 15–20 minutes early via Grab and heading straight up to Castor Hall on the 5th Floor.'
+        arrivalNote: 'Christmas night tip: District 1 traffic can be lively on December 25 — we recommend leaving 15–20 minutes early via Grab and heading straight up to Castor Hall on the 5th Floor.',
+        morning: {
+          eyebrow: 'Dec 25 · Morning & Afternoon · Family & Wedding Party',
+          title: 'Traditional Ceremonies',
+          note: 'In traditional Vietnamese weddings, groomsmen and bridesmaids play an active ceremonial role in carrying and receiving the symbolic gift trays (mâm quả). These morning ceremonies are private for family, the wedding party, and invited guests.',
+          expandLabel: 'Expand',
+          collapseLabel: 'Collapse',
+          items: [
+            {
+              time: '8:00 AM',
+              title: 'Wedding Party Arrival',
+              desc: 'Groomsmen arrive at Minh’s home; bridesmaids arrive at Thy’s home.'
+            },
+            {
+              time: '8:30 AM',
+              title: 'Procession to Thy’s Home',
+              desc: 'Minh’s family and groomsmen depart at 8:30 AM, arriving at Thy’s home at 8:45 AM.'
+            },
+            {
+              time: '9:00 AM',
+              title: 'Ceremony at Thy’s Home (9:00 – 10:00 AM)',
+              desc: 'Groomsmen present the mâm quả gift trays to the bridesmaids, followed by the traditional family ceremony.'
+            },
+            {
+              time: '10:00 AM',
+              title: 'Group Photos & Ceremony at Minh’s Home',
+              desc: 'Take photos with everyone in front of Thy’s home, then head to Minh’s home for the second ceremony.'
+            },
+            {
+              time: '11:00 AM',
+              title: 'Morning Party Lunch',
+              desc: 'Celebratory lunch together before resting up for the evening reception at GEM Center.'
+            }
+          ]
+        },
+        hoian: {
+          eyebrow: 'Post-Wedding Trip · December 26 – 29, 2026',
+          title: 'Hội An Getaway',
+          note: 'A relaxed post-wedding trip for friends and family joining us after Saigon. Flight times below are Minh & Thy’s flights for reference.',
+          expandLabel: 'Expand',
+          collapseLabel: 'Collapse',
+          addToCalendar: 'Add Trip to Calendar (Dec 26–29)',
+          tentative: 'Activities marked TBD are still being finalized — stay tuned!',
+          icsEvent: {
+            id: 'hoian-trip',
+            title: 'Minh & Thy Post-Wedding Trip — Hội An',
+            allDayStart: '20261226',
+            allDayEnd: '20261230',
+            venue: 'Hội An, Vietnam',
+            address: 'Hội An, Quảng Nam (via Đà Nẵng Airport — DAD)',
+            description: [
+              'Post-wedding getaway in Hội An with Minh & Thy (Dec 26–29, 2026). M&T flights: Dec 26 SGN->DAD VJ630 (16:30–17:50), Dec 29 DAD->HAN VJ524 (15:25–16:45).'
+            ]
+          },
+          days: [
+            {
+              date: 'Sat · Dec 26',
+              title: 'Travel to Hội An & Villa Gathering',
+              desc: 'Minh & Thy fly Saigon → Đà Nẵng (VJ630, 4:30 PM – 5:50 PM), then gather at M&T’s villa in Hội An for fun group activities.'
+            },
+            {
+              date: 'Sun · Dec 27',
+              title: 'Hội An & Evening Beach Activities (TBD)',
+              desc: 'Explore Hội An at your own pace, with evening beach activities and ocean squid fishing planned (TBD).'
+            },
+            {
+              date: 'Mon · Dec 28',
+              title: 'Hội An & Social Dance (TBD)',
+              desc: 'Relaxed day in Hội An followed by a swing social dance in the evening (TBD).'
+            },
+            {
+              date: 'Tue · Dec 29',
+              title: 'Farewells & Departures',
+              desc: 'Minh & Thy fly Đà Nẵng → Hanoi (VJ524, 3:25 PM – 4:45 PM) to visit Minh’s grandparents and relatives; safe travels to everyone heading onward!'
+            }
+          ]
+        }
       },
       travel: {
         eyebrow: 'Visiting Ho Chi Minh City',
@@ -680,7 +756,83 @@ window.WEDDING_DATA = {
             desc: 'Điệu nhảy đầu tiên của cô dâu chú rể, tiếp nối bằng những giai điệu swing sôi động và lời chào tạm biệt đến 22:00.'
           }
         ],
-        arrivalNote: 'Lưu ý đêm Giáng sinh: Khu vực Quận 1 tối 25/12 khá nhộn nhịp — quý khách nên di chuyển sớm hơn 15–20 phút (ưu tiên đi Grab) và lên thẳng Sảnh Castor ở Lầu 5 nhé!'
+        arrivalNote: 'Lưu ý đêm Giáng sinh: Khu vực Quận 1 tối 25/12 khá nhộn nhịp — quý khách nên di chuyển sớm hơn 15–20 phút (ưu tiên đi Grab) và lên thẳng Sảnh Castor ở Lầu 5 nhé!',
+        morning: {
+          eyebrow: '25/12 · Buổi Sáng & Trưa · Gia Đình & Đội Bưng Quả',
+          title: 'Nghi Lễ Truyền Thống',
+          note: 'Trong lễ cưới truyền thống Việt Nam, dàn phù rể và phù dâu đóng vai trò quan trọng khi trao và nhận mâm quả. Các nghi lễ buổi sáng diễn ra thân mật cùng gia đình hai bên, đội bưng quả và khách được mời riêng.',
+          expandLabel: 'Mở rộng',
+          collapseLabel: 'Thu gọn',
+          items: [
+            {
+              time: '8:00',
+              title: 'Đội phù rể & phù dâu có mặt',
+              desc: 'Phù rể có mặt tại nhà Minh; phù dâu có mặt tại nhà Thy.'
+            },
+            {
+              time: '8:30',
+              title: 'Nhà trai khởi hành sang nhà gái',
+              desc: 'Gia đình nhà trai và đội phù rể xuất phát lúc 8:30, đến nhà Thy lúc 8:45.'
+            },
+            {
+              time: '9:00',
+              title: 'Lễ tại nhà gái (9:00 – 10:00)',
+              desc: 'Trao nhận mâm quả giữa phù rể và phù dâu, tiếp nối bằng nghi thức gia tiên tại nhà Thy.'
+            },
+            {
+              time: '10:00',
+              title: 'Chụp hình & Sang nhà trai làm lễ',
+              desc: 'Chụp hình lưu niệm cùng mọi người trước nhà Thy, sau đó di chuyển sang nhà Minh làm lễ gia tiên.'
+            },
+            {
+              time: '11:00',
+              title: 'Tiệc trưa thân mật',
+              desc: 'Dùng bữa trưa chung vui trước khi nghỉ ngơi chuẩn bị cho tiệc tối tại GEM Center.'
+            }
+          ]
+        },
+        hoian: {
+          eyebrow: 'Sau Tiệc Cưới · 26 – 29 tháng 12, 2026',
+          title: 'Chuyến Đi Hội An',
+          note: 'Chuyến du lịch thư giãn sau đám cưới dành cho bạn bè và gia đình đồng hành. Giờ bay bên dưới là chuyến bay của Minh & Thy để mọi người tham khảo.',
+          expandLabel: 'Mở rộng',
+          collapseLabel: 'Thu gọn',
+          addToCalendar: 'Thêm chuyến đi vào Lịch (26–29/12)',
+          tentative: 'Các hoạt động ghi (TBD) đang được chốt lịch — tụi mình sẽ cập nhật thêm!',
+          icsEvent: {
+            id: 'hoian-trip',
+            title: 'Chuyến đi Hội An cùng Minh & Thy',
+            allDayStart: '20261226',
+            allDayEnd: '20261230',
+            venue: 'Hội An, Việt Nam',
+            address: 'Hội An, Quảng Nam (qua sân bay Đà Nẵng — DAD)',
+            description: [
+              'Chuyến đi Hội An sau tiệc cưới cùng Minh & Thy (26–29/12/2026). Chuyến bay M&T: 26/12 SGN->DAD VJ630 (16:30–17:50), 29/12 DAD->HAN VJ524 (15:25–16:45).'
+            ]
+          },
+          days: [
+            {
+              date: 'T7 · 26/12',
+              title: 'Bay ra Hội An & Gặp gỡ tại Villa',
+              desc: 'Minh & Thy bay Sài Gòn → Đà Nẵng (VJ630, 16:30 – 17:50), sau đó tụ họp tại villa của Minh & Thy ở Hội An để chơi các hoạt động nhóm.'
+            },
+            {
+              date: 'CN · 27/12',
+              title: 'Hội An & Hoạt động biển buổi tối (TBD)',
+              desc: 'Tự do khám phá Hội An ban ngày; buổi tối dự kiến có hoạt động biển và câu mực đêm (TBD).'
+            },
+            {
+              date: 'T2 · 28/12',
+              title: 'Hội An & Social Dance (TBD)',
+              desc: 'Thư giãn dạo phố cổ ban ngày và giao lưu khiêu vũ swing buổi tối tại Hội An (TBD).'
+            },
+            {
+              date: 'T3 · 29/12',
+              title: 'Chia tay & Khởi hành',
+              desc: 'Minh & Thy bay Đà Nẵng → Hà Nội (VJ524, 15:25 – 16:45) để thăm ông bà và họ hàng; chúc mọi người tiếp tục hành trình thật vui!'
+            }
+          ]
+        }
       },
       travel: {
         eyebrow: 'Hướng Dẫn Đến TP. Hồ Chí Minh',
