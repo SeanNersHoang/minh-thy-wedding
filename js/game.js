@@ -1,7 +1,7 @@
 /**
  * Minh & Thy — Wedding Game (game.html)
  *
- * One ~5-minute run: 4 short quiz chapters (3 questions each) paired with 4
+ * One ~5-minute run: 4 short quiz chapters (3 questions each) and 3
  * 20-second 3D mini-games. Score = accuracy + speed.
  *
  * Modes
@@ -92,8 +92,8 @@
           },
           answer: 1,
           fact: {
-            en: 'A full month in Lake Tahoe! Speaking of travel—step behind the SGN immigration desk next!',
-            vi: 'Trọn một tháng ở Lake Tahoe! Nói đến du lịch — tiếp theo, mời bạn vào quầy nhập cảnh SGN!'
+            en: 'A full month in Lake Tahoe—skiing, hiking and adventures together!',
+            vi: 'Trọn một tháng ở Lake Tahoe — trượt tuyết, leo núi và phiêu lưu cùng nhau!'
           }
         }
       ]
@@ -329,7 +329,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // THE ~5-MINUTE SHOW: 12 questions + 4 x 20s mini-games.
+  // THE ~5-MINUTE SHOW: 12 questions + 3 x 20s mini-games.
   // Mini-game raw points are scaled so a strong run (`par`) is worth ~1000,
   // which keeps games and quizzes (max 400 per question) roughly balanced.
   // --------------------------------------------------------------------------
@@ -339,7 +339,6 @@
 
   const SHOW_PLAN = [
     { type: 'quiz', blockKey: 'ch1_vietnam', pick: [0, 1, 3] },
-    { type: 'immigration3d', run: 'runImmigration3D', par: 2400, name: { en: 'SGN Immigration Stamp Rush', vi: 'Đóng Dấu Nhập Cảnh SGN' } },
     { type: 'quiz', blockKey: 'ch2_saigon', pick: [1, 2, 3] },
     { type: 'cross3d', run: 'runCrossStreet3D', par: 1200, name: { en: 'Cross the Vietnam Street', vi: 'Băng Qua Đường Sài Gòn' } },
     { type: 'quiz', blockKey: 'ch3_snacks', pick: [1, 2, 3] },
@@ -359,7 +358,7 @@
       brand: 'MINH & THY · WEDDING GAME',
       eyebrow: 'Christmas Reception Game',
       title: 'Minh & Thy<br />Wedding Game',
-      subtitle: `${TOTAL_QUESTIONS} quick questions about Minh & Thy and 4 mini-games — about 5 minutes. Your score is accuracy + speed, so answer right and answer fast!`,
+      subtitle: `${TOTAL_QUESTIONS} quick questions about Minh & Thy and 3 mini-games — about 5 minutes. Your score is accuracy + speed, so answer right and answer fast!`,
       liveBadge: (code) => `Live room ${code} · your score shows on the big screen`,
       practiceBadge: (code) => `Practice room ${code} · replay as often as you like`,
       nameLabel: 'Your name (shown on the big screen)',
@@ -400,9 +399,9 @@
       accuracy: (c, n) => `${c}/${n} questions right`,
       speed: (s) => `${s}s average answer`,
       bestRank: [
-        [5200, 'Wedding Game Legend 🏆'],
-        [3800, 'Honorary Saigon Local 🌟'],
-        [2400, 'Certified Wedding Pro 🎉'],
+        [4600, 'Wedding Game Legend 🏆'],
+        [3400, 'Honorary Saigon Local 🌟'],
+        [2200, 'Certified Wedding Pro 🎉'],
         [0, 'Here for the Snacks & Vibes 🧋']
       ],
       liveBoard: (code) => `Room ${code} — live leaderboard`,
@@ -426,7 +425,7 @@
       brand: 'MINH & THY · TRÒ CHƠI',
       eyebrow: 'Trò chơi tiệc Giáng sinh',
       title: 'Minh & Thy<br />Trò Chơi Đám Cưới',
-      subtitle: `${TOTAL_QUESTIONS} câu hỏi nhanh về Minh & Thy và 4 trò chơi nhỏ — khoảng 5 phút. Điểm tính theo độ chính xác + tốc độ, nên hãy trả lời đúng và thật nhanh!`,
+      subtitle: `${TOTAL_QUESTIONS} câu hỏi nhanh về Minh & Thy và 3 trò chơi nhỏ — khoảng 5 phút. Điểm tính theo độ chính xác + tốc độ, nên hãy trả lời đúng và thật nhanh!`,
       liveBadge: (code) => `Phòng ${code} · điểm của bạn hiện trên màn hình lớn`,
       practiceBadge: (code) => `Phòng tập ${code} · chơi lại bao nhiêu lần cũng được`,
       nameLabel: 'Tên của bạn (hiện trên màn hình lớn)',
@@ -467,9 +466,9 @@
       accuracy: (c, n) => `Đúng ${c}/${n} câu`,
       speed: (s) => `Trả lời trung bình ${s} giây`,
       bestRank: [
-        [5200, 'Huyền thoại trò chơi đám cưới 🏆'],
-        [3800, 'Dân Sài Gòn danh dự 🌟'],
-        [2400, 'Khách mời chuyên nghiệp 🎉'],
+        [4600, 'Huyền thoại trò chơi đám cưới 🏆'],
+        [3400, 'Dân Sài Gòn danh dự 🌟'],
+        [2200, 'Khách mời chuyên nghiệp 🎉'],
         [0, 'Đến vì đồ ăn & không khí 🧋']
       ],
       liveBoard: (code) => `Phòng ${code} — bảng xếp hạng trực tiếp`,
