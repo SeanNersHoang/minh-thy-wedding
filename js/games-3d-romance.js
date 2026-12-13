@@ -241,7 +241,7 @@ export function runValentineSort3D(stage, ctx) {
   spawnGift();
 
   // ------------------------------------------------------------ reactions
-  // Happy: jump with both arms up, a little twirl and floating hearts.
+  // Happy: jump with both arms up, a little sway and floating hearts.
   // Sad: droop, frown, shake head, with a small rain cloud overhead.
   const reactState = {
     thy: { type: null, t: 0, baseScale: people.thy.scale.x, baseRotY: people.thy.rotation.y, baseY: people.thy.position.y },
@@ -303,7 +303,9 @@ export function runValentineSort3D(stage, ctx) {
       if (st.type === 'happy') {
         const k = Math.min(1, st.t / 0.9);
         p.position.y = st.baseY + Math.sin(Math.min(1, st.t / 0.55) * Math.PI) * 0.55;
-        p.rotation.y = st.baseRotY + Math.sin(k * Math.PI) * Math.PI * 0.9 * (who === 'thy' ? 1 : -1) * (k < 1 ? 1 : 0);
+        // Stay facing forward; just a little happy side-to-side sway
+        p.rotation.y = st.baseRotY;
+        p.rotation.z = Math.sin(st.t * 14) * 0.1 * Math.sin(k * Math.PI);
         const up = Math.sin(k * Math.PI); // raise then lower
         arms.forEach((a) => {
           a.rotation.z = a.userData.rest + a.userData.side * up * 2.5 + Math.sin(st.t * 22) * 0.15 * up;
@@ -311,6 +313,7 @@ export function runValentineSort3D(stage, ctx) {
         if (k >= 1) {
           st.type = null;
           p.rotation.y = st.baseRotY;
+          p.rotation.z = 0;
           p.position.y = st.baseY;
           arms.forEach((a) => (a.rotation.z = a.userData.rest));
         }
