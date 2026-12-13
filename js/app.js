@@ -727,10 +727,31 @@
       .join('');
   }
 
+  function buildRsvpMailto(payload) {
+    const email = (DATA.config.rsvp.email || '').trim();
+    const subject = encodeURIComponent(`Wedding RSVP — ${payload.fullName} (${payload.attending})`);
+    const body = encodeURIComponent(
+      [
+        `Name: ${payload.fullName}`,
+        `Contact: ${payload.contact}`,
+        `Response: ${payload.attending}`,
+        `Party Size: ${payload.partySize}`,
+        payload.guestNames ? `Additional Guests: ${payload.guestNames}` : '',
+        payload.events ? `Events: ${payload.events}` : '',
+        payload.dietary ? `Dietary Notes: ${payload.dietary}` : '',
+        payload.songNote ? `Song Request / Note: ${payload.songNote}` : ''
+      ]
+        .filter(Boolean)
+        .join('\n')
+    );
+    return `mailto:${email}?subject=${subject}&body=${body}`;
+  }
+
   function bindRsvpForm() {
     const form = $('#rsvp-form');
     const detailsBox = $('#attending-details');
     const errEl = $('#rsvp-error');
+    const mailFallbackBtn = $('#rsvp-email-fallback');
     const submitBtn = $('#rsvp-submit');
     const successBox = $('#rsvp-success');
 
@@ -743,6 +764,7 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       errEl.hidden = true;
+      mailFallbackBtn.hidden = true;
 
       const r = t().rsvp;
       const fullName = $('#rsvp-name').value.trim();
@@ -755,62 +777,80 @@
         return;
       }
 
-      const attending = attendingEl.value === 'yes' ? 'Joyfully Accepts' : 'Regretfully Declines';
-      const selectedEvents =
-        attendingEl.value === 'yes'
-          ? $$('input[name="events"]:checked', form).map((el) => el.value)
-          : [];
+      const isAttending = attendingEl.value === 'yes';
+      const attending = isAttending ? 'Joyfully Accepts' : 'Regretfully Declines';
+      const enEvents = DATA.i18n.en.rsvp.labels.eventOptions;
+      const selectedEvents = isAttending
+        ? $$('input[name="events"]:checked', form).map((el) => {
+            const match = enEvents.find((opt) => opt.id === el.value);
+            return match ? match.label : el.value;
+          })
+        : [];
 
       const payload = {
-        timestamp: new Date().toISOString(),
-        language: state.lang,
         fullName,
         contact,
         attending,
-        partySize: attendingEl.value === 'yes' ? $('#rsvp-party-size').value : '0',
-        guestNames: attendingEl.value === 'yes' ? $('#rsvp-guest-names').value.trim() : '',
-        events: selectedEvents.join(', '),
-        dietary: attendingEl.value === 'yes' ? $('#rsvp-dietary').value.trim() : '',
+        partySize: isAttending ? $('#rsvp-party-size').value : '0',
+        guestNames: isAttending ? $('#rsvp-guest-names').value.trim() : '',
+        events: selectedEvents.join(' | '),
+        dietary: isAttending ? $('#rsvp-dietary').value.trim() : '',
         songNote: $('#rsvp-song-note').value.trim()
       };
+
+      const emailPayload = {
+        'Full Name': payload.fullName,
+        Contact: payload.contact,
+        Response: payload.attending,
+        'Party Size': payload.partySize,
+        'Additional Guests': payload.guestNames || '—',
+        Events: payload.events || '—',
+        'Dietary Notes': payload.dietary || '—',
+        'Song Request / Note': payload.songNote || '—',
+        Language: state.lang.toUpperCase(),
+        _subject: `Wedding RSVP — ${payload.fullName} (${payload.attending})`,
+        _template: 'table',
+        _captcha: 'false',
+        _honey: ''
+      };
+
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
+        emailPayload.email = contact;
+      }
 
       submitBtn.disabled = true;
       submitBtn.textContent = r.labels.submitting;
 
       const endpoint = (DATA.config.rsvp.endpoint || '').trim();
-      const isGoogleSheets =
-        DATA.config.rsvp.provider === 'google-sheets' || endpoint.includes('script.google.com');
 
       try {
-        if (endpoint) {
-          if (isGoogleSheets) {
-            // text/plain avoids CORS preflight issues on Google Apps Script Web Apps
-            await fetch(endpoint, {
-              method: 'POST',
-              mode: 'no-cors',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify(payload)
-            });
-          } else {
-            const res = await fetch(endpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-              body: JSON.stringify(payload)
-            });
-            if (!res.ok) throw new Error('Submission failed');
-          }
+        if (!endpoint) throw new Error('No endpoint configured');
 
-          showRsvpSuccess(r.messages.successLive.replace('{name}', fullName), false, payload);
-        } else {
-          // Local preview mode (stores in localStorage + offers mailto fallback)
-          const saved = JSON.parse(localStorage.getItem('minhThyRsvps') || '[]');
-          saved.push(payload);
-          localStorage.setItem('minhThyRsvps', JSON.stringify(saved));
-          showRsvpSuccess(r.messages.successPreview.replace('{name}', fullName), true, payload);
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(emailPayload)
+        });
+        const result = await res.json().catch(() => ({}));
+
+        if (result && typeof result.message === 'string' && /activat/i.test(result.message)) {
+          errEl.textContent = result.message;
+          errEl.hidden = false;
+          return;
         }
+
+        if (!res.ok || result.success === false || result.success === 'false') {
+          throw new Error(result.message || 'Submission failed');
+        }
+
+        showRsvpSuccess(r.messages.successLive.replace('{name}', fullName));
       } catch (_) {
         errEl.textContent = r.messages.error;
         errEl.hidden = false;
+        if (DATA.config.rsvp.email) {
+          mailFallbackBtn.href = buildRsvpMailto(payload);
+          mailFallbackBtn.hidden = false;
+        }
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = r.labels.submit;
@@ -820,49 +860,18 @@
     $('#rsvp-reset-btn').addEventListener('click', () => {
       form.reset();
       detailsBox.hidden = false;
+      errEl.hidden = true;
+      mailFallbackBtn.hidden = true;
       successBox.hidden = true;
       form.hidden = false;
       renderRsvpLabels();
     });
   }
 
-  function showRsvpSuccess(message, isPreview, payload) {
-    const r = t().rsvp;
+  function showRsvpSuccess(message) {
     $('#rsvp-form').hidden = true;
     $('#rsvp-success').hidden = false;
     $('#rsvp-success-msg').textContent = message;
-
-    const hintEl = $('#rsvp-preview-hint');
-    const mailBtn = $('#rsvp-email-fallback');
-
-    if (isPreview) {
-      hintEl.textContent = r.messages.previewHint;
-      hintEl.hidden = false;
-
-      const email = DATA.config.rsvp.fallbackEmail;
-      if (email) {
-        const subject = encodeURIComponent(`Wedding RSVP — ${payload.fullName}`);
-        const body = encodeURIComponent(
-          [
-            `Name: ${payload.fullName}`,
-            `Contact: ${payload.contact}`,
-            `Response: ${payload.attending}`,
-            `Party Size: ${payload.partySize}`,
-            payload.guestNames ? `Guests: ${payload.guestNames}` : '',
-            payload.events ? `Events: ${payload.events}` : '',
-            payload.dietary ? `Dietary: ${payload.dietary}` : '',
-            payload.songNote ? `Song / Note: ${payload.songNote}` : ''
-          ]
-            .filter(Boolean)
-            .join('\n')
-        );
-        mailBtn.href = `mailto:${email}?subject=${subject}&body=${body}`;
-        mailBtn.hidden = false;
-      }
-    } else {
-      hintEl.hidden = true;
-      mailBtn.hidden = true;
-    }
   }
 
   // --------------------------------------------------------------------------

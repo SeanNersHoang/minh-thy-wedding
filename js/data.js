@@ -5,7 +5,7 @@
  * Edit this single file to customize almost everything on your website:
  *   - Couple info, wedding date, and announcement banner
  *   - Payment details (Venmo)
- *   - RSVP endpoint (Google Sheets Apps Script URL or Formspree URL)
+ *   - RSVP email delivery (seannershoang@gmail.com via FormSubmit)
  *   - Photo Gallery items
  *   - Schedule, Travel, Saigon Map pins, Registry funds, and FAQs (EN & VI)
  */
@@ -19,15 +19,12 @@ window.WEDDING_DATA = {
     // Wedding start time in Ho Chi Minh City (UTC+07:00) for the live countdown
     weddingDateISO: '2026-12-25T09:00:00+07:00',
 
-    // Standalone RSVP backend configuration:
-    // Option A (Recommended - Free Google Sheets): Paste your Apps Script Web App URL below.
-    //   See README.md & rsvp-google-sheet.gs for the 2-minute setup.
-    // Option B (Free Formspree): Paste your https://formspree.io/f/xxxxxx URL below.
-    // If left empty, the form still works in preview mode and offers an email fallback.
+    // Direct RSVP email configuration (sends formatted RSVP emails directly to your inbox):
+    // Powered by FormSubmit.co (free, no backend required). On the very first submission
+    // from your live site, click "Activate Form" in the confirmation email sent to your inbox.
     rsvp: {
-      endpoint: '', // e.g. 'https://script.google.com/macros/s/YOUR_ID/exec' or 'https://formspree.io/f/YOUR_ID'
-      provider: 'auto', // 'auto' | 'google-sheets' | 'formspree'
-      fallbackEmail: 'minh.thy.wedding@example.com' // Replace with your email address
+      email: 'seannershoang@gmail.com',
+      endpoint: 'https://formsubmit.co/ajax/seannershoang@gmail.com'
     },
 
     // Standalone Registry / Cash Fund payment details (Venmo):
@@ -608,12 +605,10 @@ window.WEDDING_DATA = {
         },
         messages: {
           validation: 'Please enter your full name, contact info, and whether you can attend.',
-          successLive: 'Thank you, {name}! Your RSVP has been recorded. We cannot wait to celebrate with you!',
-          successPreview: 'Thank you, {name}! Your RSVP has been saved in preview mode.',
-          previewHint: 'Site owner note: Paste your Google Sheets Apps Script URL or Formspree URL in js/data.js to collect live guest responses.',
-          emailFallbackBtn: 'Also Send via Email',
+          successLive: 'Thank you, {name}! Your RSVP has been sent to Minh & Thy. We cannot wait to celebrate with you!',
+          emailFallbackBtn: 'Send via Email App Instead',
           resetBtn: 'Submit Another Response',
-          error: 'Something went wrong while sending your RSVP. Please try again or email us directly.'
+          error: 'Could not send automatically right now. Please try again or tap below to send your RSVP directly by email.'
         }
       },
       footer: {
@@ -868,12 +863,10 @@ window.WEDDING_DATA = {
         },
         messages: {
           validation: 'Vui lòng điền họ tên, thông tin liên hệ và xác nhận tham dự.',
-          successLive: 'Cảm ơn {name}! Chúng mình đã nhận được xác nhận của bạn và rất mong được gặp bạn trong ngày vui!',
-          successPreview: 'Cảm ơn {name}! Xác nhận đã được lưu ở chế độ xem thử.',
-          previewHint: 'Lưu ý chủ trang: Dán đường dẫn Google Sheets Apps Script hoặc Formspree vào js/data.js để lưu phản hồi thực tế.',
-          emailFallbackBtn: 'Gửi thêm qua Email',
+          successLive: 'Cảm ơn {name}! Xác nhận của bạn đã được gửi đến Minh & Thy. Rất mong được gặp bạn trong ngày vui!',
+          emailFallbackBtn: 'Gửi qua ứng dụng Email',
           resetBtn: 'Gửi thêm phản hồi khác',
-          error: 'Có lỗi xảy ra khi gửi xác nhận. Vui lòng thử lại hoặc nhắn trực tiếp cho tụi mình.'
+          error: 'Chưa thể gửi tự động lúc này. Vui lòng thử lại hoặc nhấn nút bên dưới để gửi RSVP trực tiếp qua email.'
         }
       },
       footer: {

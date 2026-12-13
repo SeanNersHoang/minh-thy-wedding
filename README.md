@@ -10,7 +10,7 @@ A standalone, zero-build wedding website for **Thy Do & Minh Hoang** (December 2
 - **Photo Gallery Lightbox**: Full-screen engagement photo viewer.
 - **Schedule with `.ics` Calendar Export**: Guests can download calendar invites for *Lễ Xin Dâu*, *Lễ Rước Dâu*, and the *GEM Center Reception* (with `Asia/Ho_Chi_Minh` timezone).
 - **Standalone Cash-Fund Registry**: Filterable funds with a **Venmo** payment modal (`@Minh-Hoang-1`, copy buttons, prefilled Venmo link, and optional QR image).
-- **Standalone RSVP Form**: Collects party size, guest names, event selection, dietary notes, and swing-dance song requests—connects to **Google Sheets** (free) or **Formspree**.
+- **Email RSVP Form**: Collects party size, guest names, event selection, dietary notes, and swing-dance song requests—emails every response directly to `seannershoang@gmail.com` via FormSubmit (with an automatic email-app fallback).
 
 ---
 
@@ -25,9 +25,9 @@ Everything you need to personalize lives in **[`js/data.js`](js/data.js)**:
    - Drop new photos into `assets/images/` and add an entry to `photos` in `js/data.js`.
 3. **Colors & Fonts (`css/styles.css`)**
    - Edit the CSS variables at the top of `css/styles.css` (`--bg-cream`, `--forest`, `--gold-accent`, etc.).
-4. **Connect Live RSVPs (`config.rsvp.endpoint`)**
-   - **Option A — Free Google Sheets (Recommended):** Follow the 5-step comment at the top of [`rsvp-google-sheet.gs`](rsvp-google-sheet.gs) and paste your Web App URL into `config.rsvp.endpoint`.
-   - **Option B — Formspree:** Create a free form at [formspree.io](https://formspree.io) and paste your `https://formspree.io/f/...` URL into `config.rsvp.endpoint`.
+4. **Direct Email RSVPs (`config.rsvp`)**
+   - Configured to email `seannershoang@gmail.com` via FormSubmit (`https://formsubmit.co/ajax/seannershoang@gmail.com`).
+   - Submit one test RSVP on the live site and click **Activate Form** in the confirmation email sent to `seannershoang@gmail.com`.
 
 ---
 
