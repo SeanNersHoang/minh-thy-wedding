@@ -854,14 +854,20 @@ export function makeChibi(opts = {}) {
   const shoeM = toonMat(isThy ? 0xf6f1e6 : 0x2a2420);
 
   // Shoes & legs
-  [-0.13, 0.13].forEach((x) => {
+  [-1, 1].forEach((sd) => {
     const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), shoeM);
     shoe.scale.set(1, 0.6, 1.45);
-    shoe.position.set(x, 0.05, 0.04);
+    shoe.position.set(sd * (dress ? 0.13 : 0.115), 0.05, 0.04);
     g.add(shoe);
-    if (!dress || isThy) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, dress ? 0.2 : 0.38, 10), dress ? skinM : bottomM);
-      leg.position.set(x, dress ? 0.18 : 0.26, 0);
+    if (dress && isThy) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.2, 10), skinM);
+      leg.position.set(sd * 0.13, 0.18, 0);
+      g.add(leg);
+    } else if (!dress) {
+      // Trouser legs run all the way up into the hips and sit close together,
+      // so the trousers read as one piece (not shorts over pants)
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.085, 0.56, 12), bottomM);
+      leg.position.set(sd * 0.1, 0.33, 0);
       g.add(leg);
     }
   });
@@ -876,9 +882,6 @@ export function makeChibi(opts = {}) {
     g.add(bodice);
     torsoY = 0.94;
   } else {
-    const pants = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.16, 14), bottomM);
-    pants.position.y = 0.5;
-    g.add(pants);
     const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.05, 14), toonMat(0x2a2420));
     belt.position.y = 0.6;
     g.add(belt);
