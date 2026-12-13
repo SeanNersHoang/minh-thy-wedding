@@ -17,7 +17,6 @@
     heroTimer: null,
     registryFilter: 'all',
     activeFundId: null,
-    activePayMethod: 'venmo',
     giftAmount: 100,
     lightboxIndex: 0,
     map: null,
@@ -471,7 +470,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // STANDALONE REGISTRY & PAYMENT MODAL (Venmo / Zelle / VietQR)
+  // STANDALONE REGISTRY & PAYMENT MODAL (Venmo)
   // --------------------------------------------------------------------------
   function renderRegistry() {
     const reg = t().registry;
@@ -571,79 +570,35 @@
     if (!fund) return;
 
     const m = t().registry.modal;
-    const pay = DATA.config.payments;
+    const venmo = DATA.config.payments.venmo;
     const fundTitle = fund.title[state.lang] || fund.title.en;
     const amountVal = Number(state.giftAmount) > 0 ? Number(state.giftAmount) : '';
 
-    const qrBlock = (qrPath) =>
-      qrPath
-        ? `<div class="qr-box"><img src="${escapeHtml(qrPath)}" alt="QR Code" /></div>`
-        : `<div class="qr-box"><p class="qr-placeholder-text">${escapeHtml(m.qrPlaceholder)}</p></div>`;
+    const qrBlock = venmo.qrImage
+      ? `<div class="qr-box"><img src="${escapeHtml(venmo.qrImage)}" alt="Venmo QR Code" /></div>`
+      : '';
 
-    let html = '';
+    const cleanHandle = venmo.handle.replace(/^@/, '');
+    const memo = `Minh & Thy Wedding - ${fundTitle}`;
+    const venmoUrl = `https://venmo.com/${encodeURIComponent(cleanHandle)}?txn=pay${amountVal ? `&amount=${encodeURIComponent(amountVal)}` : ''}&note=${encodeURIComponent(memo)}`;
 
-    if (state.activePayMethod === 'venmo') {
-      const cleanHandle = pay.venmo.handle.replace(/^@/, '');
-      const memo = `Minh & Thy Wedding - ${fundTitle}`;
-      const venmoUrl = `https://venmo.com/${encodeURIComponent(cleanHandle)}?txn=pay${amountVal ? `&amount=${encodeURIComponent(amountVal)}` : ''}&note=${encodeURIComponent(memo)}`;
-
-      html = `
-        <div class="pay-row">
-          <div><span class="pay-key">${escapeHtml(m.venmoHandle)}</span><span class="pay-val">${escapeHtml(pay.venmo.handle)}</span></div>
-          <button type="button" class="copy-btn" data-copy="${escapeHtml(pay.venmo.handle)}">${escapeHtml(m.copyBtn)}</button>
-        </div>
-        <div class="pay-row">
-          <div><span class="pay-key">${escapeHtml(m.venmoName)}</span><span class="pay-val">${escapeHtml(pay.venmo.displayName)}</span></div>
-        </div>
-        <div class="pay-row">
-          <div><span class="pay-key">${escapeHtml(m.transferMemo)}</span><span class="pay-val">${escapeHtml(memo)}</span></div>
-          <button type="button" class="copy-btn" data-copy="${escapeHtml(memo)}">${escapeHtml(m.copyBtn)}</button>
-        </div>
-        ${qrBlock(pay.venmo.qrImage)}
-        <div class="pay-cta-wrap">
-          <a href="${venmoUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">${escapeHtml(m.openVenmo)}</a>
-        </div>
-      `;
-    } else if (state.activePayMethod === 'zelle') {
-      const memo = `Minh & Thy Wedding - ${fundTitle}`;
-      html = `
-        <div class="pay-row">
-          <div><span class="pay-key">${escapeHtml(m.zelleRecipient)}</span><span class="pay-val">${escapeHtml(pay.zelle.recipient)}</span></div>
-        </div>
-        <div class="pay-row">
-          <div><span class="pay-key">${escapeHtml(m.zelleContact)}</span><span class="pay-val">${escapeHtml(pay.zelle.contact)}</span></div>
-          <button type="button" class="copy-btn" data-copy="${escapeHtml(pay.zelle.contact)}">${escapeHtml(m.copyBtn)}</button>
-        </div>
-        <div class="pay-row">
-          <div><span class="pay-key">${escapeHtml(m.transferMemo)}</span><span class="pay-val">${escapeHtml(memo)}</span></div>
-          <button type="button" class="copy-btn" data-copy="${escapeHtml(memo)}">${escapeHtml(m.copyBtn)}</button>
-        </div>
-        ${qrBlock(pay.zelle.qrImage)}
-      `;
-    } else {
-      const memo = `${pay.vietqr.transferNotePrefix} - ${fundTitle}`;
-      const rawAccount = pay.vietqr.accountNumber.replace(/\s+/g, '');
-      html = `
-        <div class="pay-row">
-          <div><span class="pay-key">${escapeHtml(m.bankName)}</span><span class="pay-val">${escapeHtml(pay.vietqr.bankName)}</span></div>
-        </div>
-        <div class="pay-row">
-          <div><span class="pay-key">${escapeHtml(m.accountNumber)}</span><span class="pay-val">${escapeHtml(pay.vietqr.accountNumber)}</span></div>
-          <button type="button" class="copy-btn" data-copy="${escapeHtml(rawAccount)}">${escapeHtml(m.copyBtn)}</button>
-        </div>
-        <div class="pay-row">
-          <div><span class="pay-key">${escapeHtml(m.accountName)}</span><span class="pay-val">${escapeHtml(pay.vietqr.accountName)}</span></div>
-          <button type="button" class="copy-btn" data-copy="${escapeHtml(pay.vietqr.accountName)}">${escapeHtml(m.copyBtn)}</button>
-        </div>
-        <div class="pay-row">
-          <div><span class="pay-key">${escapeHtml(m.transferMemo)}</span><span class="pay-val">${escapeHtml(memo)}</span></div>
-          <button type="button" class="copy-btn" data-copy="${escapeHtml(memo)}">${escapeHtml(m.copyBtn)}</button>
-        </div>
-        ${qrBlock(pay.vietqr.qrImage)}
-      `;
-    }
-
-    panel.innerHTML = html;
+    panel.innerHTML = `
+      <div class="pay-row">
+        <div><span class="pay-key">${escapeHtml(m.venmoHandle)}</span><span class="pay-val">${escapeHtml(venmo.handle)}</span></div>
+        <button type="button" class="copy-btn" data-copy="${escapeHtml(venmo.handle)}">${escapeHtml(m.copyBtn)}</button>
+      </div>
+      <div class="pay-row">
+        <div><span class="pay-key">${escapeHtml(m.venmoName)}</span><span class="pay-val">${escapeHtml(venmo.displayName)}</span></div>
+      </div>
+      <div class="pay-row">
+        <div><span class="pay-key">${escapeHtml(m.transferMemo)}</span><span class="pay-val">${escapeHtml(memo)}</span></div>
+        <button type="button" class="copy-btn" data-copy="${escapeHtml(memo)}">${escapeHtml(m.copyBtn)}</button>
+      </div>
+      ${qrBlock}
+      <div class="pay-cta-wrap">
+        <a href="${venmoUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">${escapeHtml(m.openVenmo)}</a>
+      </div>
+    `;
 
     $$('.copy-btn', panel).forEach((btn) => {
       btn.addEventListener('click', () => copyToClipboard(btn.dataset.copy, btn));
@@ -660,9 +615,6 @@
     $('#gift-modal-title').textContent = fund.title[state.lang] || fund.title.en;
     $('#gift-modal-subtitle').textContent = m.subtitle;
     $('#gift-amount-label').textContent = m.suggestedAmount;
-    $('#tab-venmo').textContent = m.tabs.venmo;
-    $('#tab-zelle').textContent = m.tabs.zelle;
-    $('#tab-vietqr').textContent = m.tabs.vietqr;
 
     renderPaymentPanel();
     $('#gift-modal').hidden = false;
@@ -686,18 +638,6 @@
     $('#gift-modal-close').addEventListener('click', closeGiftModal);
     $('#gift-modal').addEventListener('click', (e) => {
       if (e.target.id === 'gift-modal') closeGiftModal();
-    });
-
-    $$('.payment-tab').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        state.activePayMethod = tab.dataset.method;
-        $$('.payment-tab').forEach((tb) => {
-          const active = tb === tab;
-          tb.classList.toggle('is-active', active);
-          tb.setAttribute('aria-selected', String(active));
-        });
-        renderPaymentPanel();
-      });
     });
 
     const customInput = $('#gift-custom-amount');

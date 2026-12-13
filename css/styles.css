@@ -1291,33 +1291,6 @@ main {
   font-size: 14px;
 }
 
-.payment-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  background: var(--bg-sage-tint);
-  padding: 4px;
-  border-radius: var(--radius-sm);
-  margin-bottom: 18px;
-}
-
-.payment-tab {
-  border: none;
-  background: transparent;
-  padding: 10px 8px;
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  color: var(--forest-muted);
-}
-
-.payment-tab.is-active {
-  background: var(--white);
-  color: var(--forest);
-  box-shadow: 0 2px 6px rgba(10, 61, 31, 0.1);
-}
-
 .payment-panel {
   background: var(--white);
   border: 1px solid var(--forest-border);
@@ -1378,12 +1351,6 @@ main {
   max-width: 210px;
   margin: 0 auto;
   border-radius: var(--radius-sm);
-}
-
-.qr-placeholder-text {
-  margin: 0;
-  font-size: 12px;
-  color: var(--forest-muted);
 }
 
 .pay-cta-wrap {

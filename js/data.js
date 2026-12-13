@@ -4,7 +4,7 @@
  * ============================================================================
  * Edit this single file to customize almost everything on your website:
  *   - Couple info, wedding date, and announcement banner
- *   - Payment details (Venmo, Zelle, Vietnamese Bank / VietQR)
+ *   - Payment details (Venmo)
  *   - RSVP endpoint (Google Sheets Apps Script URL or Formspree URL)
  *   - Photo Gallery items
  *   - Schedule, Travel, Saigon Map pins, Registry funds, and FAQs (EN & VI)
@@ -30,30 +30,16 @@ window.WEDDING_DATA = {
       fallbackEmail: 'minh.thy.wedding@example.com' // Replace with your email address
     },
 
-    // Standalone Registry / Cash Fund payment details:
-    // Drop QR code images into assets/qr/ (e.g. venmo-qr.png, zelle-qr.png, vietqr.png)
-    // and set qrImage to 'assets/qr/your-file.png' (leave '' to show clean details only).
+    // Standalone Registry / Cash Fund payment details (Venmo):
+    // Optional: drop your Venmo QR code into assets/qr/venmo-qr.png
+    // and set qrImage to 'assets/qr/venmo-qr.png' (leave '' to show clean details only).
     payments: {
       venmo: {
         enabled: true,
-        handle: '@MinhAndThy', // Replace with your Venmo username (include @)
+        handle: '@Minh-Hoang-1',
         displayName: 'Minh Hoang & Thy Do',
         lastFourDigits: '', // Optional last 4 digits of phone for Venmo verification
         qrImage: '' // e.g. 'assets/qr/venmo-qr.png'
-      },
-      zelle: {
-        enabled: true,
-        recipient: 'Minh Hoang', // Replace with legal name on Zelle account
-        contact: 'your-email@example.com', // Replace with Zelle email or phone
-        qrImage: '' // e.g. 'assets/qr/zelle-qr.png'
-      },
-      vietqr: {
-        enabled: true,
-        bankName: 'Vietcombank / Techcombank', // Replace with your Vietnamese bank
-        accountNumber: '0123 4567 8910', // Replace with your account number
-        accountName: 'HOANG MINH / DO THY', // Replace with exact account holder name
-        transferNotePrefix: 'Mung cuoi Minh Thy',
-        qrImage: '' // e.g. 'assets/qr/vietqr.png'
       }
     }
   },
@@ -523,7 +509,7 @@ window.WEDDING_DATA = {
       registry: {
         eyebrow: 'Wedding Gifts',
         heading: 'Registry',
-        intro: 'Your presence in Ho Chi Minh City is the greatest gift of all! If you would like to contribute to our next chapter, you can pick a cash fund below and send a gift directly via Venmo, Zelle, or VietQR.',
+        intro: 'Your presence in Ho Chi Minh City is the greatest gift of all! If you would like to contribute to our next chapter, you can pick a cash fund below and send a gift directly via Venmo.',
         filters: {
           all: 'All Funds',
           available: 'Available',
@@ -539,25 +525,14 @@ window.WEDDING_DATA = {
         contributeBtn: 'Contribute',
         modal: {
           titlePrefix: 'Contribute to',
-          subtitle: 'Choose your preferred payment method below and include the fund name in your memo.',
+          subtitle: 'Send your gift directly via Venmo and include the fund name in your memo.',
           suggestedAmount: 'Suggested amount (optional)',
-          tabs: {
-            venmo: 'Venmo',
-            zelle: 'Zelle',
-            vietqr: 'VietQR / Bank'
-          },
           copyBtn: 'Copy',
           copiedBtn: 'Copied!',
           venmoHandle: 'Venmo Handle',
           venmoName: 'Account Name',
           openVenmo: 'Open in Venmo App',
-          zelleRecipient: 'Recipient Name',
-          zelleContact: 'Zelle Email / Phone',
-          bankName: 'Bank',
-          accountNumber: 'Account Number',
-          accountName: 'Account Holder',
-          transferMemo: 'Suggested Memo',
-          qrPlaceholder: 'Add your QR image in assets/qr/ and set qrImage in js/data.js'
+          transferMemo: 'Suggested Memo'
         }
       },
       faqs: {
@@ -794,7 +769,7 @@ window.WEDDING_DATA = {
       registry: {
         eyebrow: 'Quà Mừng Cưới',
         heading: 'Hộp Mừng Cưới',
-        intro: 'Sự hiện diện của bạn tại TP. Hồ Chí Minh là món quà quý giá nhất đối với tụi mình! Nếu muốn gửi thêm chút yêu thương cho hành trình mới của Minh & Thy, bạn có thể chọn một mục bên dưới để chuyển khoản qua Venmo, Zelle hoặc VietQR.',
+        intro: 'Sự hiện diện của bạn tại TP. Hồ Chí Minh là món quà quý giá nhất đối với tụi mình! Nếu muốn gửi thêm chút yêu thương cho hành trình mới của Minh & Thy, bạn có thể chọn một mục bên dưới để gửi quà trực tiếp qua Venmo.',
         filters: {
           all: 'Tất cả',
           available: 'Đang mở',
@@ -810,25 +785,14 @@ window.WEDDING_DATA = {
         contributeBtn: 'Gửi quà mừng',
         modal: {
           titlePrefix: 'Gửi quà cho mục',
-          subtitle: 'Chọn phương thức chuyển khoản thuận tiện nhất và ghi tên mục vào lời nhắn nhé.',
+          subtitle: 'Gửi quà trực tiếp qua Venmo và ghi tên mục vào lời nhắn nhé.',
           suggestedAmount: 'Số tiền gợi ý (tùy chọn)',
-          tabs: {
-            venmo: 'Venmo',
-            zelle: 'Zelle',
-            vietqr: 'VietQR / Ngân hàng'
-          },
           copyBtn: 'Sao chép',
           copiedBtn: 'Đã sao chép!',
           venmoHandle: 'Tài khoản Venmo',
           venmoName: 'Tên chủ tài khoản',
           openVenmo: 'Mở ứng dụng Venmo',
-          zelleRecipient: 'Người nhận',
-          zelleContact: 'Email / SĐT Zelle',
-          bankName: 'Ngân hàng',
-          accountNumber: 'Số tài khoản',
-          accountName: 'Chủ tài khoản',
-          transferMemo: 'Nội dung gợi ý',
-          qrPlaceholder: 'Thêm ảnh mã QR vào thư mục assets/qr/ và cập nhật qrImage trong js/data.js'
+          transferMemo: 'Nội dung gợi ý'
         }
       },
       faqs: {

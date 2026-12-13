@@ -9,7 +9,7 @@ A standalone, zero-build wedding website for **Thy Do & Minh Hoang** (December 2
 - **Interactive Saigon Map**: Built-in Leaflet map pinning **GEM Center**, **Tan Son Nhat Airport (SGN)**, and Districts **1, 3, 2 (Thảo Điền), and 7** with quick-focus pills and Google Maps links.
 - **Photo Gallery Lightbox**: Full-screen engagement photo viewer.
 - **Schedule with `.ics` Calendar Export**: Guests can download calendar invites for *Lễ Xin Dâu*, *Lễ Rước Dâu*, and the *GEM Center Reception* (with `Asia/Ho_Chi_Minh` timezone).
-- **Standalone Cash-Fund Registry**: Filterable funds with a payment modal supporting **Venmo**, **Zelle**, and **VietQR / Vietnamese Bank Transfer** (copy buttons + optional QR images).
+- **Standalone Cash-Fund Registry**: Filterable funds with a **Venmo** payment modal (`@Minh-Hoang-1`, copy buttons, prefilled Venmo link, and optional QR image).
 - **Standalone RSVP Form**: Collects party size, guest names, event selection, dietary notes, and swing-dance song requests—connects to **Google Sheets** (free) or **Formspree**.
 
 ---
@@ -18,9 +18,9 @@ A standalone, zero-build wedding website for **Thy Do & Minh Hoang** (December 2
 
 Everything you need to personalize lives in **[`js/data.js`](js/data.js)**:
 
-1. **Payment handles & QR codes (`config.payments`)**
-   - Update your Venmo `@handle`, Zelle email/phone, and Vietnamese bank account details.
-   - *(Optional)* Save your QR code images into `assets/qr/` (e.g. `assets/qr/venmo-qr.png`, `assets/qr/vietqr.png`) and set `qrImage` in `js/data.js`.
+1. **Venmo handle & QR code (`config.payments.venmo`)**
+   - Configured for **`@Minh-Hoang-1`**.
+   - *(Optional)* Save your Venmo QR code image into `assets/qr/venmo-qr.png` and set `qrImage` in `js/data.js`.
 2. **Add more photos (`photos`)**
    - Drop new photos into `assets/images/` and add an entry to `photos` in `js/data.js`.
 3. **Colors & Fonts (`css/styles.css`)**

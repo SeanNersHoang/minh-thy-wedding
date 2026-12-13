@@ -18,7 +18,7 @@
   <!-- Leaflet for Interactive Saigon Map -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=2" />
 </head>
 <body>
   <!-- Top Announcement Bar -->
@@ -286,7 +286,7 @@
   </footer>
 
   <!-- ==================================================================
-       PAYMENT / CONTRIBUTION MODAL (Venmo / Zelle / VietQR)
+       PAYMENT / CONTRIBUTION MODAL (Venmo)
        ================================================================== -->
   <div class="modal-backdrop" id="gift-modal" hidden role="dialog" aria-modal="true" aria-labelledby="gift-modal-title">
     <div class="modal-dialog">
@@ -305,12 +305,6 @@
           <button type="button" class="amount-chip" data-amount="200">$200</button>
           <input type="number" min="1" step="1" id="gift-custom-amount" class="amount-custom-input" placeholder="$ Other" aria-label="Custom amount in USD" />
         </div>
-      </div>
-
-      <div class="payment-tabs" role="tablist" aria-label="Payment method">
-        <button type="button" class="payment-tab is-active" data-method="venmo" id="tab-venmo" role="tab" aria-selected="true">Venmo</button>
-        <button type="button" class="payment-tab" data-method="zelle" id="tab-zelle" role="tab" aria-selected="false">Zelle</button>
-        <button type="button" class="payment-tab" data-method="vietqr" id="tab-vietqr" role="tab" aria-selected="false">VietQR / Bank</button>
       </div>
 
       <div class="payment-panel" id="payment-panel"></div>
@@ -333,7 +327,7 @@
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- Wedding Data & App Logic -->
-  <script src="js/data.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/data.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>
