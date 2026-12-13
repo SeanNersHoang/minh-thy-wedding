@@ -233,7 +233,6 @@
           <p class="trip-stay-address">${escapeHtml(stay.address)}</p>
           <div class="trip-actions">
             <a href="${escapeHtml(stay.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">${escapeHtml(stay.mapBtn)}</a>
-            <a href="${escapeHtml(stay.bookingUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">${escapeHtml(stay.bookingBtn)}</a>
           </div>
         </div>`
       : '';
@@ -316,11 +315,6 @@
     const icsBtn = $('#schedule-ics-btn', container);
     if (icsBtn) {
       icsBtn.addEventListener('click', () => downloadICS(ev));
-    }
-
-    const hoianIcsBtn = $('#hoian-ics-btn', container);
-    if (hoianIcsBtn && sched.hoian && sched.hoian.icsEvent) {
-      hoianIcsBtn.addEventListener('click', () => downloadICS(sched.hoian.icsEvent));
     }
   }
 

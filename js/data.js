@@ -484,27 +484,13 @@ window.WEDDING_DATA = {
           note: 'A relaxed post-wedding trip for friends and family joining us after Saigon. Flight times below are Minh & Thy’s flights for reference.',
           expandLabel: 'Expand',
           collapseLabel: 'Collapse',
-          addToCalendar: 'Add Trip to Calendar (Dec 26–29)',
           tentative: 'Activities marked TBD are still being finalized — stay tuned!',
           stay: {
             label: 'Where We’re Staying',
             name: 'Hoi An Memories Resort & Spa',
             address: 'Cồn Hến (turn left at 200 Nguyễn Tri Phương), Cẩm Nam, Hội An, Vietnam',
             mapsUrl: 'https://maps.google.com/?q=Hoi+An+Memories+Resort+%26+Spa,+200+Nguyen+Tri+Phuong,+Cam+Nam,+Hoi+An',
-            bookingUrl: 'https://www.booking.com/hotel/vn/hoi-an-memories-resort-and-spa.en-us.html',
-            mapBtn: 'Open in Google Maps',
-            bookingBtn: 'View on Booking.com'
-          },
-          icsEvent: {
-            id: 'hoian-trip',
-            title: 'Minh & Thy Post-Wedding Trip — Hội An',
-            allDayStart: '20261226',
-            allDayEnd: '20261230',
-            venue: 'Hoi An Memories Resort & Spa',
-            address: 'Cồn Hến (200 Nguyễn Tri Phương), Cẩm Nam, Hội An, Vietnam',
-            description: [
-              'Post-wedding getaway in Hội An with Minh & Thy (Dec 26–29, 2026). M&T flights: Dec 26 SGN->DAD VJ630 (16:30–17:50), Dec 29 DAD->HAN VJ524 (15:25–16:45).'
-            ]
+            mapBtn: 'Open in Google Maps'
           },
           days: [
             {
@@ -806,27 +792,13 @@ window.WEDDING_DATA = {
           note: 'Chuyến du lịch thư giãn sau đám cưới dành cho bạn bè và gia đình đồng hành. Giờ bay bên dưới là chuyến bay của Minh & Thy để mọi người tham khảo.',
           expandLabel: 'Mở rộng',
           collapseLabel: 'Thu gọn',
-          addToCalendar: 'Thêm chuyến đi vào Lịch (26–29/12)',
           tentative: 'Các hoạt động ghi (TBD) đang được chốt lịch — tụi mình sẽ cập nhật thêm!',
           stay: {
             label: 'Nơi Lưu Trú',
             name: 'Hoi An Memories Resort & Spa',
             address: 'Cồn Hến (rẽ trái tại số 200 Nguyễn Tri Phương), Phường Cẩm Nam, Hội An',
             mapsUrl: 'https://maps.google.com/?q=Hoi+An+Memories+Resort+%26+Spa,+200+Nguyen+Tri+Phuong,+Cam+Nam,+Hoi+An',
-            bookingUrl: 'https://www.booking.com/hotel/vn/hoi-an-memories-resort-and-spa.en-us.html',
-            mapBtn: 'Mở trên Google Maps',
-            bookingBtn: 'Xem trên Booking.com'
-          },
-          icsEvent: {
-            id: 'hoian-trip',
-            title: 'Chuyến đi Hội An cùng Minh & Thy',
-            allDayStart: '20261226',
-            allDayEnd: '20261230',
-            venue: 'Hoi An Memories Resort & Spa',
-            address: 'Cồn Hến (200 Nguyễn Tri Phương), Phường Cẩm Nam, Hội An',
-            description: [
-              'Chuyến đi Hội An sau tiệc cưới cùng Minh & Thy (26–29/12/2026). Chuyến bay M&T: 26/12 SGN->DAD VJ630 (16:30–17:50), 29/12 DAD->HAN VJ524 (15:25–16:45).'
-            ]
+            mapBtn: 'Mở trên Google Maps'
           },
           days: [
             {
