@@ -638,8 +638,6 @@
     $('#rsvp-guest-names').placeholder = r.labels.guestNamesPlaceholder;
     $('#lbl-dietary').textContent = r.labels.dietary;
     $('#rsvp-dietary').placeholder = r.labels.dietaryPlaceholder;
-    $('#lbl-songNote').textContent = r.labels.songNote;
-    $('#rsvp-song-note').placeholder = r.labels.songNotePlaceholder;
     $('#rsvp-submit').textContent = r.labels.submit;
     $('#rsvp-email-fallback').textContent = r.messages.emailFallbackBtn;
     $('#rsvp-reset-btn').textContent = r.messages.resetBtn;
@@ -656,8 +654,7 @@
         `Party Size: ${payload.partySize}`,
         payload.guestNames ? `Additional Guests: ${payload.guestNames}` : '',
         payload.events ? `Events: ${payload.events}` : '',
-        payload.dietary ? `Dietary Notes: ${payload.dietary}` : '',
-        payload.songNote ? `Song Request / Note: ${payload.songNote}` : ''
+        payload.dietary ? `Dietary Notes: ${payload.dietary}` : ''
       ]
         .filter(Boolean)
         .join('\n')
@@ -705,8 +702,7 @@
         partySize: isAttending ? $('#rsvp-party-size').value : '0',
         guestNames: isAttending ? $('#rsvp-guest-names').value.trim() : '',
         events: isAttending ? 'Wedding Reception at GEM Center (5:30 PM – 10:00 PM)' : '',
-        dietary: isAttending ? $('#rsvp-dietary').value.trim() : '',
-        songNote: $('#rsvp-song-note').value.trim()
+        dietary: isAttending ? $('#rsvp-dietary').value.trim() : ''
       };
 
       const emailPayload = {
@@ -717,7 +713,6 @@
         'Additional Guests': payload.guestNames || '—',
         Events: payload.events || '—',
         'Dietary Notes': payload.dietary || '—',
-        'Song Request / Note': payload.songNote || '—',
         Language: state.lang.toUpperCase(),
         _subject: `Wedding RSVP — ${payload.fullName} (${payload.attending})`,
         _template: 'table',

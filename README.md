@@ -9,7 +9,7 @@ A standalone, zero-build wedding website for **Thy Do & Minh Hoang** (December 2
 - **Interactive Saigon Map**: Built-in Leaflet map pinning **GEM Center**, **Tan Son Nhat Airport (SGN)**, and Districts **1, 3, 2 (Thảo Điền), and 7** with quick-focus pills and Google Maps links.
 - **Schedule with `.ics` Calendar Export**: Guests can download a calendar invite for the *GEM Center Wedding Reception* (with `Asia/Ho_Chi_Minh` timezone).
 - **Standalone Cash-Fund Registry**: Filterable funds with a **Venmo** payment modal (`@Minh-Hoang-1`, copy buttons, prefilled Venmo link, and optional QR image).
-- **Email RSVP Form**: Collects party size, guest names, dietary notes, and swing-dance song requests for the GEM Center reception—emails every response directly to `seannershoang@gmail.com` via FormSubmit (with an automatic email-app fallback).
+- **Email RSVP Form**: Collects party size, guest names, and dietary notes for the GEM Center reception—emails every response directly to `seannershoang@gmail.com` via FormSubmit (with an automatic email-app fallback).
 
 ---
 

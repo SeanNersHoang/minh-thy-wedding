@@ -588,8 +588,6 @@ window.WEDDING_DATA = {
           guestNamesPlaceholder: 'List full names of everyone in your group',
           dietary: 'Dietary Notes or Allergies',
           dietaryPlaceholder: 'Optional — note that the banquet menu is fixed with ingredient cards at each table',
-          songNote: 'Swing Dance Song Request or Note for Minh & Thy',
-          songNotePlaceholder: 'Drop a favorite song or a warm wish for the couple!',
           submit: 'Send RSVP',
           submitting: 'Sending...'
         },
@@ -826,8 +824,6 @@ window.WEDDING_DATA = {
           guestNamesPlaceholder: 'Ghi rõ họ tên mọi người đi cùng bạn',
           dietary: 'Ghi chú dị ứng / ăn kiêng',
           dietaryPlaceholder: 'Không bắt buộc — trên mỗi bàn tiệc đều có danh sách thành phần món ăn',
-          songNote: 'Yêu cầu nhạc Swing hoặc lời chúc gửi Minh & Thy',
-          songNotePlaceholder: 'Gợi ý một bài hát yêu thích hoặc lời chúc cho tụi mình nhé!',
           submit: 'Gửi xác nhận',
           submitting: 'Đang gửi...'
         },
