@@ -413,7 +413,7 @@ window.WEDDING_DATA = {
           mapsUrl: 'https://maps.google.com/?cid=8149787302180688878',
           attire: 'Semi-Formal / Cocktail Attire · Indoor',
           description: [
-            'Join Minh & Thy for their Christmas evening wedding reception at GEM Center (Castor Hall, 5th Floor) — doors open at 6:00 PM, 5-year wood box ritual, dinner banquet, live saxophone, and swing dancing.'
+            'Join Minh & Thy for their Christmas evening wedding reception at GEM Center (Castor Hall, 5th Floor) — doors open at 6:00 PM, wedding ceremony, dinner banquet, live saxophone, and swing dancing.'
           ]
         },
         program: [
@@ -424,8 +424,8 @@ window.WEDDING_DATA = {
           },
           {
             time: '7:00 PM',
-            title: 'Ceremony & 5-Year Wood Box Ritual',
-            desc: 'Entrance of the bride & groom, assembling their handcrafted reclaimed-wood box, sealing letters for their 5th anniversary, and family toasts.'
+            title: 'Wedding Ceremony & Family Toasts',
+            desc: 'Grand entrance of the bride & groom, ceremony celebration, speeches from both families, and champagne cheers.'
           },
           {
             time: '7:30 PM',
@@ -654,7 +654,7 @@ window.WEDDING_DATA = {
           mapsUrl: 'https://maps.google.com/?cid=8149787302180688878',
           attire: 'Trang phục dự tiệc / Cocktail · Trong nhà',
           description: [
-            'Tiệc cưới đêm Giáng sinh của Minh & Thy tại GEM Center (Sảnh Castor, Lầu 5) — đón khách lúc 18:00, nghi thức hộp gỗ 5 năm, khai tiệc, nhạc saxophone và khiêu vũ swing.'
+            'Tiệc cưới đêm Giáng sinh của Minh & Thy tại GEM Center (Sảnh Castor, Lầu 5) — đón khách lúc 18:00, lễ thành hôn, khai tiệc, nhạc saxophone và khiêu vũ swing.'
           ]
         },
         program: [
@@ -665,8 +665,8 @@ window.WEDDING_DATA = {
           },
           {
             time: '19:00',
-            title: 'Nghi lễ & Ghép hộp gỗ 5 năm',
-            desc: 'Cô dâu chú rể tiến vào lễ đường, lắp ghép chiếc hộp gỗ kỷ niệm, niêm phong thư gửi 5 năm sau và dâng rượu tri ân.'
+            title: 'Lễ thành hôn & Nâng ly chúc mừng',
+            desc: 'Cô dâu chú rể tiến vào lễ đường, nghi thức thành hôn, phát biểu của gia đình hai bên và dâng rượu tri ân.'
           },
           {
             time: '19:30',
