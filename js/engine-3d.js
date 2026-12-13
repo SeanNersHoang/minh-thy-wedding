@@ -213,17 +213,7 @@ export function createFullScreen3D(stage, ctx, opts) {
       ${controlsHtml}
     </div>
 
-    <div class="fs3d-overlay" id="fs3d-start-overlay">
-      <div class="fs3d-overlay-card">
-        <span class="eyebrow-badge">${badge}</span>
-        <h2>${title}</h2>
-        <p>${subtitle}</p>
-        <div class="fs3d-legend">${legendHtml}</div>
-        <div class="stage-actions" style="margin-top:0;">
-          <button type="button" class="btn btn-primary btn-lg" id="fs3d-start-btn">${startBtnLabel}</button>
-        </div>
-      </div>
-    </div>
+    <div class="fs3d-countdown" id="fs3d-countdown" aria-live="polite"></div>
 
     <div class="fs3d-overlay" id="fs3d-end-overlay" hidden>
       <div class="fs3d-overlay-card">
@@ -266,6 +256,7 @@ export function createFullScreen3D(stage, ctx, opts) {
   };
   window.addEventListener('resize', onResize);
 
+  let countdownTimer = null;
   const bannerEl = root.querySelector('#fs3d-banner');
   let bannerTimer = null;
 
@@ -308,6 +299,7 @@ export function createFullScreen3D(stage, ctx, opts) {
   });
 
   function dispose() {
+    clearTimeout(countdownTimer);
     document.body.classList.remove('is-playing-3d');
     clearTimeout(bannerTimer);
     window.removeEventListener('resize', onResize);
@@ -328,13 +320,26 @@ export function createFullScreen3D(stage, ctx, opts) {
     setHud,
     complete,
     dispose,
+    // No instruction screen: a quick 3-2-1 countdown, then straight into play.
     onStart(cb) {
-      root.querySelector('#fs3d-start-btn').addEventListener('click', () => {
-        root.querySelector('#fs3d-start-overlay').hidden = true;
+      const cd = root.querySelector('#fs3d-countdown');
+      let n = 3;
+      const step = () => {
+        if (!root.isConnected) return;
+        if (n > 0) {
+          cd.innerHTML = `<span>${n}</span>`;
+          if (ctx.playTone) ctx.playTone(523, 0.09, 'sine', 0.09);
+          n--;
+          countdownTimer = setTimeout(step, 650);
+          return;
+        }
+        cd.hidden = true;
         root.querySelector('#fs3d-controls').hidden = false;
         root.querySelector('#fs3d-progress').hidden = false;
+        if (ctx.playTone) ctx.playTone(880, 0.16, 'triangle', 0.1);
         cb();
-      });
+      };
+      countdownTimer = setTimeout(step, 250);
     }
   };
 }

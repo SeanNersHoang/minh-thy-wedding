@@ -10,7 +10,7 @@ const $ = (sel) => document.querySelector(sel);
 // CONSTANTS & GAME STATE
 // ----------------------------------------------------------------------------
 const LANES = [-2.7, 0, 2.7];
-const ROUND_DURATION = 30; // seconds to GEM Center finish arch
+const ROUND_DURATION = 20; // seconds to GEM Center finish arch
 const BASE_SPEED = 24;
 const MAX_SPEED = 38;
 
@@ -710,7 +710,6 @@ function startGame() {
   scooter.position.set(0, 0, 0);
   scooter.rotation.set(0, 0, 0);
 
-  $('#overlay-start').hidden = true;
   $('#overlay-end').hidden = true;
   $('#touch-controls').hidden = false;
   $('#route-bar').hidden = false;
@@ -794,8 +793,33 @@ container.addEventListener('pointerup', (e) => {
   }
 });
 
-$('#btn-play').addEventListener('click', startGame);
-$('#btn-replay').addEventListener('click', startGame);
+// No instruction screen: a quick 3-2-1 countdown, then straight into the race.
+let countdownTimer = null;
+function countdownThenStart() {
+  clearTimeout(countdownTimer);
+  $('#overlay-end').hidden = true;
+  const cd = $('#countdown');
+  cd.hidden = false;
+  let n = 3;
+  const step = () => {
+    if (n > 0) {
+      cd.innerHTML = `<span>${n}</span>`;
+      n--;
+      countdownTimer = setTimeout(step, 650);
+      return;
+    }
+    cd.hidden = true;
+    startGame();
+  };
+  countdownTimer = setTimeout(step, 250);
+}
+
+// Browsers only allow sound after a tap/key press
+window.addEventListener('pointerdown', initAudio, { once: true });
+window.addEventListener('keydown', initAudio, { once: true });
+
+$('#btn-replay').addEventListener('click', countdownThenStart);
+countdownThenStart();
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;

@@ -9,13 +9,13 @@ import {
   makeLabelSprite,
   createParticlePool,
   createFullScreen3D
-} from './engine-3d.js';
+} from './engine-3d.js?v=2';
 
 // ============================================================================
 // 7. FLOWERS FOR THY, CHOCOLATE FOR MINH 3D (Feb 14 Valentine's Sorter!)
 // ============================================================================
 export function runValentineSort3D(stage, ctx) {
-  const DURATION = 25;
+  const DURATION = ctx.duration || 15;
 
   const GIFTS = [
     { owner: 'thy', label: 'RED ROSES 💐', color: 0xe11d48, shape: 'rose' },
