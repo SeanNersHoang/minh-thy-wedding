@@ -1832,6 +1832,17 @@ main {
     font-size: 16px;
   }
 
+  /* Trip dates ("Sat · Dec 26") are too wide for the narrow time column:
+     stack the date above the activity instead of overlapping it. */
+  .program-row--date {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .program-row--date .program-time {
+    text-align: left;
+  }
+
   .trip-summary {
     padding: 18px 18px;
   }

@@ -55,7 +55,7 @@
       .map(
         (photo, i) => `
         <div class="hero-slide ${i === state.heroIndex ? 'is-active' : ''}" data-slide="${i}">
-          <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt[state.lang] || photo.alt.en)}" style="object-position: ${escapeHtml(photo.focalPoint || 'center 30%')};" ${i > 0 ? 'loading="lazy"' : ''} />
+          <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt[state.lang] || photo.alt.en)}" style="object-position: ${escapeHtml(photo.focalPoint || 'center 30%')};" ${i > 0 ? 'loading="lazy"' : 'fetchpriority="high"'} />
         </div>
       `
       )
@@ -209,7 +209,7 @@
     const rowsHtml = rows
       .map(
         (row) => `
-        <div class="program-row">
+        <div class="program-row ${options.isDate ? 'program-row--date' : ''}">
           <span class="program-time ${options.isDate ? 'trip-date' : ''}">${escapeHtml(row.time || row.date)}</span>
           <div class="program-row-body">
             <h4>${escapeHtml(row.title)}</h4>
