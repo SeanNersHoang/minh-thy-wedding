@@ -60,6 +60,7 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 ## Garden game (Thy's Garden Defense)
 
 - 36 s round (was 20) with a ramp over the whole round: plain squirrels only at first (one every ~3 s → 1.2 s); at 13 s the first armored scout ("An armored squirrel! Tap it 3×!"); armored ones then come more and more often (every ~4 s → 0.35 s); at 24 s "Here comes the squirrel army!" (plain squirrels stop); with 5 s left "They just keep coming!", two at a time, and once every bed is taken extra squirrels pile up cheering on the back fence (`spawnCheerer`, can't be tapped). It's meant to feel hopeless at the end. Squirrels speed up and armored ones dig faster as the round goes on.
+- A ripe plant that a squirrel is coming for (any state but fleeing/victory) doesn't auto-harvest: it trembles and waits until the squirrel is shooed, then gets picked. (Before, plants ripened during the long approach and vanished right as the squirrel arrived.)
 - Every squirrel starts far back by the house (`approach`), scurries to the back fence, leaps over it in an arc (`leap`), lands with a squash and runs for a bed.
 - Each armored squirrel takes 3 taps: the shield flies off, then the helmet/plume/breastplate, then the plain squirrel runs. Hits stun, squash and knock it back. "Garden Saved!" if they wreck 4 beds or fewer, otherwise "The Squirrels Win!". The game clock follows animation time (`playTime`) so slow phones stay fair.
 
