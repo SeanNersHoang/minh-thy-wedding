@@ -560,99 +560,244 @@ export function runGardenBloom3D(stage, ctx) {
   ];
   const leafGreen = new THREE.MeshStandardMaterial({ color: 0x3f9a46, roughness: 0.7, flatShading: true });
   const leafDark = new THREE.MeshStandardMaterial({ color: 0x2c7a37, roughness: 0.75, flatShading: true });
+  const leafLight = new THREE.MeshStandardMaterial({ color: 0x7cc94e, roughness: 0.7, flatShading: true });
+  const leafHeart = new THREE.MeshStandardMaterial({ color: 0xb4e35c, roughness: 0.65, flatShading: true });
   const stemMat = new THREE.MeshStandardMaterial({ color: 0x3b8a3e, roughness: 0.7 });
+  const bladeGeo = new THREE.SphereGeometry(1, 10, 8);
 
-  function leafPair(y, size) {
-    const g = new THREE.Group();
-    [-1, 1].forEach((s) => {
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.16 * size, 8, 6), leafGreen);
-      leaf.scale.set(1.6, 0.35, 0.8);
-      leaf.position.set(s * 0.2 * size, y, 0);
-      leaf.rotation.z = s * 0.4;
-      g.add(leaf);
-    });
-    return g;
+  // ---- easing helpers for natural, staggered growth ----
+  const clamp01 = (x) => Math.min(1, Math.max(0, x));
+  const span = (g, a, b) => clamp01((g - a) / (b - a));
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const popIn = (t) => (t <= 0 ? 0 : 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2); // ease-out with a little overshoot
+
+  // A leaf blade on a hinge: `pivot` turns it around the stem (azimuth), `hinge`
+  // leans it from upright (0) outwards; the blade's base sits on the hinge.
+  function blade(len, wid, mat, thick = 0.035) {
+    const pivot = new THREE.Group();
+    const hinge = new THREE.Group();
+    pivot.add(hinge);
+    const m = new THREE.Mesh(bladeGeo, mat);
+    m.scale.set(wid, len / 2, thick);
+    m.position.y = len / 2;
+    m.rotation.x = 0.12; // slight cup
+    hinge.add(m);
+    return { pivot, hinge };
   }
 
-  // Each plant: `body` grows from seedling to full size; `crop` (flower/fruit) appears near the end.
+  // Seedling leaves every plant starts with (they fade as the real leaves take over)
+  function addCotyledons(group, keep = 0.4) {
+    const leaves = [0, Math.PI].map((az) => {
+      const b = blade(0.15, 0.085, leafLight, 0.03);
+      b.pivot.rotation.y = az;
+      b.pivot.position.y = 0.02;
+      group.add(b.pivot);
+      return b;
+    });
+    return (g) => {
+      const s = popIn(span(g, 0, 0.12)) * (1 - (1 - keep) * span(g, 0.35, 0.65));
+      leaves.forEach((b) => {
+        b.pivot.scale.setScalar(Math.max(0.001, s));
+        b.hinge.rotation.x = 0.3 + 0.9 * smooth(span(g, 0, 0.14));
+      });
+    };
+  }
+
+  // Each plant returns `update(g)` (g = 0 seed … 1 ripe). Parts grow in order: sprout,
+  // stem lengthening, leaves unfurling at their nodes, bud, then the flower/fruit.
   function buildPlant(type) {
     const root = new THREE.Group();
     const body = new THREE.Group();
     const crop = new THREE.Group();
     root.add(body);
     root.add(crop);
+    const steps = [];
+
     if (type.kind === 'sunflower' || type.kind === 'pinkflower') {
-      const tall = type.kind === 'sunflower' ? 1.25 : 0.9;
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, tall, 8), stemMat);
-      stem.position.y = tall / 2;
+      const sun = type.kind === 'sunflower';
+      const tall = sun ? 1.3 : 0.85;
+      steps.push(addCotyledons(body, 0));
+      const stemGeo = new THREE.CylinderGeometry(sun ? 0.045 : 0.032, sun ? 0.065 : 0.045, tall, 8);
+      stemGeo.translate(0, tall / 2, 0);
+      const stem = new THREE.Mesh(stemGeo, stemMat);
       body.add(stem);
-      body.add(leafPair(tall * 0.35, 1.3));
-      body.add(leafPair(tall * 0.65, 1.0));
-      const headY = tall + 0.05;
-      const center = new THREE.Mesh(
-        new THREE.CylinderGeometry(type.kind === 'sunflower' ? 0.2 : 0.1, type.kind === 'sunflower' ? 0.2 : 0.1, 0.08, 16),
-        new THREE.MeshStandardMaterial({ color: type.kind === 'sunflower' ? 0x5c3614 : 0xfde047 })
-      );
-      center.rotation.x = Math.PI / 2 - 0.5;
-      center.position.y = headY;
-      crop.add(center);
-      const petalMat = new THREE.MeshStandardMaterial({ color: type.kind === 'sunflower' ? 0xfacc15 : 0xf472b6, roughness: 0.6 });
-      const petals = type.kind === 'sunflower' ? 12 : 7;
-      const pr = type.kind === 'sunflower' ? 0.34 : 0.22;
-      for (let i = 0; i < petals; i++) {
-        const a = (i / petals) * Math.PI * 2;
-        const p = new THREE.Mesh(new THREE.SphereGeometry(type.kind === 'sunflower' ? 0.12 : 0.11, 8, 6), petalMat);
-        p.scale.set(1.5, 0.6, 0.35);
-        const local = new THREE.Vector3(Math.cos(a) * pr, Math.sin(a) * pr, 0);
-        local.applyAxisAngle(new THREE.Vector3(1, 0, 0), -0.5);
-        p.position.set(local.x, headY + local.y, local.z + 0.02);
-        p.rotation.z = a;
-        p.rotation.x = -0.5;
-        crop.add(p);
-      }
-    } else if (type.kind === 'tomato') {
-      const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.3, 6), new THREE.MeshStandardMaterial({ color: 0xc8a06a }));
-      stake.position.set(0.15, 0.65, -0.1);
-      body.add(stake);
-      [[0, 0.45, 0, 0.32], [-0.18, 0.75, 0.05, 0.26], [0.16, 0.9, -0.04, 0.24], [0, 1.05, 0.02, 0.2]].forEach(([x, y, z, r]) => {
-        const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), leafDark);
-        bush.position.set(x, y, z);
-        body.add(bush);
+      const nodes = sun
+        ? [[0.22, 0, 0.5], [0.22, Math.PI, 0.5], [0.48, Math.PI / 2, 0.44], [0.48, -Math.PI / 2, 0.44], [0.72, 0.6, 0.36]]
+        : [[0.3, 0.4, 0.34], [0.3, Math.PI + 0.4, 0.34], [0.58, Math.PI / 2 + 0.4, 0.27]];
+      const leaves = nodes.map(([f, az, len]) => {
+        const b = blade(len, len * 0.42, leafGreen);
+        b.pivot.rotation.y = az;
+        body.add(b.pivot);
+        return { b, f };
       });
-      const tomatoMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 });
-      [[-0.26, 0.6, 0.2], [0.24, 0.78, 0.18], [0.02, 0.95, 0.24], [-0.12, 0.42, 0.26]].forEach(([x, y, z]) => {
-        const t = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), tomatoMat);
-        t.position.set(x, y, z);
+      // flower head: faces the sky as a bud, turns to the camera as it opens
+      const head = new THREE.Group();
+      crop.add(head);
+      const coreR = sun ? 0.19 : 0.085;
+      const calyx = new THREE.Mesh(bladeGeo, stemMat);
+      calyx.scale.set(coreR * 0.95, coreR * 0.95, coreR * 1.1);
+      calyx.position.z = -coreR * 0.45;
+      head.add(calyx);
+      const disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(coreR, coreR, 0.06, 18),
+        new THREE.MeshStandardMaterial({ color: sun ? 0x5c3614 : 0xfde047, roughness: 0.8 })
+      );
+      disc.rotation.x = Math.PI / 2;
+      disc.position.z = 0.025;
+      head.add(disc);
+      const petalMat = new THREE.MeshStandardMaterial({ color: sun ? 0xfacc15 : 0xf472b6, roughness: 0.6 });
+      const nP = sun ? 14 : 8;
+      const pLen = sun ? 0.34 : 0.2;
+      const pWid = sun ? 0.085 : 0.085;
+      const petals = [];
+      for (let i = 0; i < nP; i++) {
+        const pivot = new THREE.Group();
+        pivot.rotation.z = (i / nP) * Math.PI * 2;
+        const hinge = new THREE.Group();
+        hinge.position.x = coreR * 0.75;
+        pivot.add(hinge);
+        const m = new THREE.Mesh(bladeGeo, petalMat);
+        m.scale.set(pLen / 2, pWid, 0.03);
+        m.position.x = pLen / 2;
+        hinge.add(m);
+        head.add(pivot);
+        petals.push(hinge);
+      }
+      steps.push((g) => {
+        const h = 0.05 + 0.95 * smooth(span(g, 0.06, 0.72));
+        stem.scale.set(0.55 + 0.45 * h, h, 0.55 + 0.45 * h);
+        const tipY = tall * h;
+        leaves.forEach(({ b, f }) => {
+          const t = span(h, f + 0.04, f + 0.3);
+          b.pivot.position.y = f * tall * h;
+          b.pivot.scale.setScalar(Math.max(0.001, popIn(t)));
+          b.hinge.rotation.x = 0.15 + 0.95 * smooth(t);
+        });
+        const bud = span(g, 0.42, 0.7);
+        const open = smooth(span(g, 0.74, 0.97));
+        head.visible = bud > 0;
+        head.position.y = tipY;
+        head.scale.setScalar(Math.max(0.001, 0.35 + 0.65 * popIn(bud)));
+        head.rotation.x = -Math.PI / 2 + (Math.PI / 2 - 0.45) * open; // sky → camera
+        disc.scale.setScalar(0.35 + 0.65 * open);
+        petals.forEach((hg) => {
+          hg.rotation.y = -1.5 * (1 - open); // folded into a bud → flat
+          hg.scale.setScalar(0.45 + 0.55 * open);
+        });
+      });
+    } else if (type.kind === 'tomato') {
+      const tall = 1.15;
+      steps.push(addCotyledons(body, 0));
+      const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.35, 6), new THREE.MeshStandardMaterial({ color: 0xc8a06a }));
+      stake.position.set(0.16, 0.6, -0.12);
+      body.add(stake);
+      const vineGeo = new THREE.CylinderGeometry(0.035, 0.055, tall, 7);
+      vineGeo.translate(0, tall / 2, 0);
+      const vine = new THREE.Mesh(vineGeo, stemMat);
+      body.add(vine);
+      const nodes = [[0.2, 0.3], [0.38, 2.4], [0.56, 4.3], [0.74, 1.2], [0.9, 3.3]];
+      const leaves = nodes.map(([f, az], i) => {
+        const b = blade(0.34 - i * 0.03, 0.14, leafDark);
+        b.pivot.rotation.y = az;
+        body.add(b.pivot);
+        const tuft = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 - i * 0.012, 0), leafGreen);
+        body.add(tuft);
+        return { b, f, tuft, az };
+      });
+      const tomMat = new THREE.MeshStandardMaterial({ color: 0x7cc142, roughness: 0.35 });
+      const green = new THREE.Color(0x7cc142);
+      const red = new THREE.Color(0xdc2626);
+      const fruit = [[0.34, -0.2, 0.2], [0.52, 0.22, 0.18], [0.7, -0.14, 0.22], [0.84, 0.12, 0.2]].map(([f, x, z]) => {
+        const t = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), tomMat);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.05, 5), stemMat);
+        cap.position.y = 0.1;
+        cap.rotation.x = Math.PI;
+        t.add(cap);
         crop.add(t);
+        return { t, f, x, z };
+      });
+      steps.push((g) => {
+        const h = 0.05 + 0.95 * smooth(span(g, 0.06, 0.7));
+        vine.scale.set(0.6 + 0.4 * h, h, 0.6 + 0.4 * h);
+        stake.visible = g > 0.12;
+        leaves.forEach(({ b, f, tuft, az }) => {
+          const t = span(h, f + 0.02, f + 0.25);
+          const y = f * tall * h;
+          b.pivot.position.y = y;
+          b.pivot.scale.setScalar(Math.max(0.001, popIn(t)));
+          b.hinge.rotation.x = 0.2 + 0.9 * smooth(t);
+          tuft.position.set(Math.sin(az) * 0.06, y + 0.04, Math.cos(az) * 0.06);
+          tuft.scale.setScalar(Math.max(0.001, popIn(span(t, 0.3, 1))));
+        });
+        const ft = span(g, 0.6, 0.86);
+        fruit.forEach(({ t, f, x, z }, i) => {
+          const s = popIn(span(ft, i * 0.12, 0.6 + i * 0.12));
+          t.visible = s > 0;
+          t.scale.setScalar(Math.max(0.001, s));
+          t.position.set(x, f * tall * h - 0.06, z);
+        });
+        tomMat.color.copy(green).lerp(red, smooth(span(g, 0.8, 1))); // ripen green → red
       });
     } else if (type.kind === 'carrot') {
+      const fronds = [];
       for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2;
-        const frond = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.75, 5), leafGreen);
-        frond.position.set(Math.cos(a) * 0.08, 0.42, Math.sin(a) * 0.08);
-        frond.rotation.z = -Math.cos(a) * 0.45;
-        frond.rotation.x = Math.sin(a) * 0.45;
-        body.add(frond);
+        const b = blade(0.5 + (i % 3) * 0.08, 0.05, i % 2 ? leafGreen : leafLight, 0.03);
+        b.pivot.rotation.y = (i / 7) * Math.PI * 2;
+        b.pivot.position.y = 0.04;
+        body.add(b.pivot);
+        // feathery leaflets along each frond
+        for (let k = 0; k < 3; k++) {
+          const lf = new THREE.Mesh(bladeGeo, leafGreen);
+          lf.scale.set(0.07, 0.04, 0.02);
+          lf.position.set(k % 2 ? 0.05 : -0.05, 0.2 + k * 0.12, 0);
+          b.hinge.add(lf);
+        }
+        fronds.push(b);
       }
-      const carrot = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.5, 10), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 }));
-      carrot.rotation.x = Math.PI;
-      carrot.position.y = 0.12;
-      crop.add(carrot);
-    } else {
-      // Lettuce: layered leafy head
-      [[0, 0.22, 0.34], [0, 0.32, 0.27], [0, 0.42, 0.2]].forEach(([x, y, r], i) => {
-        const head = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), i === 0 ? leafDark : leafGreen);
-        head.scale.y = 0.7;
-        head.position.set(x, y, 0);
-        body.add(head);
+      const shoulder = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.5, 12), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 }));
+      shoulder.rotation.x = Math.PI;
+      crop.add(shoulder);
+      steps.push((g) => {
+        fronds.forEach((b, i) => {
+          const t = span(g, 0.02 + i * 0.06, 0.4 + i * 0.06);
+          b.pivot.scale.set(Math.max(0.001, popIn(t)), Math.max(0.001, smooth(t)), Math.max(0.001, popIn(t)));
+          b.hinge.rotation.x = 0.1 + (0.35 + (i % 3) * 0.12) * smooth(t);
+        });
+        // the orange top swells and peeks out of the soil when it's ready
+        const c = smooth(span(g, 0.55, 1));
+        shoulder.visible = c > 0;
+        shoulder.scale.set(0.35 + 0.65 * c, 1, 0.35 + 0.65 * c);
+        shoulder.position.y = -0.24 + 0.08 * c;
       });
-      const shine = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), new THREE.MeshStandardMaterial({ color: 0xa3e635, roughness: 0.6 }));
-      shine.position.y = 0.52;
-      crop.add(shine);
+    } else {
+      // Lettuce: an open rosette — dark outer leaves spread out first, then lighter
+      // leaves, then a pale cupped heart in the middle.
+      const rings = [
+        { n: 7, len: 0.42, wid: 0.21, lean: 1.2, mat: leafGreen, a: 0.0, b: 0.45 },
+        { n: 6, len: 0.34, wid: 0.19, lean: 0.75, mat: leafLight, a: 0.28, b: 0.72 },
+        { n: 4, len: 0.25, wid: 0.17, lean: 0.28, mat: leafHeart, a: 0.55, b: 0.95 }
+      ];
+      const leaves = [];
+      rings.forEach((r, ri) => {
+        for (let i = 0; i < r.n; i++) {
+          const b = blade(r.len, r.wid, r.mat, 0.05);
+          b.pivot.rotation.y = (i / r.n) * Math.PI * 2 + ri * 0.4;
+          b.pivot.position.y = 0.02 + ri * 0.03;
+          (ri === 2 ? crop : body).add(b.pivot);
+          leaves.push({ b, r, i });
+        }
+      });
+      steps.push((g) => {
+        leaves.forEach(({ b, r, i }) => {
+          const t = span(g, r.a + (i / r.n) * 0.08, r.b);
+          b.pivot.scale.setScalar(Math.max(0.001, popIn(t)));
+          b.hinge.rotation.x = 0.1 + (r.lean - 0.1) * smooth(t); // unfurls outwards
+        });
+      });
     }
     shadowize(root, true, false);
     root.position.y = 0.66;
-    return { root, body, crop };
+    return { root, body, crop, update: (g) => steps.forEach((f) => f(g)) };
   }
 
   function plantSeedling(b, headStart = 0) {
@@ -672,12 +817,7 @@ export function runGardenBloom3D(stage, ctx) {
   }
 
   function applyGrowth(pl) {
-    const g = Math.min(1, pl.growth);
-    const bodyScale = 0.22 + 0.78 * Math.min(1, g / 0.85);
-    pl.body.scale.setScalar(bodyScale);
-    const cropT = THREE.MathUtils.clamp((g - 0.7) / 0.3, 0, 1);
-    pl.crop.visible = cropT > 0;
-    pl.crop.scale.setScalar(Math.max(0.01, cropT) * bodyScale);
+    pl.update(Math.min(1, pl.growth));
   }
 
   // Floating text helper (unused: the owner wants no score or "Clank!" text in the scene)
@@ -947,6 +1087,23 @@ export function runGardenBloom3D(stage, ctx) {
 
   // Every bed starts with a seedling at a slightly different stage
   beds.forEach((b, i) => plantSeedling(b, 0.12 + ((i * 37) % 9) / 9 * 0.45));
+  // Test hook (?debug=1): show one plant kind at 9 growth stages, frozen
+  try {
+    if (new URLSearchParams(window.location.search).get('debug') === '1') {
+      window.__garden = {
+        show(kind, stages) {
+          beds.forEach((b, i) => {
+            if (b.plant) b.group.remove(b.plant.root);
+            const type = PLANT_TYPES.find((p) => p.kind === kind);
+            const p = buildPlant(type);
+            b.group.add(p.root);
+            b.plant = { type, ...p, growth: stages[i], growTime: 1e9, ripeTimer: 0, digProgress: 0 };
+            applyGrowth(b.plant);
+          });
+        }
+      };
+    }
+  } catch (_) {}
 
   shell.onStart(() => {
     phase = 'playing';

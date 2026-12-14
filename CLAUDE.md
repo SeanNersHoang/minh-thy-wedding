@@ -61,6 +61,8 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 
 - With 8 s left, armoured squirrels invade every bed. Each takes 3 taps: the shield flies off, then the helmet/plume/breastplate, then the plain squirrel runs. Hits stun, squash and knock it back. "Garden Saved!" if they wreck 3 beds or fewer, otherwise "The Squirrels Win!". The game clock follows animation time (`playTime`) so slow phones stay fair.
 
+- Plants grow in natural stages (`buildPlant` returns `update(g)`, g 0→1): seedling leaves, stem lengthening, leaves unfurling at their nodes as the stem passes them, a bud that faces the sky and turns to the camera as the petals open; tomatoes appear green and ripen red; carrot tops swell out of the soil; lettuce is an open rosette (dark outer leaves → light inner → pale heart). Test hook: `?debug=1` then `window.__garden.show(kind, [9 growth values])`.
+
 ## Crossing game (Rush Hour Crossing)
 
 - Progressively harder: `difficulty` goes 0→1 over the round (+0.15 per crossing). Traffic speed goes from 0.62x to 1.5x, and extra bikes/cars (bike lanes 2→5, car lanes 1→3) drive in from off-screen. Banners at 0.4 ("Rush hour is building!") and 0.8 ("Peak rush hour!"). No pickups (the iced coffee was removed so players focus). Getting hit by any vehicle sends the player back to the starting curb (no point penalty; rows already walked that pass don't score again). Reception `par` is 800.
