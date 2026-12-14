@@ -28,9 +28,13 @@
 </head>
 <body>
   <header>
-    <h1>Hà Giang at Sunset — desktop &amp; mobile</h1>
+    <h1>Desktop &amp; mobile preview</h1>
     <div class="controls">
       <button type="button" id="restart">↻ Start both together</button>
+      <select id="film" aria-label="Film">
+        <option value="ha-giang">Hà Giang at Sunset</option>
+        <option value="our-story">Our Story</option>
+      </select>
       <select id="fx" aria-label="Look">
         <option value="">Full look (default)</option>
         <option value="none">Plain (no upgrades)</option>
@@ -83,8 +87,9 @@
       desk.src = 'about:blank';
       phone.src = 'about:blank';
       setTimeout(() => {
-        desk.src = 'ha-giang.html' + q;
-        phone.src = 'ha-giang.html' + q;
+        const film = document.getElementById('film').value;
+        desk.src = film + '.html' + q;
+        phone.src = film + '.html' + q;
       }, 50);
     }
     document.getElementById('restart').addEventListener('click', start);
@@ -94,6 +99,11 @@
       start();
     });
     document.getElementById('fx').addEventListener('change', start);
+    document.getElementById('film').addEventListener('change', start);
+    {
+      const f = new URLSearchParams(location.search).get('film');
+      if (f === 'our-story') document.getElementById('film').value = 'our-story';
+    }
     window.addEventListener('resize', layout);
     layout();
     start();
