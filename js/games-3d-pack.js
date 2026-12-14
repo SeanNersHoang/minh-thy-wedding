@@ -348,30 +348,34 @@ function runCrossStreet3D(stage, ctx) {
   const L = pickLang(ctx, {
     en: {
       title: 'Rush Hour<br />Crossing',
-      subtitle: 'Golden hour in District 1! Walk steadily across waves of 3D motorbikes & Grab taxis, grab iced coffee, and reach GEM Center!',
+      subtitle: 'Golden hour in District 1! Walk steadily across waves of motorbikes & Grab taxis and reach GEM Center. Traffic builds as rush hour kicks in!',
       legend: `
       <div><strong>TAP / ↑</strong>Hop Forward<br />One Lane</div>
       <div><strong>← / →</strong>Sidestep<br />Traffic</div>
-      <div><strong>☕ &amp; ★</strong>+60 Coffee<br />+200 Crossing</div>
+      <div><strong>🚦</strong>Traffic gets<br />busier &amp; faster</div>
     `,
       start: 'Cross District 1 →',
       hop: 'HOP ↑',
       go: 'CROSS TO GEM CENTER!',
       beep: 'BEEP BEEP! -50',
+      busier: 'Rush hour is building! 🛵',
+      peak: 'Peak rush hour! 🚦',
       summary: (n) => `Saigon traffic pro! You crossed the boulevard ${n} time${n === 1 ? '' : 's'}!`
     },
     vi: {
       title: 'Qua Đường<br />Giờ Cao Điểm',
-      subtitle: 'Hoàng hôn ở Quận 1! Bước đều qua dòng xe máy và taxi Grab, nhặt ly cà phê sữa đá và đến GEM Center!',
+      subtitle: 'Hoàng hôn ở Quận 1! Bước đều qua dòng xe máy và taxi Grab để đến GEM Center. Xe càng lúc càng đông khi vào giờ cao điểm!',
       legend: `
       <div><strong>CHẠM / ↑</strong>Tiến lên<br />một làn</div>
       <div><strong>← / →</strong>Né<br />xe cộ</div>
-      <div><strong>☕ &amp; ★</strong>+60 cà phê<br />+200 qua đường</div>
+      <div><strong>🚦</strong>Xe càng lúc<br />càng đông &amp; nhanh</div>
     `,
       start: 'Băng qua Quận 1 →',
       hop: 'TIẾN ↑',
       go: 'ĐẾN GEM CENTER NÀO!',
       beep: 'BÍP BÍP! -50',
+      busier: 'Xe bắt đầu đông rồi! 🛵',
+      peak: 'Cao điểm rồi! 🚦',
       summary: (n) => `Cao thủ qua đường Sài Gòn! Bạn đã băng qua ${n} lần!`
     }
   });
@@ -556,43 +560,43 @@ function runCrossStreet3D(stage, ctx) {
     return g;
   }
 
+  // Progressive difficulty: every lane starts calm and slow; as time passes (and with
+  // each crossing) traffic speeds up and extra bikes/cars join from off-screen.
   ROAD_ROWS.forEach((row, idx) => {
     const dir = idx % 2 === 0 ? 1 : -1;
     const speed = 3.8 + (idx % 3) * 1.15;
     const isCarLane = row === 2 || row === 6;
-    const count = isCarLane ? 2 : 3;
-    for (let i = 0; i < count; i++) {
+    const base = isCarLane ? 1 : 2;
+    const max = isCarLane ? 3 : 5;
+    for (let i = 0; i < max; i++) {
       const m = makeVehicle(isCarLane, dir);
-      const x = -13 + (i * 26) / count + Math.random() * 2.5;
+      const on = i < base;
+      const x = on ? -13 + (i * 26) / base + Math.random() * 2.5 : 30;
       m.position.set(x, 0, -row * ROW_SIZE);
+      m.visible = on;
       scene.add(m);
-      vehicles.push({ mesh: m, row, dir, speed, halfW: isCarLane ? 1.25 : 0.72 });
+      vehicles.push({ mesh: m, row, dir, speed, halfW: isCarLane ? 1.25 : 0.72, on, rank: i, base, max });
     }
   });
-
-  // Bonus 3D Iced Coffees
-  const coffees = [];
-  function spawnCoffees() {
-    coffees.forEach((c) => scene.remove(c.mesh));
-    coffees.length = 0;
-    [2, 5, 7].forEach((r) => {
-      const g = new THREE.Group();
-      const cup = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.28, 0.2, 0.64, 12),
-        new THREE.MeshStandardMaterial({ color: 0xd4a373, emissive: 0x5c360d, emissiveIntensity: 0.35 })
-      );
-      cup.position.y = 0.5;
-      g.add(cup);
-      const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.4, 6), new THREE.MeshBasicMaterial({ color: 0x0a3d1f }));
-      straw.position.y = 0.92;
-      g.add(straw);
-      const col = Math.floor(Math.random() * 5) - 2;
-      g.position.set(col * 1.8, 0, -r * ROW_SIZE);
-      scene.add(g);
-      coffees.push({ mesh: g, row: r, x: col * 1.8, taken: false });
+  let difficulty = 0; // 0 = calm start, 1 = peak rush hour
+  let shownBusier = false;
+  let shownPeak = false;
+  function updateTraffic() {
+    vehicles.forEach((v) => {
+      if (v.on) return;
+      const want = v.base + Math.floor(difficulty * (v.max - v.base) + 0.15);
+      if (v.rank >= want) return;
+      // enter from the edge the lane flows from, only when there is a gap there
+      const entry = v.dir > 0 ? -16 : 16;
+      const gap = v.halfW * 2 + 2.2;
+      const clear = vehicles.every((o) => !o.on || o.row !== v.row || Math.abs(o.mesh.position.x - entry) > gap);
+      if (!clear) return;
+      v.on = true;
+      v.mesh.visible = true;
+      v.mesh.position.x = entry;
     });
   }
-  spawnCoffees();
+
 
   const particles = createParticlePool(scene);
 
@@ -632,7 +636,6 @@ function runCrossStreet3D(stage, ctx) {
       particles.burst(new THREE.Vector3(col * 1.8, 1.1, -row * ROW_SIZE), 0xf5d27a, 24);
       row = 0;
       maxRowThisPass = 0;
-      spawnCoffees();
     }
   }
 
@@ -672,8 +675,23 @@ function runCrossStreet3D(stage, ctx) {
     const dt = Math.min(0.05, clock.getDelta());
 
     // Traffic always flows even behind Start Card!
+    if (phase === 'playing') {
+      const t = Math.min(1, (performance.now() - startTime) / 1000 / DURATION);
+      difficulty = Math.min(1, t * 0.8 + crossings * 0.15);
+      if (!shownBusier && difficulty >= 0.4) {
+        shownBusier = true;
+        shell.showBanner(L.busier, false);
+      }
+      if (!shownPeak && difficulty >= 0.8) {
+        shownPeak = true;
+        shell.showBanner(L.peak, true);
+      }
+    }
+    updateTraffic();
+    const pace = 0.62 + 0.88 * difficulty; // 0.62x at the start → 1.5x at peak
     vehicles.forEach((v) => {
-      v.mesh.position.x += v.dir * v.speed * dt;
+      if (!v.on) return;
+      v.mesh.position.x += v.dir * v.speed * pace * dt;
       if (v.mesh.position.x > 16) v.mesh.position.x = -16;
       if (v.mesh.position.x < -16) v.mesh.position.x = 16;
 
@@ -688,18 +706,6 @@ function runCrossStreet3D(stage, ctx) {
       }
     });
 
-    coffees.forEach((c) => {
-      if (c.taken) return;
-      c.mesh.rotation.y += dt * 2.8;
-      if (phase === 'playing' && c.row === row && Math.abs(c.x - guest.position.x) < 0.9) {
-        c.taken = true;
-        scene.remove(c.mesh);
-        score += 60;
-        shell.showBanner('CÀ PHÊ SỮA ĐÁ! +60', false);
-        ctx.sfx.pickup();
-        particles.burst(c.mesh.position, 0xf5d27a, 14);
-      }
-    });
 
     guest.position.x += (col * 1.8 - guest.position.x) * Math.min(1, dt * 18);
     guest.position.z += (-row * ROW_SIZE - guest.position.z) * Math.min(1, dt * 18);
