@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX } from './engine-3d.js?v=15';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX } from './engine-3d.js?v=16';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -1067,13 +1067,13 @@ function runRhythm3D(stage, ctx) {
   skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   scene.add(new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
 
-  // Setting (owner is choosing): ?dance=classic | ballroom | garden | swing
+  // Setting: ballroom by default (owner's pick); ?dance=classic | garden | swing to compare
   const DV = (() => {
     try {
       const v = new URLSearchParams(window.location.search).get('dance');
       if (['classic', 'ballroom', 'garden', 'swing'].includes(v)) return v;
     } catch (_) {}
-    return 'classic';
+    return 'ballroom'; // owner's pick
   })();
   buildDanceSetting(scene, DV);
 
@@ -1126,24 +1126,45 @@ function runRhythm3D(stage, ctx) {
     });
   }
 
-  // Reception guests dancing along both sides of the floor
-  const outfitColors = [0x0a3d1f, 0x7f1d1d, 0x1e3a5f, 0xfcf3e6, 0xbe185d, 0x3f2a56, 0xe0b354, 0x14532d];
+  // Reception guests dancing along both sides of the floor: a random mix of men and
+  // women (front and back rows), each with their own outfit, colours and hair.
+  let seed = 20261225;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+  const dressColors = [0x0a3d1f, 0x7f1d1d, 0x1e3a5f, 0xbe185d, 0x3f2a56, 0xe0b354, 0xf9a8d4, 0x0e7490, 0xfcf3e6, 0xc2410c];
+  const aoDaiColors = [0xdc2626, 0xf9a8d4, 0x2563eb, 0xfacc15, 0x0e7490, 0xfcf3e6, 0x7c3aed];
+  const suitColors = [0x1c1c24, 0x1e3a5f, 0x3f3f46, 0x14532d, 0x7c5c3c, 0xe7e0d2];
+  const shirtColors = [0xfcf8f5, 0xdbeafe, 0xfde68a, 0xfecaca, 0xd1fae5, 0x7f1d1d];
+  const hairColors = [0x1f1a17, 0x2a1d15, 0x3b2a20, 0x4a3020, 0x6b4423, 0x111111];
+  const skins = [0xf6d2b0, 0xf1c6a0, 0xe0b08a, 0xc99470, 0xa8754f];
+  const ties = [0x7f1d1d, 0xbe185d, 0xe0b354, 0x1e3a5f, 0x14532d];
   const crowd = [];
   for (let z = -1.5, i = 0; z >= -26; z -= 2.2, i++) {
     [-1, 1].forEach((side, j) => {
-      const isDress = (i + j) % 2 === 0;
+      const woman = rnd() < 0.5;
+      const outfit = woman ? pick(['dress', 'dress', 'gown', 'aodai', 'aodai']) : pick(['shirt', 'suit', 'suit', 'suspenders']);
+      const top = outfit === 'aodai' ? pick(aoDaiColors) : woman ? pick(dressColors) : outfit === 'suit' ? pick(suitColors) : pick(shirtColors);
+      const hairStyle = woman ? pick(['long', 'long', 'bob', 'bun', 'ponytail']) : pick(['short', 'short', 'crop', 'quiff']);
       const person = makePerson({
-        top: outfitColors[(i * 2 + j) % outfitColors.length],
-        bottom: 0x1c1c24,
-        dress: isDress,
-        longHair: isDress,
-        skin: [0xf1c6a0, 0xe0b08a, 0xc99470][(i + j) % 3]
+        top,
+        bottom: outfit === 'aodai' ? pick([0xfbf8f1, 0xfbf8f1, 0x1c1c24]) : pick([0x1c1c24, 0x2f3542, 0x3d3f45, 0x5b4636]),
+        dress: woman,
+        longHair: woman && hairStyle !== 'bun' && hairStyle !== 'ponytail',
+        outfit,
+        hairStyle,
+        hair: pick(hairColors),
+        skin: pick(skins),
+        accent: pick(ties),
+        sweep: rnd() < 0.5 ? -1 : 1,
+        glasses: rnd() < 0.18,
+        flower: woman && rnd() < 0.3 ? pick([0xf9a8d4, 0xfde68a, 0xffffff, 0xf87171]) : null
       });
-      person.position.set(side * (4.9 + ((i + j) % 2) * 0.9), 0, z + j * 0.6);
-      person.rotation.y = side < 0 ? 0.9 : -0.9;
-      person.scale.setScalar(1.35);
+      const back = rnd() < 0.5;
+      person.position.set(side * (4.9 + (back ? 0.9 : 0) + rnd() * 0.25), 0, z + j * 0.6 + (rnd() - 0.5) * 0.5);
+      person.rotation.y = (side < 0 ? 0.9 : -0.9) + (rnd() - 0.5) * 0.4;
+      person.scale.setScalar(1.3 + rnd() * 0.12);
       scene.add(person);
-      crowd.push({ mesh: person, phase: Math.random() * Math.PI * 2 });
+      crowd.push({ mesh: person, phase: rnd() * Math.PI * 2 });
     });
   }
 
