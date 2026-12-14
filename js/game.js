@@ -168,8 +168,8 @@
           },
           answer: 2,
           fact: {
-            en: 'Steady confidence! Put it to the test in Cross the Vietnam Street next!',
-            vi: 'Cứ bình tĩnh và tự tin! Thử ngay trong trò Băng Qua Đường Sài Gòn tiếp theo!'
+            en: 'Steady confidence! Put it to the test in Rush Hour Crossing next!',
+            vi: 'Cứ bình tĩnh và tự tin! Thử ngay trong trò Qua Đường Giờ Cao Điểm tiếp theo!'
           }
         }
       ]
@@ -320,8 +320,8 @@
           },
           answer: 1,
           fact: {
-            en: 'Merry Christmas & congratulations Minh & Thy! Time for the Dance-Floor finale!',
-            vi: 'Giáng sinh an lành & chúc mừng Minh & Thy! Đến màn kết trên sàn nhảy rồi!'
+            en: 'Merry Christmas & congratulations Minh & Thy! Time for the finale: Swing Into It!',
+            vi: 'Giáng sinh an lành & chúc mừng Minh & Thy! Đến màn kết: Nhảy Swing Thôi!'
           }
         }
       ]
@@ -340,10 +340,10 @@
   const SHOW_PLAN = [
     { type: 'quiz', blockKey: 'ch1_vietnam', pick: [0, 1, 3] },
     { type: 'quiz', blockKey: 'ch2_saigon', pick: [1, 2, 3] },
-    { type: 'cross3d', run: 'runCrossStreet3D', par: 1200, name: { en: 'Cross the Vietnam Street', vi: 'Băng Qua Đường Sài Gòn' } },
+    { type: 'cross3d', run: 'runCrossStreet3D', par: 1200, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
     { type: 'quiz', blockKey: 'ch3_snacks', pick: [1, 2, 3] },
     { type: 'quiz', blockKey: 'ch4_dance', pick: [0, 1, 3] },
-    { type: 'rhythm3d', run: 'runRhythm3D', par: 3600, name: { en: 'Dance-Floor Rhythm Finale', vi: 'Sàn Nhảy Theo Nhịp' } }
+    { type: 'rhythm3d', run: 'runRhythm3D', par: 3600, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } }
   ];
   const TOTAL_QUESTIONS = SHOW_PLAN.filter((r) => r.type === 'quiz').reduce((n, r) => n + r.pick.length, 0);
 

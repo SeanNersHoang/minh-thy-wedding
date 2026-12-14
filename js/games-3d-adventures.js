@@ -1,7 +1,7 @@
 /**
  * MINH & THY — HOBBY FULL-BLEED 3D GAMES
- *   runWoodChop3D      — 🪓 Minh's 3D Wood Chopper (Timberman in Tahoe!)
- *   runGardenBloom3D   — 🌻 Thy's 3D Backyard Garden vs. Squirrels!
+ *   runWoodChop3D      — 🪓 Timber! (Minh's wood chopper in Tahoe)
+ *   runGardenBloom3D   — 🌻 Thy's Garden Defense (garden vs. squirrels)
  */
 import {
   THREE,
@@ -19,14 +19,14 @@ import {
 } from './engine-3d.js?v=13';
 
 // ============================================================================
-// 4. MINH'S 3D WOOD CHOPPER (Timberman-Style 3D Lumberjack in Tahoe Sunset!)
+// 4. TIMBER! — MINH'S WOOD CHOPPER (Timberman-Style 3D Lumberjack in Tahoe Sunset!)
 // ============================================================================
 export function runWoodChop3D(stage, ctx) {
   const DURATION = ctx.duration || 15;
 
   const shell = createFullScreen3D(stage, ctx, {
     badge: '3D WebGL · Minh’s Woodworking & Tahoe',
-    title: "Minh's 3D<br />Wood Chopper",
+    title: 'Timber!',
     subtitle: 'Chop the towering pine trunk for Minh’s next woodworking project! Tap LEFT or RIGHT to swing your 3D axe—stay on the opposite side of overhanging branches!',
     legendHtml: `
       <div><strong>🪓 LEFT / RIGHT</strong>Chop Fast &amp;<br />Send Logs Flying</div>
@@ -403,14 +403,14 @@ export function runWoodChop3D(stage, ctx) {
 }
 
 // ============================================================================
-// 5. THY'S 3D BACKYARD GARDEN VS. SQUIRRELS (Raised Beds + Sneaky Squirrels!)
+// 5. THY'S GARDEN DEFENSE — BACKYARD GARDEN VS. SQUIRRELS (Raised Beds + Sneaky Squirrels!)
 // ============================================================================
 export function runGardenBloom3D(stage, ctx) {
   const DURATION = ctx.duration || 20;
 
   const shell = createFullScreen3D(stage, ctx, {
     badge: '3D WebGL · Thy’s Backyard Garden',
-    title: "Thy's Backyard<br />Garden vs. Squirrels",
+    title: "Thy's Garden<br />Defense",
     subtitle: 'Thy’s seedlings grow into sunflowers, tomatoes, carrots & lettuce—tap sneaky squirrels before they dig up the garden!',
     legendHtml: `
       <div><strong>🌱 GROW</strong>Ripe plants<br />harvest (+100)</div>

@@ -1,6 +1,6 @@
 /**
  * MINH & THY — ROMANCE FULL-BLEED 3D GAME
- *   runValentineSort3D   — 💐🍫 Flowers for Thy, Chocolate for Minh 3D
+ *   runValentineSort3D   — 💐🍫 His & Hers (flowers for Thy, chocolate for Minh)
  */
 import {
   THREE,
@@ -17,7 +17,7 @@ import {
 } from './engine-3d.js?v=13';
 
 // ============================================================================
-// 7. FLOWERS FOR THY, CHOCOLATE FOR MINH 3D (Feb 14 Valentine's Sorter!)
+// 7. HIS & HERS — FLOWERS FOR THY, CHOCOLATE FOR MINH (Feb 14 Valentine's Sorter!)
 // ============================================================================
 export function runValentineSort3D(stage, ctx) {
   const DURATION = ctx.duration || 15;
@@ -40,7 +40,7 @@ export function runValentineSort3D(stage, ctx) {
 
   const shell = createFullScreen3D(stage, ctx, {
     badge: '3D WebGL · Feb 14 Valentine’s Tradition',
-    title: 'Flowers for Thy,<br />Chocolate for Minh',
+    title: 'His &amp; Hers',
     subtitle: 'Every Feb 14, Thy keeps the flowers (and gummy bears!) while Minh happily eats all the chocolate! Swipe or tap LEFT for Thy, RIGHT for Minh!',
     legendHtml: `
       <div><strong>← FOR THY</strong>Flowers, Pots<br />&amp; Gummy Bears</div>

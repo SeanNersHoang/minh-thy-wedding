@@ -341,13 +341,13 @@ function createFullScreen3D(stage, ctx, opts) {
 }
 
 // ============================================================================
-// 2. CROSS THE VIETNAM STREET 3D (Golden-Hour Sunset Boulevard + Skyline!)
+// 2. RUSH HOUR CROSSING (Golden-Hour Sunset Boulevard + Skyline!)
 // ============================================================================
 function runCrossStreet3D(stage, ctx) {
   const DURATION = ctx.duration || 20;
   const L = pickLang(ctx, {
     en: {
-      title: 'Cross the Vietnam<br />Street 3D',
+      title: 'Rush Hour<br />Crossing',
       subtitle: 'Golden hour in District 1! Walk steadily across waves of 3D motorbikes & Grab taxis, grab iced coffee, and reach GEM Center!',
       legend: `
       <div><strong>TAP / ↑</strong>Hop Forward<br />One Lane</div>
@@ -361,7 +361,7 @@ function runCrossStreet3D(stage, ctx) {
       summary: (n) => `Saigon traffic pro! You crossed the boulevard ${n} time${n === 1 ? '' : 's'}!`
     },
     vi: {
-      title: 'Băng Qua Đường<br />Sài Gòn 3D',
+      title: 'Qua Đường<br />Giờ Cao Điểm',
       subtitle: 'Hoàng hôn ở Quận 1! Bước đều qua dòng xe máy và taxi Grab, nhặt ly cà phê sữa đá và đến GEM Center!',
       legend: `
       <div><strong>CHẠM / ↑</strong>Tiến lên<br />một làn</div>
@@ -754,13 +754,13 @@ function runCrossStreet3D(stage, ctx) {
 }
 
 // ============================================================================
-// 4. 3D DANCE-FLOOR RHYTHM HIGHWAY (GEM Center Castor Hall Grand Stage 3D!)
+// 4. SWING INTO IT — DANCE-FLOOR RHYTHM (GEM Center Castor Hall Grand Stage 3D!)
 // ============================================================================
 function runRhythm3D(stage, ctx) {
   const DURATION = ctx.duration || 20;
   const L = pickLang(ctx, {
     en: {
-      title: '3D Dance-Floor<br />Rhythm Finale',
+      title: 'Swing<br />Into It',
       subtitle: 'Step onto Minh & Thy’s wedding dance floor! Hit each glowing 3D beat diamond right inside the ring to build 3x Fever Mode!',
       legend: `
       <div><strong>STEP</strong>Left Lane<br />(A / ←)</div>
@@ -776,7 +776,7 @@ function runRhythm3D(stage, ctx) {
       summary: (h, m) => `Dance-floor star! ${h} beats hit with a ${m}x max combo!`
     },
     vi: {
-      title: 'Sàn Nhảy 3D<br />Theo Nhịp',
+      title: 'Nhảy Swing<br />Thôi!',
       subtitle: 'Bước lên sàn nhảy đám cưới Minh & Thy! Chạm từng viên kim cương ngay trong vòng sáng để bật chế độ Fever x3!',
       legend: `
       <div><strong>BƯỚC</strong>Làn trái<br />(A / ←)</div>
