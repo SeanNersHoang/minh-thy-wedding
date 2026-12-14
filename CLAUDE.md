@@ -35,6 +35,10 @@ The `.github/workflows/pr-preview.yml` workflow also posts preview links as a co
 - It replaced the old Saigon scooter game; `game-3d.html` now redirects to it.
 - Testing: `ha-giang.html?still=1` stops the clock, then `window.__ride.seek(seconds)` renders one frame (`window.__ride.shots` lists the shot times).
 
+## Mini-game rendering
+
+- `installPostFX` in `js/engine-3d.js` (called by both game shells) adds the Hà Giang film's polish to every mini-game in both looks: soft glow (bloom), contact shading (GTAO, computers only), sharper shadows, and vignette + film grain in the Sunset look. Materials get `FX_DISPLAY` defines so colours match the plain render exactly. Pages need the `three/addons/` import map (game.html, playtest.html). `?fx=none` turns it off.
+
 ## Reception game (hidden until Dec 26, 2026)
 
 - `game.html` (guest phones), `host.html` (projector: QR + live leaderboard), `js/game.js`, `js/host.js`, `js/live-sync.js` (Firebase Realtime DB, falls back to local multi-tab mode), `js/games-3d-pack.js` (the 2 show mini-games, EN/VI text via `ctx.lang`).
