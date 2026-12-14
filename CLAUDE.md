@@ -48,7 +48,11 @@ The `.github/workflows/pr-preview.yml` workflow also posts preview links as a co
 
 - `installPostFX` in `js/engine-3d.js` (called by both game shells) adds the Hà Giang film's polish to every mini-game in both looks: soft glow (bloom), contact shading (GTAO, computers only), sharper shadows, and vignette + film grain in the Sunset look. Materials get `FX_DISPLAY` defines so colours match the plain render exactly. Pages need the `three/addons/` import map (game.html, playtest.html). `?fx=none` turns it off.
 
-## Garden game
+## Game names (owner's picks)
+
+- Timber! (wood chopper), Thy's Garden Defense (garden vs. squirrels), His & Hers (flowers for Thy / chocolate for Minh), Rush Hour Crossing / Qua Đường Giờ Cao Điểm (street crossing), Swing Into It / Nhảy Swing Thôi! (dance rhythm). No "3D" in names.
+
+## Garden game (Thy's Garden Defense)
 
 - With 8 s left, armoured squirrels invade every bed. Each takes 3 taps: the shield flies off, then the helmet/plume/breastplate, then the plain squirrel runs. Hits stun, squash and knock it back. "Garden Saved!" if they wreck 3 beds or fewer, otherwise "The Squirrels Win!". The game clock follows animation time (`playTime`) so slow phones stay fair.
 
