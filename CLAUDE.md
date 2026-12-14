@@ -48,6 +48,12 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 
 - `installPostFX` in `js/engine-3d.js` (called by both game shells) adds the Hà Giang film's polish to every mini-game in both looks: soft glow (bloom), contact shading (GTAO, computers only), sharper shadows, and vignette + film grain in the Sunset look. Materials get `FX_DISPLAY` defines so colours match the plain render exactly. Pages need the `three/addons/` import map (game.html, playtest.html). `?fx=none` turns it off. See-through things (sprites, points, transparent cards) are hidden during the GTAO pass, otherwise they get a dark box around them.
 
+## No pop-up text in the games (owner's rule: show, don't tell)
+
+- Games start straight away (no start screen, no 3-2-1 countdown); the end screen stays. `showBanner` is a no-op in both shells — don't add floating/pop-up text, in-scene text sprites or words on the control buttons (use arrows/emoji; the button names live in `aria-label`).
+- Feedback comes from `installShellFx` (engine-3d.js, exposed as `shell.fx`): sounds (`go, bonk, chime(level), thud, ting, drum, cheer, honk, sparkle, miss, poof`), `setIcon(emoji, level)` / `pulseIcon(emoji)` next to the score, `flash(color)`, `tint(color)`, `shake(ms)`; plus `makeDizzyStars()`.
+- Timber!: bonk = dizzy stars + wobble + bonk sound; streak = axe glows orange (2x) / bright (3x), sparks, 🔥 icon grows, rising chime. Garden: first armored = heavy landing, shield glint, ting, 🛡️ icon; army = war drums, dust cloud behind the house, orange tint; horde = drums + cheering. Crossing: traffic lights by the kerb go green → yellow → blinking red with honks; hit = honk, smoke, spin, then dazed at the curb; across = confetti over GEM Center, happy jumps, cheer. Swing: perfect = big gold sparkle + popping star; good = small white sparkle; miss = ring flashes grey and wobbles; streak = rings glow brighter.
+
 ## Game names (owner's picks)
 
 - Timber! (wood chopper), Thy's Garden Defense (garden vs. squirrels), His & Hers (flowers for Thy / chocolate for Minh), Rush Hour Crossing / Qua Đường Giờ Cao Điểm (street crossing), Swing Into It / Nhảy Swing Thôi! (dance rhythm). No "3D" in names.

@@ -15,8 +15,9 @@ import {
   makeFluffyTree,
   makeStringLights,
   isCozy,
-  makeChibi
-} from './engine-3d.js?v=16';
+  makeChibi,
+  makeDizzyStars
+} from './engine-3d.js?v=17';
 
 // ============================================================================
 // 4. TIMBER! — MINH'S WOOD CHOPPER (Timberman-Style 3D Lumberjack in Tahoe Sunset!)
@@ -37,8 +38,8 @@ export function runWoodChop3D(stage, ctx) {
     statEmoji: '🪵',
     duration: DURATION,
     controlsHtml: `
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-left" style="max-width:190px;">🪓 CHOP LEFT</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-right" style="max-width:190px;">CHOP RIGHT 🪓</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-left" aria-label="Chop left" style="max-width:190px;font-size:28px;">⬅️ 🪓</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-right" aria-label="Chop right" style="max-width:190px;font-size:28px;">🪓 ➡️</button>
     `,
     bgHex: 0xf0be86,
     fogDensity: 0.01,
@@ -164,6 +165,10 @@ export function runWoodChop3D(stage, ctx) {
   lumber.position.set(-1.95, 0, 0.25);
   lumber.scale.set(1.45, 1.45, 1.45);
   scene.add(lumber);
+  // spinning stars over Minh's head after a branch bonk
+  const dizzy = makeDizzyStars(0.45);
+  scene.add(dizzy);
+  let dizzyT = 0;
   shadowize(scene);
   clearing.castShadow = false;
   dirt.castShadow = false;
@@ -289,28 +294,42 @@ export function runWoodChop3D(stage, ctx) {
     score += pts;
 
     particles.burst(new THREE.Vector3(side * 0.75, 1.1, 0.3), mult >= 2 ? 0xf5d27a : 0xe3b882, mult >= 2 ? 12 : 7);
+    if (mult >= 2) {
+      // on fire: sparks fly off the glowing axe
+      particles.burst(new THREE.Vector3(side * 0.95, 1.5, 0.35), 0xff8a1c, mult >= 3 ? 12 : 6);
+    }
+    setAxeGlow(mult);
     if (combo > 0 && combo % 8 === 0) {
-      shell.showBanner(`LUMBERJACK ${mult}x FEVER! 🔥`);
-      ctx.sfx.correct();
+      shell.fx.sound.chime(mult);
+      shell.fx.setIcon('🔥', mult);
     } else {
       ctx.sfx.tap();
     }
+  }
+
+  // the axe glows hotter on a streak (2x orange, 3x bright)
+  function setAxeGlow(mult) {
+    const m = axeBlade.material;
+    if (!m || !m.emissive) return;
+    m.emissive.setHex(mult >= 2 ? 0xff7a1a : 0x000000);
+    m.emissiveIntensity = mult >= 3 ? 1.6 : mult >= 2 ? 0.8 : 0;
   }
 
   function triggerBonk() {
     combo = 0;
     stunTimer = 0.48;
     shake = 0.32;
+    dizzyT = 1.0;
     score = Math.max(0, score - 50);
-    shell.showBanner('BRANCH BONK! -50 🌲', true);
-    ctx.sfx.hit();
+    setAxeGlow(1);
+    shell.fx.setIcon(null);
+    shell.fx.sound.bonk();
     particles.burst(new THREE.Vector3(side * 1.8, 1.7, 0.2), 0x1a6b3c, 14);
   }
 
   shell.onStart(() => {
     phase = 'playing';
     startTime = performance.now();
-    shell.showBanner('CHOP FAST · DODGE BRANCHES!');
   });
 
   root.querySelector('#wc-left').addEventListener('pointerdown', (e) => { e.preventDefault(); chop(-1); });
@@ -352,9 +371,16 @@ export function runWoodChop3D(stage, ctx) {
 
     if (stunTimer > 0) {
       stunTimer = Math.max(0, stunTimer - dt);
-      lumber.visible = Math.floor(stunTimer * 22) % 2 === 0;
+      // a dazed wobble instead of blinking
+      lumber.rotation.z = Math.sin(stunTimer * 40) * 0.12;
     } else {
-      lumber.visible = true;
+      lumber.rotation.z = 0;
+    }
+    dizzy.visible = dizzyT > 0;
+    if (dizzyT > 0) {
+      dizzyT -= dt;
+      dizzy.position.set(lumber.position.x, 3.35, lumber.position.z);
+      dizzy.rotation.y += dt * 7;
     }
 
     // Update flying chopped log slices
@@ -373,7 +399,7 @@ export function runWoodChop3D(stage, ctx) {
 
     if (phase === 'playing') {
       const left = Math.max(0, DURATION - (performance.now() - startTime) / 1000);
-      shell.setHud(score, `${chops} logs`, left);
+      shell.setHud(score, `${chops}`, left);
       if (left <= 0) {
         phase = 'finished';
         lumber.visible = true;
@@ -831,28 +857,6 @@ export function runGardenBloom3D(stage, ctx) {
     pl.update(Math.min(1, pl.growth));
   }
 
-  // Floating text helper (unused: the owner wants no score or "Clank!" text in the scene)
-  const popups = [];
-  function popup(text, pos, color = '#fff8e2') {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 96;
-    const g2 = c.getContext('2d');
-    g2.font = 'bold 54px Georgia, serif';
-    g2.textAlign = 'center';
-    g2.textBaseline = 'middle';
-    g2.lineWidth = 8;
-    g2.strokeStyle = 'rgba(10, 40, 20, 0.55)';
-    g2.strokeText(text, 128, 50);
-    g2.fillStyle = color;
-    g2.fillText(text, 128, 50);
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
-    sprite.scale.set(1.15, 0.43, 1);
-    sprite.position.copy(pos);
-    scene.add(sprite);
-    popups.push({ sprite, life: 1 });
-  }
-
   // Gentle bump on the score in the top bar instead of loud effects in the scene
   const scoreEl = shell.root.querySelector('#fs3d-score');
   function bumpScore(bad = false) {
@@ -1078,6 +1082,8 @@ export function runGardenBloom3D(stage, ctx) {
   let armyAnnounced = false;
   let hordeAnnounced = false;
   let armorAcc = 0;
+  let armyDust = 0;
+  let cheerAcc = 0;
   const ARMOR_FROM = 13; // first armored scout (s into the round)
   const ARMY_FROM = 24; // the army starts pouring in
   let startTime = 0;
@@ -1144,7 +1150,6 @@ export function runGardenBloom3D(stage, ctx) {
     startTime = performance.now();
     playTime = 0;
     squirrelAcc = 0;
-    shell.showBanner('PROTECT THE GARDEN! 🐿️');
   });
 
   const clock = new THREE.Clock();
@@ -1168,20 +1173,35 @@ export function runGardenBloom3D(stage, ctx) {
       const prog = elapsed / DURATION;
       if (!armorAnnounced && elapsed >= ARMOR_FROM) {
         armorAnnounced = true;
-        shell.showBanner('🛡️ AN ARMORED SQUIRREL! TAP IT 3×! 🛡️', true);
-        ctx.sfx.wrong();
-        spawnSquirrel(null, true);
+        // the first armored one: heavy landing, shield glint, a shield icon by the score
+        if (spawnSquirrel(null, true)) squirrels[squirrels.length - 1].scout = true;
         armorAcc = 0;
       }
       if (!armyAnnounced && elapsed >= ARMY_FROM) {
         armyAnnounced = true;
         siege = true;
-        shell.showBanner('🐿️ HERE COMES THE SQUIRREL ARMY! 🐿️', true);
-        ctx.sfx.wrong();
+        // the army: war drums, a dust cloud rising behind the house, the sky turns orange
+        shell.fx.sound.drum();
+        shell.fx.tint('rgba(255, 120, 40, 0.24)');
+        armyDust = 1.6;
       }
       if (!hordeAnnounced && left <= 5) {
         hordeAnnounced = true;
-        shell.showBanner('😱 THEY JUST KEEP COMING! 😱', true);
+        shell.fx.sound.drum();
+      }
+      if (armyDust > 0) {
+        armyDust -= dt;
+        if (Math.random() < 0.5) {
+          particles.burst(new THREE.Vector3((Math.random() - 0.5) * 14, 1 + Math.random() * 2.5, -17 - Math.random() * 3), 0xd8b98a, 4);
+        }
+      }
+      // the squirrels cheering on the fence
+      if (cheerers > 0) {
+        cheerAcc += dt;
+        if (cheerAcc > 1.1) {
+          cheerAcc = 0;
+          shell.fx.sound.cheer();
+        }
       }
       if (armorAnnounced && left > 0.8) {
         // every ~4 s at first, down to several a second at the very end
@@ -1269,6 +1289,12 @@ export function runGardenBloom3D(stage, ctx) {
       const sq = squirrels[i];
       const g = sq.group;
       sq.hopT += dt * 14;
+      if (sq.glint > 0 && sq.gear && sq.gear.shield[0] && sq.gear.shield[0].material.emissive) {
+        sq.glint = Math.max(0, sq.glint - dt);
+        const m = sq.gear.shield[0].material;
+        m.emissive.setHex(0xffffff);
+        m.emissiveIntensity = Math.sin((sq.glint / 0.7) * Math.PI) * 1.6;
+      }
       if (sq.clang > 0) {
         sq.clang -= dt;
         g.rotation.z = Math.sin(sq.clang * 60) * 0.25;
@@ -1337,7 +1363,14 @@ export function runGardenBloom3D(stage, ctx) {
           g.rotation.x = 0;
           g.position.y = 0;
           sq.squash = 0.22; // land with a squash
-          particles.burst(g.position.clone().add(new THREE.Vector3(0, 0.15, 0)), 0x8b6a3e, sq.armored ? 6 : 3);
+          particles.burst(g.position.clone().add(new THREE.Vector3(0, 0.15, 0)), 0x8b6a3e, sq.armored ? (sq.scout ? 14 : 6) : 3);
+          if (sq.armored && (sq.scout || Math.random() < 0.25)) shell.fx.sound.thud();
+          if (sq.scout) {
+            shell.fx.sound.ting();
+            shell.fx.pulseIcon('🛡️', 1800);
+            sq.glint = 0.7;
+            shell.fx.shake(260);
+          }
           sq.state = 'running';
         }
         continue;
@@ -1405,17 +1438,6 @@ export function runGardenBloom3D(stage, ctx) {
         g.rotation.y = Math.atan2(sq.fleeDir.x, sq.fleeDir.z);
         g.position.y = Math.abs(Math.sin(sq.hopT * 1.4)) * 0.4;
         if (Math.abs(g.position.x) > 11 || Math.abs(g.position.z) > 10) removeSquirrel(sq);
-      }
-    }
-
-    for (let i = popups.length - 1; i >= 0; i--) {
-      const p = popups[i];
-      p.life -= dt * 1.25;
-      p.sprite.position.y += dt * 0.6;
-      p.sprite.material.opacity = Math.max(0, Math.min(1, p.life * 2));
-      if (p.life <= 0) {
-        scene.remove(p.sprite);
-        popups.splice(i, 1);
       }
     }
 

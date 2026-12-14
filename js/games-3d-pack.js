@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX } from './engine-3d.js?v=16';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars } from './engine-3d.js?v=17';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -253,15 +253,11 @@ function createFullScreen3D(stage, ctx, opts) {
   window.addEventListener('resize', onResize);
 
   let countdownTimer = null;
-  const bannerEl = root.querySelector('#fs3d-banner');
   let bannerTimer = null;
+  const fx = installShellFx(root, ctx);
 
-  function showBanner(text, isBad = false) {
-    bannerEl.textContent = text;
-    bannerEl.className = `fs3d-banner is-show${isBad ? ' is-bad' : ''}`;
-    clearTimeout(bannerTimer);
-    bannerTimer = setTimeout(() => bannerEl.classList.remove('is-show'), 750);
-  }
+  // No pop-up text in the games any more (show, don't tell); kept as a no-op.
+  function showBanner() {}
 
   function setHud(score, statVal, timeLeftSec) {
     root.querySelector('#fs3d-score').textContent = score.toLocaleString();
@@ -298,6 +294,7 @@ function createFullScreen3D(stage, ctx, opts) {
     clearTimeout(countdownTimer);
     document.body.classList.remove('is-playing-3d');
     clearTimeout(bannerTimer);
+    fx.dispose();
     window.removeEventListener('resize', onResize);
     try {
       renderer.dispose();
@@ -316,26 +313,17 @@ function createFullScreen3D(stage, ctx, opts) {
     setHud,
     complete,
     dispose,
-    // No instruction screen: a quick 3-2-1 countdown, then straight into play.
+    fx,
+    // No start screen or countdown: straight into play once the scene is up.
     onStart(cb) {
-      const cd = root.querySelector('#fs3d-countdown');
-      let n = 3;
-      const step = () => {
+      root.querySelector('#fs3d-countdown').hidden = true;
+      countdownTimer = setTimeout(() => {
         if (!root.isConnected) return;
-        if (n > 0) {
-          cd.innerHTML = `<span>${n}</span>`;
-          if (ctx.playTone) ctx.playTone(523, 0.09, 'sine', 0.09);
-          n--;
-          countdownTimer = setTimeout(step, 650);
-          return;
-        }
-        cd.hidden = true;
         root.querySelector('#fs3d-controls').hidden = false;
         root.querySelector('#fs3d-progress').hidden = false;
-        if (ctx.playTone) ctx.playTone(880, 0.16, 'triangle', 0.1);
+        fx.sound.go();
         cb();
-      };
-      countdownTimer = setTimeout(step, 250);
+      }, 350);
     }
   };
 }
@@ -389,9 +377,9 @@ function runCrossStreet3D(stage, ctx) {
     statEmoji: '🏁',
     duration: DURATION,
     controlsHtml: `
-      <button type="button" class="fs3d-ctrl" id="cs-left">←</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="cs-up">${L.hop}</button>
-      <button type="button" class="fs3d-ctrl" id="cs-right">→</button>
+      <button type="button" class="fs3d-ctrl" id="cs-left" aria-label="Left" style="font-size:26px;">⬅️</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="cs-up" aria-label="${L.hop}" style="font-size:26px;">⬆️</button>
+      <button type="button" class="fs3d-ctrl" id="cs-right" aria-label="Right" style="font-size:26px;">➡️</button>
     `,
     bgHex: 0xf2b57c,
     fogDensity: 0.016,
@@ -508,6 +496,37 @@ function runCrossStreet3D(stage, ctx) {
 
   // Wedding guest in a forest-green suit
   const guest = makePerson({ who: 'minh', top: 0x0a3d1f, bottom: 0x0a2a16, accent: 0xe0b354 });
+  const dizzyStars = makeDizzyStars(0.4);
+  scene.add(dizzyStars);
+  // Traffic lights along the left kerb: green → yellow → red as rush hour builds
+  const lampOn = [0x22c55e, 0xfacc15, 0xef4444];
+  const lampMats = lampOn.map((c) => new THREE.MeshStandardMaterial({ color: 0x3a3a3a, emissive: c, emissiveIntensity: 0.05, roughness: 0.4 }));
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x2f3542, roughness: 0.6 });
+  [0, 4, 8].forEach((r) => {
+    const tl = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.6, 8), poleMat);
+    pole.position.y = 1.3;
+    tl.add(pole);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.1, 0.34), poleMat);
+    box.position.y = 2.9;
+    tl.add(box);
+    [2, 1, 0].forEach((li, k) => {
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), lampMats[li]);
+      lamp.position.set(0, 3.25 - k * 0.34, 0.18);
+      tl.add(lamp);
+    });
+    tl.position.set(-4.7, 0, -r * ROW_SIZE + 0.6);
+    scene.add(tl);
+  });
+  function setTrafficLight(level, now) {
+    lampMats.forEach((m, i) => {
+      m.color.setHex(i === level ? lampOn[i] : 0x3a3a3a);
+      // the red light blinks at peak rush hour
+      const blink = level === 2 && i === 2 ? (Math.floor(now / 280) % 2 ? 1 : 0.35) : 1;
+      m.emissiveIntensity = i === level ? 1.4 * blink : 0.05;
+    });
+  }
+  setTrafficLight(0, 0);
   guest.rotation.y = Math.PI; // walk away from the camera, toward GEM Center
   guest.scale.setScalar(1.05);
   shadowize(guest, true, false);
@@ -603,6 +622,9 @@ function runCrossStreet3D(stage, ctx) {
   let phase = 'ready';
   let row = 0;
   let col = 0;
+  let celebrateT = 0; // jumping for joy at GEM Center before walking back
+  let knockT = 0; // spinning after a bump, before reappearing at the curb
+  let dizzyT = 0;
   let maxRowThisPass = 0;
   let score = 0;
   let crossings = 0;
@@ -614,7 +636,7 @@ function runCrossStreet3D(stage, ctx) {
   let alive = true;
 
   function stepMove(dRow, dCol) {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || celebrateT > 0 || knockT > 0) return;
     const nextRow = Math.max(0, Math.min(8, row + dRow));
     const nextCol = Math.max(-2, Math.min(2, col + dCol));
     if (nextRow === row && nextCol === col) return;
@@ -629,20 +651,20 @@ function runCrossStreet3D(stage, ctx) {
     }
 
     if (row >= 8) {
+      // made it: confetti over GEM Center, a happy jump, then back to the curb
       crossings++;
       score += 200;
-      shell.showBanner('GEM CENTER! +200 ★', false);
+      shell.fx.sound.cheer();
       ctx.sfx.correct();
-      particles.burst(new THREE.Vector3(col * 1.8, 1.1, -row * ROW_SIZE), 0xf5d27a, 24);
-      row = 0;
-      maxRowThisPass = 0;
+      const at = new THREE.Vector3(col * 1.8, 2.2, -row * ROW_SIZE - 0.6);
+      [0xf5d27a, 0xf472b6, 0x38bdf8, 0x4ade80, 0xffffff].forEach((c) => particles.burst(at, c, 12));
+      celebrateT = 0.75;
     }
   }
 
   shell.onStart(() => {
     phase = 'playing';
     startTime = performance.now();
-    shell.showBanner(L.go);
   });
 
   root.querySelector('#cs-up').addEventListener('pointerdown', (e) => { e.preventDefault(); stepMove(1, 0); });
@@ -678,14 +700,17 @@ function runCrossStreet3D(stage, ctx) {
     if (phase === 'playing') {
       const t = Math.min(1, (performance.now() - startTime) / 1000 / DURATION);
       difficulty = Math.min(1, t * 0.8 + crossings * 0.15);
+      // traffic getting busier: a few horns and the traffic lights change
       if (!shownBusier && difficulty >= 0.4) {
         shownBusier = true;
-        shell.showBanner(L.busier, false);
+        shell.fx.sound.honk();
+        setTimeout(() => shell.fx.sound.honk(), 260);
       }
       if (!shownPeak && difficulty >= 0.8) {
         shownPeak = true;
-        shell.showBanner(L.peak, true);
+        [0, 220, 480, 700].forEach((ms) => setTimeout(() => shell.fx.sound.honk(), ms));
       }
+      setTrafficLight(difficulty < 0.4 ? 0 : difficulty < 0.8 ? 1 : 2, performance.now());
     }
     updateTraffic();
     const pace = 0.62 + 0.88 * difficulty; // 0.62x at the start → 1.5x at peak
@@ -695,25 +720,54 @@ function runCrossStreet3D(stage, ctx) {
       if (v.mesh.position.x > 16) v.mesh.position.x = -16;
       if (v.mesh.position.x < -16) v.mesh.position.x = 16;
 
-      if (phase === 'playing' && invuln <= 0 && v.row === row && Math.abs(v.mesh.position.x - guest.position.x) < v.halfW + 0.36) {
-        // Hit by any vehicle: back to the starting curb. Rows already walked this
-        // pass don't score again (maxRowThisPass is kept).
-        invuln = 1.0;
+      if (phase === 'playing' && invuln <= 0 && knockT <= 0 && celebrateT <= 0 && v.row === row && Math.abs(v.mesh.position.x - guest.position.x) < v.halfW + 0.36) {
+        // Hit by any vehicle: honk, a puff of smoke and a spin, then back at the
+        // starting curb, dazed. Rows already walked this pass don't score again.
         shake = 0.3;
-        particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.9, 0)), 0xe05252, 14);
-        row = 0;
-        col = 0;
-        hopT = 0;
-        guest.position.set(0, 0, 0);
-        shell.showBanner(L.beep, true);
-        ctx.sfx.hit();
+        knockT = 0.5;
+        shell.fx.sound.honk();
+        shell.fx.sound.poof();
+        particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0xd6d3d1, 16);
+        particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0x9ca3af, 10);
       }
     });
 
 
+    if (knockT > 0) {
+      knockT -= dt;
+      guest.rotation.y += dt * 26;
+      if (knockT <= 0) {
+        particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0xd6d3d1, 10);
+        row = 0;
+        col = 0;
+        hopT = 0;
+        guest.position.set(0, 0, 0);
+        guest.rotation.y = 0;
+        invuln = 1.0;
+        dizzyT = 1.1;
+      }
+    }
+    if (celebrateT > 0) {
+      celebrateT -= dt;
+      guest.position.y = Math.abs(Math.sin(celebrateT * 12)) * 0.9;
+      guest.rotation.y = Math.sin(celebrateT * 20) * 0.4;
+      if (celebrateT <= 0) {
+        row = 0;
+        maxRowThisPass = 0;
+        guest.rotation.y = 0;
+      }
+    }
+    dizzyStars.visible = dizzyT > 0;
+    if (dizzyT > 0) {
+      dizzyT -= dt;
+      dizzyStars.position.set(guest.position.x, 2.45, guest.position.z);
+      dizzyStars.rotation.y += dt * 7;
+    }
     guest.position.x += (col * 1.8 - guest.position.x) * Math.min(1, dt * 18);
     guest.position.z += (-row * ROW_SIZE - guest.position.z) * Math.min(1, dt * 18);
-    if (hopT > 0) {
+    if (celebrateT > 0) {
+      // (the jump above sets y)
+    } else if (hopT > 0) {
       hopT = Math.max(0, hopT - dt * 6);
       guest.position.y = Math.sin(hopT * Math.PI) * 0.8;
     } else {
@@ -733,6 +787,7 @@ function runCrossStreet3D(stage, ctx) {
       if (left <= 0) {
         phase = 'finished';
         guest.visible = true;
+        dizzyStars.visible = false;
         shell.complete(score, L.summary(crossings));
       }
     }
@@ -1038,9 +1093,9 @@ function runRhythm3D(stage, ctx) {
     statEmoji: '🔥',
     duration: DURATION,
     controlsHtml: `
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--cyan" data-lane="0">${L.lanes[0]}</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" data-lane="1">${L.lanes[1]}</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--pink" data-lane="2">${L.lanes[2]}</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--cyan" data-lane="0" aria-label="${L.lanes[0]}" style="font-size:24px;">⭐</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" data-lane="1" aria-label="${L.lanes[1]}" style="font-size:24px;">⭐</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--pink" data-lane="2" aria-label="${L.lanes[2]}" style="font-size:24px;">⭐</button>
     `,
     bgHex: 0x24122a,
     fogDensity: 0.03,
@@ -1228,6 +1283,22 @@ function runRhythm3D(stage, ctx) {
   const particles = createParticlePool(scene);
   const notes = [];
   const padPulse = [0, 0, 0];
+  // misses: the ring goes grey and wobbles; perfects: a star pops up
+  const WHITE = new THREE.Color(0xffffff);
+  const ringMiss = [0, 0, 0];
+  const missGrey = new THREE.Color(0x8d8d8d);
+  const ringBase = laneColors.map((c) => new THREE.Color(c));
+  function missRing(lane) {
+    ringMiss[lane] = 0.4;
+  }
+  const starPops = [];
+  const starMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+  function popStar(lane) {
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), starMat);
+    m.position.set(LANE_X[lane], 0.7, HIT_Z);
+    scene.add(m);
+    starPops.push({ m, life: 0.6 });
+  }
 
   const MELODY = [261.6, 329.6, 392.0, 440.0, 523.2, 440.0, 392.0, 329.6];
   const BEAT_PATTERN = [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 0, 2];
@@ -1295,14 +1366,22 @@ function runRhythm3D(stage, ctx) {
       const isPerfect = bestDist <= 1.2;
       const pts = Math.round((isPerfect ? 60 : 35) * mult);
       score += pts;
-      shell.showBanner(isPerfect ? `${L.perfect} +${pts}${mult > 1 ? ` (${mult}x)` : ''}` : `${L.great} +${pts}`, false);
-      if (isPerfect) ctx.sfx.perfect();
-      else ctx.sfx.good();
-      particles.burst(new THREE.Vector3(LANE_X[lane], 0.5, HIT_Z), laneColors[lane], isPerfect ? 18 : 10);
+      const at = new THREE.Vector3(LANE_X[lane], 0.5, HIT_Z);
+      if (isPerfect) {
+        // perfect: a big gold sparkle and a little star popping up
+        ctx.sfx.perfect();
+        particles.burst(at, 0xffd54a, 22);
+        particles.burst(at, laneColors[lane], 10);
+        popStar(lane);
+      } else {
+        // good: a smaller white sparkle
+        ctx.sfx.good();
+        particles.burst(at, 0xffffff, 10);
+      }
     } else {
       combo = 0;
-      shell.showBanner(L.miss, true);
-      ctx.sfx.tap();
+      missRing(lane);
+      shell.fx.sound.miss();
     }
   }
 
@@ -1310,7 +1389,6 @@ function runRhythm3D(stage, ctx) {
     phase = 'playing';
     startTime = performance.now();
     beatCount = -1;
-    shell.showBanner(L.open);
   });
 
   root.querySelectorAll('.fs3d-ctrl[data-lane]').forEach((btn) => {
@@ -1362,14 +1440,36 @@ function runRhythm3D(stage, ctx) {
       c.mesh.rotation.z = Math.sin(t * 3.49 + c.phase) * 0.06 * groove;
     });
 
+    // on a streak the rings glow brighter and sit a little bigger
+    const hot = Math.min(1, combo / 10);
     hitRings.forEach((r, idx) => {
+      const base = 1 + hot * 0.12;
       if (padPulse[idx] > 0) {
         padPulse[idx] = Math.max(0, padPulse[idx] - dt * 6);
-        r.scale.setScalar(1 + padPulse[idx] * 0.38);
+        r.scale.setScalar(base + padPulse[idx] * 0.38);
       } else {
-        r.scale.setScalar(1);
+        r.scale.setScalar(base);
+      }
+      r.material.color.copy(ringBase[idx]).lerp(WHITE, hot * 0.35);
+      if (ringMiss[idx] > 0) {
+        ringMiss[idx] = Math.max(0, ringMiss[idx] - dt);
+        r.material.color.lerp(missGrey, Math.min(1, ringMiss[idx] / 0.2));
+        r.position.x = LANE_X[idx] + Math.sin(ringMiss[idx] * 60) * 0.1 * (ringMiss[idx] / 0.4);
+      } else {
+        r.position.x = LANE_X[idx];
       }
     });
+    for (let i = starPops.length - 1; i >= 0; i--) {
+      const sp = starPops[i];
+      sp.life -= dt;
+      sp.m.position.y += dt * 2.6;
+      sp.m.rotation.y += dt * 9;
+      sp.m.scale.setScalar(Math.max(0.01, 0.6 + sp.life));
+      if (sp.life <= 0) {
+        scene.remove(sp.m);
+        starPops.splice(i, 1);
+      }
+    }
 
     if (phase === 'playing') {
       const elapsed = (now - startTime) / 1000;
@@ -1397,6 +1497,7 @@ function runRhythm3D(stage, ctx) {
         if (!n.missed && n.mesh.position.z > HIT_Z + 2.6) {
           n.missed = true;
           combo = 0;
+          missRing(n.lane);
         }
         if (n.mesh.position.z > 9) {
           scene.remove(n.mesh);
