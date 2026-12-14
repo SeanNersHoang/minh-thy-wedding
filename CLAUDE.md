@@ -25,6 +25,12 @@ The `.github/workflows/pr-preview.yml` workflow also posts preview links as a co
 - Keep English and Vietnamese text in sync when changing content.
 - All asset paths are relative — keep them that way so the preview links work.
 
+## Hà Giang sunset ride
+
+- `ha-giang.html` + `js/ha-giang.js`: a watch-only 3D film (~1:45) of Minh & Thy riding a motorbike through Hà Giang at sunset. No controls besides pause; the camera directs itself. Captions follow `?lang=` / the site language.
+- It replaced the old Saigon scooter game; `game-3d.html` now redirects to it.
+- Testing: `ha-giang.html?still=1` stops the clock, then `window.__ride.seek(seconds)` renders one frame (`window.__ride.shots` lists the shot times).
+
 ## Reception game (hidden until Dec 26, 2026)
 
 - `game.html` (guest phones), `host.html` (projector: QR + live leaderboard), `js/game.js`, `js/host.js`, `js/live-sync.js` (Firebase Realtime DB, falls back to local multi-tab mode), `js/games-3d-pack.js` (the 2 show mini-games, EN/VI text via `ctx.lang`).
