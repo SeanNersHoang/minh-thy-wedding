@@ -483,6 +483,7 @@ export function runGardenBloom3D(stage, ctx) {
   // White picket fence around the back and sides
   const picketMat = new THREE.MeshStandardMaterial({ color: 0xfcf8f5, roughness: 0.6 });
   const backZ = -5.8;
+  const backPickets = []; // the tank smashes through these at the end
   for (let x = -7.6; x <= 7.6; x += 0.42) {
     const picket = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.3, 0.07), picketMat);
     picket.position.set(x, 0.65, backZ);
@@ -491,11 +492,17 @@ export function runGardenBloom3D(stage, ctx) {
     tip.rotation.y = Math.PI / 4;
     tip.position.set(x, 1.41, backZ);
     scene.add(tip);
+    backPickets.push({ x, parts: [picket, tip] });
   }
+  // the rails are split into short sections so a gap can be smashed out
+  const railBits = [];
   [0.4, 1.0].forEach((y) => {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.1, 0.05), picketMat);
-    rail.position.set(0, y, backZ - 0.06);
-    scene.add(rail);
+    for (let x = -7.2; x <= 7.21; x += 1.2) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.1, 0.05), picketMat);
+      rail.position.set(x, y, backZ - 0.06);
+      scene.add(rail);
+      railBits.push({ x, parts: [rail] });
+    }
   });
   [-7.8, 7.8].forEach((fx) => {
     for (let z = backZ; z <= 5; z += 0.42) {
@@ -982,6 +989,186 @@ export function runGardenBloom3D(stage, ctx) {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // THE SQUIRREL TANK (the ending): it rolls in from behind the house, smashes
+  // through the back fence and flattens the middle beds. It's invincible: taps
+  // just ping off its armour. You can't beat the squirrels.
+  // ---------------------------------------------------------------------------
+  const TANK_AT = DURATION - 9; // seconds into the round
+  function makeTank() {
+    const g = new THREE.Group();
+    const olive = new THREE.MeshStandardMaterial({ color: 0x6b7a3a, roughness: 0.7, flatShading: true });
+    const oliveDark = new THREE.MeshStandardMaterial({ color: 0x4d5a28, roughness: 0.75, flatShading: true });
+    const tread = new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 0.9 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0xc9a04a, metalness: 0.5, roughness: 0.4 });
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.75, 3.0), olive);
+    hull.position.y = 0.75;
+    g.add(hull);
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.5, 0.6), oliveDark);
+    nose.position.set(0, 0.62, 1.6);
+    nose.rotation.x = 0.5;
+    g.add(nose);
+    const wheels = [];
+    [-1, 1].forEach((sx) => {
+      const track = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 3.4), tread);
+      track.position.set(sx * 1.3, 0.38, 0);
+      g.add(track);
+      for (let k = 0; k < 5; k++) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.6, 12), oliveDark);
+        w.rotation.z = Math.PI / 2;
+        w.position.set(sx * 1.3, 0.36, -1.3 + k * 0.65);
+        g.add(w);
+        wheels.push(w);
+      }
+    });
+    // turret, barrel and a squirrel commander poking out of the hatch
+    const turret = new THREE.Group();
+    turret.position.set(0, 1.12, -0.2);
+    g.add(turret);
+    const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.55, 16), olive);
+    dome.position.y = 0.28;
+    turret.add(dome);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.9, 10), oliveDark);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.32, 1.35);
+    turret.add(barrel);
+    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.22, 10), oliveDark);
+    muzzle.rotation.x = Math.PI / 2;
+    muzzle.position.set(0, 0.32, 2.3);
+    turret.add(muzzle);
+    const commander = makeSquirrelMesh().group;
+    commander.scale.setScalar(1.0);
+    commander.position.set(0, 0.45, -0.25);
+    turret.add(commander);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), oliveDark);
+    helmet.position.set(0, 1.05, -0.1);
+    commander.add(helmet);
+    // a big acorn emblem on each side
+    [-1, 1].forEach((sx) => {
+      const nut = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshStandardMaterial({ color: 0x9a5b2a }));
+      nut.scale.set(0.35, 1, 0.85);
+      nut.position.set(sx * 1.16, 0.75, 0.1);
+      g.add(nut);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), brass);
+      cap.scale.set(0.4, 0.6, 1);
+      cap.position.set(sx * 1.17, 0.9, 0.1);
+      g.add(cap);
+    });
+    // invisible tap target
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.2, 3.6), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.y = 1.0;
+    g.add(hit);
+    shadowize(g, true, false);
+    return { g, turret, barrel, wheels, hit };
+  }
+  let tank = null;
+  function updateTank(dt, t) {
+    if (!tank) return;
+    const T = tank;
+    const g = T.g;
+    // path: from behind the house, swing into the middle and roll down the garden
+    let target;
+    if (T.leg === 0) target = T.p1;
+    else if (T.leg === 1) target = T.p2;
+    else target = null;
+    if (target) {
+      _tmpV.copy(target).sub(g.position).setY(0);
+      const dist = _tmpV.length();
+      const spd = T.leg === 0 ? 5.2 : 3.1;
+      if (dist < 0.2) T.leg++;
+      else {
+        _tmpV.normalize();
+        g.position.addScaledVector(_tmpV, Math.min(dist, spd * dt));
+        const yaw = Math.atan2(_tmpV.x, _tmpV.z);
+        g.rotation.y += (yaw - g.rotation.y) * Math.min(1, dt * 4);
+        T.wheels.forEach((w) => (w.rotation.x += spd * dt * 3));
+      }
+    }
+    // engine rumble and a little bounce
+    g.position.y = Math.abs(Math.sin(t * 18)) * 0.04;
+    T.rumble -= dt;
+    if (T.rumble <= 0 && target) {
+      T.rumble = 0.32;
+      if (ctx.playTone) ctx.playTone(52, 0.28, 'sawtooth', 0.05);
+    }
+    // turret scans side to side; every so often it fires a puff of confetti-acorns
+    T.turret.rotation.y = Math.sin(t * 1.3) * 0.45;
+    T.fire -= dt;
+    if (T.fire <= 0) {
+      T.fire = 1.4;
+      const tip = new THREE.Vector3(0, 0.32, 2.4).applyMatrix4(T.turret.matrixWorld);
+      particles.burst(tip, 0xd6d3d1, 8);
+      particles.burst(tip, 0x9a5b2a, 5);
+      shell.fx.sound.thud();
+      T.barrel.position.z = 1.05; // recoil
+    }
+    T.barrel.position.z += (1.35 - T.barrel.position.z) * Math.min(1, dt * 6);
+    // smash the fence where the tank goes through it
+    const front = g.position.z + 1.8;
+    if (!T.smashed && front >= backZ - 0.2) {
+      T.smashed = true;
+      const from = new THREE.Vector3(g.position.x, 0.6, backZ - 1.2);
+      const hitParts = [];
+      backPickets.concat(railBits).forEach((p) => {
+        if (Math.abs(p.x - g.position.x) < 1.9) hitParts.push(...p.parts);
+      });
+      knockOff(hitParts, from);
+      particles.burst(new THREE.Vector3(g.position.x, 0.8, backZ), 0xfcf8f5, 14);
+      particles.burst(new THREE.Vector3(g.position.x, 0.5, backZ), 0x8b6a3e, 12);
+      shell.fx.sound.thud();
+      shell.fx.sound.bonk();
+      shell.fx.shake(450);
+    }
+    // flatten every bed it rolls over
+    beds.forEach((b) => {
+      if (b.flattened) return;
+      if (Math.abs(b.x - g.position.x) < 1.5 && Math.abs(b.z - (g.position.z + 0.6)) < 0.9) {
+        b.flattened = true;
+        if (b.plant) {
+          b.group.remove(b.plant.root);
+          b.plant = null;
+          wrecked++;
+        }
+        b.hole.visible = true;
+        b.emptyTimer = 999;
+        b.group.scale.y = 0.35;
+        particles.burst(new THREE.Vector3(b.x, 0.6, b.z), 0x8b6a3e, 14);
+        shell.fx.sound.thud();
+        shell.fx.shake(300);
+        if (b.targetedBy && b.targetedBy.state !== 'victory') {
+          b.targetedBy.state = 'fleeing';
+          b.targetedBy.fleeDir.set(b.x < g.position.x ? -1 : 1, 0, 0.2).normalize();
+        }
+      }
+    });
+    if (T.ping > 0) {
+      T.ping -= dt;
+      g.rotation.z = Math.sin(T.ping * 50) * 0.03;
+    } else g.rotation.z = 0;
+  }
+  function spawnTank() {
+    const parts = makeTank();
+    tank = Object.assign(parts, {
+      leg: 0,
+      p1: new THREE.Vector3(0, 0, -11),
+      p2: new THREE.Vector3(0, 0, (TALL ? GAP_Z : 2.45) + 1.4),
+      rumble: 0,
+      fire: 2.2,
+      smashed: false,
+      ping: 0
+    });
+    tank.g.position.set(2.6, 0, -24);
+    tank.g.rotation.y = -0.3;
+    scene.add(tank.g);
+    shell.fx.sound.drum();
+  }
+  // tapping the tank does nothing but ping off its armour
+  function pingTank(point) {
+    tank.ping = 0.25;
+    particles.burst(point, 0xfff3c4, 6);
+    shell.fx.sound.ting();
+  }
+
   // Squirrels come from far back in the yard (by the house), scurry up to the
   // back fence, leap over it, land with a little squash, then run for a bed.
   const FENCE_TOP = 1.45;
@@ -1102,6 +1289,13 @@ export function runGardenBloom3D(stage, ctx) {
       shoo(hits[0].object.userData.squirrel);
       return;
     }
+    if (tank) {
+      const th = raycaster.intersectObject(tank.hit, false)[0];
+      if (th) {
+        pingTank(th.point);
+        return;
+      }
+    }
     // Missed the squirrel itself? A tap on the bed it's raiding counts too.
     const bedHit = raycaster.intersectObjects(beds.map((b) => b.group), true)[0];
     if (bedHit) {
@@ -1189,6 +1383,7 @@ export function runGardenBloom3D(stage, ctx) {
         hordeAnnounced = true;
         shell.fx.sound.drum();
       }
+      if (!tank && elapsed >= TANK_AT) spawnTank();
       if (armyDust > 0) {
         armyDust -= dt;
         if (Math.random() < 0.5) {
@@ -1273,16 +1468,16 @@ export function runGardenBloom3D(stage, ctx) {
       if (left <= 0) {
         phase = 'finished';
         const endTitle = shell.root.querySelector('#fs3d-end-title');
-        const saved = wrecked <= 4;
-        if (endTitle) endTitle.textContent = saved ? 'Garden Saved! 🌱' : 'The Squirrels Win! 🐿️';
+        // there's no beating a squirrel tank
+        if (endTitle) endTitle.textContent = 'The Squirrels Win! 🐿️';
         shell.complete(
           score,
-          saved
-            ? `You fought off the armored squirrels! 🛡️ ${beaten} knocked out of their armor, ${harvested} plant${harvested === 1 ? "" : "s"} harvested.`
-            : `The armored squirrels wrecked ${wrecked} beds! 🐿️🛡️ You knocked ${beaten} out of their armor and harvested ${harvested} plant${harvested === 1 ? "" : "s"}.`
+          `They brought a tank! 🐿️💥 You knocked ${beaten} squirrel${beaten === 1 ? '' : 's'} out of their armor and harvested ${harvested} plant${harvested === 1 ? '' : 's'}.`
         );
       }
     }
+
+    updateTank(dt, t);
 
     // Squirrel behaviour: run to a bed, dig, or flee
     for (let i = squirrels.length - 1; i >= 0; i--) {
