@@ -79,7 +79,7 @@
       });
     }
     function start() {
-      const parts = [];
+      const parts = ['sound=0']; // two copies side by side would play the music twice
       if (lang === 'vi') parts.push('lang=vi');
       const fx = document.getElementById('fx').value;
       if (fx) parts.push('fx=' + fx);
