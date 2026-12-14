@@ -59,6 +59,7 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 
 ## Garden game (Thy's Garden Defense)
 
+- Squirrels are always seen first: they pop up on top of the back fence (`peek`, 0.75 s), then jump down and run (on computers some still come from the sides; on phones everyone uses the fence). At 11 s left a "Squirrel army incoming — get ready!" banner shows and the 9 armoured squirrels line up along the fence (`gather`, can't be tapped yet); at 8 s they charge, back-row targets first.
 - With 8 s left, armoured squirrels invade every bed. Each takes 3 taps: the shield flies off, then the helmet/plume/breastplate, then the plain squirrel runs. Hits stun, squash and knock it back. "Garden Saved!" if they wreck 3 beds or fewer, otherwise "The Squirrels Win!". The game clock follows animation time (`playTime`) so slow phones stay fair.
 
 - Plants grow in natural stages (`buildPlant` returns `update(g)`, g 0→1): seedling leaves, stem lengthening, leaves unfurling at their nodes as the stem passes them, a bud that faces the sky and turns to the camera as the petals open; tomatoes appear green and ripen red; carrot tops swell out of the soil; lettuce is an open rosette (dark outer leaves → light inner → pale heart). Test hook: `?debug=1` then `window.__garden.show(kind, [9 growth values])`.
