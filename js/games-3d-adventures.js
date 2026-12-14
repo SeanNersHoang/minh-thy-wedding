@@ -680,7 +680,7 @@ export function runGardenBloom3D(stage, ctx) {
     pl.crop.scale.setScalar(Math.max(0.01, cropT) * bodyScale);
   }
 
-  // Small, quiet "+100" text that floats up a little and fades (no label pill)
+  // Floating text helper (unused: the owner wants no score or "Clank!" text in the scene)
   const popups = [];
   function popup(text, pos, color = '#fff8e2') {
     const c = document.createElement('canvas');
@@ -876,7 +876,6 @@ export function runGardenBloom3D(stage, ctx) {
       knockOff(sq.hp === 2 ? sq.gear.shield : sq.gear.armor, sq.group.position);
       particles.burst(at, 0xf8fafc, 7);
       particles.burst(at, 0xfacc15, 4);
-      popup(sq.hp === 2 ? 'CLANG!' : 'CLANK!', sq.group.position.clone().add(new THREE.Vector3(0, 1.7, 0)), '#e2e8f0');
       sq.clang = 0.3; // wobble
       sq.squash = 0.22; // squash and pop back
       sq.stun = 0.55; // dazed for a moment: stops running / digging
@@ -899,7 +898,6 @@ export function runGardenBloom3D(stage, ctx) {
     if (sq.armored) beaten++;
     const pts = sq.armored ? 40 : 25;
     score += pts;
-    popup(`+${pts}`, sq.group.position.clone().add(new THREE.Vector3(0, 1.6, 0)));
     particles.burst(sq.group.position.clone().add(new THREE.Vector3(0, 0.6, 0)), 0xd4a373, 5);
     bumpScore();
     ctx.sfx.perfect();
@@ -1000,7 +998,6 @@ export function runGardenBloom3D(stage, ctx) {
             if (pl.ripeTimer > 0.45) {
               harvested++;
               score += pl.type.pts;
-              popup(`+${pl.type.pts}`, new THREE.Vector3(b.x, 1.9, b.z));
               particles.burst(new THREE.Vector3(b.x, 1.3, b.z), 0xfde68a, 5);
               bumpScore();
               ctx.sfx.correct();
@@ -1124,7 +1121,6 @@ export function runGardenBloom3D(stage, ctx) {
           b.targetedBy = null;
           lost++;
           score = Math.max(0, score - 50);
-          popup('−50', new THREE.Vector3(b.x, 1.7, b.z), '#fca5a5');
           bumpScore(true);
           ctx.sfx.hit();
           sq.state = 'fleeing';
