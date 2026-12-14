@@ -42,6 +42,23 @@
       background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(30, 12, 28, 0.42) 100%);
       z-index: 2;
     }
+    /* optional film grain (?fx=grain) */
+    .grain {
+      position: fixed;
+      inset: -50%;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.07;
+      mix-blend-mode: overlay;
+      animation: grain 0.5s steps(4) infinite;
+    }
+    @keyframes grain {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-7%, 4%); }
+      50% { transform: translate(5%, -6%); }
+      75% { transform: translate(-3%, 8%); }
+      100% { transform: translate(6%, 2%); }
+    }
     #fade {
       position: fixed;
       inset: 0;
@@ -196,6 +213,14 @@
 
   <div id="loading">Hà Giang…</div>
 
-  <script type="module" src="js/ha-giang.js?v=2"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/ha-giang.js?v=3"></script>
 </body>
 </html>

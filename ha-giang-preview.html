@@ -11,6 +11,7 @@
     header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px; flex-wrap: wrap; }
     h1 { font-weight: 500; font-size: 22px; margin: 0; }
     .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    select { font: 600 14px Georgia, serif; border-radius: 999px; padding: 8px 14px; background: #2a1d30; color: #fcf8f5; border: 1px solid rgba(252, 248, 245, 0.5); }
     button, a.btn {
       font: 600 14px Georgia, serif; color: #3a1f2a; background: #fcf8f5; border: 0; border-radius: 999px;
       padding: 9px 18px; cursor: pointer; text-decoration: none;
@@ -30,6 +31,15 @@
     <h1>Hà Giang at Sunset — desktop &amp; mobile</h1>
     <div class="controls">
       <button type="button" id="restart">↻ Start both together</button>
+      <select id="fx" aria-label="Look">
+        <option value="">Current look</option>
+        <option value="light,glow,mist,smooth,dusk,grain">All upgrades together</option>
+        <option value="light">Light (mountain shadows)</option>
+        <option value="mist">Mist in the canyon</option>
+        <option value="smooth">Smooth terrain</option>
+        <option value="glow">Glow + lens flare</option>
+        <option value="dusk">Dusk (sun sinks, stars)</option>
+      </select>
       <button type="button" class="ghost" id="lang">Tiếng Việt</button>
       <a class="btn ghost" href="ha-giang.html" target="_blank" rel="noopener">Open full screen ↗</a>
     </div>
@@ -65,7 +75,11 @@
       });
     }
     function start() {
-      const q = lang === 'vi' ? '?lang=vi' : '';
+      const parts = [];
+      if (lang === 'vi') parts.push('lang=vi');
+      const fx = document.getElementById('fx').value;
+      if (fx) parts.push('fx=' + fx);
+      const q = parts.length ? '?' + parts.join('&') : '';
       desk.src = 'about:blank';
       phone.src = 'about:blank';
       setTimeout(() => {
@@ -79,6 +93,7 @@
       e.target.textContent = lang === 'en' ? 'Tiếng Việt' : 'English';
       start();
     });
+    document.getElementById('fx').addEventListener('change', start);
     window.addEventListener('resize', layout);
     layout();
     start();

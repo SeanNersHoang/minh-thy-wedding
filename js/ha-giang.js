@@ -13,6 +13,29 @@ import { makeChibi } from './engine-3d.js?v=12';
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(window.location.search);
 const STILL = params.get('still') === '1';
+// Optional rendering upgrades, switched on with ?fx=light,glow,mist,smooth,grain,dusk (or ?fx=all)
+const FX = new Set((params.get('fx') || '').split(',').map((v) => v.trim()).filter(Boolean));
+if (FX.has('all')) ['light', 'glow', 'mist', 'smooth', 'grain', 'dusk'].forEach((f) => FX.add(f));
+
+// Valley mist: fog that also thickens with depth below the ridges, so the canyon fills with haze
+if (FX.has('mist')) {
+  THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth;\n varying float vFogHeight;\n#endif';
+  THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogDepth = - mvPosition.z;\n vFogHeight = ( inverse( viewMatrix ) * mvPosition ).y;\n#endif';
+  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth;\n varying float vFogHeight;');
+  THREE.ShaderChunk.fog_fragment = [
+    '#ifdef USE_FOG',
+    ' #ifdef FOG_EXP2',
+    '  float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );',
+    ' #else',
+    '  float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
+    ' #endif',
+    ' float mist = exp( - max( vFogHeight - 2.0, 0.0 ) / 18.0 ) * 0.45 * ( 1.0 - exp( - vFogDepth / 90.0 ) );',
+    ' vec3 mistColor = mix( fogColor, vec3( 1.0, 0.88, 0.8 ), 0.4 );',
+    ' gl_FragColor.rgb = mix( gl_FragColor.rgb, mistColor, mist * ( 1.0 - fogFactor ) );',
+    ' gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
+    '#endif'
+  ].join('\n');
+}
 
 // ------------------------------------------------------------------ language
 const LANG = (() => {
@@ -366,37 +389,65 @@ function softTexture(stops, size = 256) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+// The sun as it is right now (with ?fx=dusk it sinks during the film)
+const sunNow = SUN_DIR.clone();
+const SKY_A = { top: col(0x2e3466), upper: col(0x8a5f93), mid: col(0xe58a86), low: col(0xffb877) };
+const SKY_B = { top: col(0x1e2350), upper: col(0x6e4a88), mid: col(0xda7080), low: col(0xffa060) };
+const skyNow = { top: new THREE.Color(), upper: new THREE.Color(), mid: new THREE.Color(), low: new THREE.Color() };
+const skyGeo = new THREE.SphereGeometry(3000, 48, 24);
+skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(skyGeo.attributes.position.count * 3), 3));
+const skyDirs = [];
 {
-  const R = 3000;
-  const geo = new THREE.SphereGeometry(R, 48, 24);
-  const pos = geo.attributes.position;
-  const colors = [];
-  const top = col(0x2e3466);
-  const upper = col(0x8a5f93);
-  const mid = col(0xe58a86);
-  const low = col(0xffb877);
-  const glow = col(0xffe0a3);
-  const tmp = new THREE.Color();
   const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i).normalize();
+  for (let i = 0; i < skyGeo.attributes.position.count; i++) skyDirs.push(v.fromBufferAttribute(skyGeo.attributes.position, i).clone().normalize());
+}
+function paintSky(k) {
+  Object.keys(skyNow).forEach((key) => skyNow[key].copy(SKY_A[key]).lerp(SKY_B[key], k));
+  const { top, upper, mid, low } = skyNow;
+  const glow = col(0xffe0a3);
+  const fogC = scene.fog.color;
+  const tmp = new THREE.Color();
+  const ca = skyGeo.attributes.color;
+  skyDirs.forEach((v, i) => {
     const y = v.y;
     if (y > 0.35) tmp.copy(upper).lerp(top, Math.min(1, (y - 0.35) / 0.5));
     else if (y > 0.12) tmp.copy(mid).lerp(upper, (y - 0.12) / 0.23);
     else if (y > -0.02) tmp.copy(low).lerp(mid, Math.max(0, (y + 0.02) / 0.14));
-    else tmp.copy(low).lerp(col(FOG), Math.min(1, -y * 6));
-    const sunAmt = Math.max(0, v.dot(SUN_DIR));
+    else tmp.copy(low).lerp(fogC, Math.min(1, -y * 6));
+    const sunAmt = Math.max(0, v.dot(sunNow));
     tmp.lerp(glow, Math.pow(sunAmt, 6) * 0.85);
-    tmp.lerp(col(0xffa070), Math.pow(sunAmt, 2) * 0.18 * (1 - Math.min(1, Math.abs(y) * 3)));
-    colors.push(tmp.r, tmp.g, tmp.b);
-  }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  const sky = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+    tmp.lerp(col(0xffa070), Math.pow(sunAmt, 2) * (0.18 + 0.12 * k) * (1 - Math.min(1, Math.abs(y) * 3)));
+    ca.setXYZ(i, tmp.r, tmp.g, tmp.b);
+  });
+  ca.needsUpdate = true;
+}
+paintSky(0);
+{
+  const sky = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   sky.renderOrder = -10;
   sky.frustumCulled = false;
   scene.add(sky);
   scene.userData.sky = sky;
 }
+// Stars come out over the end card (with ?fx=dusk)
+const stars = (() => {
+  const r = rng(5);
+  const p = [];
+  for (let k = 0; k < 700; k++) {
+    const a = r() * Math.PI * 2;
+    const y = 0.12 + Math.pow(r(), 0.7) * 0.88;
+    const rr = Math.sqrt(1 - y * y);
+    p.push(Math.cos(a) * rr * 2800, y * 2800, Math.sin(a) * rr * 2800);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff6e8, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  m.frustumCulled = false;
+  m.visible = false;
+  scene.add(m);
+  return m;
+})();
+const windowMats = [];
 const sunGroup = new THREE.Group();
 scene.add(sunGroup);
 {
@@ -443,6 +494,45 @@ const clouds = [];
     clouds.push(s);
     sunGroup.add(s);
   }
+}
+
+// Glow: bloom on the sun, headlights and lit windows, a softer filmic colour curve and a lens flare
+let composer = null;
+let bloomPass = null;
+if (FX.has('glow')) {
+  const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { Lensflare, LensflareElement }] = await Promise.all([
+    import('three/addons/postprocessing/EffectComposer.js'),
+    import('three/addons/postprocessing/RenderPass.js'),
+    import('three/addons/postprocessing/UnrealBloomPass.js'),
+    import('three/addons/postprocessing/OutputPass.js'),
+    import('three/addons/objects/Lensflare.js')
+  ]);
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.42, 0.5, 0.86);
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+  const ring = (inner) =>
+    softTexture(
+      inner
+        ? [[0, 'rgba(255,240,210,0.9)'], [0.3, 'rgba(255,200,150,0.35)'], [1, 'rgba(255,160,120,0)']]
+        : [[0, 'rgba(255,220,180,0)'], [0.75, 'rgba(255,200,160,0.18)'], [0.85, 'rgba(255,190,150,0.32)'], [1, 'rgba(255,180,140,0)']],
+      128
+    );
+  const flareLight = new THREE.PointLight(0xffffff, 0, 1);
+  flareLight.position.copy(SUN_DIR).multiplyScalar(2500);
+  flareLight.userData.isFlare = true;
+  const lf = new Lensflare();
+  lf.addElement(new LensflareElement(ring(true), 300, 0, new THREE.Color(0xffd9a8)));
+  lf.addElement(new LensflareElement(ring(false), 46, 0.5, new THREE.Color(0x8a5a44)));
+  lf.addElement(new LensflareElement(ring(true), 22, 0.7, new THREE.Color(0x7a4a3a)));
+  lf.addElement(new LensflareElement(ring(false), 70, 0.95, new THREE.Color(0x5a4a78)));
+  flareLight.add(lf);
+  sunGroup.add(flareLight);
+}
+function render() {
+  if (composer) composer.render();
+  else renderer.render(scene, camera);
 }
 
 // Distant ridges in layers, bluer and lighter with distance (aerial perspective)
@@ -542,6 +632,59 @@ function buckwheat(x, z, dR, slope) {
   const patches = smooth(0.64, 0.7, fbm(x / 38 + 21, z / 38 - 5)) * smooth(70, 110, dR) * smooth(140, 60, Math.hypot(x - VILLAGE[0], z - VILLAGE[1]));
   return Math.max(field * smooth(0.4, 0.62, fbm(x / 22 - 3, z / 22 + 8) + 0.2), patches) * (1 - smooth(0.55, 0.9, slope));
 }
+// Baked light: the low sun is blocked by ridges and karst peaks, so whole slopes fall into
+// soft blue-violet shadow; nooks and valley floors get ambient occlusion
+const SUN_FLAT = Math.hypot(SUN_DIR.x, SUN_DIR.z);
+const SUN_TAN = SUN_DIR.y / SUN_FLAT;
+function sunVisibility(x, z, y0) {
+  let vis = 1;
+  let t = 2;
+  const hx = SUN_DIR.x / SUN_FLAT;
+  const hz = SUN_DIR.z / SUN_FLAT;
+  while (t < 750) {
+    const px = x + hx * t;
+    const pz = z + hz * t;
+    if (px < TX0 || px > TX1 || pz < TZ0 || pz > TZ1) break;
+    const clear = y0 + SUN_TAN * t - heightAt(px, pz);
+    vis = Math.min(vis, clear / (t * 0.045));
+    if (vis <= 0) return 0;
+    t += 1.5 + t * 0.035;
+  }
+  return Math.max(0, Math.min(1, vis));
+}
+function ambientOcclusion(x, z, h) {
+  let occ = 0;
+  for (let d = 0; d < 8; d++) {
+    const a = (d * Math.PI) / 4 + 0.3;
+    const cx = Math.cos(a);
+    const cz = Math.sin(a);
+    let m = 0;
+    for (const r of [4, 10, 22, 45]) m = Math.max(m, (heightAt(x + cx * r, z + cz * r) - h) / r);
+    occ += m / Math.sqrt(1 + m * m);
+  }
+  return occ / 8;
+}
+function shadeLight(c, x, z, h) {
+  const vis = sunVisibility(x, z, h + 0.4);
+  const ao = 1 - 0.42 * ambientOcclusion(x, z, h);
+  c.r *= lerp(0.62, 1, vis) * ao;
+  c.g *= lerp(0.64, 1, vis) * ao;
+  c.b *= lerp(0.86, 1, vis) * ao;
+  return c;
+}
+function bakeTerrainLight(colors) {
+  const c = new THREE.Color();
+  for (let j = 0; j < NZ; j++) {
+    for (let i = 0; i < NX; i++) {
+      const k = j * NX + i;
+      c.setRGB(colors[k * 3], colors[k * 3 + 1], colors[k * 3 + 2]);
+      shadeLight(c, TX0 + i * STEP, TZ0 + j * STEP, heights[k]);
+      colors[k * 3] = c.r;
+      colors[k * 3 + 1] = c.g;
+      colors[k * 3 + 2] = c.b;
+    }
+  }
+}
 const terrain = (() => {
   const pos = new Float32Array(NX * NZ * 3);
   const colors = new Float32Array(NX * NZ * 3);
@@ -599,6 +742,7 @@ const terrain = (() => {
       colors[k * 3 + 2] = c.b;
     }
   }
+  if (FX.has('light')) bakeTerrainLight(colors);
   const idx = new Uint32Array((NX - 1) * (NZ - 1) * 6);
   let p = 0;
   for (let j = 0; j < NZ - 1; j++) {
@@ -620,7 +764,7 @@ const terrain = (() => {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: !FX.has('smooth') }));
   mesh.receiveShadow = true;
   scene.add(mesh);
   return mesh;
@@ -663,14 +807,17 @@ const roadY = (i) => ry[Math.min(N - 1, Math.max(0, i))];
   const dirtC = col(0x7d6247);
   const asphalt = col(0x4b4744);
   const asphalt2 = col(0x57524d);
+  let lit0 = new THREE.Color(1, 1, 1);
   for (let i = 0; i < N; i++) {
     const rxv = -fz[i];
     const rzv = fx[i];
+    const lit = FX.has('light') && i % 2 === 0 ? shadeLight(new THREE.Color(1, 1, 1), rx[i], rz[i], ry[i]) : lit0;
+    lit0 = lit;
     lanes.forEach((o, li) => {
       const edge = li === 0 || li === 3;
       posArr.push(rx[i] + rxv * o, ry[i] + (edge ? 0.02 : 0.06), rz[i] + rzv * o);
       const cc = edge ? dirtC : vnoise(i / 9, li) > 0.5 ? asphalt : asphalt2;
-      colArr.push(cc.r, cc.g, cc.b);
+      colArr.push(cc.r * lit.r, cc.g * lit.g, cc.b * lit.b);
     });
     if (i > 0) {
       const b = (i - 1) * 4;
@@ -807,6 +954,7 @@ function slopeAt(x, z) {
       s.set(h * 0.24, h, h * 0.24);
       pines.setMatrixAt(np, m4.compose(p, q, s));
       pines.setColorAt(np, c.setHSL(0.33 + r() * 0.06, 0.38, 0.2 + r() * 0.08));
+      if (FX.has('light')) pines.setColorAt(np, shadeLight(c, x, z, y + 3));
       np++;
       p.set(x, y, z);
       s.set(1, h * 0.25, 1);
@@ -817,6 +965,7 @@ function slopeAt(x, z) {
       s.set(h * (0.9 + r() * 0.4), h * 0.8, h * (0.9 + r() * 0.4));
       leafy.setMatrixAt(nl, m4.compose(p, q, s));
       leafy.setColorAt(nl, c.setHSL(0.22 + r() * 0.1, 0.42, 0.26 + r() * 0.1));
+      if (FX.has('light')) leafy.setColorAt(nl, shadeLight(c, x, z, y + 2));
       nl++;
       if (!onKarst) {
         p.set(x, y, z);
@@ -843,6 +992,7 @@ function slopeAt(x, z) {
     s.set(h * (0.9 + r() * 0.5), h * 0.75, h * (0.9 + r() * 0.5));
     leafy.setMatrixAt(nl, m4.compose(p, q, s));
     leafy.setColorAt(nl, c.setHSL(0.2 + r() * 0.12, 0.45, 0.28 + r() * 0.12));
+    if (FX.has('light')) leafy.setColorAt(nl, shadeLight(c, x, z, y + 1));
     nl++;
     if (big && nt < trunks.instanceMatrix.count) {
       p.set(x, y, z);
@@ -916,7 +1066,9 @@ function makeHouse(r) {
   door.position.set(0, 0.9, D / 2 + 0.02);
   g.add(door);
   // Warm glow from a small window (people cooking dinner)
-  const win = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.1), new THREE.MeshStandardMaterial({ color: 0xffcf7a, emissive: 0xffa040, emissiveIntensity: 1.2 }));
+  const winM = new THREE.MeshStandardMaterial({ color: 0xffcf7a, emissive: 0xffa040, emissiveIntensity: 1.2 });
+  windowMats.push(winM);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.1), winM);
   win.position.set(W * 0.28, 1.5, D / 2 + 0.02);
   g.add(win);
   // Corn hung up to dry under the eaves
@@ -2057,6 +2209,37 @@ $('#end-sub').textContent = tr('Hà Giang · a sunset ride', 'Hà Giang · chuy�
 $('#btn-replay').textContent = tr('Watch again', 'Xem lại');
 $('#btn-back').textContent = tr('Back to Arcade', 'Về trang trò chơi');
 $('#back-link').textContent = tr('← Arcade', '← Trò chơi');
+// Dusk: the sun sinks from about 7.5° to 3° over the film; light reddens, windows glow, stars appear
+const DUSK = {
+  az: Math.atan2(SUN_DIR.z, SUN_DIR.x),
+  sun0: new THREE.Color(0xffb878),
+  sun1: new THREE.Color(0xff8a50),
+  hemi0: new THREE.Color(0xffd2b0),
+  hemi1: new THREE.Color(0xf0b4b8),
+  fog0: new THREE.Color(FOG),
+  fog1: new THREE.Color(0xe49e8c)
+};
+let lastDuskK = -1;
+function updateDusk(t) {
+  const k = smooth(0, RIDE_T + 12, t);
+  const el = lerp(Math.asin(SUN_DIR.y), 0.05, k);
+  sunNow.set(Math.cos(DUSK.az) * Math.cos(el), Math.sin(el), Math.sin(DUSK.az) * Math.cos(el));
+  sunLight.intensity = lerp(2.6, 1.85, k);
+  sunLight.color.copy(DUSK.sun0).lerp(DUSK.sun1, k);
+  hemi.intensity = lerp(1.5, 1.2, k);
+  hemi.color.copy(DUSK.hemi0).lerp(DUSK.hemi1, k);
+  scene.fog.color.copy(DUSK.fog0).lerp(DUSK.fog1, k);
+  renderer.toneMappingExposure = lerp(1.32, 1.28, k);
+  windowMats.forEach((m) => (m.emissiveIntensity = lerp(1.2, 3, k)));
+  const so = smooth(RIDE_T + 3, RIDE_T + 16, t);
+  stars.visible = so > 0.01;
+  stars.material.opacity = so * 0.9;
+  if (Math.abs(k - lastDuskK) > 0.002) {
+    lastDuskK = k;
+    paintSky(k);
+  }
+}
+
 // ---------------------------------------------------------------- frame update
 
 function update(dt, snap = false) {
@@ -2131,15 +2314,17 @@ function update(dt, snap = false) {
 
   // world life
   sunGroup.position.copy(camera.position);
-  sunGroup.children[0].position.copy(SUN_DIR).multiplyScalar(2600);
-  sunGroup.children[1].position.copy(SUN_DIR).multiplyScalar(2590);
+  if (FX.has('dusk')) updateDusk(t);
+  sunGroup.children[0].position.copy(sunNow).multiplyScalar(2600);
+  sunGroup.children[1].position.copy(sunNow).multiplyScalar(2590);
+  sunGroup.children.forEach((c) => c.userData.isFlare && c.position.copy(sunNow).multiplyScalar(2500));
   clouds.forEach((c) => {
     c.position.copy(c.userData.base);
     c.position.x += Math.sin(t * 0.01 * c.userData.speed) * 40;
   });
   ridges.position.set(camera.position.x, 0, camera.position.z);
   scene.userData.sky.position.copy(camera.position);
-  sunLight.position.copy(B).addScaledVector(SUN_DIR, 300);
+  sunLight.position.copy(B).addScaledVector(sunNow, 300);
   sunLight.target.position.copy(B);
   mists.forEach((m, n) => {
     m.position.z += m.userData.drift * dt * 0.6;
@@ -2178,6 +2363,10 @@ function resize() {
   const vfov = (2 * Math.atan(Math.tan((hfov * Math.PI) / 360) / camera.aspect) * 180) / Math.PI;
   camera.fov = Math.max(42, Math.min(80, camera.aspect >= 1.35 ? 46 : vfov));
   camera.updateProjectionMatrix();
+  if (composer) {
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(w, h);
+  }
 }
 window.addEventListener('resize', resize);
 resize();
@@ -2188,7 +2377,7 @@ function frame(now) {
   last = now;
   if (state.playing) state.t += dt;
   update(state.playing ? dt : 0);
-  renderer.render(scene, camera);
+  render();
   if (!STILL) requestAnimationFrame(frame);
 }
 function setPlaying(p) {
@@ -2225,6 +2414,22 @@ function wake() {
 ['mousemove', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
 wake();
 
+if (FX.has('grain')) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 160;
+  const g = c.getContext('2d');
+  const img = g.createImageData(160, 160);
+  for (let k = 0; k < img.data.length; k += 4) {
+    const v = Math.random() * 255;
+    img.data[k] = img.data[k + 1] = img.data[k + 2] = v;
+    img.data[k + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const grain = document.createElement('div');
+  grain.className = 'grain';
+  grain.style.backgroundImage = `url(${c.toDataURL()})`;
+  document.body.appendChild(grain);
+}
 $('#loading').remove();
 window.__ride = {
   duration: RIDE_T,
@@ -2246,13 +2451,13 @@ window.__ride = {
     state.t = t;
     state.shot = -1;
     update(0.016, true);
-    renderer.render(scene, camera);
+    render();
     return { t, s: sAtTime(t), cam: camera.position.toArray().map((v) => +v.toFixed(1)), bike: B.toArray().map((v) => +v.toFixed(1)), shot: SHOTS[state.shot].type };
   }
 };
 if (STILL) {
   update(0.016, true);
-  renderer.render(scene, camera);
+  render();
 } else {
   requestAnimationFrame((n) => {
     last = n;
