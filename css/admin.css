@@ -175,3 +175,8 @@ td.adm-empty { margin: 0; }
   .adm-test-grid { grid-template-columns: 1fr; }
   .adm-qr { margin: 0 auto; }
 }
+
+/* small secondary links under the main buttons */
+.adm-links { margin: 2px 0 0; font-size: 13px; color: var(--forest-muted); }
+.adm-links a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.adm-links a:hover { color: var(--forest, #0a3d1f); }

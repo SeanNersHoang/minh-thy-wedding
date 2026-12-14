@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Lora:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/admin.css?v=1" />
+  <link rel="stylesheet" href="css/admin.css?v=2" />
 </head>
 <body>
   <header class="adm-top">
@@ -28,50 +28,46 @@
   <main class="adm-grid">
     <!-- RECEPTION -->
     <section class="adm-card adm-card--wide">
-      <h2>🎉 Run the reception game</h2>
-      <p class="adm-hint">Open the host screen on the laptop connected to the projector. Guests scan its QR code.</p>
+      <h2>🎉 Reception game</h2>
+      <p class="adm-hint">On the laptop connected to the projector. Guests scan its QR code.</p>
       <div class="adm-actions">
-        <a class="adm-btn adm-btn--gold" id="btn-host-new" href="host.html" target="_blank" rel="noopener">Open host screen (new real room) ↗</a>
+        <a class="adm-btn adm-btn--gold" id="btn-host-new" href="host.html" target="_blank" rel="noopener">Open host screen (new room) ↗</a>
       </div>
       <form class="adm-inline" id="form-reopen">
-        <label for="reopen-code">Reopen an existing room</label>
+        <label for="reopen-code">Reopen a room</label>
         <input id="reopen-code" maxlength="6" placeholder="e.g. K7QD" autocapitalize="characters" autocomplete="off" />
-        <button type="submit" class="adm-btn">Open host screen ↗</button>
+        <button type="submit" class="adm-btn">Open ↗</button>
       </form>
       <div class="adm-recent" id="recent-rooms"></div>
     </section>
 
-    <!-- PLAY TESTING -->
+    <!-- PRACTICE -->
     <section class="adm-card">
-      <h2>🧪 Test play</h2>
-      <p class="adm-hint">Practice room <strong>TEST</strong>: unlimited replays, never mixes with the real room. Open the host first, then scan.</p>
+      <h2>🧪 Practice</h2>
+      <p class="adm-hint">Room <strong>TEST</strong>: replays allowed, never mixes with the real room.</p>
       <div class="adm-test-grid">
-        <div>
-          <div class="adm-actions adm-actions--col">
-            <a class="adm-btn adm-btn--gold" href="host.html?room=TEST" target="_blank" rel="noopener">Practice host screen ↗</a>
-            <a class="adm-btn" href="game.html?room=TEST" target="_blank" rel="noopener">Play in practice room ↗</a>
-            <a class="adm-btn" href="game.html?room=TEST&amp;fast=1" target="_blank" rel="noopener">Quick run-through (4s timers) ↗</a>
-            <a class="adm-btn" href="game.html?room=TEST&amp;lang=vi" target="_blank" rel="noopener">Play in Vietnamese ↗</a>
-          </div>
+        <div class="adm-actions adm-actions--col">
+          <a class="adm-btn adm-btn--gold" href="host.html?room=TEST" target="_blank" rel="noopener">Practice host screen ↗</a>
+          <a class="adm-btn" href="game.html?room=TEST" target="_blank" rel="noopener">Play here ↗</a>
+          <p class="adm-links">
+            <a href="game.html?room=TEST&amp;fast=1" target="_blank" rel="noopener">Quick run (4s timers)</a> ·
+            <a href="game.html?room=TEST&amp;lang=vi" target="_blank" rel="noopener">Tiếng Việt</a>
+          </p>
         </div>
         <figure class="adm-qr">
           <canvas id="test-qr" width="200" height="200" role="img" aria-label="QR code for the practice room"></canvas>
-          <figcaption>Scan with your phone to join practice room TEST</figcaption>
+          <figcaption>Scan to join on your phone</figcaption>
         </figure>
       </div>
     </section>
 
-    <!-- GAMES -->
+    <!-- GAMES & FILM -->
     <section class="adm-card">
-      <h2>🎮 Games</h2>
+      <h2>🎮 Mini-games &amp; film</h2>
+      <p class="adm-hint">Each page has its own look and language switches.</p>
       <div class="adm-actions adm-actions--col">
-        <a class="adm-btn" href="game.html" target="_blank" rel="noopener">Solo game (no room) ↗</a>
-        <a class="adm-btn" href="playtest.html?style=sunset" target="_blank" rel="noopener">All mini-games · Saigon Sunset look ↗</a>
-        <a class="adm-btn" href="playtest.html?style=cozy" target="_blank" rel="noopener">All mini-games · Storybook look 🌿 ↗</a>
-        <a class="adm-btn" href="ha-giang.html" target="_blank" rel="noopener">Hà Giang at Sunset (film) 🏍️ ↗</a>
-        <a class="adm-btn" href="ha-giang.html?lang=vi" target="_blank" rel="noopener">Hà Giang · tiếng Việt ↗</a>
-        <a class="adm-btn" href="ha-giang-preview.html" target="_blank" rel="noopener">Hà Giang · desktop &amp; mobile side by side ↗</a>
-        <a class="adm-btn" href="game.html?room=TEST&amp;style=cozy" target="_blank" rel="noopener">Reception game (practice) · Storybook look 🌿 ↗</a>
+        <a class="adm-btn" href="playtest.html" target="_blank" rel="noopener">Mini-games arcade ↗</a>
+        <a class="adm-btn" href="ha-giang-preview.html" target="_blank" rel="noopener">Hà Giang film (desktop &amp; phone) 🏍️ ↗</a>
       </div>
     </section>
 
@@ -126,12 +122,13 @@
       <h2>🌐 Website</h2>
       <div class="adm-actions adm-actions--col">
         <a class="adm-btn" href="index.html" target="_blank" rel="noopener">Wedding site ↗</a>
-        <a class="adm-btn" href="index.html?showgames=1" target="_blank" rel="noopener">Preview site with Games link ↗</a>
-        <a class="adm-btn" href="index.html#rsvp" target="_blank" rel="noopener">RSVP form ↗</a>
-        <a class="adm-btn" href="https://github.com/SeanNersHoang/minh-thy-wedding" target="_blank" rel="noopener">GitHub repo ↗</a>
-        <a class="adm-btn" href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase console ↗</a>
-        <a class="adm-btn" href="https://github.com/SeanNersHoang/minh-thy-wedding/blob/main/FIREBASE_SETUP.md" target="_blank" rel="noopener">Game day guide ↗</a>
+        <a class="adm-btn" href="index.html?showgames=1" target="_blank" rel="noopener">Site with the Games link ↗</a>
       </div>
+      <p class="adm-links">
+        <a href="https://github.com/SeanNersHoang/minh-thy-wedding/blob/main/FIREBASE_SETUP.md" target="_blank" rel="noopener">Game day guide</a> ·
+        <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase</a> ·
+        <a href="https://github.com/SeanNersHoang/minh-thy-wedding" target="_blank" rel="noopener">GitHub</a>
+      </p>
     </section>
   </main>
 
