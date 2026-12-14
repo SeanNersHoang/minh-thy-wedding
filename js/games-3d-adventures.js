@@ -991,10 +991,12 @@ export function runGardenBloom3D(stage, ctx) {
 
   // ---------------------------------------------------------------------------
   // THE SQUIRREL TANK (the ending): it rolls in from behind the house, smashes
-  // through the back fence and flattens the middle beds. It's invincible: taps
-  // just ping off its armour. You can't beat the squirrels.
+  // through the back fence and flattens the middle beds. It takes TANK_HP taps
+  // to destroy: it dents, loses parts, smokes and burns as it takes damage,
+  // then blows up and the squirrels run away.
   // ---------------------------------------------------------------------------
-  const TANK_AT = DURATION - 9; // seconds into the round
+  const TANK_AT = DURATION - 11; // seconds into the round
+  const TANK_HP = 100;
   function makeTank() {
     const g = new THREE.Group();
     const olive = new THREE.MeshStandardMaterial({ color: 0x6b7a3a, roughness: 0.7, flatShading: true });
@@ -1040,10 +1042,12 @@ export function runGardenBloom3D(stage, ctx) {
     commander.scale.setScalar(1.0);
     commander.position.set(0, 0.45, -0.25);
     turret.add(commander);
+    commander.traverse((o) => (o.userData.noScorch = true));
     const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), oliveDark);
     helmet.position.set(0, 1.05, -0.1);
     commander.add(helmet);
     // a big acorn emblem on each side
+    const emblems = [];
     [-1, 1].forEach((sx) => {
       const nut = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshStandardMaterial({ color: 0x9a5b2a }));
       nut.scale.set(0.35, 1, 0.85);
@@ -1053,13 +1057,29 @@ export function runGardenBloom3D(stage, ctx) {
       cap.scale.set(0.4, 0.6, 1);
       cap.position.set(sx * 1.17, 0.9, 0.1);
       g.add(cap);
+      emblems.push(nut, cap);
     });
+    // a health bar floating over the tank (no words: green → yellow → red)
+    const bar = new THREE.Group();
+    const barBg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.28), new THREE.MeshBasicMaterial({ color: 0x1f1f1f, transparent: true, opacity: 0.75, depthTest: false }));
+    // (transparent too, so it draws after the background and on top of it)
+    const barFillMat = new THREE.MeshBasicMaterial({ color: 0x4ade80, depthTest: false, transparent: true, opacity: 1 });
+    const barFillGeo = new THREE.PlaneGeometry(2.28, 0.18);
+    barFillGeo.translate(1.14, 0, 0); // grows from the left edge
+    const barFill = new THREE.Mesh(barFillGeo, barFillMat);
+    barFill.position.set(-1.14, 0, 0.01);
+    barBg.renderOrder = 10;
+    barFill.renderOrder = 11;
+    bar.add(barBg, barFill);
+    bar.position.set(0, 3.1, 0);
+    g.add(bar);
+    bar.traverse((o) => (o.userData.noScorch = true));
     // invisible tap target
     const hit = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.2, 3.6), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.y = 1.0;
     g.add(hit);
     shadowize(g, true, false);
-    return { g, turret, barrel, wheels, hit };
+    return { g, turret, barrel, wheels, hit, mats: [olive, oliveDark], emblems, commander, bar, barFill };
   }
   let tank = null;
   function updateTank(dt, t) {
@@ -1068,13 +1088,29 @@ export function runGardenBloom3D(stage, ctx) {
     const g = T.g;
     // path: from behind the house, swing into the middle and roll down the garden
     let target;
-    if (T.leg === 0) target = T.p1;
+    if (T.dead) target = null;
+    else if (T.leg === 0) target = T.p1;
     else if (T.leg === 1) target = T.p2;
     else target = null;
+    // health bar faces the camera and shows what's left
+    const frac = Math.max(0, T.hp / TANK_HP);
+    T.bar.visible = !T.dead;
+    T.bar.quaternion.copy(g.quaternion).invert().multiply(camera.quaternion);
+    T.barFill.scale.x = Math.max(0.001, frac);
+    T.barFill.material.color.setHex(frac > 0.6 ? 0x4ade80 : frac > 0.3 ? 0xfacc15 : 0xef4444);
+    // the more damage, the more it smokes (and burns near the end)
+    const dmg = 1 - frac;
+    T.smoke -= dt;
+    if (dmg > 0.25 && T.smoke <= 0) {
+      T.smoke = T.dead ? 0.12 : 0.45 - dmg * 0.3;
+      const at = new THREE.Vector3(0.5 * (Math.random() - 0.5), 1.4, -1.2).applyMatrix4(g.matrixWorld);
+      particles.burst(at, dmg > 0.7 || T.dead ? 0x3f3f46 : 0x9ca3af, T.dead ? 5 : 3);
+      if (dmg > 0.75 || T.dead) particles.burst(at, 0xff7a1a, T.dead ? 4 : 2);
+    }
     if (target) {
       _tmpV.copy(target).sub(g.position).setY(0);
       const dist = _tmpV.length();
-      const spd = T.leg === 0 ? 5.2 : 3.1;
+      const spd = T.leg === 0 ? 5.2 : 2.5;
       if (dist < 0.2) T.leg++;
       else {
         _tmpV.normalize();
@@ -1091,8 +1127,10 @@ export function runGardenBloom3D(stage, ctx) {
       T.rumble = 0.32;
       if (ctx.playTone) ctx.playTone(52, 0.28, 'sawtooth', 0.05);
     }
+    if (T.dead) return;
     // turret scans side to side; every so often it fires a puff of confetti-acorns
     T.turret.rotation.y = Math.sin(t * 1.3) * 0.45;
+    if (dmg > 0.75) T.commander.rotation.y += dt * 9; // the commander panics
     T.fire -= dt;
     if (T.fire <= 0) {
       T.fire = 1.4;
@@ -1105,6 +1143,7 @@ export function runGardenBloom3D(stage, ctx) {
     T.barrel.position.z += (1.35 - T.barrel.position.z) * Math.min(1, dt * 6);
     // smash the fence where the tank goes through it
     const front = g.position.z + 1.8;
+    if (T.dead) return;
     if (!T.smashed && front >= backZ - 0.2) {
       T.smashed = true;
       const from = new THREE.Vector3(g.position.x, 0.6, backZ - 1.2);
@@ -1155,18 +1194,80 @@ export function runGardenBloom3D(stage, ctx) {
       rumble: 0,
       fire: 2.2,
       smashed: false,
-      ping: 0
+      ping: 0,
+      hp: TANK_HP,
+      dead: false,
+      smoke: 0
     });
     tank.g.position.set(2.6, 0, -24);
     tank.g.rotation.y = -0.3;
     scene.add(tank.g);
     shell.fx.sound.drum();
   }
-  // tapping the tank does nothing but ping off its armour
+  // every tap dents the tank; at 75/50/25% bits fly off; at 0 it blows up
   function pingTank(point) {
+    if (!tank || tank.dead) return;
     tank.ping = 0.25;
-    particles.burst(point, 0xfff3c4, 6);
+    tank.hp--;
+    particles.burst(point, 0xfff3c4, 5);
     shell.fx.sound.ting();
+    const frac = tank.hp / TANK_HP;
+    // the paint scorches darker as it's damaged
+    scorchTank((1 - frac) * 0.7);
+    if (tank.hp === 75 || tank.hp === 50 || tank.hp === 25) {
+      // a chunk flies off: emblems first, then the barrel bends, then wheels
+      const g = tank.g;
+      if (tank.hp === 75) knockOff(tank.emblems.splice(0, 2), g.position);
+      if (tank.hp === 50) {
+        knockOff(tank.emblems.splice(0), g.position);
+        tank.barrel.rotation.z = 0.35; // bent barrel
+      }
+      if (tank.hp === 25) knockOff(tank.wheels.splice(0, 3), g.position);
+      particles.burst(point, 0xff9f43, 12);
+      shell.fx.sound.thud();
+      shell.fx.shake(220);
+    }
+    if (tank.hp <= 0) blowUpTank();
+  }
+  function blowUpTank() {
+    const T = tank;
+    T.dead = true;
+    const g = T.g;
+    const c = g.position.clone().add(new THREE.Vector3(0, 1.2, 0));
+    [0xff7a1a, 0xffd54a, 0x3f3f46, 0x9ca3af, 0x8b6a3e].forEach((col) => particles.burst(c, col, 16));
+    shell.fx.flash('rgba(255, 210, 140, 0.7)', 500);
+    shell.fx.shake(650);
+    shell.fx.sound.thud();
+    shell.fx.sound.bonk();
+    setTimeout(() => shell.fx.sound.cheer(), 350);
+    // the turret (with the commander) pops off and the hull is left a burnt wreck
+    knockOff([T.turret], g.position.clone().add(new THREE.Vector3(0.3, 0, -0.5)));
+    scorchTank(0.9);
+    shell.fx.tint(null); // the sky clears
+    // every squirrel runs for it
+    tankBeaten = true;
+    squirrels.forEach((sq) => {
+      if (sq.state === 'fleeing') return;
+      sq.state = 'fleeing';
+      sq.cheer = false;
+      sq.fleeDir.copy(sq.group.position).setY(0);
+      if (sq.fleeDir.lengthSq() < 0.01) sq.fleeDir.set(0, 0, -1);
+      sq.fleeDir.normalize();
+      if (sq.bed) sq.bed.targetedBy = null;
+    });
+  }
+  let tankBeaten = false;
+  const SCORCH = new THREE.Color(0x26261f);
+  function scorchTank(k) {
+    const seen = new Set();
+    tank.g.traverse((o) => {
+      if (!o.isMesh || o.userData.noScorch || o === tank.hit || o.userData.cozyOutline) return;
+      const m = o.material;
+      if (!m || !m.color || seen.has(m)) return;
+      seen.add(m);
+      if (!m.userData.baseColor) m.userData.baseColor = m.color.clone();
+      m.color.copy(m.userData.baseColor).lerp(SCORCH, k);
+    });
   }
 
   // Squirrels come from far back in the yard (by the house), scurry up to the
@@ -1325,6 +1426,10 @@ export function runGardenBloom3D(stage, ctx) {
   try {
     if (new URLSearchParams(window.location.search).get('debug') === '1') {
       window.__garden = {
+        hitTank(n = 1) {
+          for (let i = 0; i < n; i++) if (tank) pingTank(tank.g.position.clone().add(new THREE.Vector3(0, 1.2, 1)));
+          return tank ? tank.hp : null;
+        },
         show(kind, stages) {
           beds.forEach((b, i) => {
             if (b.plant) b.group.remove(b.plant.root);
@@ -1398,7 +1503,7 @@ export function runGardenBloom3D(stage, ctx) {
           shell.fx.sound.cheer();
         }
       }
-      if (armorAnnounced && left > 0.8) {
+      if (armorAnnounced && left > 0.8 && !tankBeaten) {
         // every ~4 s at first, down to several a second at the very end
         const k = Math.min(1, (elapsed - ARMOR_FROM) / (DURATION - ARMOR_FROM - 1));
         const armorInterval = THREE.MathUtils.lerp(4.2, 0.35, Math.pow(k, 1.3));
@@ -1468,11 +1573,14 @@ export function runGardenBloom3D(stage, ctx) {
       if (left <= 0) {
         phase = 'finished';
         const endTitle = shell.root.querySelector('#fs3d-end-title');
-        // there's no beating a squirrel tank
-        if (endTitle) endTitle.textContent = 'The Squirrels Win! 🐿️';
+        // beat the tank and the garden is saved; otherwise the squirrels win
+        if (tankBeaten) score += 500;
+        if (endTitle) endTitle.textContent = tankBeaten ? 'Garden Saved! 🌱' : 'The Squirrels Win! 🐿️';
         shell.complete(
           score,
-          `They brought a tank! 🐿️💥 You knocked ${beaten} squirrel${beaten === 1 ? '' : 's'} out of their armor and harvested ${harvested} plant${harvested === 1 ? '' : 's'}.`
+          tankBeaten
+            ? `You blew up the squirrel tank! 💥🌱 You knocked ${beaten} squirrel${beaten === 1 ? '' : 's'} out of their armor and harvested ${harvested} plant${harvested === 1 ? '' : 's'}.`
+            : `They brought a tank! 🐿️💥 You knocked ${beaten} squirrel${beaten === 1 ? '' : 's'} out of their armor and harvested ${harvested} plant${harvested === 1 ? '' : 's'}.`
         );
       }
     }
