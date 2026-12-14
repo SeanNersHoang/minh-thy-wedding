@@ -35,6 +35,13 @@ The `.github/workflows/pr-preview.yml` workflow also posts preview links as a co
 - It replaced the old Saigon scooter game; `game-3d.html` now redirects to it.
 - Testing: `ha-giang.html?still=1` stops the clock, then `window.__ride.seek(seconds)` renders one frame (`window.__ride.shots` lists the shot times).
 
+## Our Story film
+
+- `our-story.html` + `js/our-story.js` (camera, sky, clouds, timeline, UI) + `js/our-story-chapters.js` (the 15 island dioramas): a ~4:45 watch-only film of Minh & Thy's life story from the MC script's "Life Story Until Now" tab. Islands float above a sea of clouds; the camera drifts around each, then glides to the next (no cuts); sky mood changes per chapter.
+- Chapters: Hà Nội/Sài Gòn → Texas/Pennsylvania → SF/Seattle → Tài introduces them → D.C. Thanksgiving dance show → long distance (COVID) → NYE Seattle → Tahoe/Yosemite/board games → marathon → swing dancing → home & friends → Blue Ridge proposal → Hà Giang → renovating the old house → Christmas wedding in Sài Gòn.
+- Small chapter lines (EN/VI) show for 5 s per chapter; `?captions=off` hides them. Same polish as the mini-games via `installPostFX`. Testing: `?still=1` + `window.__story.seek(seconds)`; `window.__story.chapters` lists times.
+- `ha-giang-preview.html?film=our-story` shows desktop and phone side by side.
+
 ## Mini-game rendering
 
 - `installPostFX` in `js/engine-3d.js` (called by both game shells) adds the Hà Giang film's polish to every mini-game in both looks: soft glow (bloom), contact shading (GTAO, computers only), sharper shadows, and vignette + film grain in the Sunset look. Materials get `FX_DISPLAY` defines so colours match the plain render exactly. Pages need the `three/addons/` import map (game.html, playtest.html). `?fx=none` turns it off.
