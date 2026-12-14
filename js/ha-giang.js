@@ -89,7 +89,7 @@ function riverDist(x, z) {
 // Road control points
 const ctrl = [];
 // A — Mã Pì Lèng: hugging the canyon wall
-for (let z = 430; z >= 70; z -= 30) ctrl.push([riverX(z) + 52 + 9 * Math.sin(z / 33), z]);
+for (let z = 490; z >= 70; z -= 30) ctrl.push([riverX(z) + 52 + 9 * Math.sin(z / 33), z]);
 // B — Thẩm Mã: five legs joined by hairpins, climbing east up the slope
 const SW_TOP = 36;
 const SW_BOT = -14;
@@ -919,6 +919,17 @@ function makeHouse(r) {
   const win = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.1), new THREE.MeshStandardMaterial({ color: 0xffcf7a, emissive: 0xffa040, emissiveIntensity: 1.2 }));
   win.position.set(W * 0.28, 1.5, D / 2 + 0.02);
   g.add(win);
+  // Corn hung up to dry under the eaves
+  const cornM = new THREE.MeshStandardMaterial({ color: 0xf0b92e, roughness: 0.6 });
+  for (let c = 0; c < 6; c++) {
+    const x = -W * 0.42 + (c / 5) * W * 0.5;
+    for (let k = 0; k < 3; k++) {
+      const cob = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.2, 3, 6), cornM);
+      cob.position.set(x + (k - 1) * 0.08, H - 0.45 - k * 0.12, D / 2 + 0.35);
+      cob.rotation.z = (k - 1) * 0.3;
+      g.add(cob);
+    }
+  }
   g.userData.size = [W, D];
   return g;
 }
@@ -960,6 +971,30 @@ function makeHouse(r) {
     });
     scene.add(h);
     if (n % 3 === 0) smokeSources.push(new THREE.Vector3(x, y + 4.6, z));
+    // Dry-stone wall around the yard (the Hmong build these on the rocky plateau)
+    {
+      const wallM = new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 0.95, flatShading: true });
+      const yardW = W + 7;
+      const yardD = D + 7;
+      const segs = [];
+      for (let a = -yardW / 2; a < yardW / 2; a += 1.4) segs.push([a + 0.7, -yardD / 2, 0]);
+      for (let b2 = -yardD / 2; b2 < yardD / 2; b2 += 1.4) {
+        segs.push([-yardW / 2, b2 + 0.7, Math.PI / 2]);
+        segs.push([yardW / 2, b2 + 0.7, Math.PI / 2]);
+      }
+      segs.forEach(([a, b2, rot], si) => {
+        if (si % 7 === 3) return; // gaps, a gate
+        const wx = x + Math.cos(yaw) * a + Math.sin(yaw) * b2;
+        const wz = z - Math.sin(yaw) * a + Math.cos(yaw) * b2;
+        if (roadQuery(wx, wz, 8).d < 4.5) return;
+        const w = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.7 + r() * 0.2, 0.45), wallM);
+        w.position.set(wx, heightAt(wx, wz) + 0.3, wz);
+        w.rotation.y = yaw + rot;
+        w.castShadow = true;
+        w.receiveShadow = true;
+        scene.add(w);
+      });
+    }
     // Peach trees in bloom by the houses
     for (let t = 0; t < 2; t++) {
       const tx = x + (r() - 0.5) * 16;
@@ -1314,7 +1349,7 @@ function poseArms(dt) {
 }
 
 // ---------------------------------------------------------------- motion along the road
-const vmax = 13;
+const vmax = 9.2;
 const speed = new Float32Array(N);
 const curv = new Float32Array(N);
 {
@@ -1338,12 +1373,12 @@ const curv = new Float32Array(N);
     sm[i] = s / n;
   }
   curv.set(sm);
-  for (let i = 0; i < N; i++) speed[i] = Math.min(vmax, Math.sqrt(3.6 / Math.max(1e-4, Math.abs(curv[i]))));
-  speed[0] = 9;
+  for (let i = 0; i < N; i++) speed[i] = Math.min(vmax, Math.sqrt(2.5 / Math.max(1e-4, Math.abs(curv[i]))));
+  speed[0] = 7;
   // stop at the lookout
   for (let i = END_I; i < N; i++) speed[i] = 0;
-  const DEC = 2.0;
-  const ACC = 1.7;
+  const DEC = 1.4;
+  const ACC = 1.0;
   for (let i = N - 2; i >= 0; i--) speed[i] = Math.min(speed[i], Math.sqrt(speed[i + 1] ** 2 + 2 * DEC * DS));
   for (let i = 1; i < N; i++) speed[i] = Math.min(speed[i], Math.sqrt(speed[i - 1] ** 2 + 2 * ACC * DS));
 }
@@ -1376,34 +1411,530 @@ function roadPoint(s, out = new THREE.Vector3()) {
 // ---------------------------------------------------------------- the camera director
 const T_B = timeAtS(S_B);
 const T_C = timeAtS(S_C);
-const T_V = timeAtS(S_VILLAGE);
+// Long, unhurried shots (about 15–20 s each) with slow moves inside them
+const A1 = 12 + (T_B - 12) * 0.36;
+const A2 = 12 + (T_B - 12) * 0.68;
 const SHOTS = [
   { t: 0, type: 'aerialOpen' },
-  { t: 7, type: 'chase' },
-  { t: 12, type: 'silhouette', cap: 'pass' },
-  { t: 18.5, type: 'front' },
-  { t: 24, type: 'droneValley', cap: 'river' },
-  { t: Math.min(30, T_B - 3), type: 'chaseLow' },
-  { t: T_B + 1, type: 'crane', cap: 'slope' },
-  { t: lerp(T_B, T_C, 0.4), type: 'chase' },
-  { t: lerp(T_B, T_C, 0.6), type: 'droneHigh' },
-  { t: lerp(T_B, T_C, 0.84), type: 'front' },
-  { t: T_C + 1.5, type: 'flowers', cap: 'village' },
-  { t: RIDE_T - 8, type: 'chaseLow' },
-  { t: RIDE_T - 1.5, type: 'finale', cap: 'sunset' }
+  { t: 12, type: 'chase' },
+  { t: A1, type: 'front' },
+  { t: A2, type: 'droneValley' },
+  { t: T_B + 2, type: 'crane' },
+  { t: lerp(T_B, T_C, 0.37), type: 'chase' },
+  { t: lerp(T_B, T_C, 0.69), type: 'droneHigh' },
+  { t: T_C + 1, type: 'flowers' },
+  { t: RIDE_T - 9, type: 'chaseLow' },
+  { t: RIDE_T - 1.5, type: 'finale' }
 ];
-const CAPTIONS = {
-  pass: { name: 'Mã Pì Lèng', sub: tr('The mountain pass above the Nho Quế River', 'Con đèo trên dòng sông Nho Quế') },
-  river: { name: 'Sông Nho Quế', sub: tr('Jade-green water, far below', 'Dòng sông xanh ngọc dưới vực sâu') },
-  slope: { name: 'Dốc Thẩm Mã', sub: tr('The winding hairpin road', 'Những khúc cua tay áo') },
-  village: { name: 'Hoa tam giác mạch', sub: tr('Buckwheat flowers by a Hmong village', 'Hoa tam giác mạch bên bản người Mông') },
-  sunset: { name: 'Hoàng hôn Hà Giang', sub: tr('Sunset over Hà Giang', 'Hoàng hôn trên cao nguyên đá') }
-};
+const midOf = (k) => (SHOTS[k].t + (SHOTS[k + 1] ? SHOTS[k + 1].t : SHOTS[k].t + 10)) / 2;
 // Keep the finale in view: the sunset is to the west of the lookout
 const switchCenter = new THREE.Vector3(x0 + 2 * LEG_GAP + 8, 0, (SW_TOP + SW_BOT) / 2);
 switchCenter.y = heightAt(switchCenter.x, switchCenter.z);
 
-const state = { t: 0, playing: !STILL, shot: -1, ended: false, pointArm: 1, shotStart: 0, shotAnchor: null };
+// ---------------------------------------------------------------- everyday Vietnamese life along the road
+const life = { wavers: [], walkers: [], locals: [], goats: [] };
+const strawMat = new THREE.MeshStandardMaterial({ color: 0xead6a0, roughness: 0.75 });
+const hillSide = (i) => -valleySide[Math.max(0, Math.min(N - 1, i))];
+const sAt = (t) => Math.floor(sAtTime(t));
+function beside(i, side, off) {
+  i = Math.max(0, Math.min(N - 1, i));
+  return new THREE.Vector3(rx[i] - fz[i] * side * off, 0, rz[i] + fx[i] * side * off);
+}
+function finish(obj, outline = true) {
+  if (outline) addOutlines(obj);
+  obj.traverse((o) => {
+    if (o.isMesh && o.material !== OUTLINE) o.castShadow = true;
+  });
+  scene.add(obj);
+  return obj;
+}
+function nonLa(ch) {
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.8, 0.42, 22), strawMat);
+  hat.position.y = 1.86;
+  ch.add(hat);
+  return hat;
+}
+function addBasket(ch, load) {
+  const wick = new THREE.MeshStandardMaterial({ color: 0xa57b45, roughness: 0.9 });
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.17, 0.58, 12), wick);
+  b.position.set(0, 0.98, -0.38);
+  b.rotation.x = 0.12;
+  ch.add(b);
+  const band = new THREE.MeshStandardMaterial({ color: 0x6e5030 });
+  [0.82, 1.02, 1.2].forEach((y) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2 + (y - 0.82) * 0.2, 0.016, 4, 16), band);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(0, y, -0.38 - (y - 0.98) * 0.12);
+    ch.add(ring);
+  });
+  const top = new THREE.Mesh(new THREE.IcosahedronGeometry(0.25, 0), new THREE.MeshStandardMaterial({ color: load === 'corn' ? 0xf2c43a : 0x5aa040, flatShading: true }));
+  top.position.set(0, 1.3, -0.42);
+  top.scale.y = 0.6;
+  ch.add(top);
+}
+const SKIRT = [0xd2304a, 0xf2c230, 0x3a9a5a, 0xe05a9a];
+function hmong(opts = {}) {
+  const ch = makeChibi({ who: 'guest', dress: true, top: opts.top || 0x26305e, longHair: true, hair: 0x1d1512 });
+  SKIRT.forEach((c, k) => {
+    const y = 0.3 + k * 0.09;
+    const rr = 0.36 - ((y - 0.245) / 0.55) * 0.16 + 0.012;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(rr - 0.012, rr, 0.06, 18, 1, true), new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, side: THREE.DoubleSide }));
+    band.position.y = y;
+    band.userData.noOutline = true;
+    ch.add(band);
+  });
+  // bright head wrap
+  const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.45, 0.22, 18), new THREE.MeshStandardMaterial({ color: opts.wrap || 0xe0407a, roughness: 0.8 }));
+  wrap.position.y = 1.66;
+  ch.add(wrap);
+  if (opts.basket) addBasket(ch, opts.load);
+  return ch;
+}
+function kid(seed) {
+  const r = rng(seed);
+  const girl = r() < 0.5;
+  const ch = girl ? hmong({ top: [0x2a2f5a, 0xc8304a][Math.floor(r() * 2)], wrap: 0xf06a9a }) : makeChibi({ who: 'guest', top: [0xd83a3a, 0x2f6fd0, 0xf2a83a][Math.floor(r() * 3)], bottom: 0x2b2b38 });
+  ch.scale.setScalar(0.48 + r() * 0.1);
+  return ch;
+}
+function waver(ch, x, z, faceTo, arm = 0) {
+  ch.position.set(x, heightAt(x, z), z);
+  ch.rotation.y = Math.atan2(faceTo.x - x, faceTo.z - z);
+  life.wavers.push({ ch, arm, amt: 0, phase: Math.random() * 6 });
+  return finish(ch);
+}
+// Kids by the road who wave as Minh & Thy go by
+{
+  const i = sAt(lerp(12, A1, 0.55)) + 12;
+  const side = hillSide(i);
+  for (let k = 0; k < 3; k++) {
+    const p = beside(i + k * 1.6, side, 3.6 + (k % 2) * 0.8);
+    waver(kid(11 + k), p.x, p.z, new THREE.Vector3(rx[i], 0, rz[i]), k % 2);
+  }
+  const iv = sAt(T_C + 1) + 48;
+  const sv = valleySide[iv];
+  for (let k = 0; k < 3; k++) {
+    const p = beside(iv + k * 1.8, sv, 3.7 + (k % 2) * 0.7);
+    waver(kid(31 + k), p.x, p.z, new THREE.Vector3(rx[iv], 0, rz[iv]), (k + 1) % 2);
+  }
+  // a Hmong mother with her basket waves too
+  const pm = beside(iv + 6, sv, 5.2);
+  waver(hmong({ basket: true, load: 'greens' }), pm.x, pm.z, new THREE.Vector3(rx[iv], 0, rz[iv]), 1);
+}
+// A woman walking home along the road with a basket of corn
+{
+  const ch = hmong({ basket: true, load: 'corn', top: 0x2b3560, wrap: 0xd8344a });
+  ch.scale.setScalar(0.62);
+  life.walkers.push({ ch, s0: sAt(14) + 34, v: 0.9 });
+  finish(ch);
+}
+// Villagers around the Hmong houses
+{
+  const r = rng(808);
+  for (let k = 0; k < 6; k++) {
+    const i = S_VILLAGE + Math.floor((r() - 0.5) * 70);
+    const side = r() < 0.5 ? -1 : 1;
+    const p = beside(i, side, 8 + r() * 14);
+    if (roadQuery(p.x, p.z, 8).d < 5) continue;
+    const ch = k % 3 === 0 ? makeChibi({ who: 'guest', top: 0x2b2b38, bottom: 0x2b2b38 }) : hmong({ basket: k % 2 === 0, load: 'greens', wrap: [0xe0407a, 0xd8344a, 0xf06a9a][k % 3] });
+    if (k % 3 === 0) nonLa(ch);
+    ch.scale.setScalar(0.62);
+    ch.position.set(p.x, heightAt(p.x, p.z), p.z);
+    ch.rotation.y = r() * Math.PI * 2;
+    finish(ch);
+  }
+}
+
+// Roadside tea stall: blue tarp, red and blue plastic stools, a thermos of green tea
+{
+  const i = sAt(A1 + 7);
+  const side = hillSide(i);
+  const c = beside(i, side, 6.4);
+  const g = new THREE.Group();
+  const yaw = Math.atan2(fx[i], fz[i]);
+  const wood = new THREE.MeshStandardMaterial({ color: 0x9a7b4a, roughness: 0.9 });
+  [[-1.6, -1.3], [1.6, -1.3], [-1.6, 1.3], [1.6, 1.3]].forEach(([a, b], k) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, k < 2 ? 2.6 : 2.2, 6), wood);
+    pole.position.set(a, (k < 2 ? 2.6 : 2.2) / 2 - 0.3, b);
+    g.add(pole);
+  });
+  const tarp = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.2, 6, 4), new THREE.MeshStandardMaterial({ color: 0x2f6fd0, roughness: 0.6, side: THREE.DoubleSide }));
+  tarp.rotation.x = -Math.PI / 2 + 0.14;
+  tarp.position.y = 2.1;
+  const tp = tarp.geometry.attributes.position;
+  for (let v = 0; v < tp.count; v++) tp.setZ(v, -0.12 * Math.sin((tp.getX(v) / 3.8 + 0.5) * Math.PI));
+  tarp.geometry.computeVertexNormals();
+  g.add(tarp);
+  const table = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.6), wood);
+  table.position.set(0, 0.42, 0);
+  g.add(table);
+  [[-0.45, -0.22], [0.45, -0.22], [-0.45, 0.22], [0.45, 0.22]].forEach(([a, b]) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.05), wood);
+    leg.position.set(a, 0.2, b);
+    g.add(leg);
+  });
+  const stoolPos = [[-1.0, 0.6, 0xd8282a], [1.0, 0.55, 0x2a6fd8], [0.2, -0.75, 0xd8282a], [-0.7, -0.8, 0x2a6fd8], [1.3, -0.6, 0xd8282a]];
+  stoolPos.forEach(([a, b, colr]) => {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.3, 12), new THREE.MeshStandardMaterial({ color: colr, roughness: 0.4 }));
+    st.position.set(a, 0.15, b);
+    g.add(st);
+  });
+  const thermos = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.32, 10), new THREE.MeshStandardMaterial({ color: 0xc23a2a, roughness: 0.4 }));
+  thermos.position.set(0.3, 0.61, 0.05);
+  g.add(thermos);
+  const pot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.3 }));
+  pot.position.set(-0.15, 0.53, 0);
+  g.add(pot);
+  [-0.35, -0.05, 0.15].forEach((a) => {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.06, 8), pot.material);
+    cup.position.set(a, 0.48, 0.18);
+    g.add(cup);
+  });
+  // two locals sitting on the little stools, one in a nón lá
+  [[-1.0, 0.6, true], [1.0, 0.55, false]].forEach(([a, b, hat]) => {
+    const ch = hat ? makeChibi({ who: 'guest', top: 0x4a5a3a, bottom: 0x2b2b38 }) : hmong({ wrap: 0xd8344a });
+    seatChibi(ch, 0.24);
+    if (hat) nonLa(ch);
+    ch.scale.setScalar(0.6);
+    ch.position.set(a, 0.3 - 0.52 * 0.6 + 0.02, b);
+    ch.rotation.y = Math.atan2(-a, -b);
+    addOutlines(ch);
+    g.add(ch);
+  });
+  let y = Infinity;
+  for (const [a, b] of [[-1.8, -1.5], [1.8, -1.5], [-1.8, 1.5], [1.8, 1.5], [0, 0]]) {
+    y = Math.min(y, heightAt(c.x + Math.cos(yaw) * a + Math.sin(yaw) * b, c.z - Math.sin(yaw) * a + Math.cos(yaw) * b));
+  }
+  g.position.set(c.x, y + 0.05, c.z);
+  g.rotation.y = yaw;
+  finish(g, false);
+  // a cub parked beside it
+  const parked = makeCub(0x2c6fb0, 'none', false);
+  const pc = beside(i + 4, side, 3.9);
+  parked.position.set(pc.x, heightAt(pc.x, pc.z), pc.z);
+  parked.rotation.y = yaw + 0.5;
+  scene.add(parked);
+}
+
+// A little Honda Cub, the motorbike of Vietnam, with a rider in a nón lá and their load
+function makeCub(colorHex, cargo, rider = true) {
+  const g = new THREE.Group();
+  const M = (cc, e = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: cc, roughness: 0.5 }, e));
+  const paint = M(colorHex, { roughness: 0.35, metalness: 0.15 });
+  const black = M(0x1d1b1a, { roughness: 0.7 });
+  const add = (geo, mat, x, y, z, rx0 = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.rotation.x = rx0;
+    g.add(m);
+    return m;
+  };
+  const wheelsL = [];
+  [0.62, -0.6].forEach((z) => {
+    const w = new THREE.Group();
+    w.position.set(0, 0.29, z);
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.065, 8, 18), M(0x191919, { roughness: 0.9 }));
+    tire.rotation.y = Math.PI / 2;
+    w.add(tire);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 12), M(0x9a9da2, { metalness: 0.6 }));
+    hub.rotation.z = Math.PI / 2;
+    w.add(hub);
+    g.add(w);
+    wheelsL.push(w);
+  });
+  add(new THREE.BoxGeometry(0.34, 0.62, 0.16), paint, 0, 0.66, 0.42, -0.25);
+  add(new THREE.BoxGeometry(0.3, 0.07, 0.5), black, 0, 0.36, 0.08);
+  add(new THREE.BoxGeometry(0.34, 0.32, 0.72), paint, 0, 0.6, -0.36);
+  add(new THREE.BoxGeometry(0.3, 0.08, 0.6), black, 0, 0.8, -0.3);
+  add(new THREE.BoxGeometry(0.62, 0.05, 0.05), M(0xd9dcdf, { metalness: 0.8, roughness: 0.25 }), 0, 1.03, 0.45);
+  add(new THREE.BoxGeometry(0.2, 0.16, 0.12), paint, 0, 1.0, 0.5);
+  add(new THREE.CircleGeometry(0.06, 12), M(0xfff6d8, { emissive: 0xffe3a0, emissiveIntensity: 1.5 }), 0, 1.0, 0.565);
+  add(new THREE.BoxGeometry(0.34, 0.03, 0.42), black, 0, 0.86, -0.78);
+  if (cargo === 'sacks') {
+    [[0, 1.0, -0.8], [0, 1.24, -0.82], [0, 1.47, -0.8]].forEach(([x, y, z], k) => add(new THREE.BoxGeometry(0.56 - k * 0.04, 0.23, 0.44), M(0xdccfa5, { roughness: 0.9 }), x, y, z));
+  } else if (cargo === 'greens' || cargo === 'corn') {
+    add(new THREE.CylinderGeometry(0.3, 0.22, 0.4, 12), M(0xa57b45, { roughness: 0.9 }), 0, 1.07, -0.8);
+    const heap = add(new THREE.IcosahedronGeometry(0.3, 0), M(cargo === 'corn' ? 0xf2c43a : 0x5aa040, { flatShading: true }), 0, 1.3, -0.8);
+    heap.scale.y = 0.55;
+  } else if (cargo === 'pig') {
+    add(new THREE.CylinderGeometry(0.28, 0.28, 0.7, 10, 1, true), M(0xb38a52, { side: THREE.DoubleSide, wireframe: true }), 0, 1.15, -0.8).rotation.z = Math.PI / 2;
+    add(new THREE.CapsuleGeometry(0.18, 0.35, 4, 8), M(0xf0b9a8), 0, 1.13, -0.8).rotation.z = Math.PI / 2;
+  }
+  if (rider) {
+    const r = makeChibi({ who: 'guest', top: [0x5a7fa8, 0x7a4a6a, 0x3d6b4a][Math.floor(Math.random() * 3)], bottom: 0x2b2b38 });
+    seatChibi(r, 0.26);
+    nonLa(r);
+    r.scale.setScalar(0.62);
+    r.position.set(0, 0.84 - 0.52 * 0.62, -0.14);
+    r.userData.arms.forEach((a) => {
+      a.rotation.x = -1.15;
+      a.rotation.z = a.userData.side * 0.08;
+    });
+    g.add(r);
+    addOutlines(r);
+  }
+  g.userData.wheels = wheelsL;
+  g.traverse((o) => {
+    if (o.isMesh && o.material !== OUTLINE) o.castShadow = true;
+  });
+  return g;
+}
+// Locals riding the other way; each one passes Minh & Thy during a shot
+[
+  [lerp(12, A1, 0.62), 0xc8302a, 'sacks'],
+  [lerp(A1, A2, 0.5), 0x2c6fb0, 'greens'],
+  [lerp(A2, T_B + 2, 0.45), 0x3a8a5a, 'pig'],
+  [lerp(SHOTS[5].t, SHOTS[6].t, 0.5), 0xe8e4da, 'corn'],
+  [lerp(SHOTS[7].t, SHOTS[8].t, 0.55), 0xc8302a, 'greens']
+].forEach(([tMeet, colr, cargo]) => {
+  const b = makeCub(colr, cargo);
+  b.visible = false;
+  scene.add(b);
+  life.locals.push({ b, tMeet, sMeet: sAtTime(tMeet), v: 7.5 });
+});
+
+// A small herd of goats on the slope above the road
+{
+  const i = sAt(lerp(A2, T_B, 0.45));
+  const side = hillSide(i);
+  const r = rng(77);
+  for (let k = 0; k < 7; k++) {
+    const p = beside(i + Math.floor((r() - 0.5) * 30), side, 7 + r() * 10);
+    const g = new THREE.Group();
+    const coat = new THREE.MeshStandardMaterial({ color: r() < 0.5 ? 0xf1ede4 : r() < 0.5 ? 0x3a302a : 0x8a5a3a, roughness: 0.9 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.42, 4, 8), coat);
+    body.rotation.z = Math.PI / 2;
+    body.position.y = 0.55;
+    g.add(body);
+    const head = new THREE.Group();
+    head.position.set(0.42, 0.68, 0);
+    const skull = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.16), coat);
+    skull.position.x = 0.1;
+    head.add(skull);
+    [-1, 1].forEach((sd) => {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.18, 5), new THREE.MeshStandardMaterial({ color: 0xcfc3a8 }));
+      horn.position.set(0.0, 0.14, sd * 0.05);
+      horn.rotation.z = 0.5;
+      head.add(horn);
+    });
+    g.add(head);
+    [[-0.22, -0.1], [-0.22, 0.1], [0.22, -0.1], [0.22, 0.1]].forEach(([a, b]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.4, 5), coat);
+      leg.position.set(a, 0.2, b);
+      g.add(leg);
+    });
+    g.position.set(p.x, heightAt(p.x, p.z), p.z);
+    g.rotation.y = r() * Math.PI * 2;
+    life.goats.push({ head, ph: r() * 6 });
+    finish(g, false);
+  }
+}
+
+// White-and-red kilometre stones (cột cây số) on the way to Đồng Văn
+{
+  let km = 18;
+  for (let i = 60; i < END_I - 40; i += 150) {
+    const side = hillSide(i);
+    const p = beside(i, side, 3.35);
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 192;
+    const g2 = c.getContext('2d');
+    g2.fillStyle = '#f4f1ea';
+    g2.fillRect(0, 0, 128, 192);
+    g2.fillStyle = '#c8302a';
+    g2.fillRect(0, 0, 128, 70);
+    g2.fillStyle = '#fff';
+    g2.font = 'bold 30px sans-serif';
+    g2.textAlign = 'center';
+    g2.fillText('QL4C', 64, 48);
+    g2.fillStyle = '#1f2a44';
+    g2.font = 'bold 24px sans-serif';
+    g2.fillText('Đồng Văn', 64, 112);
+    g2.font = 'bold 34px sans-serif';
+    g2.fillText(`${km}`, 64, 156);
+    g2.font = 'bold 18px sans-serif';
+    g2.fillText('km', 64, 180);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 });
+    const plain = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.7 });
+    const stone = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.66, 0.2), [plain, plain, plain, plain, face, face]);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.2, 14, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0xc8302a, roughness: 0.6 }));
+    top.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+    top.position.y = 0.33;
+    const g = new THREE.Group();
+    stone.position.y = 0;
+    g.add(stone, top);
+    g.position.set(p.x, heightAt(p.x, p.z) + 0.3, p.z);
+    g.rotation.y = Math.atan2(fx[i], fz[i]);
+    finish(g, false);
+    km = Math.max(1, km - 2);
+  }
+}
+
+// Concrete power poles with sagging wires on the plateau
+{
+  const poleM = new THREE.MeshStandardMaterial({ color: 0xb8b2a8, roughness: 0.85 });
+  const wireM = new THREE.LineBasicMaterial({ color: 0x2a2228 });
+  let prev = null;
+  for (let i = S_C - 30; i < END_I - 30; i += 36) {
+    const side = hillSide(i);
+    const p = beside(i, side, 5.6);
+    const y = heightAt(p.x, p.z);
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.22, 7.5, 0.22), poleM);
+    pole.position.set(p.x, y + 3.6, p.z);
+    pole.castShadow = true;
+    scene.add(pole);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.1), poleM);
+    arm.position.set(p.x, y + 7.0, p.z);
+    arm.rotation.y = Math.atan2(fx[i], fz[i]) + Math.PI / 2;
+    scene.add(arm);
+    const tips = [-0.6, 0.6].map((o) => new THREE.Vector3(p.x + Math.cos(arm.rotation.y) * o, y + 7.05, p.z - Math.sin(arm.rotation.y) * o));
+    if (prev) {
+      tips.forEach((tp, k) => {
+        const a = prev[k];
+        const pts2 = [];
+        for (let q = 0; q <= 12; q++) {
+          const f = q / 12;
+          pts2.push(new THREE.Vector3().lerpVectors(a, tp, f).add(new THREE.Vector3(0, -1.1 * Math.sin(f * Math.PI), 0)));
+        }
+        scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts2), wireM));
+      });
+    }
+    prev = tips;
+  }
+}
+
+// Banana trees and bamboo around the village
+{
+  const r = rng(4242);
+  const leafM = new THREE.MeshStandardMaterial({ color: 0x6aa83a, roughness: 0.7, side: THREE.DoubleSide, flatShading: true });
+  const trunkM = new THREE.MeshStandardMaterial({ color: 0x7f8a4a, roughness: 0.8 });
+  const bambooM = new THREE.MeshStandardMaterial({ color: 0x8fb04a, roughness: 0.6 });
+  let placed = 0;
+  for (let k = 0; k < 160 && placed < 26; k++) {
+    const a = r() * Math.PI * 2;
+    const d = 12 + r() * 50;
+    const x = VILLAGE[0] + Math.cos(a) * d;
+    const z = VILLAGE[1] + Math.sin(a) * d;
+    if (roadQuery(x, z, 10).d < 6.5) continue;
+    if (slopeAt(x, z) > 0.7) continue;
+    const g = new THREE.Group();
+    if (placed % 2 === 0) {
+      const h = 2.4 + r() * 1.2;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, h, 7), trunkM);
+      trunk.position.y = h / 2;
+      g.add(trunk);
+      for (let l = 0; l < 6; l++) {
+        const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.8), leafM);
+        leaf.geometry.translate(0, 0.9, 0);
+        leaf.position.y = h;
+        leaf.rotation.set(0.9 + r() * 0.4, (l / 6) * Math.PI * 2, 0, 'YXZ');
+        g.add(leaf);
+      }
+    } else {
+      for (let c = 0; c < 9; c++) {
+        const h = 5 + r() * 4;
+        const cane = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, h, 5), bambooM);
+        cane.geometry.translate(0, h / 2, 0);
+        cane.position.set((r() - 0.5) * 1.2, 0, (r() - 0.5) * 1.2);
+        cane.rotation.set((r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3);
+        g.add(cane);
+        const tuft = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9, 0), new THREE.MeshStandardMaterial({ color: 0x7aa840, flatShading: true }));
+        tuft.position.set(cane.position.x, h - 0.6, cane.position.z);
+        tuft.scale.set(1, 1.6, 1);
+        g.add(tuft);
+      }
+    }
+    g.position.set(x, heightAt(x, z) - 0.1, z);
+    g.rotation.y = r() * 6;
+    finish(g, false);
+    placed++;
+  }
+}
+
+// A flag tower on a far karst peak, like the one at Lũng Cú
+{
+  const sunAz = Math.atan2(SUN_DIR.z, SUN_DIR.x);
+  let best = null;
+  let bestScore = -Infinity;
+  for (const p of peaks) {
+    const dx = p.x - LOOKOUT[0];
+    const dz = p.z - LOOKOUT[1];
+    const dist = Math.hypot(dx, dz);
+    if (dist < 140 || dist > 420) continue;
+    let da = Math.abs(Math.atan2(dz, dx) - sunAz);
+    da = Math.min(da, Math.PI * 2 - da);
+    if (da < 0.12 || da > 0.5) continue;
+    const score = p.H - da * 40;
+    if (score > bestScore) {
+      bestScore = score;
+      best = p;
+    }
+  }
+  if (best) {
+    const y = natural(best.x, best.z);
+    const stoneM = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: 0.8, flatShading: true });
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.4, 12, 6), stoneM);
+    tower.position.set(best.x, y + 4, best.z);
+    scene.add(tower);
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.8, 6), stoneM);
+    deck.position.set(best.x, y + 10.4, best.z);
+    scene.add(deck);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 14, 8), new THREE.MeshStandardMaterial({ color: 0xe0ddd6, metalness: 0.4 }));
+    pole.position.set(best.x, y + 17.5, best.z);
+    scene.add(pole);
+    const big = makeFlag(9, 6);
+    big.position.set(best.x, y + 21.5, best.z);
+    big.rotation.y = Math.atan2(-SUN_DIR.x, -SUN_DIR.z) + Math.PI / 2;
+    scene.add(big);
+  }
+}
+
+function updateLife(t, dt) {
+  life.wavers.forEach((w) => {
+    const d = w.ch.position.distanceTo(B);
+    w.amt = lerp(w.amt, d < 32 ? 1 : 0, Math.min(1, dt * 4 + (dt === 0 ? 1 : 0)));
+    const arms = w.ch.userData.arms;
+    arms.forEach((a, k) => {
+      const s = a.userData.side;
+      const on = k === w.arm ? w.amt : 0;
+      a.rotation.z = lerp(a.userData.rest, s * (2.5 + Math.sin(t * 9 + w.phase) * 0.35), on);
+      a.rotation.x = lerp(0, -0.2, on);
+    });
+    if (w.amt > 0.05) w.ch.rotation.y = lerp(w.ch.rotation.y, Math.atan2(B.x - w.ch.position.x, B.z - w.ch.position.z), 0.05);
+  });
+  life.walkers.forEach((w) => {
+    const s = Math.min(END_I - 2, w.s0 + w.v * t);
+    const i = Math.floor(s);
+    const side = hillSide(i);
+    const p = beside(i, side, 3.15);
+    w.ch.position.set(p.x, heightAt(p.x, p.z) + Math.abs(Math.sin(t * 5.5)) * 0.03, p.z);
+    w.ch.rotation.y = Math.atan2(fx[i], fz[i]);
+  });
+  life.locals.forEach((l) => {
+    const dtm = t - l.tMeet;
+    if (Math.abs(dtm) > 22 || t > RIDE_T) {
+      l.b.visible = false;
+      return;
+    }
+    const s = Math.max(1, Math.min(N - 2, l.sMeet - l.v * dtm));
+    const i = Math.floor(s);
+    const p = roadPoint(s, tmpV2);
+    const rxv = -fz[i];
+    const rzv = fx[i];
+    l.b.visible = true;
+    l.b.position.set(p.x - rxv * 0.95, p.y + 0.06, p.z - rzv * 0.95);
+    l.b.rotation.set(0, Math.atan2(fx[i], fz[i]) + Math.PI, 0);
+    l.b.userData.wheels.forEach((w) => (w.rotation.x += (l.v * dt) / 0.3));
+  });
+  life.goats.forEach((g) => {
+    g.head.rotation.z = -0.5 + Math.sin(t * 0.8 + g.ph) * 0.4;
+  });
+}
+
+const state = { t: 0, playing: !STILL, shot: -1, ended: false, pointArm: 1, shotStart: 0, shotAnchor: null, tall: false };
 const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), tPos: new THREE.Vector3(), tLook: new THREE.Vector3() };
 const B = new THREE.Vector3();
 const F = new THREE.Vector3();
@@ -1417,73 +1948,78 @@ const tmpV2 = new THREE.Vector3();
 function shotTarget(shot, t, u, sIdx) {
   const P = cam.tPos;
   const L = cam.tLook;
+  const tall = state.tall; // phone held upright: frame for a tall screen
   switch (shot.type) {
     case 'aerialOpen': {
-      // Start looking out over the canyon toward the setting sun, then find the riders
-      const k = smooth(0.15, 0.95, u);
-      P.copy(B).addScaledVector(V, 38 - 12 * u).addScaledVector(F, -34 + 8 * u).addScaledVector(UP, 26 - 10 * u);
+      // Start looking out over the canyon toward the setting sun, then slowly find the riders
+      const k = smooth(0.3, 0.95, u);
+      P.copy(B).addScaledVector(V, 40 - 14 * u).addScaledVector(F, -36 + 10 * u).addScaledVector(UP, 28 - 11 * u);
       tmpV.copy(B).addScaledVector(SUN_H, 400).addScaledVector(UP, 30);
-      L.copy(tmpV).lerp(tmpV.copy(B).addScaledVector(UP, 1).addScaledVector(F, 8), k);
+      L.copy(tmpV).lerp(tmpV2.copy(B).addScaledVector(UP, 1).addScaledVector(F, tall ? 3 : 8), k);
       break;
     }
-    case 'chase':
-      P.copy(B).addScaledVector(F, -6.5).addScaledVector(UP, 2.5).addScaledVector(V, 0.6);
-      L.copy(B).addScaledVector(F, 8).addScaledVector(UP, 1.1);
+    case 'chase': {
+      // Behind them, swinging slowly out to the canyon side to show the drop and the peaks
+      const a = lerp(-0.15, 0.75, smooth(0, 1, u));
+      const back = tall ? 8.5 : 7;
+      P.copy(B).addScaledVector(F, -Math.cos(a) * back).addScaledVector(V, Math.sin(a) * back).addScaledVector(UP, tall ? 3.1 : 2.4);
+      L.copy(B).addScaledVector(F, tall ? 4 : 8).addScaledVector(UP, 1.1).addScaledVector(V, tall ? 0 : 1.5 * Math.sin(a));
       break;
+    }
     case 'chaseLow':
-      P.copy(B).addScaledVector(F, -4.2).addScaledVector(UP, 1.25).addScaledVector(V, -0.7);
-      L.copy(B).addScaledVector(F, 12).addScaledVector(UP, 1.2);
+      P.copy(B).addScaledVector(F, tall ? -5.5 : -4.4).addScaledVector(UP, tall ? 1.7 : 1.3).addScaledVector(V, tall ? 0 : -0.7);
+      L.copy(B).addScaledVector(F, tall ? 9 : 12).addScaledVector(UP, 1.3);
       break;
-    case 'silhouette':
-      P.copy(B).addScaledVector(V, -7.5).addScaledVector(F, 2.5 + u * 1.5).addScaledVector(UP, 1.5);
-      L.copy(B).addScaledVector(V, 3).addScaledVector(UP, 1.25);
-      break;
-    case 'front':
-      roadPoint(sIdx + 6.5, P).addScaledVector(UP, 1.75);
-      P.addScaledVector(V, 0.4);
+    case 'front': {
+      // Ahead of them, looking back at their faces, slowly drifting further away
+      const d = lerp(6, 10, u) + (tall ? 2 : 0);
+      roadPoint(sIdx + d, P).addScaledVector(UP, lerp(1.6, 2.3, u) + (tall ? 0.4 : 0));
+      P.addScaledVector(V, 0.5);
       L.copy(B).addScaledVector(UP, 1.05);
       break;
-    case 'droneValley': {
-      // Out over the canyon: the riders on the cliff road, the jade river far below
-      P.copy(B).addScaledVector(V, 16).addScaledVector(F, 40 - 8 * u).addScaledVector(UP, 11);
-      L.copy(B).addScaledVector(UP, -3).addScaledVector(V, 12).addScaledVector(F, -30);
-      break;
     }
+    case 'droneValley':
+      // Out over the canyon: the riders on the cliff road, the jade river far below
+      P.copy(B).addScaledVector(V, tall ? 12 : 16).addScaledVector(F, (tall ? 34 : 40) - 14 * u).addScaledVector(UP, 11 + 4 * u);
+      L.copy(B).addScaledVector(UP, -3).addScaledVector(V, tall ? 5 : 12).addScaledVector(F, -30);
+      break;
     case 'crane':
-      P.copy(switchCenter).add(tmpV.set(-78, 58 - 8 * u, 36 - 30 * u));
-      L.copy(B).lerp(switchCenter, 0.35).addScaledVector(UP, 2);
+      // High above the hairpins, drifting down as they climb
+      P.copy(switchCenter).add(tmpV.set(-78 + 10 * u, 62 - 14 * u, 40 - 40 * u));
+      if (tall) P.add(tmpV.set(-20, 12, 0));
+      L.copy(B).lerp(switchCenter, tall ? 0.2 : 0.35).addScaledVector(UP, 2);
       break;
     case 'droneHigh':
-      P.copy(B).addScaledVector(V, 26).addScaledVector(UP, 24).addScaledVector(F, -22 + 6 * u);
-      L.copy(B).addScaledVector(F, 18).addScaledVector(UP, 2);
+      // Up high beside them, looking ahead over the plateau to the peaks
+      // fixed to the canyon side and behind, so the hairpins don't swing the camera around
+      P.copy(B).add(tmpV.set(-20 + 6 * u, 16 - 4 * u, 20 - 8 * u));
+      roadPoint(Math.min(END_I, sIdx + (tall ? 26 : 34)), L).addScaledVector(UP, tall ? 5 : 7);
+      L.lerp(tmpV.copy(B).addScaledVector(UP, 1), tall ? 0.65 : 0.6);
       break;
     case 'flowers': {
       if (!state.shotAnchor) {
-        // A low camera in the flowers by the roadside, a little way ahead
-        const si = Math.min(END_I - 5, Math.floor(sIdx) + 55);
+        // A camera in the buckwheat by the roadside, a little way ahead
+        const si = Math.min(END_I - 5, Math.floor(sIdx) + 60);
         const side = -valleySide[si];
         const a = roadPoint(si);
-        a.x += -fz[si] * side * 4.6;
-        a.z += fx[si] * side * 4.6;
-        a.y = heightAt(a.x, a.z) + 1.45;
+        a.x += -fz[si] * side * 4.8;
+        a.z += fx[si] * side * 4.8;
+        a.y = heightAt(a.x, a.z) + 1.5;
         state.shotAnchor = a;
       }
       P.copy(state.shotAnchor);
+      P.y += u * 1.5;
       L.copy(B).addScaledVector(UP, 0.9);
       break;
     }
-    case 'side':
-      P.copy(B).addScaledVector(V, -9).addScaledVector(F, 3 - 5 * u).addScaledVector(UP, 2.6);
-      L.copy(B).addScaledVector(UP, 1.1).addScaledVector(F, 2);
-      break;
     case 'finale': {
-      // Behind and above them, then a slow crane up as they watch the sun go down
-      const sunH = new THREE.Vector3(SUN_DIR.x, 0, SUN_DIR.z).normalize();
+      // Beside them as they watch the sun go down, then a slow crane up
+      const sunH = SUN_H;
       const k = smooth(0, 1, u);
       const side = tmpV.set(-sunH.z, 0, sunH.x);
-      const tall = camera.aspect < 1 ? 1 : 0; // phones held upright see less side to side
-      P.copy(B).addScaledVector(sunH, -2.8 - 3 * k - tall * 2.5).addScaledVector(side, 4.2 + 2.6 * k + tall * 2).addScaledVector(UP, 1.4 + 2 * k + tall * 0.6);
-      L.copy(B).addScaledVector(sunH, (1.8 + 3 * k) * (tall ? 0.9 : 1)).addScaledVector(side, tall ? -0.6 : 0.3).addScaledVector(UP, 1.45 + 0.7 * k);
+      const tl = tall ? 1 : 0;
+      P.copy(B).addScaledVector(sunH, -2.8 - 3 * k - tl * 2.5).addScaledVector(side, 4.2 + 2.6 * k + tl * 2).addScaledVector(UP, 1.4 + 2 * k + tl * 0.6);
+      L.copy(B).addScaledVector(sunH, (1.8 + 3 * k) * (tl ? 0.9 : 1)).addScaledVector(side, tl ? -0.6 : 0.3).addScaledVector(UP, 1.45 + 0.7 * k);
       break;
     }
     default:
@@ -1513,9 +2049,6 @@ function clampCamera(P, look) {
 const ui = {
   fade: $('#fade'),
   title: $('#title-card'),
-  cap: $('#caption'),
-  capName: $('#cap-name'),
-  capSub: $('#cap-sub'),
   end: $('#end-card'),
   pause: $('#btn-pause')
 };
@@ -1524,18 +2057,6 @@ $('#end-sub').textContent = tr('Hà Giang · a sunset ride', 'Hà Giang · chuy�
 $('#btn-replay').textContent = tr('Watch again', 'Xem lại');
 $('#btn-back').textContent = tr('Back to Arcade', 'Về trang trò chơi');
 $('#back-link').textContent = tr('← Arcade', '← Trò chơi');
-let capTimer = null;
-function showCaption(key) {
-  const c = CAPTIONS[key];
-  if (!c) return;
-  ui.capName.textContent = c.name;
-  ui.capSub.textContent = c.sub;
-  ui.cap.classList.toggle('center', key === 'sunset');
-  ui.cap.classList.add('show');
-  clearTimeout(capTimer);
-  capTimer = setTimeout(() => ui.cap.classList.remove('show'), key === 'sunset' ? 6000 : 5200);
-}
-
 // ---------------------------------------------------------------- frame update
 
 function update(dt, snap = false) {
@@ -1566,13 +2087,14 @@ function update(dt, snap = false) {
 
   // Thy points at the view during some shots, cheers at the end
   const shot = SHOTS.reduce((acc, s, k) => (t >= s.t ? k : acc), 0);
-  const point = SHOTS[shot].type === 'silhouette' || SHOTS[shot].type === 'droneValley' || SHOTS[shot].type === 'flowers' ? 1 : 0;
+  const st = SHOTS[shot].type;
+  const point = (st === 'droneValley' || st === 'chase' || st === 'flowers') && Math.sin(t * 0.45) > 0.35 ? 1 : 0;
   state.pointArm = V.dot(tmpV.set(-F.z, 0, F.x).multiplyScalar(-1)) > 0 ? 1 : 0;
   const k = snap ? 1 : 1 - Math.exp(-dt * 3);
   const sinceStop = t - RIDE_T;
   armState.thyPoint = lerp(armState.thyPoint, point && sinceStop < 0 ? 1 : 0, k);
   armState.thyCheer = lerp(armState.thyCheer, sinceStop > 2.5 ? 1 : 0, k);
-  armState.minhWave = lerp(armState.minhWave, sinceStop > 4 && sinceStop < 9 ? 1 : 0, k);
+  armState.minhWave = lerp(armState.minhWave, sinceStop > 5 && sinceStop < 11 ? 1 : 0, k);
   poseArms(dt);
 
   // camera
@@ -1580,9 +2102,8 @@ function update(dt, snap = false) {
     state.shot = shot;
     state.shotAnchor = null;
     snap = true;
-    if (SHOTS[shot].cap) showCaption(SHOTS[shot].cap);
   }
-  const u = Math.min(1, (t - SHOTS[shot].t) / Math.max(0.1, shot === SHOTS.length - 1 ? 14 : SHOT_LEN(shot)));
+  const u = Math.min(1, (t - SHOTS[shot].t) / Math.max(0.1, shot === SHOTS.length - 1 ? 20 : SHOT_LEN(shot)));
   shotTarget(SHOTS[shot], t, u, sIdx);
   clampCamera(cam.tPos, tmpV2.copy(B).addScaledVector(UP, 1.2));
   if (snap) {
@@ -1598,13 +2119,12 @@ function update(dt, snap = false) {
 
   // dip to dusk between shots
   let fade = 0;
-  for (let k2 = 1; k2 < SHOTS.length; k2++) fade = Math.max(fade, 1 - Math.abs(t - SHOTS[k2].t) / 0.45);
-  fade = Math.max(fade, 1 - t / 1.6);
+  for (let k2 = 1; k2 < SHOTS.length; k2++) fade = Math.max(fade, 1 - Math.abs(t - SHOTS[k2].t) / 0.85);
+  fade = Math.max(fade, 1 - t / 2.5);
   ui.fade.style.opacity = Math.max(0, Math.min(1, fade)).toFixed(3);
-  ui.title.classList.toggle('show', t > 1.2 && t < 7);
-  if (sinceStop > 9 && !state.ended) {
+  ui.title.classList.toggle('show', t > 2 && t < 9.5);
+  if (sinceStop > 13 && !state.ended) {
     state.ended = true;
-    ui.cap.classList.remove('show');
     ui.end.hidden = false;
     requestAnimationFrame(() => ui.end.classList.add('show'));
   }
@@ -1643,6 +2163,7 @@ function update(dt, snap = false) {
     b.children.forEach((w) => (w.rotation.z = w.userData.s * flap));
   });
   waveFlags(t);
+  updateLife(t, dt);
 }
 
 // ---------------------------------------------------------------- loop & controls
@@ -1651,6 +2172,7 @@ function resize() {
   const h = window.innerHeight;
   renderer.setSize(w, h);
   camera.aspect = w / h;
+  state.tall = camera.aspect < 0.9;
   // portrait phones: widen the view so the scenery still fits
   const hfov = 68;
   const vfov = (2 * Math.atan(Math.tan((hfov * Math.PI) / 360) / camera.aspect) * 180) / Math.PI;
