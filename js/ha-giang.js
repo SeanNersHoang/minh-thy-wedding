@@ -14,7 +14,8 @@ const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(window.location.search);
 const STILL = params.get('still') === '1';
 // Optional rendering upgrades, switched on with ?fx=light,glow,mist,smooth,grain,dusk (or ?fx=all)
-const FX = new Set((params.get('fx') || '').split(',').map((v) => v.trim()).filter(Boolean));
+// All upgrades are on by default; ?fx=none gives the plain look, or list the ones you want
+const FX = new Set((params.get('fx') || 'all').split(',').map((v) => v.trim()).filter(Boolean));
 if (FX.has('all')) ['light', 'glow', 'mist', 'smooth', 'grain', 'dusk'].forEach((f) => FX.add(f));
 
 // Valley mist: fog that also thickens with depth below the ridges, so the canyon fills with haze
@@ -1452,16 +1453,17 @@ let thyChibi;
   bikeBody.add(bf);
 
   const K = 0.66;
-  minhChibi = makeChibi({ who: 'minh' });
-  seatChibi(minhChibi, 0.3);
-  minhChibi.scale.setScalar(K);
-  minhChibi.position.set(0, 0.84 - 0.52 * K, -0.02);
-  bikeBody.add(minhChibi);
+  // Thy rides (she's the one who knows how); Minh holds on behind her
   thyChibi = makeChibi({ who: 'thy' });
-  seatChibi(thyChibi, 0.27);
+  seatChibi(thyChibi, 0.3);
   thyChibi.scale.setScalar(K * 0.97);
-  thyChibi.position.set(0.04, 0.86 - 0.52 * K, -0.56);
+  thyChibi.position.set(0, 0.84 - 0.52 * K * 0.97, -0.02);
   bikeBody.add(thyChibi);
+  minhChibi = makeChibi({ who: 'minh' });
+  seatChibi(minhChibi, 0.27);
+  minhChibi.scale.setScalar(K);
+  minhChibi.position.set(0.17, 0.97 - 0.52 * K, -0.6); // a little higher and to the side, so he peeks over her shoulder
+  bikeBody.add(minhChibi);
   [minhChibi, thyChibi].forEach((ch) => addOutlines(ch));
   bike.traverse((o) => {
     if (o.isMesh && o.material !== OUTLINE) {
@@ -1471,29 +1473,27 @@ let thyChibi;
 }
 // Arm poses
 const POSE = {
-  minh: { rest: [[-1.15, -0.05], [-1.15, 0.05]] },
-  thy: { hug: [[-1.3, 0.22], [-1.3, -0.22]] }
+  driver: [[-1.15, -0.05], [-1.15, 0.05]],
+  passenger: [[-1.3, 0.22], [-1.3, -0.22]]
 };
-const armState = { thyPoint: 0, thyCheer: 0, minhWave: 0 };
+const armState = { point: 0, cheer: 0, wave: 0 };
 function poseArms(dt) {
-  const ma = minhChibi.userData.arms;
-  const ta = thyChibi.userData.arms;
-  // Minh: hands on the bars, waves with the right hand at the end
-  ma.forEach((a, k) => {
-    const [x, z] = POSE.minh.rest[k];
-    const wave = k === 0 ? armState.minhWave : 0;
+  // Thy drives: hands on the bars, waves at the end
+  thyChibi.userData.arms.forEach((a, k) => {
+    const [x, z] = POSE.driver[k];
+    const wave = k === 0 ? armState.wave : 0;
     a.rotation.x = lerp(x, -0.3, wave);
     a.rotation.z = lerp(z, -2.5 + Math.sin(state.t * 9) * 0.25, wave);
   });
-  // Thy: holds on; points at the view now and then; cheers at the end
-  ta.forEach((a, k) => {
-    const [x, z] = POSE.thy.hug[k];
+  // Minh holds on behind her; points at the view now and then; cheers at the end
+  minhChibi.userData.arms.forEach((a, k) => {
+    const [x, z] = POSE.passenger[k];
     const s = a.userData.side;
-    const pointing = k === state.pointArm ? armState.thyPoint : 0;
+    const pointing = k === state.pointArm ? armState.point : 0;
     let rx0 = lerp(x, -0.55, pointing);
     let rz0 = lerp(z, s * 1.35, pointing);
-    rx0 = lerp(rx0, -0.15, armState.thyCheer);
-    rz0 = lerp(rz0, s * (2.55 + Math.sin(state.t * 6 + k) * 0.15), armState.thyCheer);
+    rx0 = lerp(rx0, -0.15, armState.cheer);
+    rz0 = lerp(rz0, s * (2.55 + Math.sin(state.t * 6 + k) * 0.15), armState.cheer);
     a.rotation.x = rx0;
     a.rotation.z = rz0;
   });
@@ -2275,9 +2275,9 @@ function update(dt, snap = false) {
   state.pointArm = V.dot(tmpV.set(-F.z, 0, F.x).multiplyScalar(-1)) > 0 ? 1 : 0;
   const k = snap ? 1 : 1 - Math.exp(-dt * 3);
   const sinceStop = t - RIDE_T;
-  armState.thyPoint = lerp(armState.thyPoint, point && sinceStop < 0 ? 1 : 0, k);
-  armState.thyCheer = lerp(armState.thyCheer, sinceStop > 2.5 ? 1 : 0, k);
-  armState.minhWave = lerp(armState.minhWave, sinceStop > 5 && sinceStop < 11 ? 1 : 0, k);
+  armState.point = lerp(armState.point, point && sinceStop < 0 ? 1 : 0, k);
+  armState.cheer = lerp(armState.cheer, sinceStop > 2.5 ? 1 : 0, k);
+  armState.wave = lerp(armState.wave, sinceStop > 5 && sinceStop < 11 ? 1 : 0, k);
   poseArms(dt);
 
   // camera
@@ -2399,7 +2399,7 @@ $('#btn-replay').addEventListener('click', () => {
   state.t = 0;
   state.shot = -1;
   state.ended = false;
-  armState.thyCheer = armState.minhWave = armState.thyPoint = 0;
+  armState.cheer = armState.wave = armState.point = 0;
   ui.end.classList.remove('show');
   ui.end.hidden = true;
   setPlaying(true);

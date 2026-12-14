@@ -29,8 +29,9 @@ The `.github/workflows/pr-preview.yml` workflow also posts preview links as a co
 
 - `ha-giang.html` + `js/ha-giang.js`: a watch-only 3D film (~2:40) of Minh & Thy riding a motorbike through Hà Giang at sunset. No controls besides pause; the camera directs itself in long 13–20 s shots (the owner wants it slow, no per-scene captions — only the opening title and end card, which follow `?lang=` / the site language).
 - Phones held upright get their own framing for every shot (`state.tall`). `ha-giang-preview.html` plays the desktop and phone versions side by side.
+- Thy drives the motorbike (she knows how to ride); Minh sits behind her, points at the view and cheers at the end.
 - Vietnamese details along the route: locals on Honda Cubs in nón lá, Hmong villagers with baskets, kids who wave, a tea stall with plastic stools, km stones, goats, power poles, banana/bamboo, corn under the eaves, a Lũng Cú-style flag tower.
-- Optional rendering upgrades via `?fx=` (comma list or `all`): `light` (baked mountain shadows + AO), `mist` (canyon haze), `smooth` (smooth terrain shading), `glow` (bloom + lens flare, needs the import map in ha-giang.html), `dusk` (sun sinks, stars at the end), `grain`. Off by default until the owner picks; the preview page has a picker.
+- Optional rendering upgrades via `?fx=` (comma list or `all`): `light` (baked mountain shadows + AO), `mist` (canyon haze), `smooth` (smooth terrain shading), `glow` (bloom + lens flare, needs the import map in ha-giang.html), `dusk` (sun sinks, stars at the end), `grain`. All are ON by default (owner chose "everything"); `?fx=none` gives the plain look. The preview page has a picker.
 - It replaced the old Saigon scooter game; `game-3d.html` now redirects to it.
 - Testing: `ha-giang.html?still=1` stops the clock, then `window.__ride.seek(seconds)` renders one frame (`window.__ride.shots` lists the shot times).
 
