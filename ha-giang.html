@@ -92,7 +92,17 @@
       backdrop-filter: blur(6px);
       cursor: pointer;
     }
-    #btn-pause { min-width: 44px; text-align: center; }
+    #btn-pause, #btn-mute { min-width: 44px; text-align: center; }
+    .chips { display: flex; gap: 8px; }
+    .start {
+      position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 22px; padding: 24px;
+      background: radial-gradient(ellipse at 50% 60%, rgba(120, 60, 50, 0.55), rgba(12, 8, 14, 0.92));
+      color: var(--cream); text-align: center; transition: opacity 0.5s ease;
+    }
+    .start[hidden] { display: none; }
+    .start.gone { opacity: 0; pointer-events: none; }
+    .start h1 { margin: 0; font-family: var(--display); font-weight: 500; font-size: clamp(2.4rem, 8vw, 4.4rem); letter-spacing: 0.02em; }
 
     .title-card {
       position: fixed;
@@ -194,7 +204,10 @@
 
   <header class="top-bar">
     <a href="playtest.html" class="chip" id="back-link">← Arcade</a>
-    <button type="button" class="chip" id="btn-pause" aria-label="Pause">❚❚</button>
+    <span class="chips">
+      <button type="button" class="chip" id="btn-mute" aria-label="Sound" hidden>🔇</button>
+      <button type="button" class="chip" id="btn-pause" aria-label="Pause">❚❚</button>
+    </span>
   </header>
 
   <div class="title-card" id="title-card">
@@ -211,6 +224,14 @@
     </div>
   </div>
 
+  <div class="start" id="start" hidden>
+    <h1>Hà Giang</h1>
+    <div class="btn-row">
+      <button type="button" class="btn" id="btn-play-sound">▶ Play with sound</button>
+      <button type="button" class="btn btn--ghost" id="btn-play-quiet">Watch without sound</button>
+    </div>
+  </div>
+
   <div id="loading">Hà Giang…</div>
 
   <script type="importmap">
@@ -221,6 +242,6 @@
       }
     }
   </script>
-  <script type="module" src="js/ha-giang.js?v=10"></script>
+  <script type="module" src="js/ha-giang.js?v=11"></script>
 </body>
 </html>

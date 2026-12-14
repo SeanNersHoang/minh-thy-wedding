@@ -9,10 +9,13 @@
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
 import { makeChibi } from './engine-3d.js?v=18';
+import { createFilmAudio } from './ha-giang-audio.js?v=1';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(window.location.search);
 const STILL = params.get('still') === '1';
+// ?sound=0 keeps the film silent (the side-by-side preview page uses it)
+const SOUND = !STILL && params.get('sound') !== '0';
 // Optional rendering upgrades, switched on with ?fx=light,glow,mist,smooth,grain,dusk (or ?fx=all)
 // All upgrades are on by default; ?fx=none gives the plain look, or list the ones you want
 const FX = new Set((params.get('fx') || 'all').split(',').map((v) => v.trim()).filter(Boolean));
@@ -1584,7 +1587,9 @@ const switchCenter = new THREE.Vector3(x0 + 2 * LEG_GAP + 8, 0, (SW_TOP + SW_BOT
 switchCenter.y = heightAt(switchCenter.x, switchCenter.z);
 
 // ---------------------------------------------------------------- everyday Vietnamese life along the road
-const life = { wavers: [], walkers: [], locals: [], goats: [] };
+const life = { wavers: [], walkers: [], locals: [], goats: [], goatAt: null };
+let sfx = null; // the soundtrack (js/ha-giang-audio.js), made once the film is built
+let lastYay = -99;
 const strawMat = new THREE.MeshStandardMaterial({ color: 0xead6a0, roughness: 0.75 });
 const hillSide = (i) => -valleySide[Math.max(0, Math.min(N - 1, i))];
 const sAt = (t) => Math.floor(sAtTime(t));
@@ -1850,6 +1855,8 @@ function makeCub(colorHex, cargo, rider = true) {
   const i = sAt(lerp(A2, T_B, 0.45));
   const side = hillSide(i);
   const r = rng(77);
+  life.goatAt = beside(i, side, 12);
+  life.goatAt.y = heightAt(life.goatAt.x, life.goatAt.z);
   for (let k = 0; k < 7; k++) {
     const p = beside(i + Math.floor((r() - 0.5) * 30), side, 7 + r() * 10);
     const g = new THREE.Group();
@@ -2047,7 +2054,12 @@ function makeCub(colorHex, cargo, rider = true) {
 function updateLife(t, dt) {
   life.wavers.forEach((w) => {
     const d = w.ch.position.distanceTo(B);
+    const was = w.amt;
     w.amt = lerp(w.amt, d < 32 ? 1 : 0, Math.min(1, dt * 4 + (dt === 0 ? 1 : 0)));
+    if (was < 0.5 && w.amt >= 0.5 && dt > 0 && sfx && t - lastYay > 4) {
+      lastYay = t;
+      sfx.kidsWave();
+    }
     const arms = w.ch.userData.arms;
     arms.forEach((a, k) => {
       const s = a.userData.side;
@@ -2349,6 +2361,13 @@ function update(dt, snap = false) {
   });
   waveFlags(t);
   updateLife(t, dt);
+  if (sfx && dt > 0) {
+    sfx.update(t, {
+      camDist: camera.position.distanceTo(B),
+      speed: v,
+      nearGoats: !!life.goatAt && t < RIDE_T && B.distanceTo(life.goatAt) < 45
+    });
+  }
 }
 
 // ---------------------------------------------------------------- loop & controls
@@ -2382,6 +2401,7 @@ function frame(now) {
 }
 function setPlaying(p) {
   state.playing = p;
+  if (sfx) p ? sfx.resume() : sfx.pause();
   ui.pause.textContent = p ? '❚❚' : '▶';
   ui.pause.setAttribute('aria-label', p ? tr('Pause', 'Tạm dừng') : tr('Play', 'Phát'));
 }
@@ -2431,9 +2451,85 @@ if (FX.has('grain')) {
   document.body.appendChild(grain);
 }
 $('#loading').remove();
+
+// ---------------------------------------------------------------- sound
+// Browsers only allow sound after a tap, so unless the page may already play
+// sound, the film waits on a small start screen: play with sound or without.
+const soundBtn = $('#btn-mute');
+function showSoundState() {
+  const on = !!sfx && sfx.started && !sfx.muted;
+  soundBtn.textContent = on ? '🔊' : '🔇';
+  soundBtn.setAttribute('aria-label', on ? tr('Sound off', 'Tắt tiếng') : tr('Sound on', 'Bật tiếng'));
+}
+if (SOUND) {
+  try {
+    sfx = createFilmAudio({ rideT: RIDE_T, locals: life.locals.map((l) => l.tMeet) });
+  } catch (e) {
+    sfx = null;
+  }
+}
+if (!sfx) {
+  soundBtn.hidden = true;
+} else {
+  soundBtn.hidden = false;
+  showSoundState();
+  soundBtn.addEventListener('click', () => {
+    if (!sfx.started) {
+      sfx.start();
+      sfx.setMuted(false);
+    } else sfx.setMuted(!sfx.muted);
+    showSoundState();
+  });
+  const startUI = $('#start');
+  $('#btn-play-sound').textContent = tr('▶ Play with sound', '▶ Xem có tiếng');
+  $('#btn-play-quiet').textContent = tr('Watch without sound', 'Xem không tiếng');
+  const go = (withSound) => {
+    if (withSound) sfx.start();
+    showSoundState();
+    startUI.classList.add('gone');
+    setTimeout(() => startUI.remove(), 600);
+    setPlaying(true);
+  };
+  let chosen = false;
+  const go2 = go;
+  const choose = (withSound) => {
+    if (chosen) return;
+    chosen = true;
+    go2(withSound);
+  };
+  $('#btn-play-sound').onclick = () => choose(true);
+  $('#btn-play-quiet').onclick = () => choose(false);
+  if (sfx.ctx.state === 'running') {
+    // already allowed (e.g. opened from the reception game): just play
+    chosen = true;
+    startUI.remove();
+    sfx.start();
+    showSoundState();
+  } else {
+    startUI.hidden = false;
+    setPlaying(false);
+    // some browsers allow sound without a tap: then skip the start screen
+    sfx.ctx.resume().then(() => {
+      if (!chosen && sfx.ctx.state === 'running') choose(true);
+    }, () => {});
+  }
+}
 window.__ride = {
   duration: RIDE_T,
   shots: SHOTS.map((s) => ({ t: +s.t.toFixed(2), type: s.type })),
+  // when each sound cue happens along the ride (for testing the soundtrack offline)
+  soundCues() {
+    const p = new THREE.Vector3();
+    const first = (target, r) => {
+      for (let t = 0; t < RIDE_T; t += 0.25) if (roadPoint(sAtTime(t), p).distanceTo(target) < r) return +t.toFixed(2);
+      return null;
+    };
+    return {
+      locals: life.locals.map((l) => +l.tMeet.toFixed(2)),
+      goats: life.goatAt ? first(life.goatAt, 45) : null,
+      kids: life.wavers.map((w) => first(w.ch.position, 32)).filter((t) => t != null).sort((a, b) => a - b)
+    };
+  },
   probe(nx, ny) {
     const rc = new THREE.Raycaster();
     rc.setFromCamera(new THREE.Vector2(nx, ny), camera);
