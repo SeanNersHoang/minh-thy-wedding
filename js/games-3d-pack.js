@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, shadowize, installGameStyle, installPostFX } from './engine-3d.js?v=15';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX } from './engine-3d.js?v=15';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -763,6 +763,228 @@ function runCrossStreet3D(stage, ctx) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Swing Into It settings: classic (night sky), ballroom, garden party, swing club.
+// Every setting has a floor under the guests (the cozy look swaps the night sky
+// for a pale one, which used to leave everyone floating).
+// ---------------------------------------------------------------------------
+function canvasTexture(size, draw, rx, ry) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  draw(c.getContext('2d'), size);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function plankTexture(base, alt, rx, ry) {
+  return canvasTexture(128, (g, n) => {
+    const w = n / 8;
+    for (let i = 0; i < 8; i++) {
+      g.fillStyle = i % 2 ? base : alt;
+      g.fillRect(i * w, 0, w, n);
+      g.fillStyle = 'rgba(0,0,0,0.18)';
+      g.fillRect(i * w, 0, 1.5, n);
+      g.fillRect(i * w, ((i * 37) % 8) * (n / 8), w, 1.5); // staggered plank ends
+    }
+  }, rx, ry);
+}
+
+function runwayMaterial(variant) {
+  if (variant === 'swing') {
+    const checks = canvasTexture(64, (g, n) => {
+      for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) {
+        g.fillStyle = (x + y) % 2 ? '#151515' : '#f4efe4';
+        g.fillRect((x * n) / 2, (y * n) / 2, n / 2, n / 2);
+      }
+    }, 3, 20);
+    checks.magFilter = THREE.NearestFilter;
+    return [0, 1, 2, 3, 4, 5].map((i) =>
+      i === 2 ? new THREE.MeshStandardMaterial({ map: checks, roughness: 0.3 }) : new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.4 })
+    );
+  }
+  if (variant === 'garden') {
+    return new THREE.MeshStandardMaterial({ map: plankTexture('#d8b585', '#cfa974', 4, 10), roughness: 0.75 });
+  }
+  return new THREE.MeshStandardMaterial({ color: 0x14301f, metalness: 0.5, roughness: 0.22 });
+}
+
+function buildDanceSetting(scene, variant) {
+  const add = (geo, mat, x, y, z) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    scene.add(m);
+    return m;
+  };
+  const floorAt = (mat, w = 90, d = 110) => {
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+    f.rotation.x = -Math.PI / 2;
+    f.position.set(0, -0.02, -14);
+    f.receiveShadow = true;
+    scene.add(f);
+    return f;
+  };
+  // An indoor room: floor, side walls, back wall and ceiling (hides any sky)
+  const room = ({ floor, wall, ceiling, width = 30, back = -37, height = 11 }) => {
+    floorAt(floor, width, 60);
+    const wallGeo = new THREE.BoxGeometry(0.4, height, 60);
+    add(wallGeo, wall, -width / 2, height / 2, -14);
+    add(wallGeo, wall, width / 2, height / 2, -14);
+    add(new THREE.BoxGeometry(width, height, 0.4), wall, 0, height / 2, back);
+    add(new THREE.BoxGeometry(width, 0.4, 60), ceiling, 0, height, -14);
+  };
+
+  if (variant === 'classic') {
+    floorAt(new THREE.MeshStandardMaterial({ map: plankTexture('#6b4428', '#5e3b22', 14, 18), roughness: 0.45 }));
+    return;
+  }
+
+  if (variant === 'ballroom') {
+    // GEM Center-style ballroom: parquet, cream walls, gold pilasters, tall windows,
+    // crystal chandeliers and a flower wall behind a little stage.
+    const W = 30;
+    room({
+      floor: new THREE.MeshStandardMaterial({ map: plankTexture('#b98552', '#a8743f', 10, 20), roughness: 0.4 }),
+      wall: new THREE.MeshStandardMaterial({ color: 0xf2e4cc, roughness: 0.85 }),
+      ceiling: new THREE.MeshStandardMaterial({ color: 0xf7eedc, roughness: 0.9 }),
+      width: W
+    });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xe0b354, metalness: 0.5, roughness: 0.35, emissive: 0x6a4a12, emissiveIntensity: 0.3 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x23365e, emissive: 0x1b2a52, emissiveIntensity: 0.6, roughness: 0.2 });
+    for (let z = 2; z >= -34; z -= 6) {
+      [-1, 1].forEach((s) => {
+        add(new THREE.BoxGeometry(0.5, 11, 0.5), gold, s * (W / 2 - 0.3), 5.5, z);
+        const win = add(new THREE.BoxGeometry(0.12, 5.2, 2.6), glass, s * (W / 2 - 0.25), 4.2, z - 3);
+        const top = add(new THREE.CylinderGeometry(1.3, 1.3, 0.12, 16, 1, false, 0, Math.PI), glass, s * (W / 2 - 0.25), 6.8, z - 3);
+        top.rotation.set(0, 0, Math.PI / 2);
+        top.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+        win.userData.noCastShadow = true;
+      });
+    }
+    // crystal chandeliers
+    const crystal = new THREE.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0xffd98a, emissiveIntensity: 0.9, roughness: 0.1 });
+    [-5, -13, -21].forEach((z) => {
+      const ring = add(new THREE.TorusGeometry(1.1, 0.07, 8, 24), gold, 0, 7.6, z);
+      ring.rotation.x = Math.PI / 2;
+      add(new THREE.CylinderGeometry(0.03, 0.03, 3.2, 6), gold, 0, 9.4, z);
+      add(new THREE.SphereGeometry(0.32, 12, 10), crystal, 0, 7.3, z);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        add(new THREE.OctahedronGeometry(0.11, 0), crystal, Math.cos(a) * 1.1, 7.32, z + Math.sin(a) * 1.1);
+      }
+    });
+    // stage + flower wall
+    add(new THREE.BoxGeometry(12, 0.8, 4), new THREE.MeshStandardMaterial({ color: 0xf7f0e2, roughness: 0.7 }), 0, 0.4, -34.5);
+    const blooms = [0xf9a8d4, 0xfdf2f8, 0xf472b6, 0xffe4e6, 0xfbcfe8];
+    for (let y = 0; y < 6; y++) {
+      for (let x = 0; x < 14; x++) {
+        add(new THREE.IcosahedronGeometry(0.42, 0), new THREE.MeshStandardMaterial({ color: blooms[(x * 3 + y * 7) % blooms.length], roughness: 0.8 }), -6.5 + x + (y % 2) * 0.5, 1.4 + y * 0.82, -36.4);
+      }
+    }
+    return;
+  }
+
+  if (variant === 'garden') {
+    // Garden party at dusk: a lawn, fairy-lit trees, hedges and a flower pergola
+    floorAt(new THREE.MeshStandardMaterial({ color: 0x6fae50, roughness: 0.95 }), 160, 160);
+    const hedge = new THREE.MeshStandardMaterial({ color: 0x2f7a43, roughness: 0.9, flatShading: true });
+    for (let z = 3; z >= -30; z -= 7) {
+      [-1, 1].forEach((s) => {
+        const t = makeFluffyTree(1.9, z % 2 ? 0x2f7a43 : 0x3b8a4a);
+        t.position.set(s * 12, 0, z);
+        scene.add(t);
+        const h = add(new THREE.IcosahedronGeometry(1, 1), hedge, s * 9.4, 0.5, z - 3.5);
+        h.scale.set(1.6, 0.8, 1.2);
+      });
+      scene.add(makeStringLights([-12, 5.2, z], [-3.6, 5.6, z - 3.5], 10, 0.6));
+      scene.add(makeStringLights([12, 5.2, z], [3.6, 5.6, z - 3.5], 10, 0.6));
+    }
+    // a ring of trees on the far edge so the lawn doesn't end in nothing
+    for (let i = 0; i < 16; i++) {
+      const t = makeFluffyTree(2.6 + (i % 3) * 0.4, i % 2 ? 0x2c6e3e : 0x3a7f47);
+      t.position.set(-42 + i * 5.6, 0, -46 - (i % 3) * 3);
+      scene.add(t);
+    }
+    // white pergola with flowers at the end of the floor
+    const white = new THREE.MeshStandardMaterial({ color: 0xfbf7ef, roughness: 0.7 });
+    [-3.6, 3.6].forEach((x) => [-28.4, -30].forEach((z) => add(new THREE.BoxGeometry(0.35, 4.6, 0.35), white, x, 2.3, z)));
+    [-28.4, -30].forEach((z) => add(new THREE.BoxGeometry(8.4, 0.3, 0.3), white, 0, 4.7, z));
+    for (let x = -3.6; x <= 3.61; x += 0.9) add(new THREE.BoxGeometry(0.18, 0.18, 2.4), white, x, 4.95, -29.2);
+    const blooms = [0xf9a8d4, 0xffffff, 0xf472b6, 0xfde68a];
+    for (let i = 0; i < 26; i++) {
+      const x = -3.8 + (i % 13) * 0.63;
+      const y = 4.75 + ((i * 7) % 3) * 0.18;
+      add(new THREE.IcosahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: blooms[i % blooms.length], roughness: 0.8 }), x, y, i < 13 ? -28.3 : -30.1);
+    }
+    [-3.6, 3.6].forEach((x) => {
+      for (let y = 0.6; y < 4.6; y += 0.7) add(new THREE.IcosahedronGeometry(0.26, 0), new THREE.MeshStandardMaterial({ color: blooms[Math.floor(y * 3) % blooms.length] }), x + 0.15, y, -28.2);
+    });
+    return;
+  }
+
+  // Swing club: 1940s dance hall with red velvet curtains, a checkerboard floor,
+  // globe pendant lights and a big band on an art-deco bandstand.
+  const W = 28;
+  room({
+    floor: new THREE.MeshStandardMaterial({ map: plankTexture('#5a3520', '#4e2d1a', 10, 20), roughness: 0.4 }),
+    wall: new THREE.MeshStandardMaterial({ color: 0x7a1822, roughness: 0.9 }),
+    ceiling: new THREE.MeshStandardMaterial({ color: 0x2a1418, roughness: 0.9 }),
+    width: W,
+    back: -40
+  });
+  const velvet = new THREE.MeshStandardMaterial({ color: 0x9b1c2a, roughness: 0.85 });
+  for (let z = 4; z >= -38; z -= 1.1) {
+    [-1, 1].forEach((s) => add(new THREE.CylinderGeometry(0.36, 0.36, 11, 8, 1, false, 0, Math.PI), velvet, s * (W / 2 - 0.3), 5.5, z).rotation.y = s > 0 ? Math.PI : 0);
+  }
+  const cream = new THREE.MeshStandardMaterial({ color: 0xf3e3c3, roughness: 0.6 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe0b354, metalness: 0.5, roughness: 0.35, emissive: 0x6a4a12, emissiveIntensity: 0.35 });
+  const bulb = new THREE.MeshStandardMaterial({ color: 0xfff1c4, emissive: 0xffd36b, emissiveIntensity: 1.2 });
+  // bandstand with an art-deco shell of nested arches
+  add(new THREE.BoxGeometry(16, 1.2, 7), new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.5 }), 0, 0.6, -35.5);
+  [[8.2, cream], [7.0, gold], [5.8, cream], [4.6, gold]].forEach(([r, mat], i) => {
+    const arc = add(new THREE.TorusGeometry(r, 0.42, 10, 40, Math.PI), mat, 0, 1.2, -38.6 + i * 0.25);
+    arc.scale.y = 1.05;
+  });
+  add(new THREE.CircleGeometry(4.2, 32, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x24131c, roughness: 0.9 }), 0, 1.2, -37.9);
+  for (let i = 0; i <= 24; i++) {
+    const a = (i / 24) * Math.PI;
+    add(new THREE.SphereGeometry(0.16, 8, 6), bulb, Math.cos(a) * 8.75, 1.2 + Math.sin(a) * 8.75 * 1.05, -38.4);
+  }
+  // the band: bass, sax, trumpet, drums
+  const brass = new THREE.MeshStandardMaterial({ color: 0xe8b84a, metalness: 0.6, roughness: 0.3 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0x7a4a24, roughness: 0.6 });
+  [-4.5, -1.5, 1.5, 4.5].forEach((x, i) => {
+    const p = makePerson({ top: [0xfcf3e6, 0x1c1c24, 0xfcf3e6, 0x1c1c24][i], bottom: 0x1c1c24, skin: [0xf1c6a0, 0xc99470, 0xe0b08a, 0xf1c6a0][i] });
+    p.position.set(x, 1.2, -35.8);
+    p.scale.setScalar(1.3);
+    scene.add(p);
+    if (i === 0) {
+      add(new THREE.SphereGeometry(0.55, 12, 10), wood, x + 0.7, 2.2, -35.4).scale.set(0.8, 1.35, 0.4);
+      add(new THREE.BoxGeometry(0.08, 2.2, 0.08), wood, x + 0.7, 3.6, -35.4);
+    } else if (i === 1) {
+      const sax = add(new THREE.CylinderGeometry(0.07, 0.17, 1.1, 10), brass, x + 0.35, 2.5, -35.2);
+      sax.rotation.z = 0.35;
+      add(new THREE.CylinderGeometry(0.2, 0.12, 0.2, 10), brass, x + 0.55, 1.95, -35.1);
+    } else if (i === 2) {
+      const tr = add(new THREE.CylinderGeometry(0.05, 0.16, 0.85, 10), brass, x + 0.1, 3.05, -35.0);
+      tr.rotation.x = Math.PI / 2 - 0.3;
+    } else {
+      add(new THREE.CylinderGeometry(0.5, 0.5, 0.55, 16), cream, x, 1.75, -35.0).rotation.x = Math.PI / 2;
+      add(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 14), cream, x - 0.75, 2.2, -35.3);
+      add(new THREE.CylinderGeometry(0.34, 0.34, 0.03, 14), brass, x + 0.8, 2.8, -35.3);
+    }
+  });
+  // globe pendant lights
+  [-6, -14, -22, -30].forEach((z) => [-3.5, 3.5].forEach((x) => {
+    add(new THREE.CylinderGeometry(0.02, 0.02, 3.4, 5), gold, x, 9.3, z);
+    add(new THREE.SphereGeometry(0.45, 14, 12), bulb, x, 7.4, z);
+  }));
+}
+
+
 // ============================================================================
 // 4. SWING INTO IT — DANCE-FLOOR RHYTHM (GEM Center Castor Hall Grand Stage 3D!)
 // ============================================================================
@@ -845,6 +1067,16 @@ function runRhythm3D(stage, ctx) {
   skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   scene.add(new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
 
+  // Setting (owner is choosing): ?dance=classic | ballroom | garden | swing
+  const DV = (() => {
+    try {
+      const v = new URLSearchParams(window.location.search).get('dance');
+      if (['classic', 'ballroom', 'garden', 'swing'].includes(v)) return v;
+    } catch (_) {}
+    return 'classic';
+  })();
+  buildDanceSetting(scene, DV);
+
   scene.add(new THREE.HemisphereLight(0xffe2c4, 0x1a0c1c, 1.05));
   const warmFill = new THREE.PointLight(0xffb86b, 5, 30, 1.4);
   warmFill.position.set(0, 4.5, 2.5);
@@ -854,10 +1086,7 @@ function runRhythm3D(stage, ctx) {
   scene.add(stageLight);
 
   // Glossy dark emerald dance runway
-  const runway = new THREE.Mesh(
-    new THREE.BoxGeometry(6.0, 0.2, 40),
-    new THREE.MeshStandardMaterial({ color: 0x14301f, metalness: 0.5, roughness: 0.22 })
-  );
+  const runway = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.2, 40), runwayMaterial(DV));
   runway.position.set(0, -0.1, -13);
   scene.add(runway);
 
@@ -881,7 +1110,7 @@ function runRhythm3D(stage, ctx) {
     new THREE.MeshStandardMaterial({ color: 0xf5d27a, emissive: 0xc89b3c, emissiveIntensity: 0.65 })
   );
   archRing.position.set(0, 0, -29);
-  scene.add(archRing);
+  if (DV === 'classic' || DV === 'ballroom') scene.add(archRing); // garden: flower pergola; swing: bandstand
 
   // Scrolling golden dancefloor bars + pulsing side equalizer towers
   const eqTowers = [];
@@ -929,18 +1158,29 @@ function runRhythm3D(stage, ctx) {
       const flame = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 8), flameMat);
       flame.position.set(x, 1.15, z);
       scene.add(flame);
+      if (DV === 'swing') {
+        // supper-club table lamp with a red shade
+        const shade = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.34, 0.32, 14, 1, true),
+          new THREE.MeshStandardMaterial({ color: 0xc0262d, emissive: 0x7a1016, emissiveIntensity: 0.7, side: THREE.DoubleSide })
+        );
+        shade.position.set(x, 1.45, z);
+        scene.add(shade);
+      }
     });
   }
 
   // String lights & lanterns over the dance floor
-  for (let z = -3; z >= -27; z -= 6) {
-    scene.add(makeStringLights([-7, 5.6, z], [7, 5.6, z], 20, 0.9));
+  if (DV === 'classic' || DV === 'garden') {
+    for (let z = -3; z >= -27; z -= 6) {
+      scene.add(makeStringLights([-7, 5.6, z], [7, 5.6, z], 20, 0.9));
+    }
+    [[-2.6, 4.4, -6], [2.6, 4.4, -12], [-2.6, 4.4, -18], [2.6, 4.4, -24]].forEach(([x, y, z]) => {
+      const l = makeLantern(0.3);
+      l.position.set(x, y, z);
+      scene.add(l);
+    });
   }
-  [[-2.6, 4.4, -6], [2.6, 4.4, -12], [-2.6, 4.4, -18], [2.6, 4.4, -24]].forEach(([x, y, z]) => {
-    const l = makeLantern(0.3);
-    l.position.set(x, y, z);
-    scene.add(l);
-  });
 
   // Sweeping translucent ballroom spotlights
   const spotMat = new THREE.MeshBasicMaterial({ color: 0xf5d27a, transparent: true, opacity: 0.1, side: THREE.DoubleSide });
