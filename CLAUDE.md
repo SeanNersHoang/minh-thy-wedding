@@ -67,6 +67,10 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 
 - Progressively harder: `difficulty` goes 0→1 over the round (+0.15 per crossing). Traffic speed goes from 0.62x to 1.5x, and extra bikes/cars (bike lanes 2→5, car lanes 1→3) drive in from off-screen. Banners at 0.4 ("Rush hour is building!") and 0.8 ("Peak rush hour!"). No pickups (the iced coffee was removed so players focus). Getting hit by any vehicle sends the player back to the starting curb (no point penalty; rows already walked that pass don't score again). Reception `par` is 800.
 
+## Dance game (Swing Into It)
+
+- Every setting has a floor (guests used to float in the cozy look, which swaps the night sky for a pale one). Settings via `?dance=` (owner choosing): `classic` (default: night sky, wood floor, emerald runway, string lights + lanterns), `ballroom` (parquet, cream walls, gold pilasters, tall windows, chandeliers, flower wall), `garden` (lawn, fairy-lit trees, hedges, plank runway, flower pergola), `swing` (1940s club: red velvet curtains, checkerboard runway, globe pendants, big band on an art-deco bandstand). `buildDanceSetting` / `runwayMaterial` in js/games-3d-pack.js.
+
 ## Reception game (hidden until Dec 26, 2026)
 
 - `game.html` (guest phones), `host.html` (projector: QR + live leaderboard), `js/game.js`, `js/host.js`, `js/live-sync.js` (Firebase Realtime DB, falls back to local multi-tab mode), `js/games-3d-pack.js` (the 2 show mini-games, EN/VI text via `ctx.lang`).
