@@ -1206,7 +1206,15 @@ export function runGardenBloom3D(stage, ctx) {
           if (!beingDug && pl.growth < 1) pl.growth += dt / pl.growTime;
           applyGrowth(pl);
           pl.root.rotation.z = Math.sin(t * 2 + b.x) * 0.04;
-          if (pl.growth >= 1) {
+          // A ripe plant that a squirrel is coming for waits (trembling) instead of
+          // harvesting itself out from under it: shoo the squirrel, then it's picked.
+          const threatened = b.targetedBy && b.targetedBy.state !== 'fleeing' && b.targetedBy.state !== 'victory';
+          if (pl.growth >= 1 && threatened) {
+            pl.ripeTimer = 0;
+            pl.shake = (pl.shake || 0) + dt;
+            pl.root.scale.setScalar(1 + Math.sin(pl.shake * 7) * 0.04);
+            pl.root.rotation.z = Math.sin(pl.shake * 26) * 0.09;
+          } else if (pl.growth >= 1) {
             pl.ripeTimer += dt;
             pl.root.scale.setScalar(1 + Math.sin(pl.ripeTimer * 7) * 0.04);
             if (pl.ripeTimer > 0.45) {
