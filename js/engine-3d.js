@@ -259,15 +259,11 @@ export function createFullScreen3D(stage, ctx, opts) {
   window.addEventListener('resize', onResize);
 
   let countdownTimer = null;
-  const bannerEl = root.querySelector('#fs3d-banner');
   let bannerTimer = null;
+  const fx = installShellFx(root, ctx);
 
-  function showBanner(text, isBad = false) {
-    bannerEl.textContent = text;
-    bannerEl.className = `fs3d-banner is-show${isBad ? ' is-bad' : ''}`;
-    clearTimeout(bannerTimer);
-    bannerTimer = setTimeout(() => bannerEl.classList.remove('is-show'), 750);
-  }
+  // No pop-up text in the games any more (show, don't tell); kept as a no-op.
+  function showBanner() {}
 
   function setHud(score, statVal, timeLeftSec) {
     root.querySelector('#fs3d-score').textContent = score.toLocaleString();
@@ -304,6 +300,7 @@ export function createFullScreen3D(stage, ctx, opts) {
     clearTimeout(countdownTimer);
     document.body.classList.remove('is-playing-3d');
     clearTimeout(bannerTimer);
+    fx.dispose();
     window.removeEventListener('resize', onResize);
     try {
       renderer.dispose();
@@ -322,29 +319,153 @@ export function createFullScreen3D(stage, ctx, opts) {
     setHud,
     complete,
     dispose,
-    // No instruction screen: a quick 3-2-1 countdown, then straight into play.
+    fx,
+    // No start screen or countdown: straight into play once the scene is up.
     onStart(cb) {
-      const cd = root.querySelector('#fs3d-countdown');
-      let n = 3;
-      const step = () => {
+      root.querySelector('#fs3d-countdown').hidden = true;
+      countdownTimer = setTimeout(() => {
         if (!root.isConnected) return;
-        if (n > 0) {
-          cd.innerHTML = `<span>${n}</span>`;
-          if (ctx.playTone) ctx.playTone(523, 0.09, 'sine', 0.09);
-          n--;
-          countdownTimer = setTimeout(step, 650);
-          return;
-        }
-        cd.hidden = true;
         root.querySelector('#fs3d-controls').hidden = false;
         root.querySelector('#fs3d-progress').hidden = false;
-        if (ctx.playTone) ctx.playTone(880, 0.16, 'triangle', 0.1);
+        fx.sound.go();
         cb();
-      };
-      countdownTimer = setTimeout(step, 250);
+      }, 350);
     }
   };
 }
+
+// ----------------------------------------------------------------------------
+// Feedback without words (the owner wants no pop-up text: it isn't kid- or
+// language-friendly). Sounds, a screen flash / tint / shake, and an emoji icon
+// that sits next to the score.
+// ----------------------------------------------------------------------------
+export function installShellFx(root, ctx) {
+  const tone = (...a) => {
+    if (ctx.playTone) ctx.playTone(...a);
+  };
+  const viewport = root.querySelector('.fs3d-viewport');
+  const stats = root.querySelector('.fs3d-stats');
+  const icon = document.createElement('span');
+  icon.className = 'fs3d-icon';
+  icon.hidden = true;
+  if (stats) stats.insertBefore(icon, stats.children[1] || null);
+  const flashEl = document.createElement('div');
+  flashEl.className = 'fs3d-flash';
+  root.appendChild(flashEl);
+  const tintEl = document.createElement('div');
+  tintEl.className = 'fs3d-tint';
+  root.appendChild(tintEl);
+  let iconTimer = null;
+  let shakeTimer = null;
+
+  const sound = {
+    go() {
+      tone(660, 0.08, 'triangle', 0.08);
+      tone(990, 0.14, 'triangle', 0.08, 0.07);
+    },
+    bonk() {
+      tone(190, 0.07, 'square', 0.09);
+      tone(92, 0.24, 'sine', 0.2, 0.03);
+    },
+    chime(level = 1) {
+      for (let i = 0; i < 3; i++) tone(523 * Math.pow(1.26, i + level - 1), 0.13, 'triangle', 0.1, i * 0.07);
+    },
+    thud() {
+      tone(64, 0.3, 'sine', 0.26);
+      tone(120, 0.09, 'square', 0.05);
+    },
+    ting() {
+      tone(1568, 0.28, 'sine', 0.08);
+      tone(2093, 0.34, 'sine', 0.05, 0.03);
+    },
+    drum() {
+      for (let i = 0; i < 6; i++) tone(i % 2 ? 92 : 70, 0.2, 'sine', 0.22, i * 0.17);
+    },
+    cheer() {
+      for (let i = 0; i < 10; i++) tone(520 + Math.random() * 700, 0.12, 'triangle', 0.035, i * 0.05);
+    },
+    honk() {
+      tone(415, 0.24, 'square', 0.05);
+      tone(330, 0.24, 'square', 0.05);
+    },
+    sparkle(big = false) {
+      tone(1320, 0.08, 'triangle', 0.07);
+      tone(1760, 0.12, 'triangle', 0.06, 0.05);
+      if (big) tone(2350, 0.18, 'triangle', 0.05, 0.1);
+    },
+    miss() {
+      tone(150, 0.14, 'sine', 0.14);
+    },
+    poof() {
+      tone(240, 0.08, 'sawtooth', 0.04);
+      tone(160, 0.14, 'sine', 0.08, 0.04);
+    }
+  };
+
+  return {
+    sound,
+    // a persistent emoji beside the score (null hides it); level grows it
+    setIcon(emoji, level = 1) {
+      clearTimeout(iconTimer);
+      if (!emoji) {
+        icon.hidden = true;
+        return;
+      }
+      if (icon.textContent !== emoji || icon.hidden) {
+        icon.classList.remove('is-pop');
+        void icon.offsetWidth;
+        icon.classList.add('is-pop');
+      }
+      icon.textContent = emoji;
+      icon.style.setProperty('--lvl', String(level));
+      icon.hidden = false;
+    },
+    // pop an emoji beside the score for a moment
+    pulseIcon(emoji, ms = 1500) {
+      this.setIcon(emoji, 1.4);
+      iconTimer = setTimeout(() => (icon.hidden = true), ms);
+    },
+    flash(color = 'rgba(255,255,255,0.55)', ms = 260) {
+      flashEl.style.transition = 'none';
+      flashEl.style.background = color;
+      flashEl.style.opacity = '1';
+      void flashEl.offsetWidth;
+      flashEl.style.transition = `opacity ${ms}ms ease-out`;
+      flashEl.style.opacity = '0';
+    },
+    tint(color = null) {
+      tintEl.style.background = color || 'transparent';
+      tintEl.style.opacity = color ? '1' : '0';
+    },
+    shake(ms = 320) {
+      if (!viewport) return;
+      clearTimeout(shakeTimer);
+      viewport.classList.remove('is-shake');
+      void viewport.offsetWidth;
+      viewport.classList.add('is-shake');
+      shakeTimer = setTimeout(() => viewport.classList.remove('is-shake'), ms);
+    },
+    dispose() {
+      clearTimeout(iconTimer);
+      clearTimeout(shakeTimer);
+    }
+  };
+}
+
+// Little gold stars that circle a character's head after a bump.
+export function makeDizzyStars(radius = 0.38) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffd84a });
+  for (let i = 0; i < 3; i++) {
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), mat);
+    const a = (i / 3) * Math.PI * 2;
+    star.position.set(Math.cos(a) * radius, 0, Math.sin(a) * radius);
+    g.add(star);
+  }
+  g.visible = false;
+  return g;
+}
+
 
 // ============================================================================
 // SAIGON SUNSET LOOK (matches Saigon Sunset Scooter): warm haze that melts into
