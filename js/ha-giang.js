@@ -8,7 +8,7 @@
  * Debug / tests: ?still=1 stops the clock; window.__ride.seek(seconds) renders one frame.
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makeChibi } from './engine-3d.js?v=17';
+import { makeChibi } from './engine-3d.js?v=18';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(window.location.search);

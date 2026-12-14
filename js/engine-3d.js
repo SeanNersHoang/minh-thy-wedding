@@ -272,7 +272,9 @@ export function createFullScreen3D(stage, ctx, opts) {
     root.querySelector('#fs3d-progress-fill').style.width = `${Math.max(0, Math.min(100, (timeLeftSec / duration) * 100))}%`;
   }
 
-  function complete(score, summaryText) {
+  function complete(score, summaryText, win = true) {
+    fx.sound.finish(win);
+    fx.dispose(); // stop background sounds
     root.querySelector('#fs3d-controls').hidden = true;
     root.querySelector('#fs3d-progress').hidden = true;
 
@@ -335,14 +337,358 @@ export function createFullScreen3D(stage, ctx, opts) {
 }
 
 // ----------------------------------------------------------------------------
+// SOUND KIT: every game sound is synthesised here with Web Audio (tones plus
+// filtered noise), so nothing has to be downloaded and nothing has words.
+// ----------------------------------------------------------------------------
+let _audio = null;
+let _master = null;
+let _noiseBuf = null;
+function audio() {
+  if (!_audio) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    _audio = new C();
+    _master = _audio.createGain();
+    _master.gain.value = 0.9;
+    _master.connect(_audio.destination);
+    const len = _audio.sampleRate * 2;
+    _noiseBuf = _audio.createBuffer(1, len, _audio.sampleRate);
+    const d = _noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (_audio.state === 'suspended') _audio.resume().catch(() => {});
+  return _audio;
+}
+
+function makeSoundKit() {
+  // a tone with an attack/decay envelope and an optional pitch slide
+  function tone(freq, dur = 0.12, type = 'sine', vol = 0.1, delay = 0, slideTo = null) {
+    const a = audio();
+    if (!a) return;
+    const t = a.currentTime + delay;
+    const o = a.createOscillator();
+    const g = a.createGain();
+    g.gain.value = 0; // silent until the envelope starts (no click)
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g);
+    g.connect(_master);
+    o.start(t);
+    o.stop(t + dur + 0.03);
+  }
+  // a burst of filtered noise (whooshes, thunks, crashes, scratches)
+  function noise(dur = 0.2, vol = 0.1, delay = 0, { type = 'bandpass', freq = 1000, freqTo = null, q = 1 } = {}) {
+    const a = audio();
+    if (!a) return;
+    const t = a.currentTime + delay;
+    const src = a.createBufferSource();
+    src.buffer = _noiseBuf;
+    const f = a.createBiquadFilter();
+    f.type = type;
+    f.frequency.setValueAtTime(freq, t);
+    if (freqTo) f.frequency.exponentialRampToValueAtTime(Math.max(20, freqTo), t + dur);
+    f.Q.value = q;
+    const g = a.createGain();
+    g.gain.value = 0; // silent until the envelope starts (no click)
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(_master);
+    src.start(t, Math.random());
+    src.stop(t + dur + 0.03);
+  }
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  const kit = {
+    wake() {
+      audio();
+    },
+    // ---- general ----
+    go() {
+      tone(660, 0.1, 'triangle', 0.08);
+      tone(990, 0.16, 'triangle', 0.08, 0.07);
+    },
+    finish(win = true) {
+      const notes = win ? [523, 659, 784, 1047] : [392, 349, 311, 262];
+      notes.forEach((n, i) => tone(n, i === 3 ? 0.5 : 0.16, 'triangle', 0.11, i * 0.12));
+      if (win) noise(0.6, 0.04, 0.36, { type: 'highpass', freq: 5000 });
+    },
+    pop() {
+      tone(420, 0.07, 'sine', 0.16, 0, 900);
+    },
+    sparkle(big = false) {
+      tone(1320, 0.1, 'triangle', 0.06);
+      tone(1760, 0.14, 'triangle', 0.05, 0.05);
+      if (big) tone(2350, 0.2, 'triangle', 0.045, 0.1);
+    },
+    chime(level = 1) {
+      for (let i = 0; i < 3; i++) tone(523 * Math.pow(1.26, i + level - 1), 0.16, 'triangle', 0.1, i * 0.07);
+    },
+    whoosh(len = 0.28) {
+      noise(len, 0.5, 0, { freq: 400, freqTo: 2400, q: 1.4 });
+    },
+    swish() {
+      noise(0.16, 0.4, 0, { freq: 2400, freqTo: 900, q: 1.2 });
+    },
+    step() {
+      noise(0.05, 0.25, 0, { type: 'lowpass', freq: 900 });
+      tone(rnd(160, 200), 0.05, 'sine', 0.06);
+    },
+    boing() {
+      tone(180, 0.22, 'sine', 0.09, 0, 520);
+    },
+    thud() {
+      tone(70, 0.3, 'sine', 0.24, 0, 45);
+      noise(0.12, 0.15, 0, { type: 'lowpass', freq: 300 });
+    },
+    land() {
+      tone(110, 0.12, 'sine', 0.1, 0, 70);
+      noise(0.08, 0.15, 0, { type: 'lowpass', freq: 600 });
+    },
+    bonk() {
+      tone(240, 0.08, 'square', 0.06, 0, 160);
+      tone(110, 0.28, 'sine', 0.2, 0.02, 70);
+    },
+    ting() {
+      tone(1568, 0.3, 'sine', 0.07);
+      tone(2093, 0.34, 'sine', 0.045, 0.02);
+      tone(3136, 0.2, 'sine', 0.02, 0.02);
+    },
+    clang() {
+      // bright metal: inharmonic partials
+      [523, 1187, 1873, 2711].forEach((f, i) => tone(f * rnd(0.97, 1.03), 0.35 - i * 0.05, 'sine', 0.045 - i * 0.008));
+      noise(0.05, 0.03, 0, { type: 'highpass', freq: 3000 });
+    },
+    clatter() {
+      for (let i = 0; i < 4; i++) {
+        tone(rnd(900, 1800), 0.08, 'square', 0.012, i * rnd(0.05, 0.09));
+        noise(0.04, 0.05, i * 0.07, { type: 'highpass', freq: 2500 });
+      }
+    },
+    crunch() {
+      noise(0.22, 0.45, 0, { type: 'lowpass', freq: 1400, freqTo: 300 });
+      for (let i = 0; i < 3; i++) noise(0.04, 0.25, rnd(0, 0.15), { freq: rnd(1500, 3000), q: 3 });
+    },
+    crash() {
+      // wood splintering
+      noise(0.5, 0.4, 0, { type: 'lowpass', freq: 2200, freqTo: 250 });
+      for (let i = 0; i < 6; i++) noise(0.05, 0.25, rnd(0, 0.35), { freq: rnd(1200, 3500), q: 4 });
+      tone(80, 0.4, 'sine', 0.2, 0, 50);
+    },
+    boom() {
+      noise(0.5, 0.2, 0, { type: 'lowpass', freq: 900, freqTo: 80 });
+      tone(90, 0.45, 'sine', 0.25, 0, 35);
+    },
+    explosion() {
+      noise(1.4, 0.32, 0, { type: 'lowpass', freq: 2600, freqTo: 60 });
+      tone(70, 1.0, 'sine', 0.3, 0, 28);
+      for (let i = 0; i < 8; i++) noise(0.08, 0.06, rnd(0.1, 0.9), { freq: rnd(600, 2400), q: 2 });
+    },
+    drum() {
+      for (let i = 0; i < 6; i++) {
+        tone(i % 2 ? 95 : 72, 0.22, 'sine', 0.22, i * 0.17, 50);
+        noise(0.06, 0.05, i * 0.17, { type: 'lowpass', freq: 400 });
+      }
+    },
+    cheer() {
+      // a little crowd: a swell of noise plus happy whistles
+      noise(1.0, 0.25, 0, { freq: 1300, q: 0.6 });
+      for (let i = 0; i < 6; i++) tone(rnd(900, 1500), 0.16, 'sine', 0.04, rnd(0, 0.6), rnd(1600, 2200));
+    },
+    clap() {
+      for (let i = 0; i < 3; i++) noise(0.05, 0.3, i * 0.012, { freq: 1600, q: 0.9 });
+    },
+    honk() {
+      tone(415, 0.26, 'square', 0.045);
+      tone(330, 0.26, 'square', 0.045);
+    },
+    beep() {
+      // a scooter's tinny horn
+      tone(880, 0.09, 'square', 0.06);
+      tone(880, 0.09, 'square', 0.06, 0.13);
+    },
+    screech() {
+      tone(1800, 0.35, 'sawtooth', 0.04, 0, 1100);
+      noise(0.35, 0.3, 0, { freq: 2500, q: 6 });
+    },
+    zoom() {
+      // a motorbike buzzing past
+      tone(rnd(130, 170), 0.5, 'sawtooth', 0.05, 0, rnd(80, 100));
+      noise(0.4, 0.15, 0, { freq: 700, freqTo: 350, q: 1 });
+    },
+    poof() {
+      noise(0.3, 0.4, 0, { freq: 800, freqTo: 200, q: 0.8 });
+    },
+    miss() {
+      tone(150, 0.16, 'sine', 0.14, 0, 110);
+    },
+    // ---- Timber! ----
+    chop() {
+      tone(rnd(150, 180), 0.12, 'sine', 0.2, 0, 90);
+      noise(0.09, 0.3, 0, { freq: rnd(900, 1300), q: 1.6 });
+    },
+    rustle() {
+      for (let i = 0; i < 3; i++) noise(0.12, 0.12, i * 0.05, { type: 'highpass', freq: 2200 });
+    },
+    // ---- garden ----
+    squeak() {
+      tone(rnd(1300, 1700), 0.12, 'sine', 0.1, 0, rnd(2200, 2600));
+      tone(rnd(1600, 2000), 0.1, 'sine', 0.09, 0.1, rnd(2400, 2900));
+    },
+    chitter() {
+      for (let i = 0; i < 4; i++) tone(rnd(1800, 2600), 0.04, 'square', 0.07, i * 0.05);
+    },
+    scratch() {
+      noise(0.08, 0.22, 0, { freq: rnd(1800, 2600), q: 2 });
+    },
+    harvest() {
+      tone(520, 0.08, 'sine', 0.14, 0, 1040);
+      tone(1046, 0.16, 'triangle', 0.06, 0.06);
+      tone(1318, 0.2, 'triangle', 0.05, 0.12);
+    },
+    // ---- His & Hers ----
+    heart() {
+      tone(660, 0.1, 'triangle', 0.09);
+      tone(880, 0.12, 'triangle', 0.08, 0.06);
+      tone(1320, 0.18, 'sine', 0.05, 0.12);
+    },
+    oops() {
+      tone(300, 0.2, 'triangle', 0.08, 0, 180);
+      tone(220, 0.25, 'triangle', 0.07, 0.14, 150);
+    },
+    // ---- dance ----
+    kick() {
+      tone(130, 0.16, 'sine', 0.22, 0, 45);
+    },
+    hat() {
+      noise(0.04, 0.14, 0, { type: 'highpass', freq: 7000 });
+    },
+    // looping background sounds
+    loop(name, vol = 1) {
+      const a = audio();
+      if (!a) return null;
+      const out = a.createGain();
+      out.gain.value = 0;
+      out.connect(_master);
+      const nodes = [];
+      const timers = [];
+      const noiseLoop = (type, freq, q, level) => {
+        const src = a.createBufferSource();
+        src.buffer = _noiseBuf;
+        src.loop = true;
+        const f = a.createBiquadFilter();
+        f.type = type;
+        f.frequency.value = freq;
+        f.Q.value = q;
+        const g = a.createGain();
+        g.gain.value = level;
+        src.connect(f);
+        f.connect(g);
+        g.connect(out);
+        src.start();
+        nodes.push(src);
+        return { f, g };
+      };
+      if (name === 'waves') {
+        // the bay at Crissy Field: slow swelling surf, the odd gull
+        const w = noiseLoop('lowpass', 600, 0.5, 0.25);
+        const lfo = a.createOscillator();
+        const lg = a.createGain();
+        lfo.frequency.value = 0.12;
+        lg.gain.value = 0.22;
+        lfo.connect(lg);
+        lg.connect(w.g.gain);
+        lfo.start();
+        nodes.push(lfo);
+        timers.push(setInterval(() => {
+          if (Math.random() < 0.5) {
+            tone(rnd(1200, 1500), 0.25, 'sine', 0.025 * vol, 0, rnd(800, 950));
+            tone(rnd(1200, 1500), 0.3, 'sine', 0.02 * vol, 0.3, rnd(800, 950));
+          }
+        }, 3200));
+      } else if (name === 'traffic') {
+        // Saigon street: a hum of engines and the odd horn
+        noiseLoop('lowpass', 220, 0.7, 0.35);
+        noiseLoop('bandpass', 900, 0.8, 0.06);
+        timers.push(setInterval(() => {
+          if (Math.random() < 0.55) (Math.random() < 0.5 ? kit.beep : kit.zoom)();
+        }, 1500));
+      } else if (name === 'engine') {
+        // the squirrel tank: deep rumble
+        const r = noiseLoop('lowpass', 140, 1.2, 0.6);
+        const o = a.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = 48;
+        const og = a.createGain();
+        og.gain.value = 0.05;
+        const of = a.createBiquadFilter();
+        of.type = 'lowpass';
+        of.frequency.value = 220;
+        o.connect(of);
+        of.connect(og);
+        og.connect(out);
+        o.start();
+        nodes.push(o);
+        void r;
+      } else if (name === 'birds') {
+        // a quiet forest: wind in the pines and birdsong
+        noiseLoop('bandpass', 500, 0.4, 0.08);
+        timers.push(setInterval(() => {
+          if (Math.random() < 0.7) {
+            const base = rnd(2200, 3400);
+            const n = 2 + Math.floor(Math.random() * 3);
+            for (let i = 0; i < n; i++) tone(base * rnd(0.9, 1.1), 0.07, 'sine', 0.025 * vol, i * 0.09, base * 1.3);
+          }
+        }, 1800));
+      } else if (name === 'crowd') {
+        // a room full of guests chatting
+        noiseLoop('bandpass', 700, 0.6, 0.18);
+        noiseLoop('bandpass', 1500, 0.8, 0.06);
+      } else if (name === 'yard') {
+        // a calm backyard: a breeze and a few birds
+        noiseLoop('bandpass', 420, 0.4, 0.06);
+        timers.push(setInterval(() => {
+          if (Math.random() < 0.5) tone(rnd(2600, 3300), 0.08, 'sine', 0.02 * vol, 0, rnd(3400, 3900));
+        }, 2300));
+      }
+      out.gain.setTargetAtTime(0.5 * vol, a.currentTime, 0.4);
+      return {
+        level(v) {
+          out.gain.setTargetAtTime(0.5 * v, a.currentTime, 0.3);
+        },
+        stop() {
+          timers.forEach(clearInterval);
+          try {
+            out.gain.setTargetAtTime(0, a.currentTime, 0.15);
+            setTimeout(() => {
+              nodes.forEach((n) => {
+                try {
+                  n.stop();
+                } catch (_) {}
+              });
+              out.disconnect();
+            }, 600);
+          } catch (_) {}
+        }
+      };
+    }
+  };
+  return kit;
+}
+
+
+// ----------------------------------------------------------------------------
 // Feedback without words (the owner wants no pop-up text: it isn't kid- or
 // language-friendly). Sounds, a screen flash / tint / shake, and an emoji icon
 // that sits next to the score.
 // ----------------------------------------------------------------------------
 export function installShellFx(root, ctx) {
-  const tone = (...a) => {
-    if (ctx.playTone) ctx.playTone(...a);
-  };
   const viewport = root.querySelector('.fs3d-viewport');
   const stats = root.querySelector('.fs3d-stats');
   const icon = document.createElement('span');
@@ -358,52 +704,19 @@ export function installShellFx(root, ctx) {
   let iconTimer = null;
   let shakeTimer = null;
 
-  const sound = {
-    go() {
-      tone(660, 0.08, 'triangle', 0.08);
-      tone(990, 0.14, 'triangle', 0.08, 0.07);
-    },
-    bonk() {
-      tone(190, 0.07, 'square', 0.09);
-      tone(92, 0.24, 'sine', 0.2, 0.03);
-    },
-    chime(level = 1) {
-      for (let i = 0; i < 3; i++) tone(523 * Math.pow(1.26, i + level - 1), 0.13, 'triangle', 0.1, i * 0.07);
-    },
-    thud() {
-      tone(64, 0.3, 'sine', 0.26);
-      tone(120, 0.09, 'square', 0.05);
-    },
-    ting() {
-      tone(1568, 0.28, 'sine', 0.08);
-      tone(2093, 0.34, 'sine', 0.05, 0.03);
-    },
-    drum() {
-      for (let i = 0; i < 6; i++) tone(i % 2 ? 92 : 70, 0.2, 'sine', 0.22, i * 0.17);
-    },
-    cheer() {
-      for (let i = 0; i < 10; i++) tone(520 + Math.random() * 700, 0.12, 'triangle', 0.035, i * 0.05);
-    },
-    honk() {
-      tone(415, 0.24, 'square', 0.05);
-      tone(330, 0.24, 'square', 0.05);
-    },
-    sparkle(big = false) {
-      tone(1320, 0.08, 'triangle', 0.07);
-      tone(1760, 0.12, 'triangle', 0.06, 0.05);
-      if (big) tone(2350, 0.18, 'triangle', 0.05, 0.1);
-    },
-    miss() {
-      tone(150, 0.14, 'sine', 0.14);
-    },
-    poof() {
-      tone(240, 0.08, 'sawtooth', 0.04);
-      tone(160, 0.14, 'sine', 0.08, 0.04);
-    }
-  };
+  const sound = makeSoundKit();
+  const loops = [];
+  // tapping anywhere wakes the audio up (phones need a gesture)
+  root.addEventListener('pointerdown', () => sound.wake(), { passive: true });
 
   return {
     sound,
+    // a looping background sound ('waves' | 'traffic' | 'engine' | 'birds' | 'crowd'); returns { stop, level }
+    loop(name, vol = 1) {
+      const h = sound.loop(name, vol);
+      if (h) loops.push(h);
+      return h;
+    },
     // a persistent emoji beside the score (null hides it); level grows it
     setIcon(emoji, level = 1) {
       clearTimeout(iconTimer);
@@ -448,6 +761,7 @@ export function installShellFx(root, ctx) {
     dispose() {
       clearTimeout(iconTimer);
       clearTimeout(shakeTimer);
+      loops.forEach((h) => h.stop());
     }
   };
 }

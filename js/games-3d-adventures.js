@@ -17,7 +17,7 @@ import {
   isCozy,
   makeChibi,
   makeDizzyStars
-} from './engine-3d.js?v=17';
+} from './engine-3d.js?v=18';
 
 // ============================================================================
 // 4. TIMBER! — MINH'S WOOD CHOPPER (Timberman-Style 3D Lumberjack in Tahoe Sunset!)
@@ -299,11 +299,11 @@ export function runWoodChop3D(stage, ctx) {
       particles.burst(new THREE.Vector3(side * 0.95, 1.5, 0.35), 0xff8a1c, mult >= 3 ? 12 : 6);
     }
     setAxeGlow(mult);
+    shell.fx.sound.chop();
+    setTimeout(() => shell.fx.sound.whoosh(0.22), 40);
     if (combo > 0 && combo % 8 === 0) {
       shell.fx.sound.chime(mult);
       shell.fx.setIcon('🔥', mult);
-    } else {
-      ctx.sfx.tap();
     }
   }
 
@@ -324,12 +324,14 @@ export function runWoodChop3D(stage, ctx) {
     setAxeGlow(1);
     shell.fx.setIcon(null);
     shell.fx.sound.bonk();
+    shell.fx.sound.rustle();
     particles.burst(new THREE.Vector3(side * 1.8, 1.7, 0.2), 0x1a6b3c, 14);
   }
 
   shell.onStart(() => {
     phase = 'playing';
     startTime = performance.now();
+    shell.fx.loop('birds', 0.9);
   });
 
   root.querySelector('#wc-left').addEventListener('pointerdown', (e) => { e.preventDefault(); chop(-1); });
@@ -1122,11 +1124,7 @@ export function runGardenBloom3D(stage, ctx) {
     }
     // engine rumble and a little bounce
     g.position.y = Math.abs(Math.sin(t * 18)) * 0.04;
-    T.rumble -= dt;
-    if (T.rumble <= 0 && target) {
-      T.rumble = 0.32;
-      if (ctx.playTone) ctx.playTone(52, 0.28, 'sawtooth', 0.05);
-    }
+    if (T.engine) T.engine.level(target ? 1 : 0.35);
     if (T.dead) return;
     // turret scans side to side; every so often it fires a puff of confetti-acorns
     T.turret.rotation.y = Math.sin(t * 1.3) * 0.45;
@@ -1137,7 +1135,7 @@ export function runGardenBloom3D(stage, ctx) {
       const tip = new THREE.Vector3(0, 0.32, 2.4).applyMatrix4(T.turret.matrixWorld);
       particles.burst(tip, 0xd6d3d1, 8);
       particles.burst(tip, 0x9a5b2a, 5);
-      shell.fx.sound.thud();
+      shell.fx.sound.boom();
       T.barrel.position.z = 1.05; // recoil
     }
     T.barrel.position.z += (1.35 - T.barrel.position.z) * Math.min(1, dt * 6);
@@ -1154,8 +1152,7 @@ export function runGardenBloom3D(stage, ctx) {
       knockOff(hitParts, from);
       particles.burst(new THREE.Vector3(g.position.x, 0.8, backZ), 0xfcf8f5, 14);
       particles.burst(new THREE.Vector3(g.position.x, 0.5, backZ), 0x8b6a3e, 12);
-      shell.fx.sound.thud();
-      shell.fx.sound.bonk();
+      shell.fx.sound.crash();
       shell.fx.shake(450);
     }
     // flatten every bed it rolls over
@@ -1172,6 +1169,7 @@ export function runGardenBloom3D(stage, ctx) {
         b.emptyTimer = 999;
         b.group.scale.y = 0.35;
         particles.burst(new THREE.Vector3(b.x, 0.6, b.z), 0x8b6a3e, 14);
+        shell.fx.sound.crunch();
         shell.fx.sound.thud();
         shell.fx.shake(300);
         if (b.targetedBy && b.targetedBy.state !== 'victory') {
@@ -1203,6 +1201,7 @@ export function runGardenBloom3D(stage, ctx) {
     tank.g.rotation.y = -0.3;
     scene.add(tank.g);
     shell.fx.sound.drum();
+    tank.engine = shell.fx.loop('engine', 1);
   }
   // every tap dents the tank; at 75/50/25% bits fly off; at 0 it blows up
   function pingTank(point) {
@@ -1210,7 +1209,7 @@ export function runGardenBloom3D(stage, ctx) {
     tank.ping = 0.25;
     tank.hp--;
     particles.burst(point, 0xfff3c4, 5);
-    shell.fx.sound.ting();
+    shell.fx.sound.clang();
     const frac = tank.hp / TANK_HP;
     // the paint scorches darker as it's damaged
     scorchTank((1 - frac) * 0.7);
@@ -1224,7 +1223,8 @@ export function runGardenBloom3D(stage, ctx) {
       }
       if (tank.hp === 25) knockOff(tank.wheels.splice(0, 3), g.position);
       particles.burst(point, 0xff9f43, 12);
-      shell.fx.sound.thud();
+      shell.fx.sound.boom();
+      shell.fx.sound.clatter();
       shell.fx.shake(220);
     }
     if (tank.hp <= 0) blowUpTank();
@@ -1237,9 +1237,9 @@ export function runGardenBloom3D(stage, ctx) {
     [0xff7a1a, 0xffd54a, 0x3f3f46, 0x9ca3af, 0x8b6a3e].forEach((col) => particles.burst(c, col, 16));
     shell.fx.flash('rgba(255, 210, 140, 0.7)', 500);
     shell.fx.shake(650);
-    shell.fx.sound.thud();
-    shell.fx.sound.bonk();
-    setTimeout(() => shell.fx.sound.cheer(), 350);
+    shell.fx.sound.explosion();
+    if (T.engine) T.engine.stop();
+    setTimeout(() => shell.fx.sound.cheer(), 600);
     // the turret (with the commander) pops off and the hull is left a burnt wreck
     knockOff([T.turret], g.position.clone().add(new THREE.Vector3(0.3, 0, -0.5)));
     scorchTank(0.9);
@@ -1333,7 +1333,8 @@ export function runGardenBloom3D(stage, ctx) {
       sq.knock = back.normalize().multiplyScalar(2.6);
       score += 10;
       bumpScore();
-      ctx.sfx.hit();
+      shell.fx.sound.clang();
+      setTimeout(() => shell.fx.sound.clatter(), 120);
       return;
     }
     if (sq.bed.targetedBy === sq) sq.bed.targetedBy = null;
@@ -1348,7 +1349,8 @@ export function runGardenBloom3D(stage, ctx) {
     score += pts;
     particles.burst(sq.group.position.clone().add(new THREE.Vector3(0, 0.6, 0)), 0xd4a373, 5);
     bumpScore();
-    ctx.sfx.perfect();
+    shell.fx.sound.squeak();
+    shell.fx.sound.pop();
   }
 
   // ---------------------------------------------------------------- input
@@ -1370,6 +1372,7 @@ export function runGardenBloom3D(stage, ctx) {
   let armyAnnounced = false;
   let hordeAnnounced = false;
   let armorAcc = 0;
+  let scratchAcc = 0;
   let armyDust = 0;
   let cheerAcc = 0;
   const ARMOR_FROM = 13; // first armored scout (s into the round)
@@ -1448,6 +1451,7 @@ export function runGardenBloom3D(stage, ctx) {
     phase = 'playing';
     startTime = performance.now();
     playTime = 0;
+    shell.fx.loop('yard', 1);
     squirrelAcc = 0;
   });
 
@@ -1498,9 +1502,10 @@ export function runGardenBloom3D(stage, ctx) {
       // the squirrels cheering on the fence
       if (cheerers > 0) {
         cheerAcc += dt;
-        if (cheerAcc > 1.1) {
+        if (cheerAcc > 0.9) {
           cheerAcc = 0;
-          shell.fx.sound.cheer();
+          shell.fx.sound.chitter();
+          setTimeout(() => shell.fx.sound.chitter(), 200);
         }
       }
       if (armorAnnounced && left > 0.8 && !tankBeaten) {
@@ -1542,7 +1547,7 @@ export function runGardenBloom3D(stage, ctx) {
               score += pl.type.pts;
               particles.burst(new THREE.Vector3(b.x, 1.3, b.z), 0xfde68a, 5);
               bumpScore();
-              ctx.sfx.correct();
+              shell.fx.sound.harvest();
               b.group.remove(pl.root);
               b.plant = null;
               if (b.targetedBy) {
@@ -1580,7 +1585,8 @@ export function runGardenBloom3D(stage, ctx) {
           score,
           tankBeaten
             ? `You blew up the squirrel tank! 💥🌱 You knocked ${beaten} squirrel${beaten === 1 ? '' : 's'} out of their armor and harvested ${harvested} plant${harvested === 1 ? '' : 's'}.`
-            : `They brought a tank! 🐿️💥 You knocked ${beaten} squirrel${beaten === 1 ? '' : 's'} out of their armor and harvested ${harvested} plant${harvested === 1 ? '' : 's'}.`
+            : `They brought a tank! 🐿️💥 You knocked ${beaten} squirrel${beaten === 1 ? '' : 's'} out of their armor and harvested ${harvested} plant${harvested === 1 ? '' : 's'}.`,
+          tankBeaten
         );
       }
     }
@@ -1636,7 +1642,7 @@ export function runGardenBloom3D(stage, ctx) {
           sq.state = 'leap';
           sq.leapT = 0;
           sq.leapFrom = g.position.clone();
-          ctx.sfx.tap();
+          if (Math.random() < 0.6) shell.fx.sound.boing();
         } else {
           tmpV.normalize();
           g.position.addScaledVector(tmpV, Math.min(dist, spd * dt));
@@ -1668,6 +1674,7 @@ export function runGardenBloom3D(stage, ctx) {
           sq.squash = 0.22; // land with a squash
           particles.burst(g.position.clone().add(new THREE.Vector3(0, 0.15, 0)), 0x8b6a3e, sq.armored ? (sq.scout ? 14 : 6) : 3);
           if (sq.armored && (sq.scout || Math.random() < 0.25)) shell.fx.sound.thud();
+          else if (Math.random() < 0.5) shell.fx.sound.land();
           if (sq.scout) {
             shell.fx.sound.ting();
             shell.fx.pulseIcon('🛡️', 1800);
@@ -1697,6 +1704,11 @@ export function runGardenBloom3D(stage, ctx) {
         g.position.y = 0.62 + Math.abs(Math.sin(t * 22)) * 0.08;
         g.rotation.y += Math.sin(t * 16) * 0.05;
         if (Math.random() < 0.3) particles.burst(new THREE.Vector3(sq.bed.x, 0.8, sq.bed.z), 0x5c3c24, 2);
+        scratchAcc += dt;
+        if (scratchAcc > 0.18) {
+          scratchAcc = 0;
+          shell.fx.sound.scratch();
+        }
         sq.dig += dt;
         if (sq.bed.plant) sq.bed.plant.root.rotation.x = Math.sin(t * 30) * 0.15;
         if (sq.armored && sq.dig >= THREE.MathUtils.lerp(2.6, 1.6, Math.min(1, playTime / DURATION))) {
@@ -1712,7 +1724,7 @@ export function runGardenBloom3D(stage, ctx) {
           b.hole.visible = true;
           b.emptyTimer = 0;
           particles.burst(new THREE.Vector3(b.x, 0.9, b.z), 0x5c3c24, 8);
-          ctx.sfx.hit();
+          shell.fx.sound.crunch();
           sq.state = 'victory';
         } else if (!sq.armored && sq.dig >= 1.7) {
           // The squirrel wrecked this bed
@@ -1727,7 +1739,7 @@ export function runGardenBloom3D(stage, ctx) {
           lost++;
           score = Math.max(0, score - 50);
           bumpScore(true);
-          ctx.sfx.hit();
+          shell.fx.sound.crunch();
           sq.state = 'fleeing';
           sq.fleeDir.copy(g.position).setY(0).normalize();
         }

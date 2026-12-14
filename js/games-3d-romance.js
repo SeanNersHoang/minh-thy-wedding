@@ -12,7 +12,7 @@ import {
   makeLantern,
   makeStringLights,
   makePerson
-} from './engine-3d.js?v=17';
+} from './engine-3d.js?v=18';
 
 // ----------------------------------------------------------------------------
 // San Francisco backdrop: grassy headland, the bay, the Golden Gate Bridge,
@@ -865,17 +865,21 @@ export function runValentineSort3D(stage, ctx) {
       const mult = streak >= 5 ? 2 : streak >= 3 ? 1.5 : 1;
       const pts = Math.round(80 * mult);
       score += pts;
-      ctx.sfx.correct();
+      shell.fx.sound.swish();
+      setTimeout(() => shell.fx.sound.heart(), 160);
+      if (streak > 0 && streak % 5 === 0) setTimeout(() => shell.fx.sound.sparkle(true), 320);
     } else {
       streak = 0;
       score = Math.max(0, score - 40);
-      ctx.sfx.wrong();
+      shell.fx.sound.swish();
+      setTimeout(() => shell.fx.sound.oops(), 160);
     }
   }
 
   shell.onStart(() => {
     phase = 'playing';
     startTime = performance.now();
+    shell.fx.loop('waves', 1);
   });
 
   root.querySelector('#vs-thy').addEventListener('pointerdown', (e) => { e.preventDefault(); choose('thy'); });
