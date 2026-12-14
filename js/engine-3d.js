@@ -970,6 +970,28 @@ export function installPostFX(scene, renderer, root) {
       aoPass = new GTAOPass(scene, camera, size.x, size.y);
       aoPass.blendIntensity = cozy ? 0.55 : 0.75;
       aoPass.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1, scale: 1 });
+      // The shading pass draws the scene as solid surfaces, so see-through pictures
+      // (emoji sprites, labels, sparkles, glow cards) would shade a dark box around
+      // themselves. Hide them while it measures depth; they were already drawn.
+      const aoRender = aoPass.render.bind(aoPass);
+      const seeThrough = (o) => {
+        if (o.isSprite || o.isPoints) return true;
+        if (!o.isMesh || !o.material) return false;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        return mats.every((m) => m.transparent && (m.depthWrite === false || m.opacity < 0.95 || !!m.map || !!m.alphaMap));
+      };
+      aoPass.render = (...args) => {
+        const hidden = [];
+        scene.traverseVisible((o) => {
+          if (seeThrough(o)) hidden.push(o);
+        });
+        hidden.forEach((o) => (o.visible = false));
+        try {
+          aoRender(...args);
+        } finally {
+          hidden.forEach((o) => (o.visible = true));
+        }
+      };
       composer.addPass(aoPass);
     }
     const div = mobile ? 3 : 2;

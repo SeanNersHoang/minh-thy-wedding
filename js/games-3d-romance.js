@@ -14,7 +14,7 @@ import {
   makeLantern,
   makeStringLights,
   makePerson
-} from './engine-3d.js?v=13';
+} from './engine-3d.js?v=15';
 
 // ============================================================================
 // 7. HIS & HERS — FLOWERS FOR THY, CHOCOLATE FOR MINH (Feb 14 Valentine's Sorter!)
