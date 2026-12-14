@@ -430,6 +430,7 @@ export function runGardenBloom3D(stage, ctx) {
   const { scene, camera, renderer } = shell;
   // Thy's backyard at golden hour: picket fence, fluffy trees, string lights.
   const CAM_LOOK = new THREE.Vector3(0, 0.2, -1.4);
+  const _tmpV = new THREE.Vector3();
   camera.position.set(0, 7.4, 9.4);
   camera.lookAt(CAM_LOOK);
 
@@ -516,10 +517,15 @@ export function runGardenBloom3D(stage, ctx) {
   const soilMat = new THREE.MeshStandardMaterial({ color: 0x4a2f1c, roughness: 1 });
   const holeMat = new THREE.MeshStandardMaterial({ color: 0x2a1a0f, roughness: 1 });
 
+  // Phones held upright get a taller layout: columns closer, rows further apart,
+  // so the garden fills the tall screen instead of a thin strip at the top.
+  const TALL = window.innerHeight > window.innerWidth * 1.15;
+  const GAP_X = TALL ? 2.15 : 2.45;
+  const GAP_Z = TALL ? 3.45 : 2.45;
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
-      const x = (c - 1) * 2.45;
-      const z = (r - 1) * 2.45;
+      const x = (c - 1) * GAP_X;
+      const z = (r - 1) * GAP_Z + (TALL ? 0.35 : 0);
       const g = new THREE.Group();
       g.position.set(x, 0, z);
       const frame = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.56, 1.9), cedarMat);
@@ -803,6 +809,11 @@ export function runGardenBloom3D(stage, ctx) {
   function plantSeedling(b, headStart = 0) {
     const type = PLANT_TYPES[Math.floor(Math.random() * PLANT_TYPES.length)];
     const p = buildPlant(type);
+    if (TALL) {
+      // a little bigger on phones so they're easy to see
+      p.body.scale.setScalar(1.2);
+      p.crop.scale.setScalar(1.2);
+    }
     b.group.add(p.root);
     b.plant = {
       type,
@@ -887,7 +898,7 @@ export function runGardenBloom3D(stage, ctx) {
     g.add(tail2);
     shadowize(g, true, false);
     // Big invisible hit area so squirrels are easy to tap on a phone
-    const hit = new THREE.Mesh(new THREE.SphereGeometry(0.85, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(TALL ? 1.1 : 0.85, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.y = 0.5;
     g.add(hit);
     g.scale.setScalar(1.25);
@@ -1072,7 +1083,21 @@ export function runGardenBloom3D(stage, ctx) {
     raycaster.setFromCamera(pointer, camera);
     const targets = squirrels.filter((s) => s.state !== 'fleeing').map((s) => s.hit);
     const hits = raycaster.intersectObjects(targets, false);
-    if (hits.length) shoo(hits[0].object.userData.squirrel);
+    if (hits.length) {
+      shoo(hits[0].object.userData.squirrel);
+      return;
+    }
+    // Missed the squirrel itself? A tap on the bed it's raiding counts too.
+    const bedHit = raycaster.intersectObjects(beds.map((b) => b.group), true)[0];
+    if (bedHit) {
+      const bed = beds.find((b) => {
+        let o = bedHit.object;
+        while (o && o !== b.group) o = o.parent;
+        return !!o;
+      });
+      const sq = bed && squirrels.find((q) => q.bed === bed && q.state !== 'fleeing' && q.group.position.distanceTo(bed.group.position) < 2.2);
+      if (sq) shoo(sq);
+    }
   });
 
   const onKey = (e) => {
@@ -1308,11 +1333,22 @@ export function runGardenBloom3D(stage, ctx) {
 
     // Closer framing on tall phone screens so the beds fill the view
     const portrait = camera.aspect < 1;
-    camera.position.y += ((portrait ? 8.6 : 7.4) - camera.position.y) * 0.2;
-    camera.position.z += ((portrait ? 8.4 : 9.4) - camera.position.z) * 0.2;
-    CAM_LOOK.z += ((portrait ? -0.4 : -1.4) - CAM_LOOK.z) * 0.2;
-    camera.position.x = Math.sin(t * 0.45) * 0.45;
+    camera.position.y += ((portrait ? 12.2 : 7.4) - camera.position.y) * 0.2;
+    camera.position.z += ((portrait ? 8.6 : 9.4) - camera.position.z) * 0.2;
+    CAM_LOOK.z += ((portrait ? -1.25 : -1.4) - CAM_LOOK.z) * 0.2;
+    camera.position.x = Math.sin(t * 0.45) * (portrait ? 0.15 : 0.45);
     camera.lookAt(CAM_LOOK);
+    if (portrait) {
+      // zoom so the three columns of beds just fill the screen's width
+      const nearRow = _tmpV.set(0, 0.6, GAP_Z + 1.35);
+      const d = camera.position.distanceTo(nearRow);
+      const halfW = GAP_X + 1.0 + 0.3;
+      const fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(halfW / d / camera.aspect)), 30, 82);
+      if (Math.abs(camera.fov - fov) > 0.05) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+    }
 
     updateDebris(dt);
     particles.update(dt);
