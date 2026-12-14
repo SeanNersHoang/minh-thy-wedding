@@ -62,6 +62,7 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 - With 8 s left, armoured squirrels invade every bed. Each takes 3 taps: the shield flies off, then the helmet/plume/breastplate, then the plain squirrel runs. Hits stun, squash and knock it back. "Garden Saved!" if they wreck 3 beds or fewer, otherwise "The Squirrels Win!". The game clock follows animation time (`playTime`) so slow phones stay fair.
 
 - Plants grow in natural stages (`buildPlant` returns `update(g)`, g 0→1): seedling leaves, stem lengthening, leaves unfurling at their nodes as the stem passes them, a bud that faces the sky and turns to the camera as the petals open; tomatoes appear green and ripen red; carrot tops swell out of the soil; lettuce is an open rosette (dark outer leaves → light inner → pale heart). Test hook: `?debug=1` then `window.__garden.show(kind, [9 growth values])`.
+- Phones held upright (`TALL`): columns closer (2.15) and rows further apart (3.45), a higher camera whose FOV is fitted each frame so the 3 columns fill the width, plants 1.2x, bigger squirrel hit spheres, and tapping the bed a squirrel is raiding also counts as a hit.
 
 ## Crossing game (Rush Hour Crossing)
 
