@@ -52,6 +52,10 @@ The `.github/workflows/pr-preview.yml` workflow also posts preview links as a co
 
 - Timber! (wood chopper), Thy's Garden Defense (garden vs. squirrels), His & Hers (flowers for Thy / chocolate for Minh), Rush Hour Crossing / Qua Đường Giờ Cao Điểm (street crossing), Swing Into It / Nhảy Swing Thôi! (dance rhythm). No "3D" in names.
 
+## His & Hers
+
+- Set on an overlook terrace facing the Golden Gate Bridge at sunset (`addGoldenGate` in js/games-3d-romance.js): bay, grassy headland, Marin hills, fog banks, sailboats, potted windswept cypresses (no palms or Saigon skyline). String lights and red lanterns kept.
+
 ## Garden game (Thy's Garden Defense)
 
 - With 8 s left, armoured squirrels invade every bed. Each takes 3 taps: the shield flies off, then the helmet/plume/breastplate, then the plain squirrel runs. Hits stun, squash and knock it back. "Garden Saved!" if they wreck 3 beds or fewer, otherwise "The Squirrels Win!". The game clock follows animation time (`playTime`) so slow phones stay fair.
