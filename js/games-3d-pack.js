@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars } from './engine-3d.js?v=17';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars } from './engine-3d.js?v=18';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -266,7 +266,9 @@ function createFullScreen3D(stage, ctx, opts) {
     root.querySelector('#fs3d-progress-fill').style.width = `${Math.max(0, Math.min(100, (timeLeftSec / duration) * 100))}%`;
   }
 
-  function complete(score, summaryText) {
+  function complete(score, summaryText, win = true) {
+    fx.sound.finish(win);
+    fx.dispose(); // stop background sounds
     root.querySelector('#fs3d-controls').hidden = true;
     root.querySelector('#fs3d-progress').hidden = true;
 
@@ -623,6 +625,7 @@ function runCrossStreet3D(stage, ctx) {
   let row = 0;
   let col = 0;
   let celebrateT = 0; // jumping for joy at GEM Center before walking back
+  let zoomAcc = 0;
   let knockT = 0; // spinning after a bump, before reappearing at the curb
   let dizzyT = 0;
   let maxRowThisPass = 0;
@@ -643,7 +646,7 @@ function runCrossStreet3D(stage, ctx) {
     row = nextRow;
     col = nextCol;
     hopT = 1;
-    ctx.sfx.tap();
+    shell.fx.sound.step();
 
     if (row > maxRowThisPass) {
       maxRowThisPass = row;
@@ -655,7 +658,8 @@ function runCrossStreet3D(stage, ctx) {
       crossings++;
       score += 200;
       shell.fx.sound.cheer();
-      ctx.sfx.correct();
+      shell.fx.sound.chime(2);
+      shell.fx.sound.pop();
       const at = new THREE.Vector3(col * 1.8, 2.2, -row * ROW_SIZE - 0.6);
       [0xf5d27a, 0xf472b6, 0x38bdf8, 0x4ade80, 0xffffff].forEach((c) => particles.burst(at, c, 12));
       celebrateT = 0.75;
@@ -665,6 +669,7 @@ function runCrossStreet3D(stage, ctx) {
   shell.onStart(() => {
     phase = 'playing';
     startTime = performance.now();
+    shell.fx.loop('traffic', 1);
   });
 
   root.querySelector('#cs-up').addEventListener('pointerdown', (e) => { e.preventDefault(); stepMove(1, 0); });
@@ -714,9 +719,16 @@ function runCrossStreet3D(stage, ctx) {
     }
     updateTraffic();
     const pace = 0.62 + 0.88 * difficulty; // 0.62x at the start → 1.5x at peak
+    zoomAcc -= dt;
     vehicles.forEach((v) => {
       if (!v.on) return;
+      const before = v.mesh.position.x - guest.position.x;
       v.mesh.position.x += v.dir * v.speed * pace * dt;
+      const after = v.mesh.position.x - guest.position.x;
+      if (phase === 'playing' && zoomAcc <= 0 && Math.sign(before) !== Math.sign(after) && Math.abs(v.row - row) <= 1) {
+        zoomAcc = 0.35;
+        shell.fx.sound.zoom();
+      }
       if (v.mesh.position.x > 16) v.mesh.position.x = -16;
       if (v.mesh.position.x < -16) v.mesh.position.x = 16;
 
@@ -725,8 +737,9 @@ function runCrossStreet3D(stage, ctx) {
         // starting curb, dazed. Rows already walked this pass don't score again.
         shake = 0.3;
         knockT = 0.5;
+        shell.fx.sound.screech();
         shell.fx.sound.honk();
-        shell.fx.sound.poof();
+        setTimeout(() => shell.fx.sound.poof(), 150);
         particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0xd6d3d1, 16);
         particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0x9ca3af, 10);
       }
@@ -1333,6 +1346,10 @@ function runRhythm3D(stage, ctx) {
     if (ctx.playTone) {
       ctx.playTone(MELODY[idx % MELODY.length] * 0.5, 0.09, 'triangle', 0.075, 0);
     }
+    // a swing drum groove under the melody: kick on the beat, hi-hat and claps between
+    shell.fx.sound.kick();
+    setTimeout(() => shell.fx.sound.hat(), BEAT_MS / 2);
+    if (idx % 2 === 1) shell.fx.sound.clap();
   }
 
   function triggerLane(lane) {
@@ -1367,9 +1384,11 @@ function runRhythm3D(stage, ctx) {
       const pts = Math.round((isPerfect ? 60 : 35) * mult);
       score += pts;
       const at = new THREE.Vector3(LANE_X[lane], 0.5, HIT_Z);
+      if (combo === 10 || combo === 20 || combo === 30) shell.fx.sound.cheer();
       if (isPerfect) {
         // perfect: a big gold sparkle and a little star popping up
         ctx.sfx.perfect();
+        shell.fx.sound.sparkle(true);
         particles.burst(at, 0xffd54a, 22);
         particles.burst(at, laneColors[lane], 10);
         popStar(lane);
@@ -1389,6 +1408,7 @@ function runRhythm3D(stage, ctx) {
     phase = 'playing';
     startTime = performance.now();
     beatCount = -1;
+    shell.fx.loop('crowd', 0.8);
   });
 
   root.querySelectorAll('.fs3d-ctrl[data-lane]').forEach((btn) => {
