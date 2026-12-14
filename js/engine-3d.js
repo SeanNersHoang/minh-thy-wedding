@@ -815,6 +815,23 @@ export function installGameStyle(scene, renderer, root) {
   };
 }
 
+/**
+ * Give any group the Storybook (Animal Crossing-like) finish: soft toon shading and
+ * brown outlines, without touching the scene's sky or lights. Meshes that already have
+ * an outline (e.g. chibis with their own hulls) are left alone.
+ */
+export function toonify(root) {
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.userData.cozyDone || o.userData.cozyOutline || o.userData.noOutline) return;
+    o.userData.cozyDone = true;
+    if (o.children.some((c) => c.userData.noOutline || c.userData.cozyOutline)) return;
+    if (Array.isArray(o.material)) o.material = o.material.map(toToon);
+    else o.material = toToon(o.material);
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (m && m.isMeshToonMaterial && !m.transparent) addOutline(o);
+  });
+}
+
 // ---------------------------------------------------------------- post effects
 // The rendering upgrades from the Hà Giang film, for every mini-game in both looks:
 // a soft glow on bright things (sun, lanterns, sparkles), contact shading where things
