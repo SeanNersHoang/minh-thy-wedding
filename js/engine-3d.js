@@ -1087,6 +1087,13 @@ export function makeChibi(opts = {}) {
   const hairColor = isMinh ? 0x1c1512 : isThy ? 0x2a1c16 : opts.hair || guestHair;
   const longHair = isThy || (!isMinh && !!opts.longHair);
   const skin = opts.skin && who === 'guest' ? opts.skin : COZY.skin;
+  // Guest variety: hairStyle long|bob|bun|ponytail|short|crop|quiff,
+  // outfit dress|gown|aodai (women) / shirt|suit|suspenders (men)
+  const guest = who === 'guest';
+  const hairStyle = guest && opts.hairStyle ? opts.hairStyle : longHair ? 'long' : 'short';
+  const outfit = guest && opts.outfit ? opts.outfit : dress ? 'dress' : 'shirt';
+  const isAoDai = dress && outfit === 'aodai';
+  const accentM = toonMat(opts.accent || 0x7f1d1d);
 
   const g = new THREE.Group();
   // Faces in the illustration are evenly lit: a soft glow keeps the shadow side light
@@ -1108,6 +1115,11 @@ export function makeChibi(opts = {}) {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.2, 10), skinM);
       leg.position.set(sd * 0.13, 0.18, 0);
       g.add(leg);
+    } else if (isAoDai) {
+      // áo dài: wide silk trousers under the long tunic
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.5, 12), bottomM);
+      leg.position.set(sd * 0.1, 0.3, 0);
+      g.add(leg);
     } else if (!dress) {
       // Trouser legs run all the way up into the hips and sit close together,
       // so the trousers read as one piece (not shorts over pants)
@@ -1119,9 +1131,23 @@ export function makeChibi(opts = {}) {
 
   let torsoY;
   if (dress) {
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.36, 0.55, 16), topM);
-    skirt.position.y = 0.52;
-    g.add(skirt);
+    if (isAoDai) {
+      // long front and back panels split at the sides, plus a little mandarin collar
+      [1, -1].forEach((sz) => {
+        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.66, 0.03), topM);
+        flap.position.set(0, 0.5, sz * 0.15);
+        flap.rotation.x = sz * 0.1;
+        g.add(flap);
+      });
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.1, 0.07, 12), topM);
+      collar.position.y = 1.11;
+      g.add(collar);
+    } else {
+      const gown = outfit === 'gown';
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.2, gown ? 0.44 : 0.36, gown ? 0.8 : 0.55, 16), topM);
+      skirt.position.y = gown ? 0.4 : 0.52;
+      g.add(skirt);
+    }
     const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.32, 14), topM);
     bodice.position.y = 0.94;
     g.add(bodice);
@@ -1145,6 +1171,27 @@ export function makeChibi(opts = {}) {
         const btn = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), toonMat(0xc9c6bd));
         btn.position.set(0, y, 0.195);
         g.add(btn);
+      });
+    }
+    if (outfit === 'suit') {
+      // jacket (the shirt colour) open over a white shirt and a tie
+      const front = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.36, 0.02), toonMat(0xfbf8f1));
+      front.position.set(0, 0.84, 0.198);
+      g.add(front);
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.28, 0.02), accentM);
+      tie.position.set(0, 0.84, 0.212);
+      g.add(tie);
+    } else if (outfit === 'suspenders') {
+      [-1, 1].forEach((sx) => {
+        [1, -1].forEach((sz) => {
+          const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.4, 0.02), accentM);
+          strap.position.set(sx * 0.09, 0.82, sz * 0.2);
+          g.add(strap);
+        });
+        const bow = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.08, 8), accentM);
+        bow.rotation.z = sx * Math.PI / 2;
+        bow.position.set(-sx * 0.04, 1.0, 0.2);
+        g.add(bow);
       });
     }
     torsoY = 0.82;
@@ -1229,10 +1276,23 @@ export function makeChibi(opts = {}) {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
   };
-  const longStyle = longHair;
-  const sweepDir = isMinh ? -1 : 1; // which side the fringe falls lower on
+  const longStyle = hairStyle === 'long' || hairStyle === 'bob';
+  const sweepDir = isMinh ? -1 : opts.sweep || 1; // which side the fringe falls lower on
   function hairline(sAng) {
     const a = Math.abs(sAng);
+    if (hairStyle === 'bob') {
+      // chin-length bob with straight bangs
+      const length = PI / 2 + 0.6;
+      const forehead = 0.33 * PI;
+      return forehead + (length - forehead) * smooth(0.3 * PI, 0.48 * PI, a);
+    }
+    if (hairStyle === 'bun' || hairStyle === 'ponytail') {
+      // hair pulled back off the face
+      const front = 0.24 * PI;
+      const sides = 0.5 * PI;
+      const nape = PI / 2 + 0.06;
+      return front + (sides - front) * smooth(0.3 * PI, 0.5 * PI, a) + (nape - sides) * smooth(0.6 * PI, 0.85 * PI, a);
+    }
     if (longStyle) {
       // Soft middle part, hair falls down both sides framing the face
       const partOffset = 0.05 * PI;
@@ -1243,6 +1303,10 @@ export function makeChibi(opts = {}) {
     }
     // Short hair with a fringe sweeping diagonally across the forehead
     const across = Math.max(-1, Math.min(1, sAng / (0.42 * PI)));
+    if (hairStyle === 'crop' || hairStyle === 'quiff') {
+      const fr = (hairStyle === 'crop' ? 0.3 : 0.26) * PI;
+      return fr + (0.52 * PI - fr) * smooth(0.4 * PI, 0.52 * PI, a) + (PI / 2 + 0.12 - 0.52 * PI) * smooth(0.6 * PI, 0.85 * PI, a);
+    }
     const fringe = 0.35 * PI + 0.11 * PI * ((sweepDir * across + 1) / 2) ** 1.2 + 0.01 * PI * Math.sin(across * 9);
     const sides = 0.56 * PI; // covers the tops of the ears
     const nape = PI / 2 + 0.22;
@@ -1252,9 +1316,12 @@ export function makeChibi(opts = {}) {
   }
   function hairPoint(phi, t, out) {
     // A bit of extra volume on top, especially for short hair
-    const vol = (theta) => 0.018 + (longStyle ? 0.02 : 0.075) * Math.max(0, Math.cos(theta)) ** 1.5;
+    const top = longStyle ? 0.02 : hairStyle === 'crop' || hairStyle === 'bun' || hairStyle === 'ponytail' ? 0.03 : 0.075;
+    const vol = (theta) => 0.018 + top * Math.max(0, Math.cos(theta)) ** 1.5;
     if (t <= PI / 2) {
-      const r = R + vol(t);
+      let r = R + vol(t);
+      // quiff: a swept-up wave of hair at the front
+      if (hairStyle === 'quiff') r += 0.11 * Math.max(0, Math.sin(phi)) ** 6 * Math.max(0, Math.sin(2 * t)) ** 1.5;
       out.set(-r * Math.cos(phi) * Math.sin(t), r * Math.cos(t), r * Math.sin(phi) * Math.sin(t));
     } else {
       const d = (t - PI / 2) * R;
@@ -1294,6 +1361,25 @@ export function makeChibi(opts = {}) {
   hairMesh.position.set(0, headY, 0);
   hairMesh.scale.set(1, 0.95, 0.95);
   g.add(hairMesh);
+  if (hairStyle === 'bun') {
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), hairM);
+    bun.position.set(0, headY + 0.3, -0.27);
+    g.add(bun);
+  } else if (hairStyle === 'ponytail') {
+    const tie = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), accentM);
+    tie.position.set(0, headY + 0.12, -0.44);
+    g.add(tie);
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.42, 6, 10), hairM);
+    tail.position.set(0, headY - 0.12, -0.6);
+    tail.rotation.x = 0.5;
+    g.add(tail);
+  }
+  if (guest && opts.flower) {
+    // a flower tucked behind the ear
+    const fl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.08, 0), toonMat(opts.flower));
+    fl.position.set(0.36, headY + 0.12, 0.12);
+    g.add(fl);
+  }
 
   if (!longStyle) {
     // Ears peeking out under the hair

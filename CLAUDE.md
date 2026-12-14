@@ -69,7 +69,8 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 
 ## Dance game (Swing Into It)
 
-- Every setting has a floor (guests used to float in the cozy look, which swaps the night sky for a pale one). Settings via `?dance=` (owner choosing): `classic` (default: night sky, wood floor, emerald runway, string lights + lanterns), `ballroom` (parquet, cream walls, gold pilasters, tall windows, chandeliers, flower wall), `garden` (lawn, fairy-lit trees, hedges, plank runway, flower pergola), `swing` (1940s club: red velvet curtains, checkerboard runway, globe pendants, big band on an art-deco bandstand). `buildDanceSetting` / `runwayMaterial` in js/games-3d-pack.js.
+- Every setting has a floor (guests used to float in the cozy look, which swaps the night sky for a pale one). Setting: `ballroom` is the default (owner's pick); others via `?dance=` for comparison: `classic` (night sky, wood floor, emerald runway, string lights + lanterns). `ballroom` = (parquet, cream walls, gold pilasters, tall windows, chandeliers, flower wall), `garden` (lawn, fairy-lit trees, hedges, plank runway, flower pergola), `swing` (1940s club: red velvet curtains, checkerboard runway, globe pendants, big band on an art-deco bandstand). `buildDanceSetting` / `runwayMaterial` in js/games-3d-pack.js.
+- Crowd: random (seeded) mix of men and women in both rows, each with own outfit/colours/hair. Guest chibis support `outfit` (dress | gown | aodai with cream trousers / shirt | suit with tie | suspenders with bow tie), `hairStyle` (long | bob | bun | ponytail / short | crop | quiff), `hair`, `skin`, `accent`, `sweep`, `glasses`, `flower` (makeChibi in engine-3d.js; defaults unchanged for other scenes).
 
 ## Reception game (hidden until Dec 26, 2026)
 
