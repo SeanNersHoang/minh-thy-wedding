@@ -340,7 +340,7 @@
   const SHOW_PLAN = [
     { type: 'quiz', blockKey: 'ch1_vietnam', pick: [0, 1, 3] },
     { type: 'quiz', blockKey: 'ch2_saigon', pick: [1, 2, 3] },
-    { type: 'cross3d', run: 'runCrossStreet3D', par: 1200, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
+    { type: 'cross3d', run: 'runCrossStreet3D', par: 1000, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
     { type: 'quiz', blockKey: 'ch3_snacks', pick: [1, 2, 3] },
     { type: 'quiz', blockKey: 'ch4_dance', pick: [0, 1, 3] },
     { type: 'rhythm3d', run: 'runRhythm3D', par: 3600, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } }
