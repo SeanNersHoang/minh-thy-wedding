@@ -66,125 +66,71 @@ function makeSailboat(scale = 1) {
   return g;
 }
 
-function addGoldenGate(scene) {
-  const WATER_Y = -6;
-  const BZ = -70; // the bridge runs left↔right across the view
-  const DECK_Y = -2;
+// Design options for the backdrop (owner is choosing): ?gg=classic|postcard|fog|picnic
+function ggVariant() {
+  try {
+    const v = new URLSearchParams(window.location.search).get('gg');
+    if (['classic', 'postcard', 'fog', 'picnic'].includes(v)) return v;
+  } catch (_) {}
+  return 'classic';
+}
+
+// The bridge itself, built around its own centre: roadway along x, water at y = 0.
+function makeGoldenGateBridge() {
+  const DECK_Y = 4;
   const TOWER_X = 30;
-  const TOWER_TOP = 18;
+  const TOWER_TOP = 24;
   const ANCHOR_X = 62;
-  const HALF_W = 1.7; // cables / tower legs either side of the roadway
-
-  // The bay
-  const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(700, 420),
-    new THREE.MeshStandardMaterial({ color: 0x3d6f86, roughness: 0.3, metalness: 0.15 })
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(0, WATER_Y, -150);
-  water.receiveShadow = true;
-  scene.add(water);
-  // a warm streak of sunset on the water, under the sun
-  const glint = new THREE.Mesh(
-    new THREE.PlaneGeometry(9, 150),
-    new THREE.MeshBasicMaterial({ color: 0xffc98a, transparent: true, opacity: 0.35, depthWrite: false })
-  );
-  glint.rotation.x = -Math.PI / 2;
-  glint.position.set(0, WATER_Y + 0.05, -105);
-  scene.add(glint);
-
-  // Grassy headland falling away below the terrace
-  const grass = new THREE.MeshStandardMaterial({ color: 0x7c8a4a, roughness: 0.95, flatShading: true });
-  const dryGrass = new THREE.MeshStandardMaterial({ color: 0xb49a5c, roughness: 0.95, flatShading: true });
-  const headland = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), grass);
-  headland.scale.set(42, 9, 16);
-  headland.position.set(0, -9.6, -10);
-  scene.add(headland);
-  const knoll = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), dryGrass);
-  knoll.scale.set(16, 7, 10);
-  knoll.position.set(-26, -6.5, -20);
-  scene.add(knoll);
-  for (let i = 0; i < 6; i++) {
-    const t = makeCypress(2.6 + (i % 3) * 0.5, i % 2 ? 1 : -1);
-    const x = [-17, -12, -30, 13, 19, 27][i];
-    const z = [-13, -16, -19, -14, -17, -12][i];
-    t.position.set(x, [-1.6, -2.6, -1.2, -1.9, -3.0, -3.4][i], z);
-    scene.add(t);
-  }
-
-  // Marin headlands behind the bridge, and the hills the bridge lands on
-  [
-    [-110, -128, 34, 17, dryGrass],
-    [-62, -122, 30, 21, grass],
-    [-20, -140, 38, 14, dryGrass],
-    [26, -136, 34, 18, grass],
-    [70, -124, 30, 22, dryGrass],
-    [118, -130, 36, 16, grass],
-    [-72, -78, 16, 9, grass],
-    [74, -76, 18, 10, dryGrass]
-  ].forEach(([x, z, r, h, mat]) => {
-    const hill = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), mat);
-    hill.scale.set(r, h, r * 0.55);
-    hill.position.set(x, WATER_Y - 2, z);
-    scene.add(hill);
-  });
-
-  // ---- The bridge ----
+  const HALF_W = 1.7;
   const orange = new THREE.MeshStandardMaterial({ color: GG_ORANGE, roughness: 0.55, emissive: 0x4a140c, emissiveIntensity: 0.35 });
   const darkOrange = new THREE.MeshStandardMaterial({ color: 0x8f2c22, roughness: 0.6, emissive: 0x2a0b06, emissiveIntensity: 0.3 });
   const concrete = new THREE.MeshStandardMaterial({ color: 0xc9bca8, roughness: 0.85 });
   const bridge = new THREE.Group();
 
-  // Roadway + truss, running into the hills at both ends
   const deck = new THREE.Mesh(new THREE.BoxGeometry(200, 0.45, HALF_W * 2 + 0.6), orange);
-  deck.position.set(0, DECK_Y, BZ);
+  deck.position.set(0, DECK_Y, 0);
   bridge.add(deck);
   const truss = new THREE.Mesh(new THREE.BoxGeometry(200, 1.0, HALF_W * 2), darkOrange);
-  truss.position.set(0, DECK_Y - 0.72, BZ);
+  truss.position.set(0, DECK_Y - 0.72, 0);
   bridge.add(truss);
 
-  // Two Art Deco towers: stepped legs joined by portal struts
   [-TOWER_X, TOWER_X].forEach((tx) => {
     const pier = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.4, HALF_W * 2 + 3), concrete);
-    pier.position.set(tx, WATER_Y + 0.9, BZ);
+    pier.position.set(tx, 0.9, 0);
     bridge.add(pier);
     [-HALF_W, HALF_W].forEach((dz) => {
       [
-        [WATER_Y + 2, 4, 1.7],
-        [4, 11, 1.45],
-        [11, TOWER_TOP, 1.2]
+        [2, 10, 1.7],
+        [10, 17, 1.45],
+        [17, TOWER_TOP, 1.2]
       ].forEach(([y0, y1, w]) => {
         const leg = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, w * 0.9), orange);
-        leg.position.set(tx, (y0 + y1) / 2, BZ + dz);
+        leg.position.set(tx, (y0 + y1) / 2, dz);
         bridge.add(leg);
       });
       const cap = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.7, 0.8), orange);
-      cap.position.set(tx, TOWER_TOP + 0.35, BZ + dz);
+      cap.position.set(tx, TOWER_TOP + 0.35, dz);
       bridge.add(cap);
     });
-    [DECK_Y - 1.6, 5.5, 10.5, 15, TOWER_TOP - 0.3].forEach((y, i) => {
+    [DECK_Y - 1.6, 11.5, 16.5, 21, TOWER_TOP - 0.3].forEach((y, i) => {
       const strut = new THREE.Mesh(new THREE.BoxGeometry(1.1, i === 0 ? 1.1 : 0.85, HALF_W * 2), orange);
-      strut.position.set(tx, y, BZ);
+      strut.position.set(tx, y, 0);
       bridge.add(strut);
     });
   });
 
-  // Main cables: a sag between the towers and down to the anchors on each side
   const cableY = (x) => {
     const ax = Math.abs(x);
     if (ax <= TOWER_X) return DECK_Y + 0.7 + (TOWER_TOP - DECK_Y - 0.7) * (ax / TOWER_X) ** 2;
-    const u = (ANCHOR_X - ax) / (ANCHOR_X - TOWER_X); // 1 at the tower, 0 at the anchor
+    const u = (ANCHOR_X - ax) / (ANCHOR_X - TOWER_X);
     return DECK_Y + 0.4 + (TOWER_TOP - DECK_Y - 0.4) * u ** 1.35;
   };
-  const cableMatOpts = { roughness: 0.5 };
   [-HALF_W, HALF_W].forEach((dz) => {
     const pts = [];
-    for (let x = -ANCHOR_X; x <= ANCHOR_X + 0.01; x += 1) pts.push(new THREE.Vector3(x, cableY(x) + 0.15, BZ + dz));
-    const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, 0.24, 6, false), orange);
-    bridge.add(cable);
+    for (let x = -ANCHOR_X; x <= ANCHOR_X + 0.01; x += 1) pts.push(new THREE.Vector3(x, cableY(x) + 0.15, dz));
+    bridge.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, 0.24, 6, false), orange));
   });
 
-  // Vertical suspender cables (one InstancedMesh)
   const hangers = [];
   for (let x = -ANCHOR_X + 1.5; x < ANCHOR_X - 1; x += 1.5) {
     if (Math.abs(Math.abs(x) - TOWER_X) < 0.9) continue;
@@ -192,23 +138,22 @@ function addGoldenGate(scene) {
     if (top - DECK_Y < 0.6) continue;
     hangers.push([x, top]);
   }
-  const hangerMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 4), new THREE.MeshStandardMaterial(Object.assign({ color: GG_ORANGE }, cableMatOpts)), hangers.length * 2);
+  const hangerMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 4), new THREE.MeshStandardMaterial({ color: GG_ORANGE, roughness: 0.5 }), hangers.length * 2);
   const m4 = new THREE.Matrix4();
   let k = 0;
   hangers.forEach(([x, top]) => {
     const len = top - (DECK_Y + 0.2);
     [-HALF_W, HALF_W].forEach((dz) => {
       m4.makeScale(1, len, 1);
-      m4.setPosition(x, DECK_Y + 0.2 + len / 2, BZ + dz);
+      m4.setPosition(x, DECK_Y + 0.2 + len / 2, dz);
       hangerMesh.setMatrixAt(k++, m4);
     });
   });
   bridge.add(hangerMesh);
 
-  // Cable anchor blocks where the cables come down
   [-ANCHOR_X, ANCHOR_X].forEach((x) => {
     const block = new THREE.Mesh(new THREE.BoxGeometry(5, 3.2, HALF_W * 2 + 2), concrete);
-    block.position.set(x, DECK_Y + 0.2, BZ);
+    block.position.set(x, DECK_Y + 0.2, 0);
     bridge.add(block);
   });
   bridge.traverse((o) => {
@@ -217,34 +162,175 @@ function addGoldenGate(scene) {
       o.receiveShadow = false;
     }
   });
+  return bridge;
+}
+
+// A small, friendly San Francisco skyline (Transamerica Pyramid, Coit Tower, towers)
+function addSFSkyline(scene, cx, cz, groundY, scale = 1) {
+  const g = new THREE.Group();
+  const pale = new THREE.MeshStandardMaterial({ color: 0xe9e2d4, roughness: 0.8 });
+  const sand = new THREE.MeshStandardMaterial({ color: 0xd9c9ad, roughness: 0.8 });
+  const blue = new THREE.MeshStandardMaterial({ color: 0x9fb4c2, roughness: 0.6 });
+  const hill = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({ color: 0x8c9a5c, roughness: 0.95, flatShading: true }));
+  hill.scale.set(34, 7, 14);
+  hill.position.set(0, -1, 0);
+  g.add(hill);
+  [
+    [-16, 9, 4, pale], [-11, 14, 4.5, sand], [-6, 11, 4, blue], [-1, 18, 5, pale],
+    [9, 12, 4.5, sand], [13, 16, 4, blue], [18, 10, 4, pale], [-20, 7, 4, sand]
+  ].forEach(([x, h, w, mat]) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mat);
+    b.position.set(x, h / 2 + 2, (x * 7) % 5);
+    g.add(b);
+  });
+  const pyramid = new THREE.Mesh(new THREE.ConeGeometry(2.6, 26, 4), pale);
+  pyramid.position.set(4, 15, 1);
+  pyramid.rotation.y = Math.PI / 4;
+  g.add(pyramid);
+  const coit = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 7, 10), pale);
+  coit.position.set(-26, 6.5, 2);
+  g.add(coit);
+  const coitHill = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({ color: 0x7c8a4a, roughness: 0.95, flatShading: true }));
+  coitHill.scale.set(8, 4, 6);
+  coitHill.position.set(-26, 1, 2);
+  g.add(coitHill);
+  g.scale.setScalar(scale);
+  g.position.set(cx, groundY, cz);
+  scene.add(g);
+}
+
+function addGoldenGate(scene, variant = 'classic') {
+  const V = {
+    classic: { waterY: -6, pos: [0, -70], rotY: 0, scale: 1 },
+    postcard: { waterY: -7, pos: [8, -84], rotY: 0.62, scale: 1.05 },
+    fog: { waterY: -10, pos: [0, -78], rotY: 0.12, scale: 1.05 },
+    picnic: { waterY: -1.3, pos: [-6, -62], rotY: 0.42, scale: 0.92 }
+  }[variant];
+  const WATER_Y = V.waterY;
+
+  // The bay
+  const water = new THREE.Mesh(
+    new THREE.PlaneGeometry(700, 420),
+    variant === 'classic'
+      ? new THREE.MeshStandardMaterial({ color: 0x3d6f86, roughness: 0.3, metalness: 0.1 })
+      : new THREE.MeshStandardMaterial({ color: 0x3f93bd, roughness: 0.35, metalness: 0.05, fog: false })
+  );
+  // keep the bay a clear blue in the cozy look too (its toon swap would let fog grey it)
+  if (variant !== 'classic') water.material.userData.cozy = true;
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(0, WATER_Y, -150);
+  water.receiveShadow = true;
+  scene.add(water);
+  if (variant === 'classic') {
+    const glint = new THREE.Mesh(
+      new THREE.PlaneGeometry(9, 150),
+      new THREE.MeshBasicMaterial({ color: 0xffc98a, transparent: true, opacity: 0.35, depthWrite: false })
+    );
+    glint.rotation.x = -Math.PI / 2;
+    glint.position.set(0, WATER_Y + 0.05, -105);
+    scene.add(glint);
+  }
+
+  const grass = new THREE.MeshStandardMaterial({ color: 0x7c8a4a, roughness: 0.95, flatShading: true });
+  const dryGrass = new THREE.MeshStandardMaterial({ color: 0xb49a5c, roughness: 0.95, flatShading: true });
+  const blob = (mat, sx, sy, sz, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), mat);
+    m.scale.set(sx, sy, sz);
+    m.position.set(x, y, z);
+    scene.add(m);
+    return m;
+  };
+
+  if (variant === 'picnic') {
+    // Crissy Field: the lawn runs down to a strip of sand and the water's edge
+    const sandMat = new THREE.MeshStandardMaterial({ color: 0xe8d3a6, roughness: 0.95 });
+    const sand = new THREE.Mesh(new THREE.BoxGeometry(200, 0.4, 9), sandMat);
+    sand.position.set(0, -0.55, -12);
+    sand.rotation.x = -0.1;
+    scene.add(sand);
+    // a little driftwood and dune grass
+    blob(dryGrass, 1.6, 0.5, 0.9, -9, -0.2, -9.2);
+    blob(dryGrass, 1.2, 0.45, 0.8, 11, -0.2, -9.4);
+  } else {
+    blob(grass, 42, 9, 16, 0, -9.6 + (WATER_Y + 6) * 0.5, -10);
+    blob(dryGrass, 16, 7, 10, -26, -6.5 + (WATER_Y + 6) * 0.5, -20);
+    for (let i = 0; i < 6; i++) {
+      const t = makeCypress(2.6 + (i % 3) * 0.5, i % 2 ? 1 : -1);
+      t.position.set([-17, -12, -30, 13, 19, 27][i], [-1.6, -2.6, -1.2, -1.9, -3.0, -3.4][i], [-13, -16, -19, -14, -17, -12][i]);
+      scene.add(t);
+    }
+  }
+
+  // Hills behind
+  const hills = variant === 'picnic'
+    ? [
+        [-90, -120, 40, 26, grass],
+        [-40, -128, 36, 20, dryGrass],
+        [30, -132, 40, 16, grass],
+        [90, -118, 36, 22, dryGrass],
+        [-70, -78, 20, 12, grass]
+      ]
+    : [
+        [-110, -128, 34, 17, dryGrass],
+        [-62, -122, 30, 21, grass],
+        [-20, -140, 38, 14, dryGrass],
+        [26, -136, 34, 18, grass],
+        [70, -124, 30, 22, dryGrass],
+        [118, -130, 36, 16, grass],
+        [-72, -78, 16, 9, grass],
+        [74, -76, 18, 10, dryGrass]
+      ];
+  hills.forEach(([x, z, r, h, mat]) => blob(mat, r, h, r * 0.55, x, WATER_Y - 2, z));
+
+  // The bridge
+  const bridge = makeGoldenGateBridge();
+  bridge.scale.setScalar(V.scale);
+  bridge.rotation.y = V.rotY;
+  bridge.position.set(V.pos[0], WATER_Y, V.pos[1]);
   scene.add(bridge);
 
-  // Karl the fog: soft banks rolling over the Marin hills and under the far tower
-  const fogMat = new THREE.MeshStandardMaterial({ color: 0xfff1e4, roughness: 1, transparent: true, opacity: 0.72, depthWrite: false, emissive: 0x8a6a5a, emissiveIntensity: 0.35 });
-  [
-    [-88, -112, 22, 4.5],
-    [-60, -104, 16, 3.2],
-    [92, -110, 24, 5],
-    [48, -116, 18, 3.6],
-    [-34, -96, 12, 2.4]
-  ].forEach(([x, z, r, h]) => {
-    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), fogMat);
-    puff.scale.set(r, h, r * 0.4);
-    puff.position.set(x, WATER_Y + h * 0.5, z);
-    scene.add(puff);
-  });
+  if (variant === 'postcard') addSFSkyline(scene, 78, -150, WATER_Y, 1.1);
 
-  // A few sailboats out on the bay
-  [
-    [-22, -42, 1.0, 0.2],
-    [17, -50, 0.85, Math.PI - 0.3],
-    [42, -95, 1.1, 0.1]
-  ].forEach(([x, z, sc, ry]) => {
-    const b = makeSailboat(sc);
-    b.position.set(x, WATER_Y, z);
-    b.rotation.y = ry;
-    scene.add(b);
-  });
+  if (variant === 'fog') {
+    // Above the fog: a soft sea of cloud with only the tower tops, cables and hilltops poking out
+    const fogMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xdfe6ee, emissiveIntensity: 0.55 });
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let z = -16; z > -175; z -= 9) {
+      for (let x = -130; x <= 130; x += 13) {
+        const r = 7 + rnd() * 6;
+        const h = 3.6 + rnd() * 3.2; // round, puffy billows
+        const near = z > -40 ? -3.2 : 0; // a little lower near the terrace
+        const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), fogMat);
+        m.scale.set(r, h, r * 0.75);
+        m.position.set(x + (rnd() - 0.5) * 8, WATER_Y + 8.4 + near + rnd() * 2.4, z + (rnd() - 0.5) * 6);
+        scene.add(m);
+      }
+    }
+  } else {
+    // Karl the fog: soft banks over the Marin hills
+    const fogMat = new THREE.MeshStandardMaterial({ color: 0xfff1e4, roughness: 1, transparent: true, opacity: 0.72, depthWrite: false, emissive: 0x8a6a5a, emissiveIntensity: 0.35 });
+    [
+      [-88, -112, 22, 4.5],
+      [-60, -104, 16, 3.2],
+      [92, -110, 24, 5],
+      [48, -116, 18, 3.6]
+    ].forEach(([x, z, r, h]) => {
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), fogMat);
+      puff.scale.set(r, h, r * 0.4);
+      puff.position.set(x, WATER_Y + h * 0.5, z);
+      scene.add(puff);
+    });
+    const boats = variant === 'picnic'
+      ? [[-14, -24, 0.8, 0.2], [12, -32, 0.7, Math.PI - 0.3], [30, -48, 0.9, 0.1]]
+      : [[-22, -42, 1.0, 0.2], [17, -50, 0.85, Math.PI - 0.3], [42, -95, 1.1, 0.1]];
+    boats.forEach(([x, z, sc, ry]) => {
+      const b = makeSailboat(sc);
+      b.position.set(x, WATER_Y, z);
+      b.rotation.y = ry;
+      scene.add(b);
+    });
+  }
 }
 
 // ============================================================================
@@ -298,23 +384,31 @@ export function runValentineSort3D(stage, ctx) {
   camera.position.set(0, 3.5, 8.8);
   camera.lookAt(CAM_LOOK);
 
-  applySunsetLook(scene, renderer, { fogDensity: 0.0062, sunPos: [10, 18, -24], shadowExtent: 10, skySunPos: [0, 16, -150] });
-  addGoldenGate(scene);
+  const GG = ggVariant();
+  applySunsetLook(scene, renderer, { fogDensity: GG === 'classic' ? 0.0062 : 0.0048, sunPos: [10, 18, -24], shadowExtent: 10, skySunPos: [0, 16, -150] });
+  addGoldenGate(scene, GG);
+  // classic: terracotta tiles; postcard/fog: pale stone so the orange bridge pops; picnic: a lawn
+  const TERRACE = {
+    classic: { floor: 0xb8673f, grout: 0x9a5233 },
+    postcard: { floor: 0xdcd2c2, grout: 0xc2b5a1 },
+    fog: { floor: 0xdcd2c2, grout: 0xc2b5a1 },
+    picnic: { floor: 0x86b35e, grout: null }
+  }[GG];
 
   // Warm terracotta rooftop floor
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(18, 0.3, 15), new THREE.MeshStandardMaterial({ color: 0xb8673f, roughness: 0.85 }));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(GG === 'picnic' ? 60 : 18, 0.3, 15), new THREE.MeshStandardMaterial({ color: TERRACE.floor, roughness: 0.9 }));
   floor.position.set(0, -0.15, -0.5);
   floor.receiveShadow = true;
   scene.add(floor);
   // Tile grout lines
-  const groutMat = new THREE.MeshBasicMaterial({ color: 0x9a5233 });
-  for (let x = -8; x <= 8; x += 1.6) {
+  const groutMat = new THREE.MeshBasicMaterial({ color: TERRACE.grout || 0 });
+  for (let x = -8; x <= 8 && TERRACE.grout; x += 1.6) {
     const line = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 15), groutMat);
     line.rotation.x = -Math.PI / 2;
     line.position.set(x, 0.005, -0.5);
     scene.add(line);
   }
-  for (let z = -7.5; z <= 6.5; z += 1.6) {
+  for (let z = -7.5; z <= 6.5 && TERRACE.grout; z += 1.6) {
     const line = new THREE.Mesh(new THREE.PlaneGeometry(18, 0.04), groutMat);
     line.rotation.x = -Math.PI / 2;
     line.position.set(0, 0.005, z);
@@ -326,8 +420,8 @@ export function runValentineSort3D(stage, ctx) {
   const railZ = -7.6;
   const topRail = new THREE.Mesh(new THREE.BoxGeometry(18, 0.12, 0.12), railMat);
   topRail.position.set(0, 1.05, railZ);
-  scene.add(topRail);
-  for (let x = -8.8; x <= 8.8; x += 0.55) {
+  if (GG !== 'picnic') scene.add(topRail);
+  for (let x = -8.8; x <= 8.8 && GG !== 'picnic'; x += 0.55) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.05, 0.06), railMat);
     post.position.set(x, 0.52, railZ);
     scene.add(post);
@@ -338,18 +432,31 @@ export function runValentineSort3D(stage, ctx) {
   [[-7.9, -6.6], [7.9, -6.6], [-7.2, 0.6], [7.2, 0.6]].forEach(([x, z], i) => {
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.42, 0.8, 12), potMat);
     pot.position.set(x, 0.4, z);
-    scene.add(pot);
+    if (GG !== 'picnic') scene.add(pot);
     // small and leaning outward so they frame the bridge without covering it
     const tree = makeCypress(i < 2 ? 2.5 : 2.6, x < 0 ? -1 : 1);
-    tree.position.set(x, 0.75, z);
+    tree.position.set(x, GG === 'picnic' ? 0 : 0.75, z);
     scene.add(tree);
   });
 
   // String lights criss-crossing overhead + hanging lanterns
-  scene.add(makeStringLights([-7.5, 4.3, railZ + 0.3], [7.5, 4.3, railZ + 0.3], 22, 0.7));
-  scene.add(makeStringLights([-7.5, 4.3, railZ + 0.3], [7.5, 4.6, 2.5], 20, 0.9));
-  scene.add(makeStringLights([7.5, 4.3, railZ + 0.3], [-7.5, 4.6, 2.5], 20, 0.9));
-  [[-3.6, 3.35, -4.2], [3.6, 3.35, -4.2], [0, 3.1, -1.6]].forEach(([x, y, z]) => {
+  // classic: criss-crossing overhead; postcard/fog: only along the sides so nothing
+  // crosses the view of the bridge; picnic: none
+  if (GG === 'classic') {
+    scene.add(makeStringLights([-7.5, 4.3, railZ + 0.3], [7.5, 4.3, railZ + 0.3], 22, 0.7));
+    scene.add(makeStringLights([-7.5, 4.3, railZ + 0.3], [7.5, 4.6, 2.5], 20, 0.9));
+    scene.add(makeStringLights([7.5, 4.3, railZ + 0.3], [-7.5, 4.6, 2.5], 20, 0.9));
+  } else if (GG !== 'picnic') {
+    scene.add(makeStringLights([-7.6, 4.4, railZ + 0.3], [-7.6, 4.4, 4.5], 18, 0.8));
+    scene.add(makeStringLights([7.6, 4.4, railZ + 0.3], [7.6, 4.4, 4.5], 18, 0.8));
+  }
+  const lanternSpots = {
+    classic: [[-3.6, 3.35, -4.2], [3.6, 3.35, -4.2], [0, 3.1, -1.6]],
+    postcard: [[-7.6, 3.4, -3], [7.6, 3.4, -3], [-7.6, 3.4, 1.5], [7.6, 3.4, 1.5]],
+    fog: [[-7.6, 3.4, -3], [7.6, 3.4, -3], [-7.6, 3.4, 1.5], [7.6, 3.4, 1.5]],
+    picnic: []
+  }[GG];
+  lanternSpots.forEach(([x, y, z]) => {
     const l = makeLantern(0.26);
     l.position.set(x, y, z);
     scene.add(l);
@@ -360,12 +467,32 @@ export function runValentineSort3D(stage, ctx) {
 
   // Dinner table with white cloth, candles and a little vase
   const table = new THREE.Group();
-  const cloth = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.62, 2.0), new THREE.MeshStandardMaterial({ color: 0xfdf6ee, roughness: 0.9 }));
+  let clothMat = new THREE.MeshStandardMaterial({ color: 0xfdf6ee, roughness: 0.9 });
+  if (GG === 'picnic') {
+    // red-and-white gingham picnic cloth
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g2 = c.getContext('2d');
+    g2.fillStyle = '#fdf6ee';
+    g2.fillRect(0, 0, 64, 64);
+    g2.fillStyle = 'rgba(214,48,64,0.55)';
+    for (let k = 0; k < 64; k += 16) {
+      g2.fillRect(k, 0, 8, 64);
+      g2.fillRect(0, k, 64, 8);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 3);
+    tex.magFilter = THREE.NearestFilter;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    clothMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 });
+  }
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.62, 2.0), clothMat);
   cloth.position.y = 0.78;
   table.add(cloth);
   const runner = new THREE.Mesh(new THREE.BoxGeometry(5.22, 0.64, 0.5), new THREE.MeshStandardMaterial({ color: 0xbe185d, roughness: 0.8 }));
   runner.position.y = 0.79;
-  table.add(runner);
+  if (GG !== 'picnic') table.add(runner);
   const flameMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
   [-1.9, 1.9].forEach((x) => {
     const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.42, 10), new THREE.MeshStandardMaterial({ color: 0xfff7e0 }));

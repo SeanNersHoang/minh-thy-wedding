@@ -55,6 +55,7 @@ The `.github/workflows/pr-preview.yml` workflow also posts preview links as a co
 ## His & Hers
 
 - Set on an overlook terrace facing the Golden Gate Bridge at sunset (`addGoldenGate` in js/games-3d-romance.js): bay, grassy headland, Marin hills, fog banks, sailboats, potted windswept cypresses (no palms or Saigon skyline). String lights and red lanterns kept.
+- Design options (owner choosing): `?gg=classic` (default: straight-on bridge, terracotta terrace, string lights across), `postcard` (diagonal Battery-Spencer view, SF skyline + Transamerica, pale stone terrace, lights only on the sides), `fog` (towers poking out of a sea of fog), `picnic` (Crissy Field lawn, sand, gingham cloth, big bridge close up). Non-classic water keeps its blue in the cozy look (`userData.cozy`).
 
 ## Garden game (Thy's Garden Defense)
 
