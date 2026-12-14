@@ -978,7 +978,11 @@ export function runGardenBloom3D(stage, ctx) {
     }
   }
 
-  function spawnSquirrel(forcedBed = null, armored = false) {
+  // Squirrels are always seen before they attack: they pop up on top of the back
+  // fence, look around for a moment, then jump down and run for a bed.
+  const FENCE_TOP = 1.45;
+  const FENCE_Z = -5.8;
+  function spawnSquirrel(forcedBed = null, armored = false, gatherX = null) {
     let bed = forcedBed;
     if (!bed) {
       // Squirrels go for plants that are still growing (not about to be harvested)
@@ -995,17 +999,28 @@ export function runGardenBloom3D(stage, ctx) {
     }
     const { group, hit } = makeSquirrelMesh();
     const gear = armored ? addArmor(group) : null;
-    const fromSide = Math.random();
-    const start =
-      fromSide < 0.35
-        ? new THREE.Vector3(-8.6, 0, bed.z + (Math.random() - 0.5) * 3)
-        : fromSide < 0.7
-        ? new THREE.Vector3(8.6, 0, bed.z + (Math.random() - 0.5) * 3)
-        : new THREE.Vector3(bed.x + (Math.random() - 0.5) * 4, 0, -6.6);
-    if (armored) start.multiplyScalar(0.85);
+    // On computers some still scurry in from the sides (they're on screen there);
+    // on phones the sides are off-screen, so everyone comes over the back fence.
+    const fromSide = TALL || gatherX !== null ? 1 : Math.random();
+    let state = 'peek';
+    let start;
+    if (gatherX !== null) {
+      start = new THREE.Vector3(gatherX, FENCE_TOP, FENCE_Z);
+      state = 'gather';
+    } else if (fromSide < 0.25) {
+      start = new THREE.Vector3(-8.6, 0, bed.z + (Math.random() - 0.5) * 3);
+      state = 'running';
+    } else if (fromSide < 0.5) {
+      start = new THREE.Vector3(8.6, 0, bed.z + (Math.random() - 0.5) * 3);
+      state = 'running';
+    } else {
+      start = new THREE.Vector3(THREE.MathUtils.clamp(bed.x + (Math.random() - 0.5) * 2.5, -6.5, 6.5), FENCE_TOP, FENCE_Z);
+    }
     group.position.copy(start);
+    group.rotation.y = 0; // facing the player while on the fence
     scene.add(group);
-    const sq = { group, hit, bed, armored, gear, hp: armored ? 3 : 1, stun: 0, squash: 0, knock: null, state: 'running', dig: 0, fleeDir: new THREE.Vector3(), hopT: Math.random() * 6 };
+    if (state !== 'running') particles.burst(start.clone().add(new THREE.Vector3(0, 0.5, 0)), 0x8b5a2b, 4);
+    const sq = { group, hit, bed, armored, gear, hp: armored ? 3 : 1, stun: 0, squash: 0, knock: null, state, peek: 0.75, drop: 0, chargeAt: Infinity, dig: 0, fleeDir: new THREE.Vector3(), hopT: Math.random() * 6 };
     hit.userData.squirrel = sq;
     bed.targetedBy = sq;
     squirrels.push(sq);
@@ -1069,6 +1084,8 @@ export function runGardenBloom3D(stage, ctx) {
   let wrecked = 0; // beds the armoured squirrels destroyed
   let squirrelAcc = 0;
   let siege = false;
+  let gathering = false;
+  const WARN_SECS = 3;
   const siegeQueue = [];
   const SIEGE_AT = 8; // seconds left when the armored squirrels invade
   let startTime = 0;
@@ -1081,7 +1098,7 @@ export function runGardenBloom3D(stage, ctx) {
     pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const targets = squirrels.filter((s) => s.state !== 'fleeing').map((s) => s.hit);
+    const targets = squirrels.filter((s) => s.state !== 'fleeing' && s.state !== 'gather').map((s) => s.hit);
     const hits = raycaster.intersectObjects(targets, false);
     if (hits.length) {
       shoo(hits[0].object.userData.squirrel);
@@ -1104,7 +1121,7 @@ export function runGardenBloom3D(stage, ctx) {
     if (phase !== 'playing') return;
     const num = Number(e.key);
     if (num >= 1 && num <= 9) {
-      const sq = squirrels.find((s) => s.bed === beds[num - 1] && s.state !== 'fleeing');
+      const sq = squirrels.find((s) => s.bed === beds[num - 1] && s.state !== 'fleeing' && s.state !== 'gather');
       if (sq) shoo(sq);
     }
   };
@@ -1153,16 +1170,32 @@ export function runGardenBloom3D(stage, ctx) {
       const left = Math.max(0, DURATION - elapsed);
 
       // The ending: armored squirrels invade; each one takes 3 taps
+      // 3 s before the invasion the armored squirrels line up on the back fence
+      if (!gathering && left <= SIEGE_AT + WARN_SECS) {
+        gathering = true;
+        shell.showBanner('🐿️ SQUIRREL ARMY INCOMING — GET READY! 🛡️', true);
+        ctx.sfx.wrong();
+        // evenly spaced along the fence, roughly above the beds they'll go for
+        const W = TALL ? 3.4 : 5.6;
+        beds
+          .slice()
+          .sort((a, b) => a.x - b.x || a.z - b.z)
+          .forEach((b, i) => siegeQueue.push({ bed: b, at: elapsed + i * 0.12, x: -W + (i * 2 * W) / 8 }));
+        siegeQueue.sort((a, b) => a.at - b.at);
+      }
       if (!siege && left <= SIEGE_AT) {
         siege = true;
-        shell.showBanner('🛡️ ARMORED SQUIRRELS — TAP 3×! 🛡️', true);
+        shell.showBanner('🛡️ CHARGE! TAP EACH ONE 3×! 🛡️', true);
         ctx.sfx.wrong();
-        const order = beds.slice().sort(() => Math.random() - 0.5);
-        order.forEach((b, i) => siegeQueue.push({ bed: b, at: elapsed + 0.3 + i * 0.42 }));
+        // back-row targets jump first so they don't trip over each other
+        squirrels
+          .filter((q) => q.state === 'gather')
+          .sort((a, b) => a.bed.z - b.bed.z)
+          .forEach((q, i) => (q.chargeAt = elapsed + i * 0.2));
       }
       while (siegeQueue.length && siegeQueue[0].at <= elapsed) {
         const job = siegeQueue.shift();
-        spawnSquirrel(job.bed, true);
+        spawnSquirrel(job.bed, true, job.x);
       }
 
       // Plants grow; ripe plants harvest themselves and a new seedling goes in
@@ -1204,7 +1237,7 @@ export function runGardenBloom3D(stage, ctx) {
       const interval = THREE.MathUtils.lerp(3.0, 1.0, Math.min(1, elapsed / DURATION));
       squirrelAcc += dt;
       const active = squirrels.filter((s) => s.state !== 'fleeing').length;
-      if (!siege && squirrelAcc >= interval && active < 4 && left > 1.2) {
+      if (!gathering && squirrelAcc >= interval && active < 4 && left > 1.2) {
         squirrelAcc = 0;
         spawnSquirrel();
       }
@@ -1256,6 +1289,18 @@ export function runGardenBloom3D(stage, ctx) {
         if (sq.state === 'digging') sq.state = 'running'; // has to come back to the bed
         continue;
       }
+      if (sq.state === 'peek' || sq.state === 'gather') {
+        // perched on the fence: bob, wiggle and look around
+        g.position.y = FENCE_TOP + Math.abs(Math.sin(sq.hopT * 0.6)) * 0.12;
+        g.rotation.y = Math.sin(t * 3 + g.position.x) * 0.5;
+        const go = sq.state === 'peek' ? (sq.peek -= dt) <= 0 : playTime >= sq.chargeAt;
+        if (go) {
+          sq.state = 'running';
+          sq.drop = FENCE_TOP;
+          g.position.z += 0.4; // hop forward off the fence
+        }
+        continue;
+      }
       if (sq.state === 'running') {
         tmpV.set(sq.bed.x, 0, sq.bed.z).sub(g.position).setY(0);
         const dist = tmpV.length();
@@ -1269,7 +1314,8 @@ export function runGardenBloom3D(stage, ctx) {
         }
         // Hop over the bed frame as it arrives
         const nearBed = Math.max(Math.abs(g.position.x - sq.bed.x), Math.abs(g.position.z - sq.bed.z)) < 1.1;
-        g.position.y = (nearBed ? 0.62 : 0) + Math.abs(Math.sin(sq.hopT)) * 0.25;
+        g.position.y = (nearBed ? 0.62 : 0) + Math.abs(Math.sin(sq.hopT)) * 0.25 + sq.drop;
+        sq.drop = Math.max(0, sq.drop - dt * 7); // landing after the jump off the fence
       } else if (sq.state === 'digging') {
         g.position.y = 0.62 + Math.abs(Math.sin(t * 22)) * 0.08;
         g.rotation.y += Math.sin(t * 16) * 0.05;
