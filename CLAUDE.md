@@ -37,10 +37,12 @@ The `.github/workflows/pr-preview.yml` workflow also posts preview links as a co
 
 ## Our Story film
 
-- `our-story.html` + `js/our-story.js` (camera, sky, clouds, timeline, UI) + `js/our-story-chapters.js` (the 15 island dioramas): a ~4:45 watch-only film of Minh & Thy's life story from the MC script's "Life Story Until Now" tab. Islands float above a sea of clouds; the camera drifts around each, then glides to the next (no cuts); sky mood changes per chapter.
-- Chapters: Hà Nội/Sài Gòn → Texas/Pennsylvania → SF/Seattle → Tài introduces them → D.C. Thanksgiving dance show → long distance (COVID) → NYE Seattle → Tahoe/Yosemite/board games → marathon → swing dancing → home & friends → Blue Ridge proposal → Hà Giang → renovating the old house → Christmas wedding in Sài Gòn.
-- Small chapter lines (EN/VI) show for 5 s per chapter; `?captions=off` hides them. Same polish as the mini-games via `installPostFX`. Testing: `?still=1` + `window.__story.seek(seconds)`; `window.__story.chapters` lists times.
-- `ha-giang-preview.html?film=our-story` shows desktop and phone side by side.
+- `our-story.html` + `js/our-story.js` (camera, sky, storybook map, beat timeline, narration, subtitles, UI) + `js/our-story-chapters.js` (the 15 island dioramas, each with named camera `shots`) + `js/our-story-script.js` (the `SCRIPT`: ~56 fast beats, about 3.5 min, from the MC script's "Life Story Until Now" tab).
+- Style (owner's reference: an Instagram story reel): quick 2-5 s beats, typewriter cards on black ("The year is 1996…"), a paper storybook map with pins and a dotted plane route for every move, light-leak cuts between islands, Animal-Crossing-like toon look (`toonify` in engine-3d.js), and real photos as taped polaroids now and then.
+- Beat kinds: `card` (typewriter text), `map` (routes between `PLACES`), `scene` (island + shot). Each beat has `say:{en,vi}` and optional `photo`.
+- Narration: English browser voice (Web Speech API), EN + VI subtitles. A beat waits for the narrator to finish (max +4 s). `forVoice()` in the script fixes name pronunciation (Thy→Tee, Minh→Ming…). Recorded voice could replace it later. The start screen offers "Play with sound" / "Watch without sound"; `?captions=off` hides subtitles.
+- Photos: `assets/story/*.jpg` (900 px, taken from the MC script docx), mostly just the two of them; they are public on the site.
+- Testing: `?still=1` + `window.__story.seek(seconds)`; `window.__story.beats()` lists beat times. `ha-giang-preview.html?film=our-story` shows desktop and phone side by side.
 
 ## Mini-game rendering
 

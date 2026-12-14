@@ -10,187 +10,83 @@
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Lora:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Courier+Prime&family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --cream: #fcf8f5;
-      --forest: #0a3d1f;
+      --ink: #3a241a;
       --gold: #e0b354;
       --display: 'Cormorant Garamond', Georgia, serif;
-      --body: 'Lora', Georgia, serif;
+      --round: 'Nunito', 'Trebuchet MS', sans-serif;
+      --type: 'Courier Prime', 'Courier New', monospace;
+      --hand: 'Caveat', 'Segoe Print', cursive;
     }
     *, *::before, *::after { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #1c1220;
-      color: var(--cream);
-      font-family: var(--body);
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #1c1220; color: var(--cream); user-select: none; -webkit-tap-highlight-color: transparent; }
     #viewport { position: fixed; inset: 0; }
     #viewport canvas { display: block; }
+    #fade { position: fixed; inset: 0; background: #1c1220; opacity: 1; pointer-events: none; z-index: 3; }
 
-    /* soft vignette for a filmic feel */
-    .vignette {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(30, 12, 28, 0.42) 100%);
-      z-index: 2;
-    }
-    /* optional film grain (?fx=grain) */
-    .grain {
-      position: fixed;
-      inset: -50%;
-      pointer-events: none;
-      z-index: 2;
-      opacity: 0.07;
-      mix-blend-mode: overlay;
-      animation: grain 0.5s steps(4) infinite;
-    }
-    @keyframes grain {
-      0% { transform: translate(0, 0); }
-      25% { transform: translate(-7%, 4%); }
-      50% { transform: translate(5%, -6%); }
-      75% { transform: translate(-3%, 8%); }
-      100% { transform: translate(6%, 2%); }
-    }
-    #fade {
-      position: fixed;
-      inset: 0;
-      background: #1c1220;
-      opacity: 1;
-      pointer-events: none;
-      z-index: 3;
-    }
-
-    .top-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 16px;
-      z-index: 10;
-      transition: opacity 600ms ease;
-    }
+    .top-bar { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 14px 16px; z-index: 12; transition: opacity 600ms ease; }
     body.idle .top-bar { opacity: 0; }
-    .chip {
-      color: var(--cream);
-      text-decoration: none;
-      font: 600 13px var(--body);
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: rgba(28, 18, 32, 0.45);
-      border: 1px solid rgba(252, 248, 245, 0.28);
-      backdrop-filter: blur(6px);
-      cursor: pointer;
-    }
-    #btn-pause { min-width: 44px; text-align: center; }
+    .chip { color: var(--cream); text-decoration: none; font: 700 13px var(--round); padding: 8px 14px; border-radius: 999px; background: rgba(40, 24, 30, 0.45); border: 1px solid rgba(252, 248, 245, 0.3); backdrop-filter: blur(6px); cursor: pointer; }
 
-    .title-card {
-      position: fixed;
-      left: 50%;
-      top: 42%;
-      transform: translate(-50%, -50%);
-      text-align: center;
-      z-index: 5;
-      opacity: 0;
-      transition: opacity 1400ms ease;
-      pointer-events: none;
-      text-shadow: 0 2px 24px rgba(60, 20, 30, 0.55);
-    }
-    .title-card.show { opacity: 1; }
-    .title-card h1 {
-      margin: 0;
-      font: 500 clamp(54px, 11vw, 112px) / 1 var(--display);
-      letter-spacing: 0.04em;
-    }
-    .title-card p {
-      margin: 10px 0 0;
-      font: italic 500 clamp(18px, 3.2vw, 28px) var(--display);
-      opacity: 0.92;
+    /* subtitles: English (or the viewer's language) on top, the other language below */
+    .subs { position: fixed; left: 50%; bottom: clamp(22px, 6vh, 56px); transform: translate(-50%, 8px); width: min(92vw, 900px); text-align: center; z-index: 6; opacity: 0; transition: opacity 250ms ease, transform 250ms ease; pointer-events: none; }
+    .subs.show { opacity: 1; transform: translate(-50%, 0); }
+    .subs > div { display: inline-block; max-width: 100%; padding: 2px 12px; border-radius: 10px; background: rgba(40, 22, 30, 0.32); }
+    #sub-vi { display: table; margin-left: auto; margin-right: auto; }
+    #sub-en { font: 800 clamp(17px, 2.6vw, 27px) / 1.25 var(--round); color: #fff; text-shadow: 0 2px 0 rgba(58, 36, 26, 0.85), 0 0 14px rgba(30, 14, 20, 0.6); }
+    #sub-vi { margin-top: 4px; font: 700 clamp(13px, 1.9vw, 19px) / 1.25 var(--round); color: #ffe7b8; text-shadow: 0 2px 0 rgba(58, 36, 26, 0.85), 0 0 12px rgba(30, 14, 20, 0.6); }
+
+    /* typewriter cards */
+    .card { position: fixed; inset: 0; background: #0d0a0c; z-index: 7; display: grid; place-items: center; text-align: center; opacity: 0; pointer-events: none; transition: opacity 300ms ease; }
+    .card.show { opacity: 1; }
+    #card-text { font: 400 clamp(20px, 3vw, 32px) var(--type); color: #f4efe6; min-height: 1.4em; }
+    #card-text::after { content: '▍'; animation: blink 0.9s steps(1) infinite; margin-left: 2px; color: #f4efe6; }
+    #card-vi { margin-top: 12px; font: 400 clamp(14px, 1.8vw, 18px) var(--type); color: rgba(244, 239, 230, 0.6); }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* real photos pop in as polaroids */
+    .photo { position: fixed; right: 5vw; top: 13vh; width: min(26vw, 300px); background: #fffdf8; padding: 10px 10px 44px; border-radius: 3px; box-shadow: 0 14px 36px rgba(30, 14, 20, 0.45); z-index: 5; transform: translateY(30px) rotate(calc(var(--tilt, -4deg) * 3)) scale(0.6); opacity: 0; transition: transform 520ms cubic-bezier(0.2, 1.4, 0.4, 1), opacity 300ms ease; pointer-events: none; }
+    .photo.show { transform: rotate(var(--tilt, -4deg)) scale(1); opacity: 1; }
+    .photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: #ddd; }
+    .photo .tape { position: absolute; top: -12px; left: 50%; width: 90px; height: 26px; transform: translateX(-50%) rotate(-3deg); background: rgba(255, 236, 180, 0.75); }
+    #photo-cap { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font: 600 clamp(16px, 2vw, 22px) var(--hand); color: var(--ink); }
+    @media (max-aspect-ratio: 9/10) {
+      .photo { width: 46vw; top: 9vh; right: 6vw; }
     }
 
-    .caption {
-      position: fixed;
-      left: clamp(18px, 5vw, 56px);
-      bottom: clamp(26px, 8vh, 70px);
-      z-index: 5;
-      opacity: 0;
-      transform: translateY(10px);
-      transition: opacity 1100ms ease, transform 1100ms ease;
-      pointer-events: none;
-      text-shadow: 0 2px 18px rgba(40, 14, 24, 0.7);
-      max-width: 86vw;
-    }
-    .caption.show { opacity: 1; transform: none; }
-    .caption.center { left: 50%; bottom: auto; top: 13%; text-align: center; transform: translate(-50%, 10px); }
-    .caption.center.show { transform: translate(-50%, 0); }
-    .caption.center::before { margin: 0 auto 10px; }
-    .caption::before {
-      content: '';
-      display: block;
-      width: 46px;
-      height: 2px;
-      background: var(--gold);
-      margin-bottom: 10px;
-    }
-    #cap-name { font: 600 clamp(22px, 3.6vw, 34px) / 1.1 var(--display); }
-    #cap-sub { font: italic 500 clamp(15px, 2.4vw, 21px) var(--display); opacity: 0.9; margin-top: 4px; }
+    /* warm light leak on cuts, like old film */
+    .leak { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 20% 40%, rgba(255, 196, 120, 0.95), rgba(255, 140, 90, 0.55) 35%, rgba(255, 120, 80, 0) 70%), radial-gradient(ellipse at 85% 70%, rgba(255, 230, 180, 0.8), rgba(255, 200, 150, 0) 60%); mix-blend-mode: screen; }
+    .leak.go { animation: leak 650ms ease-out; }
+    @keyframes leak { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 
-    .end-card {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      z-index: 8;
-      opacity: 0;
-      transition: opacity 1800ms ease;
-      background: linear-gradient(rgba(28, 18, 32, 0) 30%, rgba(28, 18, 32, 0.38));
-      text-shadow: 0 2px 24px rgba(60, 20, 30, 0.6);
-    }
-    .end-card.show { opacity: 1; }
-    .end-card h2 { margin: 0; font: 500 clamp(48px, 9vw, 92px) / 1 var(--display); }
-    .end-card .end-line { margin: -16px 0 26px; font-size: clamp(15px, 2.2vw, 20px); opacity: 0.85; }
-    .end-card p { margin: 10px 0 26px; font: italic 500 clamp(18px, 3vw, 26px) var(--display); }
-    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-    .btn {
-      font: 600 15px var(--body);
-      padding: 12px 24px;
-      border-radius: 999px;
-      border: 1px solid rgba(252, 248, 245, 0.6);
-      background: rgba(252, 248, 245, 0.92);
-      color: #3a1f2a;
-      cursor: pointer;
-      text-decoration: none;
-    }
+    .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 60%, rgba(40, 20, 30, 0.35) 100%); z-index: 2; }
+
+    /* start screen */
+    .start { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; text-align: center; background: radial-gradient(ellipse at center, #3a2a4a, #150f1a); transition: opacity 600ms ease; }
+    .start.gone { opacity: 0; pointer-events: none; }
+    .start h1 { margin: 0; font: 500 clamp(48px, 9vw, 96px) / 1 var(--display); }
+    .start p { margin: 8px 0 26px; font: italic 500 clamp(18px, 2.8vw, 26px) var(--display); opacity: 0.9; }
+    .start .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .btn { font: 800 15px var(--round); padding: 12px 24px; border-radius: 999px; border: 1px solid rgba(252, 248, 245, 0.6); background: rgba(252, 248, 245, 0.95); color: #3a1f2a; cursor: pointer; text-decoration: none; }
     .btn--ghost { background: rgba(28, 18, 32, 0.35); color: var(--cream); }
 
-    #loading {
-      position: fixed;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      z-index: 20;
-      background: #1c1220;
-      font: italic 500 22px var(--display);
-      color: rgba(252, 248, 245, 0.8);
-    }
+    .end-card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 8; opacity: 0; transition: opacity 1800ms ease; background: linear-gradient(rgba(20, 14, 30, 0) 25%, rgba(20, 14, 30, 0.45)); text-shadow: 0 2px 24px rgba(30, 14, 30, 0.6); }
+    .end-card.show { opacity: 1; }
+    .end-card h2 { margin: 0; font: 500 clamp(48px, 9vw, 92px) / 1 var(--display); }
+    .end-card p { margin: 10px 0 0; font: italic 500 clamp(18px, 3vw, 26px) var(--display); }
+    .end-card .end-line { margin: 8px 0 26px; font: 600 clamp(20px, 3vw, 30px) var(--hand); color: #ffe7b8; font-style: normal; }
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; background: #1c1220; font: italic 500 22px var(--display); color: rgba(252, 248, 245, 0.8); }
   </style>
 </head>
 <body>
   <div id="viewport"></div>
   <div class="vignette"></div>
+  <div class="leak" id="leak"></div>
   <div id="fade"></div>
 
   <header class="top-bar">
@@ -198,14 +94,18 @@
     <button type="button" class="chip" id="btn-pause" aria-label="Pause">❚❚</button>
   </header>
 
-  <div class="title-card" id="title-card">
-    <h1>Minh &amp; Thy</h1>
-    <p id="title-sub"></p>
+  <figure class="photo" id="photo" aria-hidden="true"><span class="tape"></span><img alt="" /><figcaption id="photo-cap"></figcaption></figure>
+
+  <div class="subs" id="subs" aria-live="polite">
+    <div id="sub-en"></div>
+    <div id="sub-vi"></div>
   </div>
 
-  <div class="caption" id="caption" aria-live="polite">
-    <div id="cap-name"></div>
-    <div id="cap-sub"></div>
+  <div class="card" id="card">
+    <div>
+      <div id="card-text"></div>
+      <div id="card-vi"></div>
+    </div>
   </div>
 
   <div class="end-card" id="end-card" hidden>
@@ -215,6 +115,17 @@
     <div class="btn-row">
       <button type="button" class="btn" id="btn-replay">Watch again</button>
       <a href="playtest.html" class="btn btn--ghost" id="btn-back">Back to Arcade</a>
+    </div>
+  </div>
+
+  <div class="start" id="start">
+    <div>
+      <h1>Minh &amp; Thy</h1>
+      <p id="start-sub">Our story, so far</p>
+      <div class="row">
+        <button type="button" class="btn" id="btn-sound">▶ Play with sound</button>
+        <button type="button" class="btn btn--ghost" id="btn-mute">Watch without sound</button>
+      </div>
     </div>
   </div>
 
@@ -228,6 +139,6 @@
       }
     }
   </script>
-  <script type="module" src="js/our-story.js?v=1"></script>
+  <script type="module" src="js/our-story.js?v=2"></script>
 </body>
 </html>

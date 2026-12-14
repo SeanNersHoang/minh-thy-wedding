@@ -4,7 +4,7 @@
  * localT is seconds since the camera arrived (negative while it is still flying in).
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makeChibi } from './engine-3d.js?v=13';
+import { makeChibi } from './engine-3d.js?v=14';
 
 // ------------------------------------------------------------------ small kit
 const M = (color, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.8, flatShading: true }, extra));
@@ -425,6 +425,7 @@ export const CHAPTERS = [
   // 1 ---------------------------------------------------------------------------
   {
     key: 'vietnam',
+    shots: { wide: { az: 0.15, dist: 15, h: 5.6, look: [0, 1, 0] }, hanoi: { az: 0.5, dist: 7.5, h: 2.8, look: [-2.8, 1.1, 0.2] }, saigon: { az: -0.35, dist: 7.5, h: 2.6, look: [4.2, 1.2, 0.4] } },
     mood: 'morning',
     title: { en: 'Hà Nội 1996 · Sài Gòn 1997', vi: 'Hà Nội 1996 · Sài Gòn 1997' },
     sub: { en: 'Minh is born in Hà Nội, Thy in Sài Gòn', vi: 'Minh sinh ra ở Hà Nội, Thy ở Sài Gòn' },
@@ -448,7 +449,7 @@ export const CHAPTERS = [
         put(g, box(0.5, 0.05, 0.22), M(0xc8302a), -5.1 + Math.cos(a) * 1.4 * Math.cos(0.9), Math.sin(a) * 1.4, 1.4 - Math.cos(a) * 1.4 * Math.sin(0.9), 0, 0.9, 0);
       }
       tree(g, -6.8, -2.6, 'willow', 0.9);
-      tree(g, -1.2, 2.6, 'willow', 0.8);
+      tree(g, -0.6, -3.6, 'willow', 0.8);
       tree(g, -6.4, 3.2, 'round', 0.8);
       // little Minh flying a kite by the lake
       const minh = person(g, 'minh', -1.6, 1.0, 0.6, { scale: 0.4 });
@@ -492,6 +493,7 @@ export const CHAPTERS = [
   // 2 ---------------------------------------------------------------------------
   {
     key: 'college',
+    shots: { wide: { az: -0.1, dist: 15, h: 5.6, look: [0, 1.4, 0] }, texas: { az: 0.35, dist: 8, h: 3, look: [-3.8, 1.8, 0.6] }, penn: { az: -0.35, dist: 8, h: 3, look: [3.9, 1.4, 0.4] } },
     mood: 'day',
     title: { en: 'Texas · Pennsylvania', vi: 'Texas · Pennsylvania' },
     sub: { en: 'Off to America for college', vi: 'Sang Mỹ du học' },
@@ -551,6 +553,7 @@ export const CHAPTERS = [
   // 3 ---------------------------------------------------------------------------
   {
     key: 'cities',
+    shots: { wide: { az: 0.35, dist: 15, h: 5.6, look: [0, 1.4, 0] }, sf: { az: 0.45, dist: 8.5, h: 3, look: [-3.6, 1.4, 0.6] }, sea: { az: -0.3, dist: 8.5, h: 3.2, look: [4.0, 2.0, 0.4] } },
     mood: 'day',
     title: { en: 'San Francisco · Seattle', vi: 'San Francisco · Seattle' },
     sub: { en: 'First jobs, two cities apart', vi: 'Đi làm, mỗi người một thành phố' },
@@ -613,6 +616,7 @@ export const CHAPTERS = [
   // 4 ---------------------------------------------------------------------------
   {
     key: 'tai',
+    shots: { wide: { az: 0.25, dist: 13, h: 5, look: [0, 1, 0] }, close: { az: 0.1, dist: 6.2, h: 2.2, look: [0, 0.9, 0.8] } },
     mood: 'golden',
     title: { en: 'A mutual friend', vi: 'Một người bạn chung' },
     sub: { en: 'Tài introduces them — just a polite hello', vi: 'Anh Tài giới thiệu — chỉ một lời chào' },
@@ -637,9 +641,11 @@ export const CHAPTERS = [
       const M0 = minh.position.clone();
       const T0 = thy.position.clone();
       return {
-        update(t, dt) {
+        update(t, dt, cues) {
           smoke(t);
           const tt = Math.max(0, t);
+          const c1 = cues ? cues[1] : 1.4;
+          const c2 = cues ? cues[2] : 5.2;
           // Tài: "Minh, this is Thy!"
           if (tt < 5) {
             arm(tai, 0, -0.6, 1.0 + Math.max(0, Math.sin(tt * 2.4)) * 0.6);
@@ -647,7 +653,7 @@ export const CHAPTERS = [
           } else rest(tai);
           bob(tai, tt, 0, 0.04);
           // a small wave hello
-          if (tt > 1.4 && tt < 4.6) {
+          if (tt > c1 && tt < c2) {
             wave(minh, 0, tt);
             wave(thy, 1, tt);
           } else {
@@ -655,15 +661,15 @@ export const CHAPTERS = [
             rest(thy);
           }
           // ...and they each go their own way
-          const k = smooth(5.2, 10.5, tt);
+          const k = smooth(c2 + 0.2, c2 + 4.6, tt);
           minh.position.set(lerp(M0.x, -6.4, k), 0, lerp(M0.z, 3.2, k));
           thy.position.set(lerp(T0.x, 6.2, k), 0, lerp(T0.z, 3.4, k));
-          if (tt > 5 && tt < 10.6) {
+          if (tt > c2 && tt < c2 + 4.7) {
             minh.rotation.y = face(M0, new THREE.Vector3(-6.4, 0, 3.2));
             thy.rotation.y = face(T0, new THREE.Vector3(6.2, 0, 3.4));
             walk(minh, tt);
             walk(thy, tt + 0.3);
-          } else if (tt >= 10.6) {
+          } else if (tt >= c2 + 4.7) {
             minh.rotation.y = lerp(minh.rotation.y, 0.6, Math.min(1, dt * 3));
             thy.rotation.y = lerp(thy.rotation.y, -0.6, Math.min(1, dt * 3));
             minh.position.y = thy.position.y = 0;
@@ -680,6 +686,7 @@ export const CHAPTERS = [
   // 5 ---------------------------------------------------------------------------
   {
     key: 'dc',
+    shots: { wide: { az: 0.55, dist: 16, h: 5.6, look: [0, 1.2, 0] }, dinner: { az: 0.9, dist: 6, h: 2.4, look: [-4.2, 0.8, 1.2] }, audience: { az: 3.0, dist: 6.5, h: 2.6, look: [3.0, 0.8, 3.4] }, stage: { az: 0.6, dist: 7, h: 2.4, look: [3.5, 1.0, 0.4] } },
     mood: 'autumn',
     stay: 15,
     title: { en: 'Washington, D.C. · Thanksgiving', vi: 'Washington, D.C. · Lễ Tạ ơn' },
@@ -760,6 +767,7 @@ export const CHAPTERS = [
   // 6 ---------------------------------------------------------------------------
   {
     key: 'distance',
+    shots: { wide: { az: 0, dist: 17, h: 7, look: [0, 1.6, 0] }, plane: { az: 0.3, dist: 9, h: 4, look: [0, 3.6, 0.6] } },
     mood: 'day',
     title: { en: 'Seattle ⇄ Sunnyvale', vi: 'Seattle ⇄ Sunnyvale' },
     sub: { en: 'Long distance through COVID, two hours by plane', vi: 'Yêu xa mùa COVID, cách nhau 2 giờ bay' },
@@ -826,6 +834,7 @@ export const CHAPTERS = [
   // 7 ---------------------------------------------------------------------------
   {
     key: 'nye',
+    shots: { wide: { az: 0.05, dist: 14, h: 4.6, look: [0, 2.2, 0] }, close: { az: 0.3, dist: 6.5, h: 2.2, look: [0, 1.3, 1.2] }, heart: { az: 0, dist: 7.5, h: 3, look: [0, 2.8, 1.2] } },
     mood: 'night',
     stay: 15,
     title: { en: 'New Year’s Eve · Seattle', vi: 'Đêm giao thừa · Seattle' },
@@ -867,18 +876,19 @@ export const CHAPTERS = [
       const fw = fireworks(g, [new THREE.Vector3(-4, 9, -4), new THREE.Vector3(3.5, 10, -5), new THREE.Vector3(0, 11.5, -7), new THREE.Vector3(5.5, 8.5, -2)], [0xffd05a, 0xf0507a, 0x7ad0ff, 0xb0ff8a]);
       const hh = hearts(g, 0, 3.4, 1.2, 6, 1.4);
       return {
-        update(t) {
+        update(t, dt, cues) {
           fw(t);
-          const k = smooth(3.5, 7.5, t);
+          const j = cues ? cues[2] + 0.3 : 3.5;
+          const k = smooth(j, j + 2.2, t);
           const y = 3.6 + Math.sin(t * 1.5) * 0.08;
           hl.position.set(lerp(-1.6, 0, k), y, 1.2);
           hr.position.set(lerp(1.6, 0, k), y, 1.2);
           hl.rotation.y = hr.rotation.y = Math.sin(t * 0.6) * 0.3 * (1 - k);
-          const glow = 0.4 + smooth(7.2, 8, t) * 1.8;
+          const glow = 0.4 + smooth(j + 1.9, j + 2.6, t) * 1.8;
           hl.material.emissiveIntensity = hr.material.emissiveIntensity = glow;
-          hh(t, smooth(7.5, 8.5, t));
-          friends.forEach((f, n) => (t > 7.5 ? cheer(f, t, n) : bob(f, t, n)));
-          if (t > 7.5) {
+          hh(t, smooth(j + 2.2, j + 3.2, t));
+          friends.forEach((f, n) => (t > j + 2.2 ? cheer(f, t, n) : bob(f, t, n)));
+          if (t > j + 2.2) {
             arm(minh, 1, -0.8, 1.3);
             arm(thy, 0, -0.8, 1.3);
           } else {
@@ -892,6 +902,7 @@ export const CHAPTERS = [
   // 8 ---------------------------------------------------------------------------
   {
     key: 'adventures',
+    shots: { wide: { az: 0.2, dist: 17, h: 6.6, look: [0, 1.2, 0] }, ski: { az: 0.6, dist: 10, h: 4.5, look: [-4.4, 2.6, -3.0] }, tent: { az: -0.6, dist: 8, h: 3, look: [6, 1.2, 0] }, table: { az: 0.2, dist: 6.5, h: 2.6, look: [-1.6, 0.8, 3.6] } },
     mood: 'winter',
     stay: 14,
     title: { en: 'Tahoe · Yosemite', vi: 'Tahoe · Yosemite' },
@@ -962,6 +973,7 @@ export const CHAPTERS = [
   // 9 ---------------------------------------------------------------------------
   {
     key: 'marathon',
+    shots: { wide: { az: 0.35, dist: 15, h: 5.2, look: [0, 1.4, 0] }, close: { az: 0.5, dist: 7, h: 2.8, look: [1, 1.8, 0.2] } },
     mood: 'morning',
     title: { en: 'The marathon', vi: 'Marathon' },
     sub: { en: 'Thy runs the half, Minh the full', vi: 'Thy chạy bán marathon, Minh chạy full' },
@@ -1017,6 +1029,7 @@ export const CHAPTERS = [
   // 10 --------------------------------------------------------------------------
   {
     key: 'swing',
+    shots: { wide: { az: 0.2, dist: 13, h: 5.2, look: [0, 1, 0] }, close: { az: 0.4, dist: 5.5, h: 2.0, look: [0, 1.0, 0] } },
     mood: 'sunset',
     stay: 14,
     title: { en: 'Swing dancing', vi: 'Nhảy swing' },
@@ -1078,6 +1091,7 @@ export const CHAPTERS = [
   // 11 --------------------------------------------------------------------------
   {
     key: 'home',
+    shots: { wide: { az: 0.15, dist: 14.5, h: 5.6, look: [0, 1, 0] }, kitchen: { az: 0.3, dist: 7, h: 2.8, look: [-3.4, 0.9, -0.8] }, bench: { az: -0.4, dist: 6, h: 2.4, look: [3.5, 1.0, -2.6] }, plants: { az: 0.4, dist: 6.5, h: 2.8, look: [3.6, 0.6, 2.0] } },
     mood: 'golden',
     title: { en: 'Home & friends', vi: 'Nhà & bạn bè' },
     sub: { en: 'Dinners with friends, woodworking, and a lot of plants', vi: 'Nấu ăn đãi bạn bè, đóng đồ gỗ, và thật nhiều cây' },
@@ -1137,6 +1151,7 @@ export const CHAPTERS = [
   // 12 --------------------------------------------------------------------------
   {
     key: 'proposal',
+    shots: { wide: { az: 0.3, dist: 11, h: 3.8, look: [1.6, 1, 1] }, tree: { az: 0.0, dist: 8, h: 3.2, look: [-1.2, 1.6, -3.4] }, kneel: { az: 0.6, dist: 5, h: 1.8, look: [2.5, 0.9, 1.0] } },
     mood: 'autumn',
     stay: 15,
     title: { en: 'Blue Ridge Mountains · Fall 2025', vi: 'Dãy Blue Ridge · Mùa thu 2025' },
@@ -1185,25 +1200,27 @@ export const CHAPTERS = [
       ring.add(sparkle);
       const hh = hearts(g, 2.5, 2.0, 1.0, 7, 1.4);
       return {
-        update(t) {
-          const kneel = smooth(2.5, 3.5, t);
+        update(t, dt, cues) {
+          const ck = cues ? cues[2] : 2.5;
+          const cy = cues ? cues[3] : 6.5;
+          const kneel = smooth(ck, ck + 0.8, t);
           minh.position.y = -0.22 * kneel;
           minh.rotation.x = 0.12 * kneel;
-          ring.visible = t > 3;
-          ring.scale.setScalar(smooth(3, 3.6, t));
+          ring.visible = t > ck + 0.4;
+          ring.scale.setScalar(smooth(ck + 0.4, ck + 1, t));
           sparkle.rotation.y = t * 4;
           sparkle.scale.setScalar(1 + Math.abs(Math.sin(t * 6)) * 0.8);
-          if (t > 3) arm(minh, 0, -1.3, 0.1);
+          if (t > ck + 0.4) arm(minh, 0, -1.3, 0.1);
           else rest(minh);
           // Thy: hands to her face... then yes!
-          if (t > 4 && t < 6.5) {
+          if (t > ck + 1.2 && t < cy) {
             arm(thy, 0, -2.4, 0.5);
             arm(thy, 1, -2.4, 0.5);
             thy.position.y = 0;
-          } else if (t >= 6.5) {
+          } else if (t >= cy) {
             cheer(thy, t);
           } else rest(thy);
-          hh(t, smooth(6.5, 7.5, t));
+          hh(t, smooth(cy, cy + 1, t));
         }
       };
     }
@@ -1211,6 +1228,7 @@ export const CHAPTERS = [
   // 13 --------------------------------------------------------------------------
   {
     key: 'hagiang',
+    shots: { wide: { az: 0.1, dist: 17, h: 7, look: [0, 1.6, 0] }, bike: { follow: 'bike', az: 0.9, dist: 4.5, h: 1.8 } },
     mood: 'sunset',
     title: { en: 'Hà Giang', vi: 'Hà Giang' },
     sub: { en: 'A trip they loved', vi: 'Chuyến đi hai bạn yêu nhất' },
@@ -1238,6 +1256,7 @@ export const CHAPTERS = [
       const flag = put(bike, new THREE.PlaneGeometry(0.3, 0.2), M(0xda251d, { side: THREE.DoubleSide }), -0.12, 1.1, -0.52, 0, Math.PI / 2, 0);
       put(bike, cyl(0.01, 0.01, 0.6, 4), M(0xcccccc), -0.12, 0.85, -0.5);
       return {
+        focus: { bike: () => bike.position.clone().add(new THREE.Vector3(0, 0.8, 0)) },
         update(t) {
           const a = t * 0.28;
           bike.position.set(Math.cos(a) * 8.2, 0.04, Math.sin(a) * 8.2);
@@ -1257,6 +1276,7 @@ export const CHAPTERS = [
   // 14 --------------------------------------------------------------------------
   {
     key: 'house',
+    shots: { wide: { az: 0.3, dist: 13.5, h: 5, look: [0, 1.2, 0] }, paint: { az: 0.1, dist: 6.5, h: 2.4, look: [-1.4, 1.2, -0.8] }, laptop: { az: 0.7, dist: 5, h: 2.0, look: [-4.6, 0.9, 1.8] } },
     mood: 'day',
     stay: 14,
     title: { en: 'A little old house', vi: 'Một ngôi nhà nhỏ, cũ' },
@@ -1320,8 +1340,8 @@ export const CHAPTERS = [
       [[-6.6, -1], [6.6, -3]].forEach(([x, z]) => tree(g, x, z, 'round', 0.9));
       const hh = hearts(g, -0.6, 3.6, -1, 5, 1.6);
       return {
-        update(t) {
-          const k = smooth(0, 12, t);
+        update(t, dt, cues) {
+          const k = smooth(0, cues ? cues[cues.length - 1] + 2 : 12, t);
           paint.scale.y = Math.max(0.01, k);
           paint.position.y = 1.3 * k;
           roller.position.y = 1.0 + Math.sin(t * 3) * 0.35;
@@ -1329,7 +1349,7 @@ export const CHAPTERS = [
           arm(thy, 1, -2.2 + Math.sin(t * 3) * 0.3, 0.2);
           minh.position.y = 1.5;
           arm(minh, 0, -1.6 - Math.abs(Math.sin(t * 6)) * 0.9, 0.1);
-          hh(t, smooth(11, 12.5, t));
+          hh(t, smooth(cues ? cues[cues.length - 1] : 11, (cues ? cues[cues.length - 1] : 11) + 1.5, t));
         }
       };
     }
@@ -1337,6 +1357,7 @@ export const CHAPTERS = [
   // 15 --------------------------------------------------------------------------
   {
     key: 'wedding',
+    shots: { wide: { az: 0.05, dist: 13, h: 4.6, look: [0, 1.6, 0] }, close: { az: 0.1, dist: 5.5, h: 1.8, look: [0, 1.0, 0.3] } },
     mood: 'night',
     stay: 18,
     title: { en: 'Sài Gòn · Christmas 2026', vi: 'Sài Gòn · Giáng sinh 2026' },
@@ -1389,15 +1410,15 @@ export const CHAPTERS = [
       const fw = fireworks(g, [new THREE.Vector3(-4, 10, -6), new THREE.Vector3(4, 11, -7), new THREE.Vector3(0, 12.5, -8)], [0xffd05a, 0xf0507a, 0xfff1c8]);
       const hh = hearts(g, 0, 2.0, 0.4, 8, 1.6);
       return {
-        update(t) {
+        update(t, dt, cues) {
           fw(t);
           star.rotation.y = t * 1.2;
           star.scale.setScalar(1 + Math.sin(t * 3) * 0.1);
-          guests.forEach((p, k) => (t > 3 ? cheer(p, t, k) : bob(p, t, k)));
+          guests.forEach((p, k) => (t > 1.5 ? cheer(p, t, k) : bob(p, t, k)));
           // hand in hand
           arm(minh, 1, -0.4, -0.2);
           arm(thy, 0, -0.4, -0.2);
-          if (t > 6) {
+          if (t > (cues && cues[1] !== undefined ? cues[1] : 6)) {
             arm(minh, 0, -0.2, 2.4 + Math.sin(t * 6) * 0.2);
             arm(thy, 1, -0.2, 2.4 + Math.sin(t * 6 + 1) * 0.2);
           } else {
@@ -1406,7 +1427,7 @@ export const CHAPTERS = [
             arm(minh, 1, -0.4, -0.2);
             arm(thy, 0, -0.4, -0.2);
           }
-          hh(t, smooth(4, 5, t));
+          hh(t, smooth(1, 2, t));
         }
       };
     }
