@@ -66,13 +66,14 @@ function makeSailboat(scale = 1) {
   return g;
 }
 
-// Design options for the backdrop (owner is choosing): ?gg=classic|postcard|fog|picnic
+// Backdrop: Crissy Field picnic by default (owner's pick); the other designs stay
+// reachable with ?gg=classic|postcard|fog for comparison.
 function ggVariant() {
   try {
     const v = new URLSearchParams(window.location.search).get('gg');
     if (['classic', 'postcard', 'fog', 'picnic'].includes(v)) return v;
   } catch (_) {}
-  return 'classic';
+  return 'picnic'; // owner's pick
 }
 
 // The bridge itself, built around its own centre: roadway along x, water at y = 0.
