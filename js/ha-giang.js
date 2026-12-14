@@ -1462,7 +1462,7 @@ let thyChibi;
   minhChibi = makeChibi({ who: 'minh' });
   seatChibi(minhChibi, 0.27);
   minhChibi.scale.setScalar(K);
-  minhChibi.position.set(0.17, 0.97 - 0.52 * K, -0.6); // a little higher and to the side, so he peeks over her shoulder
+  minhChibi.position.set(0.05, 0.9 - 0.52 * K, -0.6);
   bikeBody.add(minhChibi);
   [minhChibi, thyChibi].forEach((ch) => addOutlines(ch));
   bike.traverse((o) => {
