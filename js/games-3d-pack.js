@@ -357,7 +357,7 @@ function runCrossStreet3D(stage, ctx) {
       start: 'Cross District 1 →',
       hop: 'HOP ↑',
       go: 'CROSS TO GEM CENTER!',
-      beep: 'BEEP BEEP! -50',
+      beep: 'BEEP BEEP! Back to the start 🔙',
       busier: 'Rush hour is building! 🛵',
       peak: 'Peak rush hour! 🚦',
       summary: (n) => `Saigon traffic pro! You crossed the boulevard ${n} time${n === 1 ? '' : 's'}!`
@@ -373,7 +373,7 @@ function runCrossStreet3D(stage, ctx) {
       start: 'Băng qua Quận 1 →',
       hop: 'TIẾN ↑',
       go: 'ĐẾN GEM CENTER NÀO!',
-      beep: 'BÍP BÍP! -50',
+      beep: 'BÍP BÍP! Quay lại vạch xuất phát 🔙',
       busier: 'Xe bắt đầu đông rồi! 🛵',
       peak: 'Cao điểm rồi! 🚦',
       summary: (n) => `Cao thủ qua đường Sài Gòn! Bạn đã băng qua ${n} lần!`
@@ -696,13 +696,17 @@ function runCrossStreet3D(stage, ctx) {
       if (v.mesh.position.x < -16) v.mesh.position.x = 16;
 
       if (phase === 'playing' && invuln <= 0 && v.row === row && Math.abs(v.mesh.position.x - guest.position.x) < v.halfW + 0.36) {
+        // Hit by any vehicle: back to the starting curb. Rows already walked this
+        // pass don't score again (maxRowThisPass is kept).
         invuln = 1.0;
         shake = 0.3;
-        row = Math.max(0, row - 1);
-        score = Math.max(0, score - 50);
+        particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.9, 0)), 0xe05252, 14);
+        row = 0;
+        col = 0;
+        hopT = 0;
+        guest.position.set(0, 0, 0);
         shell.showBanner(L.beep, true);
         ctx.sfx.hit();
-        particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.9, 0)), 0xe05252, 14);
       }
     });
 

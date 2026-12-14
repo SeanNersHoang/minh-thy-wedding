@@ -58,7 +58,7 @@ The `.github/workflows/pr-preview.yml` workflow also posts preview links as a co
 
 ## Crossing game (Rush Hour Crossing)
 
-- Progressively harder: `difficulty` goes 0→1 over the round (+0.15 per crossing). Traffic speed goes from 0.62x to 1.5x, and extra bikes/cars (bike lanes 2→5, car lanes 1→3) drive in from off-screen. Banners at 0.4 ("Rush hour is building!") and 0.8 ("Peak rush hour!"). No pickups (the iced coffee was removed so players focus). Reception `par` is 1000.
+- Progressively harder: `difficulty` goes 0→1 over the round (+0.15 per crossing). Traffic speed goes from 0.62x to 1.5x, and extra bikes/cars (bike lanes 2→5, car lanes 1→3) drive in from off-screen. Banners at 0.4 ("Rush hour is building!") and 0.8 ("Peak rush hour!"). No pickups (the iced coffee was removed so players focus). Getting hit by any vehicle sends the player back to the starting curb (no point penalty; rows already walked that pass don't score again). Reception `par` is 800.
 
 ## Reception game (hidden until Dec 26, 2026)
 
