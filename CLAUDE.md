@@ -17,7 +17,7 @@ The owner does not want to click anything. For every change, without asking firs
      `https://raw.githack.com/SeanNersHoang/minh-thy-wedding/<full commit sha>/index.html`
      (add `#schedule` etc. to jump to the section that changed).
 
-The `.github/workflows/pr-preview.yml` workflow also posts preview links as a comment on each PR.
+No workflow comments on PRs: the owner doesn't want any emails when PRs are opened or merged (the old `pr-preview.yml` bot comment triggered GitHub emails, so it was removed). Don't add PR comments, reviews, @mentions or workflows that post on PRs.
 
 ## Notes
 
