@@ -249,6 +249,7 @@ export function createFullScreen3D(stage, ctx, opts) {
   renderer.toneMappingExposure = 1.08;
   viewport.appendChild(renderer.domElement);
   installGameStyle(scene, renderer, root);
+  installPostFX(scene, renderer, root);
 
   const onResize = () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -812,6 +813,211 @@ export function installGameStyle(scene, renderer, root) {
     if (s === scene) cozifyScene(scene, state);
     render(s, c);
   };
+}
+
+// ---------------------------------------------------------------- post effects
+// The rendering upgrades from the Hà Giang film, for every mini-game in both looks:
+// a soft glow on bright things (sun, lanterns, sparkles), contact shading where things
+// meet the ground (computers only), sharper shadows, and a vignette + film grain in the
+// Sunset look. Needs the "three/addons/" import map on the page; without it (or with
+// ?fx=none) the games simply render as before.
+function addFilmLook(root) {
+  const host = (root && root.querySelector('.fs3d-viewport')) || root;
+  if (!host || host.querySelector('.fx-film')) return;
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  const vignette = document.createElement('div');
+  vignette.className = 'fx-film';
+  vignette.setAttribute('aria-hidden', 'true');
+  Object.assign(vignette.style, {
+    position: 'absolute',
+    inset: '0',
+    pointerEvents: 'none',
+    zIndex: '1',
+    background: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(30,12,28,0.38) 100%)'
+  });
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const img = g.createImageData(128, 128);
+  for (let k = 0; k < img.data.length; k += 4) {
+    const v = Math.random() * 255;
+    img.data[k] = img.data[k + 1] = img.data[k + 2] = v;
+    img.data[k + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const grain = document.createElement('div');
+  grain.className = 'fx-film';
+  grain.setAttribute('aria-hidden', 'true');
+  Object.assign(grain.style, {
+    position: 'absolute',
+    inset: '0',
+    pointerEvents: 'none',
+    zIndex: '1',
+    opacity: '0.06',
+    mixBlendMode: 'overlay',
+    backgroundImage: `url(${c.toDataURL()})`
+  });
+  host.appendChild(vignette);
+  host.appendChild(grain);
+  let tick = 0;
+  const jitter = setInterval(() => {
+    if (!grain.isConnected) return clearInterval(jitter);
+    tick++;
+    grain.style.backgroundPosition = `${(tick * 37) % 128}px ${(tick * 61) % 128}px`;
+  }, 90);
+}
+
+// Materials marked FX_DISPLAY finish their colour exactly as on screen (filmic curve, sRGB, then
+// fog) even when drawn into the effects buffer, so the effects only add glow and contact shading
+// and never shift the colours.
+let fxChunksPatched = false;
+function patchDisplayChunks() {
+  if (fxChunksPatched) return;
+  fxChunksPatched = true;
+  const C = THREE.ShaderChunk;
+  C.colorspace_pars_fragment += `
+#ifdef FX_DISPLAY_ACES
+vec3 fxAces( vec3 color ) {
+  const mat3 ACESInputMat = mat3( vec3( 0.59719, 0.07600, 0.02840 ), vec3( 0.35458, 0.90834, 0.13383 ), vec3( 0.04823, 0.01566, 0.83777 ) );
+  const mat3 ACESOutputMat = mat3( vec3( 1.60475, -0.10208, -0.00327 ), vec3( -0.53108, 1.10813, -0.07276 ), vec3( -0.07367, -0.00605, 1.07602 ) );
+  color *= FX_EXPOSURE / 0.6;
+  color = ACESInputMat * color;
+  vec3 a = color * ( color + 0.0245786 ) - 0.000090537;
+  vec3 b = color * ( 0.983729 * color + 0.4329510 ) + 0.238081;
+  color = ACESOutputMat * ( a / b );
+  return clamp( color, 0.0, 1.0 );
+}
+#endif
+`;
+  C.tonemapping_fragment = `
+#if defined( TONE_MAPPING )
+  gl_FragColor.rgb = toneMapping( gl_FragColor.rgb );
+#elif defined( FX_DISPLAY_ACES )
+  gl_FragColor.rgb = fxAces( gl_FragColor.rgb );
+#endif
+`;
+  C.colorspace_fragment = `
+#ifdef FX_DISPLAY
+  gl_FragColor = sRGBTransferOETF( gl_FragColor );
+#else
+  gl_FragColor = linearToOutputTexel( gl_FragColor );
+#endif
+`;
+}
+
+export function installPostFX(scene, renderer, root) {
+  let fxq = '';
+  try {
+    fxq = new URLSearchParams(window.location.search).get('fx') || '';
+  } catch (_) {}
+  if (fxq === 'none') return;
+  const skip = new Set(fxq.split(','));
+  const cozy = isCozy();
+  const mobile = Math.min(window.innerWidth, window.innerHeight) < 700;
+  if (!cozy) addFilmLook(root);
+
+  // Sharper, softer-edged shadows (lights added later are picked up too)
+  const upgradeShadows = () => {
+    scene.traverse((o) => {
+      if (!o.isDirectionalLight || !o.castShadow || o.userData.fxShadow) return;
+      o.userData.fxShadow = true;
+      const size = mobile ? 1024 : 2048;
+      if (o.shadow.mapSize.x < size) {
+        o.shadow.mapSize.set(size, size);
+        if (o.shadow.map) {
+          o.shadow.map.dispose();
+          o.shadow.map = null;
+        }
+      }
+      o.shadow.radius = Math.max(o.shadow.radius, 2.5);
+    });
+  };
+
+  const base = renderer.render.bind(renderer);
+  let mods = null;
+  let composer = null;
+  let renderPass = null;
+  let aoPass = null;
+  let inside = false;
+  let frames = 0;
+  const build = (camera) => {
+    const { EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, CopyShader, GTAOPass } = mods;
+    patchDisplayChunks();
+    const size = renderer.getSize(new THREE.Vector2());
+    composer = new EffectComposer(renderer);
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(size.x, size.y);
+    renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+    if (!mobile && GTAOPass && !skip.has('noao')) {
+      aoPass = new GTAOPass(scene, camera, size.x, size.y);
+      aoPass.blendIntensity = cozy ? 0.55 : 0.75;
+      aoPass.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1, scale: 1 });
+      composer.addPass(aoPass);
+    }
+    const div = mobile ? 3 : 2;
+    if (!skip.has('nobloom')) composer.addPass(new UnrealBloomPass(new THREE.Vector2(size.x / div, size.y / div), cozy ? 0.16 : 0.32, 0.5, cozy ? 0.97 : 0.93));
+    composer.addPass(new ShaderPass(CopyShader)); // colours are already final
+  };
+  renderer.render = (s, c) => {
+    if (s !== scene || inside) return base(s, c);
+    if (frames++ % 60 === 0) upgradeShadows();
+    if (!mods) return base(s, c);
+    if (!composer) build(c);
+    const size = renderer.getSize(new THREE.Vector2());
+    if (size.x !== composer._fxW || size.y !== composer._fxH) {
+      composer._fxW = size.x;
+      composer._fxH = size.y;
+      composer.setPixelRatio(renderer.getPixelRatio());
+      composer.setSize(size.x, size.y);
+    }
+    renderPass.camera = c;
+    if (aoPass) aoPass.camera = c;
+    // every material finishes its colour like on screen (see patchDisplayChunks)
+    const aces = renderer.toneMapping === THREE.ACESFilmicToneMapping;
+    const expo = renderer.toneMappingExposure.toFixed(3);
+    scene.traverse((o) => {
+      const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      mats.forEach((m) => {
+        if (m.userData.fxDisplay === expo) return;
+        m.userData.fxDisplay = expo;
+        m.defines = Object.assign({}, m.defines, { FX_DISPLAY: '' });
+        if (aces && m.toneMapped !== false) Object.assign(m.defines, { FX_DISPLAY_ACES: '', FX_EXPOSURE: expo });
+        m.needsUpdate = true;
+      });
+    });
+    // background and fog colours are used as-is on screen; match that
+    const swaps = [];
+    [scene.background && scene.background.isColor ? scene.background : null, scene.fog ? scene.fog.color : null].forEach((cl) => {
+      if (!cl) return;
+      swaps.push([cl, cl.clone()]);
+      cl.convertLinearToSRGB();
+    });
+    inside = true;
+    try {
+      composer.render();
+    } finally {
+      inside = false;
+      swaps.forEach(([cl, orig]) => cl.copy(orig));
+    }
+  };
+  const dispose = renderer.dispose.bind(renderer);
+  renderer.dispose = () => {
+    if (composer) composer.dispose();
+    dispose();
+  };
+  if (!skip.has('nocomp')) Promise.all([
+    import('three/addons/postprocessing/EffectComposer.js'),
+    import('three/addons/postprocessing/RenderPass.js'),
+    import('three/addons/postprocessing/UnrealBloomPass.js'),
+    import('three/addons/postprocessing/ShaderPass.js'),
+    import('three/addons/shaders/CopyShader.js'),
+    import('three/addons/postprocessing/GTAOPass.js').catch(() => ({}))
+  ])
+    .then(([a, b, c, d, e, f]) => {
+      mods = { ...a, ...b, ...c, ...d, ...e, ...f };
+    })
+    .catch(() => {});
 }
 
 // ---------------------------------------------------------------- chibis
