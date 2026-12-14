@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Minh &amp; Thy — Hà Giang at Sunset</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Lora:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cream: #fcf8f5;
+      --forest: #0a3d1f;
+      --gold: #e0b354;
+      --display: 'Cormorant Garamond', Georgia, serif;
+      --body: 'Lora', Georgia, serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1c1220;
+      color: var(--cream);
+      font-family: var(--body);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #viewport { position: fixed; inset: 0; }
+    #viewport canvas { display: block; }
+
+    /* soft vignette for a filmic feel */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(30, 12, 28, 0.42) 100%);
+      z-index: 2;
+    }
+    #fade {
+      position: fixed;
+      inset: 0;
+      background: #1c1220;
+      opacity: 1;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      z-index: 10;
+      transition: opacity 600ms ease;
+    }
+    body.idle .top-bar { opacity: 0; }
+    .chip {
+      color: var(--cream);
+      text-decoration: none;
+      font: 600 13px var(--body);
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(28, 18, 32, 0.45);
+      border: 1px solid rgba(252, 248, 245, 0.28);
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+    }
+    #btn-pause { min-width: 44px; text-align: center; }
+
+    .title-card {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity 1400ms ease;
+      pointer-events: none;
+      text-shadow: 0 2px 24px rgba(60, 20, 30, 0.55);
+    }
+    .title-card.show { opacity: 1; }
+    .title-card h1 {
+      margin: 0;
+      font: 500 clamp(54px, 11vw, 112px) / 1 var(--display);
+      letter-spacing: 0.04em;
+    }
+    .title-card p {
+      margin: 10px 0 0;
+      font: italic 500 clamp(18px, 3.2vw, 28px) var(--display);
+      opacity: 0.92;
+    }
+
+    .caption {
+      position: fixed;
+      left: clamp(18px, 5vw, 56px);
+      bottom: clamp(26px, 8vh, 70px);
+      z-index: 5;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1100ms ease, transform 1100ms ease;
+      pointer-events: none;
+      text-shadow: 0 2px 18px rgba(40, 14, 24, 0.7);
+      max-width: 86vw;
+    }
+    .caption.show { opacity: 1; transform: none; }
+    .caption.center { left: 50%; bottom: auto; top: 13%; text-align: center; transform: translate(-50%, 10px); }
+    .caption.center.show { transform: translate(-50%, 0); }
+    .caption.center::before { margin: 0 auto 10px; }
+    .caption::before {
+      content: '';
+      display: block;
+      width: 46px;
+      height: 2px;
+      background: var(--gold);
+      margin-bottom: 10px;
+    }
+    #cap-name { font: 600 clamp(28px, 5vw, 46px) / 1.05 var(--display); }
+    #cap-sub { font: italic 500 clamp(15px, 2.4vw, 21px) var(--display); opacity: 0.9; margin-top: 4px; }
+
+    .end-card {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 8;
+      opacity: 0;
+      transition: opacity 1800ms ease;
+      background: linear-gradient(rgba(28, 18, 32, 0) 30%, rgba(28, 18, 32, 0.38));
+      text-shadow: 0 2px 24px rgba(60, 20, 30, 0.6);
+    }
+    .end-card.show { opacity: 1; }
+    .end-card h2 { margin: 0; font: 500 clamp(48px, 9vw, 92px) / 1 var(--display); }
+    .end-card p { margin: 10px 0 26px; font: italic 500 clamp(18px, 3vw, 26px) var(--display); }
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      font: 600 15px var(--body);
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(252, 248, 245, 0.6);
+      background: rgba(252, 248, 245, 0.92);
+      color: #3a1f2a;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn--ghost { background: rgba(28, 18, 32, 0.35); color: var(--cream); }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      z-index: 20;
+      background: #1c1220;
+      font: italic 500 22px var(--display);
+      color: rgba(252, 248, 245, 0.8);
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport"></div>
+  <div class="vignette"></div>
+  <div id="fade"></div>
+
+  <header class="top-bar">
+    <a href="playtest.html" class="chip" id="back-link">← Arcade</a>
+    <button type="button" class="chip" id="btn-pause" aria-label="Pause">❚❚</button>
+  </header>
+
+  <div class="title-card" id="title-card">
+    <h1>Hà Giang</h1>
+    <p id="title-sub"></p>
+  </div>
+
+  <div class="caption" id="caption" aria-live="polite">
+    <div id="cap-name"></div>
+    <div id="cap-sub"></div>
+  </div>
+
+  <div class="end-card" id="end-card" hidden>
+    <h2>Minh &amp; Thy</h2>
+    <p id="end-sub"></p>
+    <div class="btn-row">
+      <button type="button" class="btn" id="btn-replay">Watch again</button>
+      <a href="playtest.html" class="btn btn--ghost" id="btn-back">Back to Arcade</a>
+    </div>
+  </div>
+
+  <div id="loading">Hà Giang…</div>
+
+  <script type="module" src="js/ha-giang.js?v=1"></script>
+</body>
+</html>

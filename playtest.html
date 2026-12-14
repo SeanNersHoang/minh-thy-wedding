@@ -81,11 +81,11 @@
           <p>Starlit Castor Hall beat runway with sweeping spotlights &amp; 3x Fever combos!</p>
         </button>
 
-        <a href="game-3d.html" class="arcade-tile">
-          <span class="tile-emoji">🌆</span>
-          <span class="tile-tag">3D WebGL · Original Classic</span>
-          <h3>Saigon Sunset 3D Scooter</h3>
-          <p>Ride Minh &amp; Thy’s emerald wedding Vespa down the Saigon boulevard to GEM Center!</p>
+        <a href="ha-giang.html" class="arcade-tile">
+          <span class="tile-emoji">🏍️</span>
+          <span class="tile-tag">3D film · Just watch</span>
+          <h3>Hà Giang at Sunset</h3>
+          <p>Ride along with Minh &amp; Thy on the winding mountain roads of Hà Giang as the sun goes down.</p>
         </a>
       </div>
     </section>
@@ -219,10 +219,6 @@
           window.location.href = url.toString();
         });
       });
-      document.querySelectorAll('a.arcade-tile[href^="game-3d.html"]').forEach((a) => {
-        a.href = `game-3d.html?style=${activeStyle}`;
-      });
-
       const paramGame = new URLSearchParams(window.location.search).get('game');
       if (GAME_MAP[paramGame]) launch(paramGame);
     })();
