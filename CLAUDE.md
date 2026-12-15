@@ -59,6 +59,10 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 - Feedback comes from `installShellFx` (engine-3d.js, exposed as `shell.fx`): sounds (`go, bonk, chime(level), thud, ting, drum, cheer, honk, sparkle, miss, poof`), `setIcon(emoji, level)` / `pulseIcon(emoji)` next to the score, `flash(color)`, `tint(color)`, `shake(ms)`; plus `makeDizzyStars()`.
 - Timber!: bonk = dizzy stars + wobble + bonk sound; streak = axe glows orange (2x) / bright (3x), sparks, 🔥 icon grows, rising chime. Garden: first armored = heavy landing, shield glint, ting, 🛡️ icon; army = war drums, dust cloud behind the house, orange tint; horde = drums + cheering. Crossing: traffic lights by the kerb go green → yellow → blinking red with honks; hit = honk, smoke, spin, then dazed at the curb; across = confetti over GEM Center, happy jumps, cheer. Swing: perfect = big gold sparkle + popping star; good = small white sparkle; miss = ring flashes grey and wobbles; streak = rings glow brighter.
 
+## Timber! axe swing (both versions)
+
+- `makeAxeSwing(lumber, axePivot, body)` in js/games-3d-adventures.js: wind-up (axe back over the shoulder, lean back, crouch) → strike (eased-in whip down into the trunk, body twists/leans in, white swoosh arc `trail`) → impact callback (trunk shudders: v1 `treeGroup`, v2 the current tree's logs; tiny camera shake) → recoil (bounce off the wood, settle). Tapping during a swing skips most of the wind-up so it never lags behind fast taps.
+
 ## Timber! v2 (test version, owner exploring)
 
 - `runWoodChop3DV2` in js/games-3d-adventures.js, arcade tile "Timber! v2" (`playtest.html?game=woodChop3dV2`). The original Timber! is unchanged.
