@@ -369,8 +369,8 @@ export function runValentineSort3D(stage, ctx) {
     statEmoji: '🔥',
     duration: DURATION,
     controlsHtml: `
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--pink" id="vs-thy" aria-label="Give to Thy" style="max-width:190px;font-size:30px;">⬅️ 🌹</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="vs-minh" aria-label="Give to Minh" style="max-width:190px;font-size:30px;">🍫 ➡️</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--pink" id="vs-thy" aria-label="Give to Thy" style="max-width:190px;font-size:26px;font-weight:700;">⬅️ Thy</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="vs-minh" aria-label="Give to Minh" style="max-width:190px;font-size:26px;font-weight:700;">Minh ➡️</button>
     `,
     bgHex: 0x3d1c2e,
     fogDensity: 0.01,
