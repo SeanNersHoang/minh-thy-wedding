@@ -334,9 +334,7 @@ function createFullScreen3D(stage, ctx, opts) {
 // 2. RUSH HOUR CROSSING (Golden-Hour Sunset Boulevard + Skyline!)
 // ============================================================================
 // ---------------------------------------------------------------------------
-// Rush Hour Crossing backdrop: the rest of District 1 around the boulevard.
-// Static decor is batched into one mesh per colour (few draw calls on phones).
-// Nothing here touches the gameplay lanes (the walk is |x| < 4, traffic |x| < 16).
+// Batches static boxes/cylinders/cones/spheres into one mesh per colour.
 // ---------------------------------------------------------------------------
 function makeBatcher() {
   const groups = new Map();
@@ -385,320 +383,394 @@ function makeBatcher() {
   };
 }
 
-function buildDistrict1Backdrop(scene, ROW_SIZE) {
+// ---------------------------------------------------------------------------
+// Rush Hour Crossing setting: a street between old Saigon apartment blocks
+// (chung cư cũ): weathered concrete, balconies with laundry, AC units, metal
+// awnings, plants, wires everywhere, motorbikes parked along the walls, and
+// Minh & Thy dancing by the flower gate at the far side. Static decor is batched
+// into one mesh per colour (few draw calls on phones). Nothing here sits in the
+// walking lane (|x| < 4.5) or in a traffic lane.
+// ---------------------------------------------------------------------------
+const ALLEY = { WALL_X: 12.6, DEPTH: 7, FLOOR_H: 3, GROUND_H: 3.3 };
+
+function buildAlleyBackdrop(scene, ROW_SIZE, ROAD_ROWS) {
   const B = makeBatcher();
-  let seed = 11;
+  let seed = 23;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const pick = (a) => a[Math.floor(rnd() * a.length)];
-  const FACADES = [0xf4d27a, 0xf2b8a2, 0xbfe0cf, 0xa9cbe6, 0xf7efe1, 0xe8a87c, 0xd9c2e9, 0xf6e3a1];
-  const SIGNS = [0xd62f2f, 0x1f7a4a, 0x2563eb, 0xf59e0b, 0xdb2777, 0x0f766e];
-  const WIN = 0x2b3a45;
-  const GLOW = 0xffc979;
-  const ROAD_END = -10.5 * ROW_SIZE; // far edge of the red carpet
+  const { WALL_X, DEPTH, FLOOR_H, GROUND_H } = ALLEY;
+  const FAR_Z = -8 * ROW_SIZE - ROW_SIZE / 2 - 0.05;
+  const NEAR_Z = 15;
+  const CONCRETE = [0xcdc4b3, 0xc4bba9, 0xd6cebe, 0xbab1a0, 0xd1cbbd];
+  const RAILS = [0xf1efe9, 0x7fb3c8, 0x5f9f95, 0x9cc7a4, 0x4b6e8a, 0xa45b3a, 0xe8e2d3];
+  const TARPS = [0x6c9bc2, 0x7fb6b0, 0x5d8f6a, 0xe9e6dc, 0x8fb8d8, 0x4f7f9f, 0xb0c4b1];
+  const CLOTHES = [0xd23c4b, 0xf2f2ee, 0x2f5fa8, 0xf2b8c6, 0x2a2a2a, 0x8fc1e3, 0xf0c24b, 0x6a4c93, 0x3f8f6b, 0xe46f3c];
+  const SIGNS = [0xc8302a, 0x2f6fb0, 0xe0b354, 0x2e7d5b, 0xd96b8a];
+  const roadBands = ROAD_ROWS.map((r) => [-r * ROW_SIZE - ROW_SIZE / 2, -r * ROW_SIZE + ROW_SIZE / 2]);
+  const onRoad = (z0, z1) => roadBands.some(([a, b]) => z1 > a - 0.2 && z0 < b + 0.2);
 
-  // Shophouse (nhà ống): tall, narrow, colourful, balconies, a shop sign and awning.
-  // `face` is the direction its front looks: +x, -x or +z.
-  function shophouse(x, z, w, h, face) {
-    const col = pick(FACADES);
-    const floors = Math.max(2, Math.round(h / 3));
-    const fh = h / floors;
-    const alongX = face === 'z';
-    const W = alongX ? w : 3.2;
-    const D = alongX ? 3.2 : w;
-    B.box(W, h, D, x, h / 2 - 0.3, z, col);
-    // front offset and lateral axis
-    const fx = face === '+x' ? 1.62 : face === '-x' ? -1.62 : 0;
-    const fz = face === 'z' ? 1.62 : 0;
-    const lat = (v) => (alongX ? [x + v, z + fz] : [x + fx, z + v]);
-    const sideW = alongX ? W : D;
-    // shop sign + striped awning on the ground floor
-    const [sx, sz] = lat(0);
-    const sign = pick(SIGNS);
-    B.box(alongX ? sideW * 0.9 : 0.12, 0.7, alongX ? 0.12 : sideW * 0.9, sx, 2.9, sz, sign, { emissive: sign, ei: 0.25 });
-    B.box(alongX ? sideW * 0.95 : 0.9, 0.08, alongX ? 0.9 : sideW * 0.95, sx + (alongX ? 0 : fx * 0.3), 2.3, sz + (alongX ? 0.3 : 0), pick([0xe11d48, 0x16a34a, 0x2563eb, 0xf59e0b]), { rz: alongX ? 0 : -Math.sign(fx) * 0.25, rx: alongX ? 0.25 : 0 });
-    // shop opening (dark) with a warm light inside
-    B.box(alongX ? sideW * 0.7 : 0.05, 1.9, alongX ? 0.05 : sideW * 0.7, sx, 0.65, sz, 0x3b2f2a, { emissive: GLOW, ei: 0.35 });
-    // upper floors: windows (some lit), a balcony with a plant and an AC unit
-    for (let f = 1; f < floors; f++) {
-      const y = f * fh + fh * 0.45;
-      const lit = rnd() < 0.35;
-      [-0.25, 0.25].forEach((v) => {
-        const [wx, wz] = lat(v * sideW);
-        B.box(alongX ? sideW * 0.32 : 0.05, fh * 0.48, alongX ? 0.05 : sideW * 0.32, wx, y, wz, lit ? 0x8a6a3a : WIN, lit ? { emissive: GLOW, ei: 0.6 } : undefined);
-      });
-      const [bx, bz] = lat(0);
-      B.box(alongX ? sideW * 0.92 : 0.5, 0.1, alongX ? 0.5 : sideW * 0.92, bx + fx * 0.15, f * fh - 0.25, bz + fz * 0.15, 0xf7f1e6);
-      B.box(alongX ? sideW * 0.92 : 0.04, 0.4, alongX ? 0.04 : sideW * 0.92, bx + fx * 0.3, f * fh - 0.02, bz + fz * 0.3, 0x3f3f46);
-      if (rnd() < 0.7) {
-        const [px, pz] = lat((rnd() - 0.5) * sideW * 0.6);
-        B.ball(0.28, px + fx * 0.22, f * fh + 0.05, pz + fz * 0.22, pick([0x2f7a43, 0x3f8f4f, 0x4c9a2a]));
-      }
-      if (rnd() < 0.5) {
-        const [ax, az] = lat(sideW * 0.38 * (rnd() < 0.5 ? -1 : 1));
-        B.box(0.55, 0.38, 0.4, ax + fx * 0.08, y + fh * 0.3, az + fz * 0.08, 0xe5e7eb);
-      }
-    }
-    // roof parapet + a water tank
-    B.box(W + 0.1, 0.3, D + 0.1, x, h - 0.15, z, 0xf7f1e6);
-    if (rnd() < 0.6) B.cyl(0.35, 0.35, 0.8, 10, x + (rnd() - 0.5), h + 0.4, z + (rnd() - 0.5), 0x9ca3af);
-  }
-
-  // City ground: warm concrete instead of a park
-  B.box(260, 0.2, 200, 0, -0.42, -60, 0x9b8d78);
-
-  // Plaza in front of the arch, then a cross street
-  B.box(36, 0.3, 3, 0, -0.15, ROAD_END - 1.5, 0xe9dcc6);
-  B.box(120, 0.3, 4.4, 0, -0.16, ROAD_END - 5.2, 0x3a4140);
-  for (let x = -40; x <= 40; x += 3) B.box(1.3, 0.02, 0.14, x, 0.0, ROAD_END - 5.2, 0xfcf8f5);
-  const BLVD0 = ROAD_END - 7.4;
-
-  // The boulevard carries on toward the sunset (Nguyễn Huệ-style): road, sidewalks,
-  // a tree line and street lamps, shophouses on both sides.
-  B.box(10, 0.3, 90, 0, -0.16, BLVD0 - 45, 0x3a4140);
-  for (let z = BLVD0 - 2; z > BLVD0 - 90; z -= 4) B.box(0.14, 0.02, 1.6, 0, 0.0, z, 0xfcf8f5);
-  [-1, 1].forEach((s) => {
-    B.box(3.2, 0.32, 90, s * 6.6, -0.12, BLVD0 - 45, 0xcfae8c);
-    for (let z = BLVD0 - 3; z > BLVD0 - 88; z -= 7) {
-      // shade trees
-      B.cyl(0.14, 0.2, 2.4, 7, s * 6.2, 1.0, z, 0x6b4f35);
-      B.ball(1.25, s * 6.2, 2.9, z, pick([0x2f6f3e, 0x357a45, 0x2a6438]), { sy: 0.85 });
-      B.ball(0.8, s * 6.2 + 0.5, 3.3, z - 0.4, 0x3b8a4c);
-      // lamp posts with warm globes
-      B.cyl(0.05, 0.06, 3.4, 6, s * 5.2, 1.5, z - 3.5, 0x2f3542);
-      B.ball(0.2, s * 5.2, 3.25, z - 3.5, 0xfff1c9, { emissive: 0xffd27a, ei: 1.2 });
-    }
-    // shophouses lining the boulevard
-    let z = BLVD0 - 1.5;
-    while (z > BLVD0 - 88) {
-      const w = 2.6 + rnd() * 1.6;
-      // GEM Center takes the first block on the right
-      if (!(s > 0 && z > BLVD0 - 17)) shophouse(s * 9.8, z - w / 2, w - 0.15, 6 + rnd() * 8, s > 0 ? '-x' : '+x');
-      z -= w;
-    }
-  });
-
-  // GEM Center: a cream and glass building on the right corner, floor 5 lit for the party
-  {
-    const gx = 17;
-    const gz = BLVD0 - 9;
-    B.box(14, 13, 16, gx, 6.2, gz, 0xf3e7d3);
-    for (let f = 0; f < 5; f++) {
-      const y = 1.7 + f * 2.4;
-      const lit = f === 4;
-      B.box(0.1, 1.5, 14, gx - 7.02, y, gz, lit ? 0xc99a4a : 0x35505c, { emissive: lit ? 0xffcf7a : 0x1b2c33, ei: lit ? 1.1 : 0.3 });
-      B.box(12, 1.5, 0.1, gx, y, gz + 8.02, lit ? 0xc99a4a : 0x35505c, { emissive: lit ? 0xffcf7a : 0x1b2c33, ei: lit ? 1.1 : 0.3 });
-      B.box(0.25, 0.25, 16.2, gx - 7.1, y + 1.05, gz, 0xe0b354);
-      B.box(14.2, 0.25, 0.25, gx, y + 1.05, gz + 8.1, 0xe0b354);
-    }
-    B.box(14.6, 0.6, 16.6, gx, 12.9, gz, 0xe0b354);
-    // entrance canopy and columns facing the plaza
-    B.box(7, 0.3, 2.4, gx - 3, 3.2, gz + 9, 0xe0b354);
-    [-6, -3, 0].forEach((dx) => B.cyl(0.14, 0.14, 3.2, 8, gx + dx, 1.6, gz + 10, 0xfcf8f5));
-  }
-
-  // Notre-Dame Cathedral (red brick, twin spires) on the left corner
-  {
-    const cx = -17;
-    const cz = BLVD0 - 12;
-    const BRICK = 0xb5523b;
-    B.box(9, 8, 14, cx, 3.8, cz, BRICK);
-    B.box(9.4, 0.4, 14.4, cx, 7.9, cz, 0x8c3b2a);
-    B.cone(6.6, 3.4, 4, cx, 9.7, cz, 0x6b3a2e, { ry: Math.PI / 4, sx: 0.7, sz: 1.45 });
-    [-2.8, 2.8].forEach((dx) => {
-      B.box(2.6, 13, 2.6, cx + dx, 6.3, cz + 6.2, BRICK);
-      B.box(1.2, 1.8, 0.1, cx + dx, 10.2, cz + 7.52, 0x3a2620);
-      B.cone(1.6, 5, 4, cx + dx, 15.3, cz + 6.2, 0x55636b, { ry: Math.PI / 4 });
-      B.box(0.08, 1.1, 0.08, cx + dx, 18.3, cz + 6.2, 0x2f3542);
-      B.box(0.6, 0.08, 0.08, cx + dx, 18.4, cz + 6.2, 0x2f3542);
-    });
-    B.box(2.2, 3.2, 0.1, cx, 1.6, cz + 7.05, 0x3a2620);
-    B.cyl(1, 1, 0.08, 20, cx, 6.2, cz + 7.08, 0xf4e5c2, { rx: Math.PI / 2, emissive: 0xffd27a, ei: 0.4 });
-  }
-
-  // Shophouses facing the crossing from beyond both ends of the road
-  [-1, 1].forEach((s) => {
-    let z = 4;
-    while (z > ROAD_END - 3) {
-      const w = 2.6 + rnd() * 1.4;
-      shophouse(s * 20.5, z - w / 2, w - 0.15, 5 + rnd() * 7, s > 0 ? '-x' : '+x');
-      z -= w;
-    }
-  });
-
-  // Taller blocks behind, so the gap to the skyline is city, not fields
-  for (let i = 0; i < 46; i++) {
-    const x = (rnd() - 0.5) * 150;
-    const z = BLVD0 - 30 - rnd() * 60;
-    if (Math.abs(x) < 14) continue;
-    const h = 10 + rnd() * 22;
-    const w = 5 + rnd() * 6;
-    B.box(w, h, w, x, h / 2 - 0.3, z, pick([0xd8cfc0, 0xc8d3d6, 0xe6d6bd, 0xb9c7c2]));
-    for (let y = 2.5; y < h - 1; y += 3) {
-      if (rnd() < 0.55) B.box(w * 0.86, 0.9, 0.05, x, y, z + w / 2 + 0.03, rnd() < 0.3 ? 0x8a6a3a : 0x4a5d68, rnd() < 0.3 ? { emissive: GLOW, ei: 0.5 } : undefined);
-    }
-  }
-
-  // Street life on the near curb and the median (well clear of the walking lane)
-  function parkedBike(x, z, rot) {
-    const c = pick([0xdc2626, 0x2563eb, 0x111827, 0xe5e7eb, 0x16a34a]);
-    B.box(1.25, 0.42, 0.4, x, 0.4, z, c, { ry: rot });
-    B.box(0.55, 0.12, 0.34, x - Math.cos(rot) * 0.1, 0.68, z + Math.sin(rot) * 0.1, 0x1f2937, { ry: rot });
-    [-0.5, 0.5].forEach((d) => B.cyl(0.2, 0.2, 0.1, 10, x + Math.cos(rot) * d, 0.2, z - Math.sin(rot) * d, 0x111827, { rx: Math.PI / 2, ry: rot }));
-  }
-  [0, 4, -1, 9].forEach((r) => {
-    const z = -r * ROW_SIZE;
-    [-1, 1].forEach((s) => {
-      for (let k = 0; k < 4; k++) if (rnd() < 0.8) parkedBike(s * (11.5 + k * 0.9), z + (rnd() - 0.5) * 0.4, Math.PI / 2 + (rnd() - 0.5) * 0.3);
-    });
-  });
-  // bánh mì cart on the start curb, plastic stools + a low table at the median
-  {
-    const x = -9.2;
-    B.box(1.6, 0.9, 0.8, x, 0.75, 0.2, 0xf3f4f6);
-    B.box(1.5, 0.6, 0.7, x, 1.5, 0.2, 0xd7f2ff, { emissive: 0xfff1c9, ei: 0.3 });
-    B.box(1.9, 0.12, 1.1, x, 2.0, 0.2, 0xd62f2f);
-    [-0.6, 0.6].forEach((d) => B.cyl(0.22, 0.22, 0.1, 12, x + d, 0.22, 0.62, 0x111827, { rx: Math.PI / 2 }));
-    for (let i = 0; i < 3; i++) B.box(0.5, 0.1, 0.16, x - 0.4 + i * 0.4, 1.32, 0.2, 0xd9a35b, { rz: 0.1 });
-  }
-  [[9.6, -4 * ROW_SIZE], [-10.4, -4 * ROW_SIZE], [10.5, 0]].forEach(([x, z]) => {
-    B.box(0.8, 0.06, 0.8, x, 0.42, z, 0x2563eb);
-    B.cyl(0.04, 0.04, 0.4, 6, x, 0.2, z, 0x2563eb);
-    [[0.7, 0], [-0.7, 0], [0, 0.7]].forEach(([dx, dz]) => B.cyl(0.2, 0.17, 0.3, 10, x + dx, 0.15, z + dz, pick([0xdc2626, 0x2563eb])));
-    B.cyl(0.07, 0.06, 0.14, 8, x + 0.15, 0.52, z, 0x7a4a2a);
-    B.cyl(0.07, 0.06, 0.14, 8, x - 0.2, 0.52, z + 0.1, 0xd6a26a);
-  });
-  // A coffee umbrella over the median table on the right
-  B.cyl(0.04, 0.04, 2.2, 6, 9.6, 1.1, -4 * ROW_SIZE, 0x6b7280);
-  B.cone(1.5, 0.6, 8, 9.6, 2.3, -4 * ROW_SIZE, 0xf59e0b);
-
-  // Saigon power poles with bundles of sagging wires along both ends
-  [-1, 1].forEach((s) => {
-    const px = s * 17.2;
-    const poles = [3, -5 * ROW_SIZE, ROAD_END];
-    poles.forEach((z) => {
-      B.cyl(0.11, 0.14, 7, 7, px, 3.2, z, 0x8b8579);
-      B.box(1.4, 0.1, 0.1, px, 6.2, z, 0x6b6459);
-      B.box(0.35, 0.5, 0.35, px + 0.25 * s, 5.4, z, 0x4b5563);
-    });
-    for (let i = 0; i < poles.length - 1; i++) {
-      const z0 = poles[i];
-      const z1 = poles[i + 1];
-      for (let wi = 0; wi < 4; wi++) {
-        const off = (wi - 1.5) * 0.25;
-        const n = 10;
-        for (let j = 0; j < n; j++) {
-          const t0 = j / n;
-          const t1 = (j + 1) / n;
-          const y0 = 6.1 - Math.sin(t0 * Math.PI) * (0.6 + wi * 0.15);
-          const y1 = 6.1 - Math.sin(t1 * Math.PI) * (0.6 + wi * 0.15);
-          const za = z0 + (z1 - z0) * t0;
-          const zb = z0 + (z1 - z0) * t1;
-          const len = Math.hypot(zb - za, y1 - y0);
-          B.box(0.035, 0.035, len, px + off, (y0 + y1) / 2, (za + zb) / 2, 0x1f2937, { rx: Math.atan2(y1 - y0, za - zb) });
+  // A facade along one side. axis 'z': the wall runs along z at x = plane, facing
+  // `out` (+1/-1 in x). axis 'x': runs along x at z = plane, facing +z.
+  function facade(axis, plane, out, from, to, floors, opts = {}) {
+    const P = (u, v, n, su, sv, sn, color, o) => {
+      if (axis === 'z') B.box(sn, sv, su, plane + out * n, v, u, color, o);
+      else B.box(su, sv, sn, u, v, plane + out * n, color, o);
+    };
+    const height = GROUND_H + floors * FLOOR_H;
+    const len = to - from;
+    const mid = (from + to) / 2;
+    // the building mass (upper floors everywhere; the ground floor except tunnels)
+    P(mid, GROUND_H + (floors * FLOOR_H) / 2, -DEPTH / 2, len, floors * FLOOR_H, DEPTH, 0xc9c0ae);
+    P(mid, height + 0.25, -DEPTH / 2, len + 0.2, 0.5, DEPTH + 0.2, 0xb8af9d);
+    const unit = 3.3;
+    const n = Math.floor(len / unit);
+    const u0 = from + (len - n * unit) / 2;
+    for (let i = 0; i < n; i++) {
+      const u = u0 + i * unit + unit / 2;
+      const a = u - unit / 2;
+      const b = u + unit / 2;
+      const tunnel = opts.tunnels && onRoad(Math.min(a, b), Math.max(a, b));
+      // ground floor: a shop front, or an open passage where a lane runs through
+      if (tunnel) {
+        P(u, GROUND_H - 0.1, -DEPTH / 2, unit, 0.2, DEPTH, 0x2b2a28); // passage ceiling
+        P(u, GROUND_H / 2, -DEPTH + 0.1, unit, GROUND_H, 0.2, 0x1d1c1a); // dark back
+      } else {
+        P(u, GROUND_H / 2, -DEPTH / 2 - 0.3, unit, GROUND_H, DEPTH - 0.6, pick(CONCRETE));
+        if (!opts.skip || !opts.skip(u)) {
+          const shut = rnd() < 0.3;
+          P(u, 1.25, 0.02, unit * 0.8, 2.4, 0.06, shut ? 0x9aa0a3 : 0x3b322c, shut ? undefined : { emissive: 0xffc27a, ei: 0.35 });
+          if (shut) for (let y = 0.3; y < 2.4; y += 0.22) P(u, y, 0.07, unit * 0.8, 0.03, 0.02, 0x7d8286);
+          // awning (tilted tarp or corrugated sheet) + a sign board
+          P(u, GROUND_H - 0.35, 0.75, unit * 0.98, 0.06, 1.6, pick(TARPS), { [axis === 'z' ? 'rz' : 'rx']: (axis === 'z' ? -out : 1) * 0.28 });
+          if (rnd() < 0.6) {
+            const c = pick(SIGNS);
+            P(u + (rnd() - 0.5), GROUND_H + 0.25, 0.1, unit * 0.55, 0.5, 0.08, c, { emissive: c, ei: 0.2 });
+          }
         }
       }
+      // pillars between units
+      P(a, height / 2, 0.05, 0.3, height, 0.3, 0xbdb4a2);
+      for (let f = 0; f < floors; f++) {
+        const y0 = GROUND_H + f * FLOOR_H;
+        // back wall panel, door/window (some lit)
+        P(u, y0 + FLOOR_H / 2, -0.05, unit - 0.3, FLOOR_H - 0.1, 0.1, pick(CONCRETE));
+        const lit = rnd() < 0.25;
+        P(u - 0.5, y0 + 1.2, 0.02, 1.0, 1.9, 0.05, lit ? 0x8a6a3a : 0x34393b, lit ? { emissive: 0xffc27a, ei: 0.55 } : undefined);
+        P(u + 0.8, y0 + 1.5, 0.02, 0.9, 1.0, 0.05, 0x3f4a4e);
+        // water stains below the slab
+        if (rnd() < 0.5) P(u + (rnd() - 0.5) * 2.4, y0 - 0.5, 0.11, 0.12 + rnd() * 0.25, 0.9 + rnd() * 0.6, 0.02, 0x8e8576);
+        // balcony slab + railing
+        P(u, y0 + 0.08, 0.5, unit - 0.15, 0.16, 1.0, 0xbfb6a4);
+        const rail = pick(RAILS);
+        P(u, y0 + 0.62, 0.98, unit - 0.2, 0.06, 0.06, rail);
+        P(u, y0 + 0.2, 0.98, unit - 0.2, 0.05, 0.05, rail);
+        for (let k = -6; k <= 6; k++) P(u + k * 0.24, y0 + 0.42, 0.98, 0.04, 0.44, 0.04, rail);
+        // some balconies are fully caged, some have a corrugated roof
+        if (rnd() < 0.25) for (let k = -6; k <= 6; k += 2) P(u + k * 0.24, y0 + 1.7, 0.98, 0.04, 2.1, 0.04, rail);
+        if (rnd() < 0.35) P(u, y0 + FLOOR_H - 0.25, 0.75, unit - 0.1, 0.05, 1.3, pick(TARPS), { [axis === 'z' ? 'rz' : 'rx']: (axis === 'z' ? -out : 1) * 0.2 });
+        // AC unit on the wall, sometimes two
+        if (rnd() < 0.75) P(u + 1.05, y0 + 2.2, 0.25, 0.75, 0.5, 0.35, 0xe9eae5);
+        if (rnd() < 0.25) P(u - 1.15, y0 + 2.35, 0.25, 0.7, 0.45, 0.32, 0xdcdcd5);
+        // laundry hanging from a rod under the ceiling
+        if (rnd() < 0.6) {
+          P(u, y0 + 2.05, 0.75, unit - 0.6, 0.03, 0.03, 0x6b6b6b);
+          const k = 2 + Math.floor(rnd() * 4);
+          for (let j = 0; j < k; j++) {
+            const lw = 0.3 + rnd() * 0.35;
+            const lh = 0.45 + rnd() * 0.5;
+            P(u - unit / 2 + 0.5 + j * ((unit - 1) / k) + lw / 2, y0 + 2.05 - lh / 2, 0.75, lw, lh, 0.03, pick(CLOTHES));
+          }
+        }
+        // pot plants on the railing, some with pink bougainvillea spilling over
+        if (rnd() < 0.55) {
+          const pu = u + (rnd() - 0.5) * 2.2;
+          P(pu, y0 + 0.75, 1.1, 0.3, 0.25, 0.3, 0x9a5b3b);
+          if (axis === 'z') B.ball(0.32, plane + out * 1.1, y0 + 1.05, pu, pick([0x3f7f44, 0x4c8f3f, 0x2f6b3a]));
+          else B.ball(0.32, pu, y0 + 1.05, plane + out * 1.1, pick([0x3f7f44, 0x4c8f3f, 0x2f6b3a]));
+          if (rnd() < 0.4) {
+            for (let q = 0; q < 4; q++) {
+              const yy = y0 + 0.9 - q * 0.3;
+              const uu = pu + (rnd() - 0.5) * 0.5;
+              if (axis === 'z') B.ball(0.2, plane + out * 1.15, yy, uu, pick([0xe0559a, 0xf06ba8, 0xd94487]));
+              else B.ball(0.2, uu, yy, plane + out * 1.15, pick([0xe0559a, 0xf06ba8, 0xd94487]));
+            }
+          }
+        }
+      }
+      // drain pipe
+      if (rnd() < 0.4) P(b - 0.3, height / 2, 0.25, 0.1, height, 0.1, 0x8a8f8c);
     }
+    // rooftop clutter: water tanks, antennas, a tree in a tub
+    for (let i = 0; i < n; i++) {
+      const u = u0 + i * unit + unit / 2;
+      const n2 = -DEPTH / 2 + (rnd() - 0.5) * 3;
+      const [x, z] = axis === 'z' ? [plane + out * n2, u] : [u, plane + out * n2];
+      if (rnd() < 0.5) B.cyl(0.45, 0.45, 1.1, 12, x, height + 1.05, z, 0xd4d8db, { rz: Math.PI / 2 });
+      if (rnd() < 0.3) B.cyl(0.03, 0.03, 3, 5, x + 0.8, height + 2, z, 0x555b5e);
+      if (rnd() < 0.25) {
+        B.cyl(0.12, 0.16, 1.4, 6, x, height + 1.2, z, 0x6b4f35);
+        B.ball(0.9, x, height + 2.3, z, 0x3f7f44);
+      }
+    }
+  }
+
+  // Both side blocks, with passages where the lanes run through them, and the far block
+  [-1, 1].forEach((s) => facade('z', s * WALL_X, -s, FAR_Z - DEPTH, NEAR_Z, 5, { tunnels: true }));
+  facade('x', FAR_Z, 1, -WALL_X - DEPTH, WALL_X + DEPTH, 6, { skip: (u) => Math.abs(u) < 3 });
+  // The tunnel floors continue the lanes into the dark
+  roadBands.forEach(([a, b]) => [-1, 1].forEach((s) => B.box(DEPTH + 1, 0.3, b - a, s * (WALL_X + DEPTH / 2), -0.15, (a + b) / 2, 0x4a4e4f)));
+
+  // Paving behind the start curb, up to the camera
+  B.box(WALL_X * 2, 0.3, NEAR_Z - ROW_SIZE * 1.5, 0, -0.15, (NEAR_Z + ROW_SIZE * 1.5) / 2, 0xb9b1a2);
+
+  // The wedding gate (cổng hoa) at GEM Center's door: a flower arch over a red carpet
+  {
+    const z = FAR_Z + 0.6;
+    B.box(4.4, 0.02, 1.4, 0, 0.02, FAR_Z + 0.7, 0xa3242a);
+    [-1.9, 1.9].forEach((x) => {
+      B.box(0.35, 3.6, 0.35, x, 1.8, z, 0xf7f1e6);
+      for (let y = 0.4; y < 3.6; y += 0.45) B.ball(0.26, x, y, z + 0.05, pick([0xf6c1cf, 0xffffff, 0xe0559a, 0xf9d7e0]));
+    });
+    for (let i = 0; i <= 14; i++) {
+      const a = Math.PI * (i / 14);
+      B.ball(0.3, Math.cos(a) * 1.9, 3.6 + Math.sin(a) * 0.9, z + 0.05, pick([0xf6c1cf, 0xffffff, 0xe0559a, 0xf9d7e0, 0x7fb06a]));
+    }
+    B.box(3.4, 2.8, 0.08, 0, 1.4, FAR_Z + 0.02, 0x3b2f2a, { emissive: 0xffd79a, ei: 0.7 });
+  }
+
+  // Motorbikes parked along the walls and the middle strip (never in a lane)
+  function parked(x, z, rot) {
+    const c = pick([0xc8302a, 0x2f6fb0, 0x1f2937, 0xe5e7eb, 0x9ca3af, 0x0f766e, 0xd6b25a]);
+    const cs = Math.cos(rot);
+    const sn = Math.sin(rot);
+    B.box(1.15, 0.36, 0.34, x, 0.45, z, c, { ry: rot });
+    B.box(0.12, 0.55, 0.36, x + cs * 0.45, 0.68, z - sn * 0.45, c, { ry: rot });
+    B.box(0.55, 0.1, 0.32, x - cs * 0.15, 0.7, z + sn * 0.15, 0x1f2937, { ry: rot });
+    [-0.48, 0.48].forEach((d) => B.cyl(0.24, 0.24, 0.1, 10, x + cs * d, 0.24, z - sn * d, 0x15171a, { rx: Math.PI / 2, ry: rot }));
+    if (rnd() < 0.35) B.box(0.4, 0.04, 0.4, x - cs * 0.1, 0.92, z + sn * 0.1, pick(CLOTHES), { ry: rot }); // a cover or a helmet
+  }
+  const sideRows = [-1, 0, 4, 8, -2];
+  sideRows.forEach((r) => {
+    const z = -r * ROW_SIZE;
+    [-1, 1].forEach((s) => {
+      for (let x = r === 8 ? 8.2 : 6.2; x < WALL_X - 0.7; x += 0.75) if (rnd() < 0.8) parked(s * x, z + (rnd() - 0.5) * 0.5, Math.PI / 2 + (rnd() - 0.5) * 0.35);
+    });
   });
 
-  // A Christmas tree on the plaza (the wedding is on Dec 25)
+  // Street stalls: a Saigon coffee umbrella with plastic stools, a clothes rack, a cart
+  function stools(x, z) {
+    B.box(0.75, 0.06, 0.75, x, 0.42, z, 0x2f6fb0);
+    B.cyl(0.04, 0.04, 0.4, 6, x, 0.2, z, 0x2f6fb0);
+    [[0.65, 0], [-0.65, 0], [0, 0.6]].forEach(([dx, dz]) => B.cyl(0.19, 0.16, 0.3, 10, x + dx, 0.15, z + dz, pick([0xc8302a, 0x2f6fb0, 0xd6b25a])));
+    B.cyl(0.06, 0.05, 0.13, 8, x + 0.15, 0.52, z, 0x7a4a2a);
+  }
+  stools(-8.6, -0.2);
+  B.cyl(0.04, 0.04, 2.4, 6, -8.6, 1.2, -0.2, 0x6b7280);
+  B.cone(1.3, 0.5, 12, -8.6, 2.45, -0.2, 0xe56b3c);
+  B.cyl(1.3, 1.3, 0.1, 12, -8.6, 2.15, -0.2, 0xf4ead2);
+  stools(5.6, -4 * ROW_SIZE);
+  B.cyl(0.04, 0.04, 2.4, 6, 5.6, 1.2, -4 * ROW_SIZE, 0x6b7280);
+  B.cone(1.45, 0.55, 12, 5.6, 2.45, -4 * ROW_SIZE, 0xc8302a);
   {
-    const x = -9.6;
-    const z = ROAD_END - 1.6;
-    B.cyl(0.2, 0.25, 0.8, 8, x, 0.4, z, 0x6b4f35);
-    [[1.9, 2.0, 1.6], [1.5, 1.8, 2.7], [1.05, 1.6, 3.7], [0.6, 1.3, 4.6]].forEach(([r, h, y]) => B.cone(r, h, 10, x, y, z, 0x1f6b3a));
-    B.ball(0.25, x, 5.4, z, 0xffd54a, { emissive: 0xffc107, ei: 1.4 });
-    for (let i = 0; i < 26; i++) {
-      const t = i / 26;
-      const y = 1.2 + t * 3.6;
-      const r = 1.8 * (1 - t) + 0.25;
-      const a = i * 2.4;
-      const c = [0xff4d4d, 0xffd54a, 0x4da3ff, 0xfff1c9][i % 4];
-      B.ball(0.09, x + Math.cos(a) * r, y, z + Math.sin(a) * r, c, { emissive: c, ei: 1.2 });
+    // clothes rack at the far curb
+    const x = 6.2;
+    const z = -8 * ROW_SIZE;
+    [-0.9, 0.9].forEach((d) => B.box(0.05, 1.8, 0.05, x + d, 0.9, z, 0x9ca3af));
+    B.box(1.9, 0.05, 0.05, x, 1.8, z, 0x9ca3af);
+    for (let i = 0; i < 6; i++) B.box(0.26, 0.9, 0.04, x - 0.75 + i * 0.3, 1.3, z, pick(CLOTHES));
+  }
+  {
+    // a bánh mì cart on the near curb
+    const x = 5.4;
+    B.box(1.5, 0.85, 0.75, x, 0.75, 0.3, 0xf1efe9);
+    B.box(1.4, 0.6, 0.66, x, 1.48, 0.3, 0xd7f2ff, { emissive: 0xfff1c9, ei: 0.3 });
+    B.box(1.8, 0.1, 1.0, x, 1.95, 0.3, 0xc8302a);
+    [-0.55, 0.55].forEach((d) => B.cyl(0.2, 0.2, 0.08, 12, x + d, 0.2, 0.7, 0x15171a, { rx: Math.PI / 2 }));
+  }
+  // potted trees and plants along the curbs
+  [[-4.9, -4 * ROW_SIZE], [4.9, -8 * ROW_SIZE + 0.4], [-9.6, -8 * ROW_SIZE + 0.4]].forEach(([x, z]) => {
+    B.cyl(0.35, 0.28, 0.5, 10, x, 0.25, z, 0x8a5a3c);
+    B.cyl(0.07, 0.09, 1.4, 6, x, 1.1, z, 0x6b4f35);
+    B.ball(0.75, x, 2.0, z, 0x3f7f44);
+    B.ball(0.5, x + 0.35, 2.3, z + 0.2, 0x4c8f3f);
+  });
+
+  // Overhead: bundles of sagging wires, a laundry line and string lights across the street
+  function sag(x0, x1, y, z, dip, color, thick) {
+    const n = 14;
+    for (let j = 0; j < n; j++) {
+      const t0 = j / n;
+      const t1 = (j + 1) / n;
+      const y0 = y - Math.sin(t0 * Math.PI) * dip;
+      const y1 = y - Math.sin(t1 * Math.PI) * dip;
+      const xa = x0 + (x1 - x0) * t0;
+      const xb = x0 + (x1 - x0) * t1;
+      const len = Math.hypot(xb - xa, y1 - y0);
+      B.box(len, thick, thick, (xa + xb) / 2, (y0 + y1) / 2, z, color, { rz: Math.atan2(y1 - y0, xb - xa) });
     }
-    // presents under it
-    [[0.9, 0xd62f2f], [-0.8, 0x2563eb], [0.2, 0xe0b354]].forEach(([dx, c]) => B.box(0.5, 0.42, 0.5, x + dx, 0.21, z + 1.2, c));
+    return (t) => [x0 + (x1 - x0) * t, y - Math.sin(t * Math.PI) * dip];
+  }
+  [-3.5, -9, -13.5, -17].forEach((z, i) => {
+    for (let w = 0; w < 4; w++) sag(-WALL_X, WALL_X, 11 + i * 0.8 + w * 0.2, z + w * 0.15, 1.2 + w * 0.3, 0x1f2326, 0.04);
+  });
+  for (let w = 0; w < 5; w++) sag(-WALL_X + 0.6, WALL_X - 0.6, 13.5 - w * 0.15, 6 - w * 0.2, 1.8 + w * 0.25, 0x1f2326, 0.035);
+  [[-2.2, 9.6], [-11, 10.2]].forEach(([z, y]) => {
+    const at = sag(-WALL_X, WALL_X, y, z, 1.0, 0x2b2b2b, 0.03);
+    for (let i = 1; i < 18; i++) {
+      const [x, yy] = at(i / 18);
+      B.ball(0.12, x, yy - 0.12, z, 0xfff1c9, { emissive: 0xffd27a, ei: 1.4 });
+    }
+  });
+  {
+    const at = sag(-WALL_X, -5.2, 9.4, -6.6, 0.5, 0x555555, 0.025);
+    for (let i = 1; i < 8; i++) {
+      const [x, y] = at(i / 8);
+      B.box(0.45, 0.6, 0.03, x, y - 0.32, -6.6, pick(CLOTHES));
+    }
+  }
+
+  // Daytime sky with pale towers behind the far block
+  {
+    const skyGeo = new THREE.SphereGeometry(180, 24, 16);
+    const pos = skyGeo.attributes.position;
+    const colors = [];
+    const top = new THREE.Color(0x8fb4cc);
+    const mid = new THREE.Color(0xdfe6e6);
+    const low = new THREE.Color(0xf2e6d0);
+    const c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i) / 180;
+      if (y > 0.15) c.copy(mid).lerp(top, Math.min(1, (y - 0.15) / 0.6));
+      else c.copy(low).lerp(mid, Math.max(0, y / 0.15));
+      colors.push(c.r, c.g, c.b);
+    }
+    skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    scene.add(new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
+    for (let i = 0; i < 16; i++) {
+      const x = (rnd() - 0.5) * 90;
+      const h = 22 + rnd() * 30;
+      const w = 6 + rnd() * 7;
+      B.box(w, h, w, x, h / 2, -55 - rnd() * 35, pick([0xd5dbdc, 0xc9d1d3, 0xe1e2dc]));
+    }
   }
 
   B.build(scene);
 
-  // Locals: a bánh mì seller and customers, a couple at the coffee table, walkers
-  const people = [];
-  const addPerson = (x, z, ry, opts, hat) => {
+  // Minh & Thy dancing by the gate (like their photo), and a few neighbours
+  const couple = new THREE.Group();
+  const minh = makePerson({ who: 'minh', top: 0x6b5a45, bottom: 0x4a4236 });
+  const thy = makePerson({ who: 'thy', top: 0x1f1f1f, bottom: 0xf4ede0, dress: true, longHair: true });
+  minh.position.x = -0.42;
+  thy.position.x = 0.42;
+  minh.rotation.y = Math.PI / 2;
+  thy.rotation.y = -Math.PI / 2;
+  couple.add(minh, thy);
+  couple.position.set(-6.6, 0, -8 * ROW_SIZE);
+  couple.scale.setScalar(1.1);
+  scene.add(couple);
+  const locals = [];
+  const local = (x, z, ry, opts, hat) => {
     const p = makePerson(opts);
     p.position.set(x, 0, z);
     p.rotation.y = ry;
-    p.scale.setScalar(0.95);
     if (hat) {
       const h = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.28, 14), new THREE.MeshStandardMaterial({ color: 0xe9d8a6, roughness: 0.8 }));
       h.position.y = 1.78;
       p.add(h);
     }
     scene.add(p);
-    people.push({ p, ph: rnd() * 6, base: ry });
-    return p;
+    locals.push({ p, ph: rnd() * 6, base: ry });
   };
-  addPerson(-9.2, -0.55, 0, { top: 0xfcf8f5, bottom: 0x1f2937, dress: false }, true);
-  addPerson(-8.0, 1.2, Math.PI * 0.85, { top: 0x2563eb, bottom: 0x111827 });
-  addPerson(-10.6, 1.3, Math.PI * 1.15, { top: 0xdb2777, bottom: 0x1f2937, dress: true, longHair: true });
-  addPerson(10.3, -4 * ROW_SIZE + 0.75, Math.PI, { top: 0x16a34a, bottom: 0x1f2937 });
-  addPerson(8.9, -4 * ROW_SIZE, Math.PI / 2, { top: 0xf59e0b, bottom: 0x374151, dress: true, longHair: true });
-  addPerson(-12.5, -9 * ROW_SIZE, 0.3, { top: 0x0a3d1f, bottom: 0x1f2937, accent: 0xe0b354 });
-  addPerson(-11.6, -9 * ROW_SIZE + 0.3, -0.3, { top: 0xe0b354, bottom: 0xfcf8f5, dress: true, longHair: true });
-
-  // Background traffic on the cross street and the boulevard (never near the player)
-  const movers = [];
-  const bikeMats = [0xdc2626, 0x2563eb, 0xeab308, 0x16a34a, 0xe5e7eb].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }));
-  const riderMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
-  const helmMat = new THREE.MeshStandardMaterial({ color: 0xfcf8f5 });
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff5c2 });
-  function bikeMesh(k) {
-    const g = new THREE.Group();
-    const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.45, 0.45), bikeMats[k % bikeMats.length]);
-    b.position.y = 0.35;
-    g.add(b);
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.55, 8), riderMat);
-    r.position.y = 0.82;
-    g.add(r);
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8), helmMat);
-    h.position.y = 1.24;
-    g.add(h);
-    const l = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), lampMat);
-    l.position.set(0.62, 0.52, 0);
-    g.add(l);
-    scene.add(g);
-    return g;
-  }
-  for (let i = 0; i < 6; i++) {
-    const dir = i % 2 ? 1 : -1;
-    const m = bikeMesh(i);
-    m.position.set(-40 + rnd() * 80, 0, ROAD_END - 5.2 + dir * 0.9);
-    m.rotation.y = dir > 0 ? 0 : Math.PI;
-    movers.push({ m, axis: 'x', dir, speed: 4 + rnd() * 3, min: -45, max: 45 });
-  }
-  for (let i = 0; i < 6; i++) {
-    const dir = i % 2 ? 1 : -1;
-    const m = bikeMesh(i + 2);
-    m.position.set(dir * 2.2, 0, BLVD0 - 5 - rnd() * 80);
-    m.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
-    movers.push({ m, axis: 'z', dir: dir > 0 ? -1 : 1, speed: 4 + rnd() * 3, min: BLVD0 - 88, max: BLVD0 - 2 });
-  }
+  local(5.4, -0.5, 0, { top: 0xf1efe9, bottom: 0x2b2f36 }, true);
+  local(-7.8, 0.6, -Math.PI / 2, { top: 0x2f6fb0, bottom: 0x2b2f36 });
+  local(6.4, -4 * ROW_SIZE + 0.6, Math.PI, { top: 0xd96b8a, bottom: 0x2b2f36, dress: true, longHair: true });
+  local(7.4, -8 * ROW_SIZE + 0.5, Math.PI, { top: 0x5f9f95, bottom: 0x2b2f36 });
 
   let t = 0;
   return {
     update(dt) {
       t += dt;
-      movers.forEach((v) => {
-        const p = v.m.position;
-        p[v.axis] += v.dir * v.speed * dt;
-        if (p[v.axis] > v.max) p[v.axis] = v.min;
-        if (p[v.axis] < v.min) p[v.axis] = v.max;
-      });
-      people.forEach((o) => {
-        o.p.position.y = Math.max(0, Math.sin(t * 2 + o.ph) * 0.03);
-        o.p.rotation.y = o.base + Math.sin(t * 0.7 + o.ph) * 0.25;
-      });
+      // a slow swing-out: they circle each other, and Thy spins now and then
+      couple.rotation.y = Math.sin(t * 0.9) * 0.8;
+      const spin = (t % 4) / 4;
+      thy.rotation.y = -Math.PI / 2 + (spin > 0.75 ? (spin - 0.75) * 4 * Math.PI * 2 : 0);
+      minh.position.y = Math.abs(Math.sin(t * 4.2)) * 0.06;
+      thy.position.y = Math.abs(Math.sin(t * 4.2 + 1.2)) * 0.06;
+      locals.forEach((o) => (o.p.rotation.y = o.base + Math.sin(t * 0.6 + o.ph) * 0.25));
     }
   };
+}
+
+// Saigon traffic for the lanes: motorbikes (helmets or nón lá, passengers, cargo)
+// and, in the busy lanes, xe ba gác cargo tricycles piled with goods.
+const _vehMats = new Map();
+function vmat(c) {
+  if (!_vehMats.has(c)) _vehMats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 }));
+  return _vehMats.get(c);
+}
+function makeAlleyVehicle(isCar, dir) {
+  const g = new THREE.Group();
+  const R = Math.random;
+  const pickC = (a) => a[Math.floor(R() * a.length)];
+  const add = (geo, c, x, y, z, rot) => {
+    const m = new THREE.Mesh(geo, vmat(c));
+    m.position.set(x, y, z);
+    if (rot) m.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0);
+    g.add(m);
+    return m;
+  };
+  const wheel = (x) => add(new THREE.CylinderGeometry(0.27, 0.27, 0.12, 14), 0x15171a, x, 0.27, 0, [Math.PI / 2, 0, 0]);
+  const rider = (x, top, hat) => {
+    add(new THREE.BoxGeometry(0.34, 0.5, 0.36), 0x2b2f36, x + 0.08, 0.82, 0); // legs / lap
+    add(new THREE.CylinderGeometry(0.17, 0.2, 0.55, 8), top, x - 0.02, 1.15, 0);
+    add(new THREE.SphereGeometry(0.15, 10, 8), 0xf1c6a0, x, 1.55, 0);
+    if (hat) add(new THREE.ConeGeometry(0.36, 0.22, 14), 0xe9d8a6, x, 1.7, 0);
+    else add(new THREE.SphereGeometry(0.19, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), pickC([0xc8302a, 0x2f6fb0, 0xf1efe9, 0xe0b354, 0x2e7d5b, 0x1f2937]), x, 1.58, 0);
+  };
+  const bodyC = pickC([0xc8302a, 0x2f6fb0, 0x1f2937, 0xe5e7eb, 0x0f766e, 0xd6b25a, 0x9ca3af]);
+  const shirt = () => pickC([0x2f6fb0, 0xf1efe9, 0xd96b8a, 0x5f9f95, 0xe0b354, 0x6a4c93, 0x2b2f36, 0xc8302a]);
+  if (isCar) {
+    // xe ba gác: motorbike front + a flat bed on two wheels, loaded with goods
+    wheel(0.95);
+    add(new THREE.BoxGeometry(0.75, 0.35, 0.34), bodyC, 0.75, 0.5, 0);
+    add(new THREE.BoxGeometry(0.12, 0.55, 0.36), bodyC, 1.08, 0.72, 0);
+    rider(0.55, shirt(), R() < 0.5);
+    add(new THREE.BoxGeometry(1.5, 0.12, 1.15), 0x6b4f35, -0.55, 0.55, 0);
+    [-0.5, 0.5].forEach((z) => add(new THREE.CylinderGeometry(0.25, 0.25, 0.1, 12), 0x15171a, -0.55, 0.25, z, [Math.PI / 2, 0, 0]));
+    const load = R();
+    if (load < 0.33) {
+      for (let i = 0; i < 6; i++) add(new THREE.BoxGeometry(0.45, 0.32, 0.45), 0xf4f4f0, -0.9 + (i % 3) * 0.48, 0.78 + Math.floor(i / 3) * 0.34, (i % 2) * 0.25 - 0.12);
+    } else if (load < 0.66) {
+      for (let i = 0; i < 6; i++) {
+        add(new THREE.CylinderGeometry(0.2, 0.15, 0.3, 8), 0x9a5b3b, -1.05 + (i % 3) * 0.48, 0.77, (Math.floor(i / 3) - 0.5) * 0.5);
+        add(new THREE.SphereGeometry(0.28, 8, 6), pickC([0xe0559a, 0xf0c24b, 0x3f7f44, 0xf6c1cf]), -1.05 + (i % 3) * 0.48, 1.08, (Math.floor(i / 3) - 0.5) * 0.5);
+      }
+    } else {
+      add(new THREE.BoxGeometry(1.35, 0.7, 1.0), 0x5d8f6a, -0.55, 0.96, 0);
+      add(new THREE.BoxGeometry(1.0, 0.35, 0.8), 0xd6b25a, -0.55, 1.48, 0);
+    }
+    add(new THREE.SphereGeometry(0.1, 8, 6), 0xfff5c2, 1.16, 0.95, 0).material = new THREE.MeshBasicMaterial({ color: 0xfff5c2 });
+  } else {
+    // a scooter / Honda Cub
+    wheel(0.5);
+    wheel(-0.5);
+    add(new THREE.BoxGeometry(1.0, 0.3, 0.32), bodyC, 0, 0.48, 0);
+    add(new THREE.BoxGeometry(0.12, 0.62, 0.38), bodyC, 0.5, 0.72, 0);
+    add(new THREE.BoxGeometry(0.06, 0.06, 0.62), 0x3a3f44, 0.48, 1.06, 0);
+    add(new THREE.BoxGeometry(0.62, 0.1, 0.3), 0x1f2937, -0.15, 0.68, 0);
+    add(new THREE.SphereGeometry(0.09, 8, 6), 0xfff5c2, 0.58, 0.98, 0).material = new THREE.MeshBasicMaterial({ color: 0xfff5c2 });
+    rider(-0.08, shirt(), R() < 0.3);
+    const extra = R();
+    if (extra < 0.35) rider(-0.48, shirt(), R() < 0.3); // a passenger
+    else if (extra < 0.6) add(new THREE.BoxGeometry(0.5, 0.45, 0.5), pickC([0xe0b354, 0xc8302a, 0x2e7d5b, 0xf4f4f0]), -0.6, 0.98, 0); // a delivery box
+    else if (extra < 0.75) {
+      add(new THREE.CylinderGeometry(0.3, 0.2, 0.3, 10), 0x9a5b3b, -0.62, 0.82, 0); // a basket of flowers
+      add(new THREE.SphereGeometry(0.32, 8, 6), pickC([0xe0559a, 0xf0c24b, 0xf6c1cf]), -0.62, 1.08, 0);
+    }
+  }
+  if (dir < 0) g.rotation.y = Math.PI;
+  shadowize(g, true, false);
+  return g;
 }
 
 function runCrossStreet3D(stage, ctx) {
@@ -706,7 +778,7 @@ function runCrossStreet3D(stage, ctx) {
   const L = pickLang(ctx, {
     en: {
       title: 'Rush Hour<br />Crossing',
-      subtitle: 'Golden hour in District 1! Walk steadily across waves of motorbikes & Grab taxis and reach GEM Center. Traffic builds as rush hour kicks in!',
+      subtitle: 'Rush hour between old Saigon apartment blocks! Walk steadily across waves of motorbikes and cargo tricycles to reach GEM Center. Traffic builds as rush hour kicks in!',
       legend: `
       <div><strong>TAP / ↑</strong>Hop Forward<br />One Lane</div>
       <div><strong>← / →</strong>Sidestep<br />Traffic</div>
@@ -722,7 +794,7 @@ function runCrossStreet3D(stage, ctx) {
     },
     vi: {
       title: 'Qua Đường<br />Giờ Cao Điểm',
-      subtitle: 'Hoàng hôn ở Quận 1! Bước đều qua dòng xe máy và taxi Grab để đến GEM Center. Xe càng lúc càng đông khi vào giờ cao điểm!',
+      subtitle: 'Giờ cao điểm giữa những chung cư cũ Sài Gòn! Bước đều qua dòng xe máy và xe ba gác để đến GEM Center. Xe càng lúc càng đông khi vào giờ cao điểm!',
       legend: `
       <div><strong>CHẠM / ↑</strong>Tiến lên<br />một làn</div>
       <div><strong>← / →</strong>Né<br />xe cộ</div>
@@ -751,15 +823,15 @@ function runCrossStreet3D(stage, ctx) {
       <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="cs-up" aria-label="${L.hop}" style="font-size:26px;">⬆️</button>
       <button type="button" class="fs3d-ctrl" id="cs-right" aria-label="Right" style="font-size:26px;">➡️</button>
     `,
-    bgHex: 0xf2b57c,
-    fogDensity: 0.016,
+    bgHex: 0xdfe3df,
+    fogDensity: 0.011,
     baseFov: 56,
     minAspect: 1.12
   });
 
   const { scene, camera, renderer, root } = shell;
-  scene.add(new THREE.HemisphereLight(0xffe9c7, 0x1b4d32, 0.95));
-  const sun = new THREE.DirectionalLight(0xffd28e, 1.6);
+  scene.add(new THREE.HemisphereLight(0xf4f1ea, 0x6b6156, 1.05));
+  const sun = new THREE.DirectionalLight(0xfff1dc, 1.35);
   sun.position.set(-10, 22, 12);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -767,99 +839,44 @@ function runCrossStreet3D(stage, ctx) {
   scene.add(sun);
   scene.add(sun.target);
 
-  addSunsetSkyAndSkyline(scene, -110);
 
   const ROW_SIZE = 2.2;
   const ROAD_ROWS = [1, 2, 3, 5, 6, 7];
 
-  // The rest of District 1: shophouses, GEM Center, the cathedral, street life
-  const district = buildDistrict1Backdrop(scene, ROW_SIZE);
+  // Old Saigon apartment blocks on three sides, wires, parked bikes, Minh & Thy dancing
+  const district = buildAlleyBackdrop(scene, ROW_SIZE, ROAD_ROWS);
 
 
-  for (let r = -1; r <= 10; r++) {
+  // The street: worn asphalt lanes and concrete curbs (the far curb is GEM Center's)
+  for (let r = -1; r <= 8; r++) {
     const z = -r * ROW_SIZE;
     const isRoad = ROAD_ROWS.includes(r);
-    const isFinish = r >= 8;
-    // Asphalt lanes, warm Saigon sidewalk tiles between them, red carpet at GEM Center
-    const col = isFinish ? 0xa3242a : isRoad ? 0x3a4140 : 0xcfae8c;
-
     const strip = new THREE.Mesh(
-      new THREE.BoxGeometry(36, 0.3, ROW_SIZE - 0.05),
-      new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 })
+      new THREE.BoxGeometry(ALLEY.WALL_X * 2, 0.3, ROW_SIZE - 0.04),
+      new THREE.MeshStandardMaterial({ color: isRoad ? 0x5b5f60 : 0xbfb6a6, roughness: 0.9 })
     );
     strip.position.set(0, -0.15, z);
     strip.receiveShadow = true;
     scene.add(strip);
-    if (!isRoad && !isFinish) {
-      // Sidewalk tile seams
-      for (let x = -15; x <= 15; x += 1.1) {
-        const seam = new THREE.Mesh(new THREE.PlaneGeometry(0.03, ROW_SIZE - 0.1), new THREE.MeshBasicMaterial({ color: 0xb8936f }));
+    if (isRoad) {
+      for (let x = -11; x <= 11; x += 2.6) {
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.1), new THREE.MeshBasicMaterial({ color: 0xcfc9bb }));
+        dash.rotation.x = -Math.PI / 2;
+        dash.position.set(x, 0.02, z + ROW_SIZE / 2);
+        scene.add(dash);
+      }
+    } else {
+      for (let x = -12; x <= 12; x += 1.2) {
+        const seam = new THREE.Mesh(new THREE.PlaneGeometry(0.03, ROW_SIZE - 0.1), new THREE.MeshBasicMaterial({ color: 0xa39a8a }));
         seam.rotation.x = -Math.PI / 2;
         seam.position.set(x, 0.005, z);
         scene.add(seam);
       }
     }
-    // Palms & red lanterns lining both sides of the boulevard (like the scooter ride)
-    if (r === 0 || r === 4 || r === 9) {
-      [-7.6, 7.6].forEach((px) => {
-        const palm = makePalm(3.8);
-        palm.position.set(px, 0, z);
-        shadowize(palm, true, false);
-        scene.add(palm);
-        const lantern = makeLantern(0.28);
-        lantern.position.set(px * 0.84, 2.7, z);
-        scene.add(lantern);
-      });
-    }
-
-    if (isRoad) {
-      for (let x = -14; x <= 14; x += 3.0) {
-        const dash = new THREE.Mesh(
-          new THREE.PlaneGeometry(1.3, 0.14),
-          new THREE.MeshBasicMaterial({ color: 0xfcf8f5 })
-        );
-        dash.rotation.x = -Math.PI / 2;
-        dash.position.set(x, 0.02, z + ROW_SIZE / 2);
-        scene.add(dash);
-      }
-    }
-
-    if (r === 4) {
-      scene.add(makeStringLights([-7.4, 3.6, z], [7.4, 3.6, z], 18, 0.6));
-    }
   }
 
-  // Grand 3D GEM Center Red Carpet Arch at Row 8!
-  const archZ = -8 * ROW_SIZE;
-  const pillarMat = new THREE.MeshStandardMaterial({ color: 0xfcf8f5, roughness: 0.4 });
-  [-5.2, 5.2].forEach((x) => {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5.5, 0.8), pillarMat);
-    p.position.set(x, 2.75, archZ);
-    scene.add(p);
-  });
-  const archSignCanvas = document.createElement('canvas');
-  archSignCanvas.width = 512;
-  archSignCanvas.height = 88;
-  const ag = archSignCanvas.getContext('2d');
-  ag.fillStyle = '#0a3d1f';
-  ag.fillRect(0, 0, 512, 88);
-  ag.strokeStyle = '#e0b354';
-  ag.lineWidth = 6;
-  ag.strokeRect(5, 5, 502, 78);
-  ag.fillStyle = '#fcf8f5';
-  ag.font = 'bold 34px Georgia, serif';
-  ag.textAlign = 'center';
-  ag.textBaseline = 'middle';
-  ag.fillText('★ GEM CENTER · FLOOR 5 ★', 256, 44);
-  const archBeam = new THREE.Mesh(
-    new THREE.BoxGeometry(11.4, 1.4, 0.7),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(archSignCanvas) })
-  );
-  archBeam.position.set(0, 5.1, archZ);
-  scene.add(archBeam);
-
   // Wedding guest in a forest-green suit
-  const guest = makePerson({ who: 'minh', top: 0x0a3d1f, bottom: 0x0a2a16, accent: 0xe0b354 });
+  const guest = makePerson({ who: 'guest', outfit: 'suit', hairStyle: 'short', top: 0x0a3d1f, bottom: 0x0a2a16, accent: 0xe0b354 });
   const dizzyStars = makeDizzyStars(0.4);
   scene.add(dizzyStars);
   // Traffic lights along the left kerb: green → yellow → red as rush hour builds
@@ -896,52 +913,10 @@ function runCrossStreet3D(stage, ctx) {
   shadowize(guest, true, false);
   scene.add(guest);
 
-  // 3D Vehicles with glowing headlights
+  // Saigon traffic: motorbikes, and xe ba gác in the busy lanes (makeAlleyVehicle)
   const vehicles = [];
-  const headLightMat = new THREE.MeshBasicMaterial({ color: 0xfff5c2 });
-  function makeVehicle(isCar, dir) {
-    const g = new THREE.Group();
-    if (isCar) {
-      const col = Math.random() < 0.5 ? 0x16a34a : 0xffffff;
-      const body = new THREE.Mesh(
-        new THREE.BoxGeometry(2.4, 0.75, 1.28),
-        new THREE.MeshStandardMaterial({ color: col, roughness: 0.3, metalness: 0.2 })
-      );
-      body.position.y = 0.48;
-      g.add(body);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.52, 1.05), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-      top.position.y = 1.04;
-      g.add(top);
-      [-0.4, 0.4].forEach((z) => {
-        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.24), headLightMat);
-        hl.position.set(1.22, 0.52, z);
-        g.add(hl);
-      });
-    } else {
-      const bikeCol = [0x168049, 0xdc2626, 0x2563eb, 0xeab308][Math.floor(Math.random() * 4)];
-      const bike = new THREE.Mesh(
-        new THREE.BoxGeometry(1.3, 0.5, 0.52),
-        new THREE.MeshStandardMaterial({ color: bikeCol, roughness: 0.35 })
-      );
-      bike.position.y = 0.36;
-      g.add(bike);
-      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), headLightMat);
-      hl.position.set(0.68, 0.56, 0);
-      g.add(hl);
-      const rider = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.19, 0.23, 0.58, 8),
-        new THREE.MeshStandardMaterial({ color: 0x168049 })
-      );
-      rider.position.y = 0.86;
-      g.add(rider);
-      const helm = new THREE.Mesh(new THREE.SphereGeometry(0.23, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfcf8f5 }));
-      helm.position.y = 1.3;
-      g.add(helm);
-    }
-    if (dir < 0) g.rotation.y = Math.PI;
-    shadowize(g, true, false);
-    return g;
-  }
+  const LANE_END = ALLEY.WALL_X + 5.5; // vehicles come and go through the passages
+  const makeVehicle = makeAlleyVehicle;
 
   // Progressive difficulty: every lane starts calm and slow; as time passes (and with
   // each crossing) traffic speeds up and extra bikes/cars join from off-screen.
@@ -970,7 +945,7 @@ function runCrossStreet3D(stage, ctx) {
       const want = v.base + Math.floor(difficulty * (v.max - v.base) + 0.15);
       if (v.rank >= want) return;
       // enter from the edge the lane flows from, only when there is a gap there
-      const entry = v.dir > 0 ? -16 : 16;
+      const entry = v.dir > 0 ? -LANE_END : LANE_END;
       const gap = v.halfW * 2 + 2.2;
       const clear = vehicles.every((o) => !o.on || o.row !== v.row || Math.abs(o.mesh.position.x - entry) > gap);
       if (!clear) return;
@@ -1091,8 +1066,8 @@ function runCrossStreet3D(stage, ctx) {
         zoomAcc = 0.35;
         shell.fx.sound.zoom();
       }
-      if (v.mesh.position.x > 16) v.mesh.position.x = -16;
-      if (v.mesh.position.x < -16) v.mesh.position.x = 16;
+      if (v.mesh.position.x > LANE_END) v.mesh.position.x = -LANE_END;
+      if (v.mesh.position.x < -LANE_END) v.mesh.position.x = LANE_END;
 
       if (phase === 'playing' && invuln <= 0 && knockT <= 0 && celebrateT <= 0 && v.row === row && Math.abs(v.mesh.position.x - guest.position.x) < v.halfW + 0.36) {
         // Hit by any vehicle: honk, a puff of smoke and a spin, then back at the
@@ -1167,9 +1142,9 @@ function runCrossStreet3D(stage, ctx) {
       }
     }
 
-    const camX = guest.position.x * 0.35 + (isPortrait() ? 0.6 : 2.6);
+    const camX = guest.position.x * 0.35 + (isPortrait() ? 0.4 : 1.2);
     camera.position.x += (camX - camera.position.x) * Math.min(1, dt * 6);
-    camera.position.y = 7.4;
+    camera.position.y = 7.8;
     camera.position.z += (guest.position.z + 7.6 - camera.position.z) * Math.min(1, dt * 6);
     if (shake > 0) {
       shake -= dt;
