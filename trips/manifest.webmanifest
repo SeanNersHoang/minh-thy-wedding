@@ -1,6 +1,6 @@
 {
-  "name": "Our Trips",
-  "short_name": "Trips",
+  "name": "WalkingWilliams",
+  "short_name": "WalkingWilliams",
   "description": "Upcoming flights and stays for Minh & Thy",
   "start_url": "./",
   "scope": "./",
