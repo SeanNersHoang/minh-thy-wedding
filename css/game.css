@@ -1472,32 +1472,6 @@ body.is-playing-3d {
   to { transform: none; }
 }
 
-/* Look switch on the arcade page */
-.style-switch {
-  display: inline-flex;
-  gap: 6px;
-  padding: 5px;
-  margin-top: 6px;
-  border-radius: 999px;
-  background: var(--bg-sage);
-}
-
-.style-btn {
-  border: none;
-  background: transparent;
-  padding: 8px 14px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--forest-muted);
-  cursor: pointer;
-}
-
-.style-btn.is-active {
-  background: var(--forest);
-  color: var(--bg-cream);
-}
-
 /* Storybook style: softer, warmer HUD to match the illustration */
 body.style-cozy .fs3d-pill {
   background: rgba(90, 59, 38, 0.72);

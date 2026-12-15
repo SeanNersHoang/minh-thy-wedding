@@ -1023,22 +1023,12 @@ export function makePerson(opts = {}) {
 // ============================================================================
 // COZY STORYBOOK STYLE (alternative look, from Minh & Thy's illustration):
 // flat cel shading, soft brown outlines, blue sky with cream clouds, paper
-// grain, and chibi Minh & Thy. Turn on with ?style=cozy (remembered), or
-// ?style=sunset to go back.
+// grain, and chibi Minh & Thy. This is the only look the games use.
 // ============================================================================
-const STYLE_KEY = 'minhThyGameStyle';
-
 export function getGameStyle() {
-  try {
-    const q = new URLSearchParams(window.location.search).get('style');
-    if (q === 'cozy' || q === 'sunset') {
-      localStorage.setItem(STYLE_KEY, q);
-      return q;
-    }
-    return localStorage.getItem(STYLE_KEY) === 'cozy' ? 'cozy' : 'sunset';
-  } catch (_) {
-    return 'sunset';
-  }
+  // One look for every game now (owner's pick): Storybook. The old Saigon Sunset
+  // look was removed; ?style= is ignored.
+  return 'cozy';
 }
 
 export function isCozy() {

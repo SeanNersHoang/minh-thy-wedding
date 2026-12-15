@@ -47,7 +47,9 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 
 ## Mini-game rendering
 
-- `installPostFX` in `js/engine-3d.js` (called by both game shells) adds the Hà Giang film's polish to every mini-game in both looks: soft glow (bloom), contact shading (GTAO, computers only), sharper shadows, and vignette + film grain in the Sunset look. Materials get `FX_DISPLAY` defines so colours match the plain render exactly. Pages need the `three/addons/` import map (game.html, playtest.html). `?fx=none` turns it off. See-through things (sprites, points, transparent cards) are hidden during the GTAO pass, otherwise they get a dark box around them.
+- One look only: Storybook (owner's pick; the old Saigon Sunset look and the arcade's look switch were removed). `getGameStyle()` always returns `'cozy'`, so `isCozy()` is always true and `?style=` is ignored. Sunset-only code paths in engine-3d.js are now unused.
+
+- `installPostFX` in `js/engine-3d.js` (called by both game shells) adds the Hà Giang film's polish to every mini-game: soft glow (bloom), contact shading (GTAO, computers only) and sharper shadows. Materials get `FX_DISPLAY` defines so colours match the plain render exactly. Pages need the `three/addons/` import map (game.html, playtest.html). `?fx=none` turns it off. See-through things (sprites, points, transparent cards) are hidden during the GTAO pass, otherwise they get a dark box around them.
 
 ## No pop-up text in the games (owner's rule: show, don't tell)
 

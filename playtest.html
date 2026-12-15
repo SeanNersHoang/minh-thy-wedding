@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Italiana&family=Lora:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/game.css?v=9" />
+  <link rel="stylesheet" href="css/game.css?v=10" />
 </head>
 <body>
   <header class="game-topbar">
@@ -28,12 +28,9 @@
         <span class="eyebrow-badge">6 Full-Screen 3D Games</span>
         <h1 class="display-title">Minh &amp; Thy<br />3D Playtest Studio</h1>
         <p class="lobby-subtitle">
-          Every game runs full-screen with phone-first controls, instant Replay, and Next Game cycling. Pick a look, then tap any card to play!
+          Every game runs full-screen with phone-first controls, instant Replay, and Next Game cycling. Tap any card to play!
         </p>
-        <div class="style-switch" role="group" aria-label="Game look">
-          <button type="button" class="style-btn" data-style="sunset">🌇 Saigon Sunset</button>
-          <button type="button" class="style-btn" data-style="cozy">🌿 Storybook</button>
-        </div>
+
       </div>
 
 
@@ -107,9 +104,9 @@
       }
     }
   </script>
-  <script type="module" src="js/games-3d-pack.js?v=39"></script>
-  <script type="module" src="js/games-3d-adventures.js?v=44"></script>
-  <script type="module" src="js/games-3d-romance.js?v=36"></script>
+  <script type="module" src="js/games-3d-pack.js?v=40"></script>
+  <script type="module" src="js/games-3d-adventures.js?v=45"></script>
+  <script type="module" src="js/games-3d-romance.js?v=37"></script>
   <script>
     (function () {
       'use strict';
@@ -212,27 +209,6 @@
         btn.addEventListener('click', () => launch(btn.dataset.game));
       });
 
-      // Look switch: Saigon Sunset (default) or the cozy Storybook style. Remembered on this device.
-      function currentStyle() {
-        const q = new URLSearchParams(window.location.search).get('style');
-        if (q === 'cozy' || q === 'sunset') {
-          try { localStorage.setItem('minhThyGameStyle', q); } catch (_) {}
-          return q;
-        }
-        try { return localStorage.getItem('minhThyGameStyle') === 'cozy' ? 'cozy' : 'sunset'; } catch (_) { return 'sunset'; }
-      }
-      const activeStyle = currentStyle();
-      document.querySelectorAll('.style-btn').forEach((b) => {
-        b.classList.toggle('is-active', b.dataset.style === activeStyle);
-        b.setAttribute('aria-pressed', b.dataset.style === activeStyle ? 'true' : 'false');
-        b.addEventListener('click', () => {
-          if (b.dataset.style === activeStyle) return;
-          const url = new URL(window.location.href);
-          url.searchParams.set('style', b.dataset.style);
-          url.searchParams.delete('game');
-          window.location.href = url.toString();
-        });
-      });
       const paramGame = new URLSearchParams(window.location.search).get('game');
       if (GAME_MAP[paramGame]) launch(paramGame);
     })();
