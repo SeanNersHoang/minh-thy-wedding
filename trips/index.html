@@ -6,7 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>WalkingWilliams</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#f6f1e9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#16130f" media="(prefers-color-scheme: dark)">
@@ -76,6 +77,14 @@
   .next .count { text-align: right; font-variant-numeric: tabular-nums; }
   .next .count b { font-family: var(--serif); font-size: 30px; font-weight: 600; display: block; line-height: 1; }
 
+  .review { background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; }
+  .review-h { font-weight: 600; font-size: 14px; }
+  .review-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .review-row a { flex: 1; min-width: 0; color: var(--ink); text-decoration: none; font-size: 14px; }
+  .review-row a b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .review-row a span { color: var(--muted); font-size: 12px; }
+  header.top { flex-wrap: wrap; }
+  header.top .icon-btn { white-space: nowrap; }
   .alert { background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 11px 14px; font-size: 14px; margin-bottom: 18px; line-height: 1.4; }
 
   /* Trip cards */
@@ -155,6 +164,7 @@
     </div>
     <div style="display:flex;gap:8px">
       <button class="icon-btn install" id="installBtn">Install app</button>
+      <button class="icon-btn" id="gmailBtn" title="Add new bookings from your Gmail">Sync from Gmail</button>
       <button class="icon-btn" id="lockBtn" title="Sign out and clear this device">Sign out</button>
     </div>
   </header>
@@ -169,6 +179,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
+<script src="gmail-sync.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (() => {
@@ -196,8 +207,12 @@
       })();
     });
   }
-  async function getToken(interactive) {
-    if (token && Date.now() < tokenExp - 60e3) return token;
+  // Reading trips needs Drive read access only. "Sync from Gmail" asks, the first
+  // time it's used, for Gmail read access and permission to save to Drive.
+  const SYNC_SCOPE = "https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/gmail.readonly";
+  let canSync = false;
+  async function getToken(interactive, wantSync) {
+    if (token && Date.now() < tokenExp - 60e3 && (!wantSync || canSync)) return token;
     if (!CFG.GOOGLE_CLIENT_ID || CFG.GOOGLE_CLIENT_ID.startsWith("PASTE_")) throw new Error("Google sign-in isn't set up yet: add the client ID to config.js.");
     await gisReady();
     if (!tokenClient) {
@@ -206,15 +221,20 @@
         callback: (r) => {
           const p = pending; pending = null; if (!p) return;
           if (r.error) return p.rej(new Error(r.error_description || r.error));
-          token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; p.res(token);
+          token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000;
+          canSync = google.accounts.oauth2.hasGrantedAllScopes(r, ...SYNC_SCOPE.split(" "));
+          if (p.wantSync && !canSync) return p.rej(new Error("To sync, allow access to Gmail and Google Drive when Google asks."));
+          p.res(token);
         },
         error_callback: (e) => { const p = pending; pending = null; p?.rej(new Error(e.type === "popup_closed" ? "Sign-in was closed." : "Sign-in didn't finish.")); },
       });
     }
     return new Promise((res, rej) => {
-      pending = { res, rej };
+      pending = { res, rej, wantSync };
       const hint = store.get(HINT);
-      tokenClient.requestAccessToken({ prompt: interactive ? (hint ? "" : "select_account") : "none", login_hint: hint || undefined });
+      const opts = { prompt: interactive ? (hint ? "" : "select_account") : "none", login_hint: hint || undefined };
+      if (wantSync) Object.assign(opts, { scope: SYNC_SCOPE, include_granted_scopes: true, prompt: "" });
+      tokenClient.requestAccessToken(opts);
     });
   }
   async function fetchTrips(interactive) {
@@ -230,6 +250,17 @@
       if (who?.user?.emailAddress) store.set(HINT, who.user.emailAddress);
     } catch {}
     return data;
+  }
+  async function readDriveData(tok) {
+    const r = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(CFG.DRIVE_FILE_ID) + "?alt=media&supportsAllDrives=true", { headers: { Authorization: "Bearer " + tok } });
+    if (!r.ok) throw new Error("Couldn't read the trips file from Drive (" + r.status + ").");
+    return r.json();
+  }
+  async function writeDriveData(tok, data) {
+    const r = await fetch("https://www.googleapis.com/upload/drive/v3/files/" + encodeURIComponent(CFG.DRIVE_FILE_ID) + "?uploadType=media&supportsAllDrives=true", {
+      method: "PATCH", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify(data, null, 2) });
+    if (r.status === 403) throw new Error("This account can't edit the trips file. Ask Minh to share the folder with edit access.");
+    if (!r.ok) throw new Error("Couldn't save to Drive (" + r.status + ").");
   }
 
   // ---------- time helpers ----------
@@ -395,7 +426,12 @@
         <div class="count"><b>${rel.n}</b>${rel.u}</div></div>`;
     } else $("#next").innerHTML = "";
     const dl = deadlines(upcoming);
-    $("#alerts").innerHTML = dl.map((d) => `<div class="alert">⏰ ${d}</div>`).join("");
+    const review = data.review || [];
+    $("#alerts").innerHTML = dl.map((d) => `<div class="alert">⏰ ${d}</div>`).join("") + (review.length ? `<div class="review">
+      <div class="review-h">${review.length} booking email${review.length === 1 ? "" : "s"} to add by hand</div>
+      <div class="sub" style="margin:2px 0 8px">Sync found these but couldn't read them. Add them in Drive or ask Claude, then tap Done.</div>
+      ${review.map((r) => `<div class="review-row"><a href="${esc(r.link)}" target="_blank" rel="noopener"><b>${esc(r.subject)}</b><span>${esc(r.from)} · ${esc(r.date)} · ${esc(r.account.split("@")[0])}</span></a>
+        <button class="icon-btn" data-dismiss="${esc(r.id)}">Done</button></div>`).join("")}</div>` : "");
 
     $("#upcoming").innerHTML = upcoming.length ? upcoming.map((t, i) => renderTrip(t, i === 0)).join("")
       : `<p class="sub">No upcoming trips.</p>`;
@@ -444,8 +480,45 @@
     } finally { btn.disabled = false; }
   }
 
+  let syncing = false;
+  async function gmailSync() {
+    if (syncing) return; syncing = true;
+    const btn = $("#gmailBtn"); btn.disabled = true; btn.textContent = "Syncing…";
+    try {
+      const tok = await getToken(true, true);
+      const email = store.get(HINT) || "me";
+      const res = await WWSync.run({
+        token: tok, email,
+        readData: () => readDriveData(tok),
+        writeData: (d) => writeDriveData(tok, d),
+        onProgress: (m) => setStatus(esc(m)),
+      });
+      const synced = Date.now();
+      store.set(CACHE, { data: res.data, synced });
+      showApp(res.data);
+      const added = res.changes.length ? res.changes.slice(0, 4).join(" · ") + (res.changes.length > 4 ? ` · +${res.changes.length - 4} more` : "") : "No new bookings";
+      setStatus(`Gmail sync done: ${esc(added)}${res.review ? ` · ${res.review} to check` : ""} · <button id="refreshBtn">Refresh</button>${driveLink()}`);
+      toast(res.changes.length ? `Updated ${res.changes.length} thing${res.changes.length === 1 ? "" : "s"}` : "You're up to date");
+    } catch (err) {
+      setStatus(`Gmail sync didn't finish: ${esc(err.detail || err.message)} <button id="refreshBtn">Refresh</button>`);
+    } finally { syncing = false; btn.disabled = false; btn.textContent = "Sync from Gmail"; }
+  }
+  async function dismissReview(id) {
+    try {
+      const tok = await getToken(true, true);
+      const data = await readDriveData(tok);
+      data.review = (data.review || []).filter((r) => r.id !== id);
+      await writeDriveData(tok, data);
+      store.set(CACHE, { data, synced: Date.now() }); render(data);
+    } catch (err) { toast(err.message); }
+  }
+
   $("#signInBtn").addEventListener("click", () => sync(true));
-  document.addEventListener("click", (e) => { if (e.target.id === "refreshBtn") sync(true); });
+  $("#gmailBtn").addEventListener("click", gmailSync);
+  document.addEventListener("click", (e) => {
+    if (e.target.id === "refreshBtn") sync(true);
+    const d = e.target.closest("[data-dismiss]"); if (d) dismissReview(d.dataset.dismiss);
+  });
   $("#lockBtn").addEventListener("click", () => {
     if (token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(token, () => {});
     token = null; store.del(CACHE); store.del(HINT); showLock();

@@ -1,9 +1,9 @@
 // Offline support. App shell is cache-first; trip data is network-first so
 // updates show up as soon as you're online, with the cached copy as fallback.
-const VERSION = "trips-v2";
+const VERSION = "trips-v3";
 // Trip data never passes through here: it comes from Google Drive (another
 // origin) and is kept only in the page's own storage after sign-in.
-const SHELL = ["./", "index.html", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
+const SHELL = ["./", "index.html", "config.js", "gmail-sync.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
