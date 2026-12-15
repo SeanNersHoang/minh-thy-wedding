@@ -20,6 +20,107 @@ import {
   makeDizzyStars
 } from './engine-3d.js?v=21';
 
+
+// ----------------------------------------------------------------------------
+// The axe swing (both Timber! versions). A real chop in four beats:
+//   wind-up  — the axe goes back over Minh's shoulder, he leans back and crouches
+//   strike   — it whips down and across into the trunk, accelerating, his body
+//              twisting into it, with a white swoosh arc behind the blade
+//   impact   — `onImpact` fires (the trunk shudders, chips fly), the axe bites
+//   recoil   — it bounces off the wood and settles with a little wobble
+// Tapping fast skips most of the wind-up so the axe never lags behind the taps.
+// ----------------------------------------------------------------------------
+function makeAxeSwing(lumber, axePivot, body) {
+  const UP = 1.0; // wind-up angle (axe back over the shoulder)
+  const HIT = -1.7; // strike angle (blade into the trunk)
+  const W = 0.07;
+  const S = 0.055;
+  const R = 0.26;
+  let t = -1;
+  let from = 0;
+  let wind = W;
+  let impacted = true;
+  let onImpact = null;
+  let idleT = 0;
+  const bodyBase = body ? { ry: body.rotation.y, y: body.position.y, s: body.scale.x } : null;
+
+  // swoosh trail: a fading arc swept by the blade
+  const trail = new THREE.Mesh(
+    new THREE.RingGeometry(0.62, 1.12, 24, 1, -0.2, UP - HIT + 0.2),
+    new THREE.MeshBasicMaterial({ color: 0xfffbea, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
+  );
+  trail.rotation.z = Math.PI / 2 + HIT;
+  trail.position.copy(axePivot.position);
+  trail.position.z += 0.05;
+  trail.renderOrder = 5;
+  lumber.add(trail);
+
+  const easeOut = (x) => 1 - (1 - x) * (1 - x);
+  const easeIn = (x) => x * x * x;
+
+  return {
+    start(cb) {
+      onImpact = cb || null;
+      from = axePivot.rotation.z;
+      // mid-swing re-tap: only a short wind-up from wherever the axe is
+      wind = t >= 0 && t < W + S + R ? 0.025 : W;
+      t = 0;
+      impacted = false;
+    },
+    get busy() {
+      return t >= 0;
+    },
+    update(dt, clockT) {
+      let ang;
+      let lean = 0;
+      let crouch = 0;
+      let twist = 0;
+      if (t < 0) {
+        idleT += dt;
+        ang = Math.sin(clockT * 3) * 0.08;
+        trail.material.opacity = Math.max(0, trail.material.opacity - dt * 8);
+      } else {
+        t += dt;
+        if (t < wind) {
+          const k = easeOut(t / wind);
+          ang = from + (UP - from) * k;
+          lean = 0.1 * k;
+          crouch = 0.05 * k;
+          twist = -0.25 * k;
+        } else if (t < wind + S) {
+          const k = easeIn((t - wind) / S);
+          ang = UP + (HIT - UP) * k;
+          lean = 0.1 - 0.28 * k;
+          crouch = 0.05 - 0.07 * k;
+          twist = -0.25 + 0.6 * k;
+          trail.material.opacity = 0.7 * Math.min(1, k * 2);
+        } else {
+          if (!impacted) {
+            impacted = true;
+            if (onImpact) onImpact();
+          }
+          const r = t - wind - S;
+          // bounce off the wood, then settle back to the ready pose
+          const settle = Math.min(1, r / R);
+          ang = HIT + (0 - HIT) * easeOut(settle) + Math.sin(r * 34) * Math.exp(-r * 16) * 0.22;
+          lean = -0.18 * (1 - settle);
+          crouch = -0.02 * (1 - settle);
+          twist = 0.35 * (1 - settle);
+          trail.material.opacity = Math.max(0, 0.7 - r * 7);
+          if (r >= R) t = -1;
+        }
+      }
+      axePivot.rotation.z = ang;
+      if (body) {
+        body.rotation.z = -lean;
+        body.rotation.y = bodyBase.ry + twist;
+        body.position.y = bodyBase.y - crouch * 0.6;
+        body.scale.set(bodyBase.s * (1 + crouch * 0.6), bodyBase.s * (1 - crouch), bodyBase.s * (1 + crouch * 0.6));
+      }
+    }
+  };
+}
+
 // ============================================================================
 // 4. TIMBER! — MINH'S WOOD CHOPPER (Timberman-Style 3D Lumberjack in Tahoe Sunset!)
 // ============================================================================
@@ -154,10 +255,12 @@ export function runWoodChop3D(stage, ctx) {
   axePivot.add(axeBlade);
   lumber.add(axePivot);
 
+  let minhBody = lBody;
   if (isCozy()) {
     // Storybook Minh holds the axe instead of the simple lumberjack figure
     [lBody, lHead, lBeanie].forEach((m) => lumber.remove(m));
     const chibiMinh = makeChibi({ who: 'minh' });
+    minhBody = chibiMinh;
     chibiMinh.scale.setScalar(0.92);
     chibiMinh.rotation.y = 0.5;
     lumber.add(chibiMinh);
@@ -166,6 +269,8 @@ export function runWoodChop3D(stage, ctx) {
   lumber.position.set(-1.95, 0, 0.25);
   lumber.scale.set(1.45, 1.45, 1.45);
   scene.add(lumber);
+  const swing = makeAxeSwing(lumber, axePivot, minhBody);
+  let trunkJolt = 0;
   // spinning stars over Minh's head after a branch bonk
   const dizzy = makeDizzyStars(0.45);
   scene.add(dizzy);
@@ -240,7 +345,6 @@ export function runWoodChop3D(stage, ctx) {
 
   let phase = 'ready';
   let side = -1; // -1 = left, 1 = right
-  let swingAnim = 0;
   let stunTimer = 0;
   let shake = 0;
   let score = 0;
@@ -257,7 +361,10 @@ export function runWoodChop3D(stage, ctx) {
     side = chosenSide;
     lumber.position.x = side * 1.95;
     lumber.scale.x = side === -1 ? 1.45 : -1.45;
-    swingAnim = 1;
+    swing.start(() => {
+      trunkJolt = 1;
+      shake = Math.max(shake, 0.06);
+    });
 
     // Check if current bottom segment has a branch right over the player!
     if (segments[0].branch === side) {
@@ -365,12 +472,12 @@ export function runWoodChop3D(stage, ctx) {
     });
 
     // Axe chop swing animation
-    if (swingAnim > 0) {
-      swingAnim = Math.max(0, swingAnim - dt * 8.5);
-      axePivot.rotation.z = -Math.sin(swingAnim * Math.PI) * 1.45;
-    } else {
-      axePivot.rotation.z = Math.sin(t * 3) * 0.08;
-    }
+    swing.update(dt, t);
+    // the trunk shudders where the axe bit
+    if (trunkJolt > 0) {
+      trunkJolt = Math.max(0, trunkJolt - dt * 6);
+      treeGroup.position.x = Math.sin(trunkJolt * 40) * 0.07 * trunkJolt * -side;
+    } else treeGroup.position.x = 0;
 
     if (stunTimer > 0) {
       stunTimer = Math.max(0, stunTimer - dt);
@@ -531,6 +638,8 @@ export function runWoodChop3DV2(stage, ctx) {
   lumber.scale.setScalar(1.45);
   shadowize(lumber);
   scene.add(lumber);
+  const swing = makeAxeSwing(lumber, axePivot, chibiMinh);
+  let jolt = 0;
   const dizzy = makeDizzyStars(0.45);
   scene.add(dizzy);
   let dizzyT = 0;
@@ -684,7 +793,6 @@ export function runWoodChop3DV2(stage, ctx) {
   let cur = 0; // index of the tree being chopped
   let phase = 'ready';
   let side = -1;
-  let swingAnim = 0;
   let stunTimer = 0;
   let shake = 0;
   let score = 0;
@@ -717,7 +825,10 @@ export function runWoodChop3DV2(stage, ctx) {
     if (!T || T.fall) return;
     side = chosen;
     placeLumber();
-    swingAnim = 1;
+    swing.start(() => {
+      jolt = 1;
+      shake = Math.max(shake, 0.06);
+    });
     const seg = T.segs[0];
     if (seg.branch === side) return bonk(T);
     if (seg.hp > 1) {
@@ -726,8 +837,6 @@ export function runWoodChop3DV2(stage, ctx) {
       shell.fx.sound.thud();
       particles.burst(new THREE.Vector3(T.x + side * 0.6, 1.1, 0.6), 0x6b4a2c, 8);
       if (seg.mesh.userData.burl) seg.mesh.userData.burl.scale.multiplyScalar(0.7);
-      seg.mesh.position.x = side * -0.08;
-      setTimeout(() => (seg.mesh.position.x = 0), 90);
       return;
     }
     T.segs.shift();
@@ -870,11 +979,11 @@ export function runWoodChop3DV2(stage, ctx) {
       }
     }
 
-    if (swingAnim > 0) {
-      swingAnim = Math.max(0, swingAnim - dt * 8.5);
-      axePivot.rotation.z = -Math.sin(swingAnim * Math.PI) * 1.45;
-    } else {
-      axePivot.rotation.z = Math.sin(t * 3) * 0.08;
+    swing.update(dt, t);
+    const TT = trees[cur];
+    if (jolt > 0 && TT && !TT.fall) {
+      jolt = Math.max(0, jolt - dt * 6);
+      TT.segs.forEach((sg) => (sg.mesh.position.x = Math.sin(jolt * 40) * 0.07 * jolt * -side));
     }
     if (stunTimer > 0) {
       stunTimer = Math.max(0, stunTimer - dt);
