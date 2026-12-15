@@ -7,7 +7,7 @@
 // Neither value is a secret: the client ID only identifies the app, and the
 // Drive file can only be read by Google accounts it has been shared with.
 window.TRIPS_CONFIG = {
-  GOOGLE_CLIENT_ID: "PASTE_CLIENT_ID_HERE.apps.googleusercontent.com",
+  GOOGLE_CLIENT_ID: "582659468547-ial81keb5v44f2k0mbi3787tn59do9e5.apps.googleusercontent.com",
   DRIVE_FILE_ID: "1cFZ5KVQ-rvsaeZTsfFmG7GcfCafCzZiJ",
   DRIVE_FOLDER_URL: "https://drive.google.com/drive/folders/1aHu-nOeDDDKfE0Hd9ycT-2DIyxKjMIVL"
 };
