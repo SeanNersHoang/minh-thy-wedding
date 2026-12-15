@@ -17,7 +17,7 @@ import {
   isCozy,
   makeChibi,
   makeDizzyStars
-} from './engine-3d.js?v=18';
+} from './engine-3d.js?v=19';
 
 // ============================================================================
 // 4. TIMBER! — MINH'S WOOD CHOPPER (Timberman-Style 3D Lumberjack in Tahoe Sunset!)
