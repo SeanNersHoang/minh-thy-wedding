@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Our Trips</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f6f1e9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16130f" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Trips">
+<style>
+  :root {
+    --bg: #f6f1e9;
+    --card: #fffdf9;
+    --ink: #1f1a14;
+    --muted: #7a6f62;
+    --line: #e6ddd0;
+    --accent: #d9692b;
+    --warn-bg: #fff3df;
+    --warn-ink: #8a5310;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(60,40,20,.06), 0 4px 16px rgba(60,40,20,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16130f; --card: #211d18; --ink: #f1e9dd; --muted: #a3978a; --line: #342e27;
+      --warn-bg: #3a2a12; --warn-ink: #f3c98a;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button { font: inherit; color: inherit; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 20px 18px 64px; }
+  [hidden] { display: none !important; }
+
+  /* Lock screen */
+  #lock { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .lock-card { width: 100%; max-width: 360px; text-align: center; }
+  .lock-card img { width: 72px; height: 72px; border-radius: 18px; box-shadow: var(--shadow); }
+  .lock-card h1 { font-family: var(--serif); font-weight: 600; font-size: 34px; margin: 18px 0 4px; letter-spacing: -.01em; }
+  .lock-card p { color: var(--muted); margin: 0 0 24px; }
+  .field { display: flex; gap: 8px; }
+  .field input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); outline: none; }
+  .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+  .btn { border: 0; border-radius: 12px; padding: 13px 18px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .gbtn { display: inline-flex; align-items: center; gap: 10px; background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 13px 22px; }
+  .gbtn:hover { border-color: var(--muted); }
+  .hint { font-size: 13px; margin-top: 16px !important; }
+  .status { color: var(--muted); font-size: 13px; margin: -8px 0 16px; }
+  .status a, .status button { color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; font-size: 13px; text-decoration: underline; }
+  .err { color: #c2412d; font-size: 14px; min-height: 20px; margin-top: 10px; }
+
+  /* Header */
+  header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 8px 0 18px; }
+  header.top h1 { font-family: var(--serif); font-weight: 600; font-size: 36px; margin: 0; letter-spacing: -.015em; }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .icon-btn { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .icon-btn:hover { color: var(--ink); }
+
+  /* Next-up banner */
+  .next { background: var(--ink); color: var(--bg); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .next .k { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+  .next .v { font-family: var(--serif); font-size: 20px; margin-top: 2px; }
+  .next .count { text-align: right; font-variant-numeric: tabular-nums; }
+  .next .count b { font-family: var(--serif); font-size: 30px; font-weight: 600; display: block; line-height: 1; }
+
+  .alert { background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 11px 14px; font-size: 14px; margin-bottom: 18px; line-height: 1.4; }
+
+  /* Trip cards */
+  .trip { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
+  .trip-head { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; background: none; border: 0; padding: 18px; cursor: pointer; }
+  .stripe { width: 6px; align-self: stretch; border-radius: 6px; flex: none; }
+  .trip-head .t { flex: 1; min-width: 0; }
+  .trip-head h2 { font-family: var(--serif); font-weight: 600; font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .trip-head .meta { color: var(--muted); font-size: 14px; margin-top: 3px; }
+  .pill { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); white-space: nowrap; }
+  .chev { color: var(--muted); transition: transform .2s; flex: none; }
+  .trip.open .chev { transform: rotate(90deg); }
+  .trip-body { border-top: 1px solid var(--line); padding: 6px 18px 18px; }
+
+  .day { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+
+  /* Items */
+  .item { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; background: var(--card); }
+  .item .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .kind { font-size: 12px; color: var(--muted); }
+  .kind b { color: var(--ink); font-weight: 600; }
+  .route { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 10px 0 6px; }
+  .route .ap { min-width: 0; }
+  .route .ap:last-child { text-align: right; }
+  .code { font-family: var(--serif); font-size: 32px; font-weight: 600; letter-spacing: .01em; line-height: 1; }
+  .city { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .time { font-size: 17px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .time small { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .mid { text-align: center; color: var(--muted); font-size: 12px; }
+  .mid .plane { display: block; font-size: 18px; color: var(--c); }
+  .details { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .details span b { color: var(--ink); font-weight: 600; }
+  .copy { font-family: var(--mono); font-size: 13px; font-weight: 600; background: color-mix(in srgb, var(--c) 10%, transparent); color: var(--ink); border: 1px dashed color-mix(in srgb, var(--c) 45%, transparent); border-radius: 8px; padding: 3px 8px; cursor: pointer; }
+  .copy.done { border-style: solid; }
+  .hname { font-family: var(--serif); font-size: 20px; font-weight: 600; margin: 6px 0 2px; }
+  .addr { font-size: 14px; color: var(--muted); text-decoration: none; }
+  .addr:hover { text-decoration: underline; }
+  .stay { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
+  .stay > div { background: color-mix(in srgb, var(--c) 7%, transparent); border-radius: 10px; padding: 9px 11px; }
+  .stay .k { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .stay .v { font-weight: 600; margin-top: 2px; font-size: 15px; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+  .deadline { display: inline-block; margin-top: 8px; font-size: 13px; background: var(--warn-bg); color: var(--warn-ink); padding: 5px 9px; border-radius: 8px; }
+  .item.event { border-style: solid; background: color-mix(in srgb, var(--c) 6%, var(--card)); }
+  .item.gap { border-style: dashed; background: transparent; color: var(--muted); font-size: 14px; padding: 11px 14px; }
+  .item a { color: var(--c); }
+
+  .section-title { font-family: var(--serif); font-size: 18px; color: var(--muted); margin: 30px 0 12px; font-weight: 600; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 30px; line-height: 1.6; }
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .install { display: none; }
+  .install.show { display: inline-block; }
+</style>
+</head>
+<body>
+
+<section id="lock">
+  <div class="lock-card">
+    <img src="icons/icon-192.png" alt="">
+    <h1>Our Trips</h1>
+    <p>Flights and stays for Minh &amp; Thy</p>
+    <button class="btn gbtn" id="signInBtn" type="button">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      Sign in with Google
+    </button>
+    <p class="hint">Use the Google account that the trips folder is shared with.</p>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+</section>
+
+<main id="app" class="wrap" hidden>
+  <header class="top">
+    <div>
+      <h1>Our Trips</h1>
+      <div class="sub" id="summary"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="icon-btn install" id="installBtn">Install app</button>
+      <button class="icon-btn" id="lockBtn" title="Sign out and clear this device">Sign out</button>
+    </div>
+  </header>
+  <div class="status" id="status"></div>
+  <div id="next"></div>
+  <div id="alerts"></div>
+  <div id="upcoming"></div>
+  <div id="past"></div>
+  <footer id="foot"></footer>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(() => {
+  const CFG = window.TRIPS_CONFIG || {};
+  const SCOPE = "https://www.googleapis.com/auth/drive.readonly";
+  const CACHE = "trips.cache.v1";   // last copy of the data, for offline use
+  const HINT = "trips.email.v1";    // remembered account, so re-sign-in is one tap
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+
+  // ---------- Google sign-in + Drive ----------
+  let token = null, tokenExp = 0, tokenClient = null, pending = null;
+  function gisReady() {
+    return new Promise((res, rej) => {
+      const t0 = Date.now();
+      (function wait() {
+        if (window.google?.accounts?.oauth2) return res();
+        if (Date.now() - t0 > 10000) return rej(new Error("Couldn't reach Google sign-in. Check your connection."));
+        setTimeout(wait, 100);
+      })();
+    });
+  }
+  async function getToken(interactive) {
+    if (token && Date.now() < tokenExp - 60e3) return token;
+    if (!CFG.GOOGLE_CLIENT_ID || CFG.GOOGLE_CLIENT_ID.startsWith("PASTE_")) throw new Error("Google sign-in isn't set up yet: add the client ID to config.js.");
+    await gisReady();
+    if (!tokenClient) {
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: CFG.GOOGLE_CLIENT_ID, scope: SCOPE,
+        callback: (r) => {
+          const p = pending; pending = null; if (!p) return;
+          if (r.error) return p.rej(new Error(r.error_description || r.error));
+          token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; p.res(token);
+        },
+        error_callback: (e) => { const p = pending; pending = null; p?.rej(new Error(e.type === "popup_closed" ? "Sign-in was closed." : "Sign-in didn't finish.")); },
+      });
+    }
+    return new Promise((res, rej) => {
+      pending = { res, rej };
+      const hint = store.get(HINT);
+      tokenClient.requestAccessToken({ prompt: interactive ? (hint ? "" : "select_account") : "none", login_hint: hint || undefined });
+    });
+  }
+  async function fetchTrips(interactive) {
+    const tok = await getToken(interactive);
+    const base = "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(CFG.DRIVE_FILE_ID);
+    const r = await fetch(base + "?alt=media&supportsAllDrives=true", { headers: { Authorization: "Bearer " + tok } });
+    if (r.status === 401) { token = null; throw new Error("Your Google session expired. Sign in again."); }
+    if (r.status === 403 || r.status === 404) throw new Error("This Google account can't open the trips file. Sign in with the account the “Minh & Thy Trips” folder is shared with.");
+    if (!r.ok) throw new Error("Google Drive returned an error (" + r.status + ").");
+    const data = await r.json();
+    try {
+      const who = await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)", { headers: { Authorization: "Bearer " + tok } }).then((x) => x.json());
+      if (who?.user?.emailAddress) store.set(HINT, who.user.emailAddress);
+    } catch {}
+    return data;
+  }
+
+  // ---------- time helpers ----------
+  // "2026-12-16T23:10" + IANA zone -> epoch ms
+  function zonedToUtc(local, tz) {
+    const [d, t = "00:00"] = local.split("T");
+    const [y, m, day] = d.split("-").map(Number);
+    const [hh, mm] = t.split(":").map(Number);
+    let guess = Date.UTC(y, m - 1, day, hh, mm);
+    for (let i = 0; i < 2; i++) {
+      const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23",
+        year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+        .formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+      const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute);
+      guess += Date.UTC(y, m - 1, day, hh, mm) - asUtc;
+    }
+    return guess;
+  }
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  function parts(local) { const [d, t] = local.split("T"); const [y, m, dd] = d.split("-").map(Number); return { y, m, d: dd, t }; }
+  function dateLabel(local, withYear) {
+    const p = parts(local); const w = DOW[new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay()];
+    return `${w}, ${MONTHS[p.m - 1]} ${p.d}${withYear ? ", " + p.y : ""}`;
+  }
+  function shortDate(local) { const p = parts(local); return `${MONTHS[p.m - 1]} ${p.d}`; }
+  function timeLabel(local) {
+    const t = parts(local).t; if (!t) return "";
+    let [h, m] = t.split(":").map(Number); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
+    return `${h}:${String(m).padStart(2, "0")} ${ap}`;
+  }
+  function range(a, b) {
+    const pa = parts(a), pb = parts(b);
+    if (pa.y === pb.y && pa.m === pb.m) return `${MONTHS[pa.m - 1]} ${pa.d} – ${pb.d}, ${pb.y}`;
+    if (pa.y === pb.y) return `${shortDate(a)} – ${shortDate(b)}, ${pb.y}`;
+    return `${shortDate(a)}, ${pa.y} – ${shortDate(b)}, ${pb.y}`;
+  }
+  function todayLocal() { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; }
+  function daysBetween(a, b) { const pa = parts(a), pb = parts(b); return Math.round((Date.UTC(pb.y, pb.m - 1, pb.d) - Date.UTC(pa.y, pa.m - 1, pa.d)) / 864e5); }
+  function relative(ms) {
+    const diff = ms - Date.now(); if (diff <= 0) return null;
+    const h = diff / 36e5; if (h < 1) return { n: Math.max(1, Math.round(diff / 6e4)), u: "min" };
+    if (h < 48) return { n: Math.round(h), u: Math.round(h) === 1 ? "hour" : "hours" };
+    const d = Math.round(h / 24); return { n: d, u: d === 1 ? "day" : "days" };
+  }
+
+  // ---------- rendering ----------
+  const itemStart = (it) => it.depart || it.checkin || it.start;
+  const copyBtn = (val, label) => `<button class="copy" data-copy="${esc(val)}" title="Copy ${esc(label || "")}">${esc(val)}</button>`;
+  const mapUrl = (a) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a);
+
+  const term = (t) => !t ? "" : " · " + (t.length <= 2 ? "T" + esc(t) : esc(t.replace("International", "Intl")) + " terminal");
+  function renderFlight(it) {
+    const seats = it.seats ? Object.entries(it.seats).map(([n, s]) => `${esc(n.split(" ")[0])} <b>${esc(s)}</b>`).join(" · ") : "";
+    const nextDay = parts(it.arrive).d !== parts(it.depart).d ? `<small> · ${shortDate(it.arrive)}</small>` : "";
+    return `<div class="item flight">
+      <div class="row"><div class="kind"><b>${esc(it.airline)}</b> · ${esc(it.flight)}</div><div class="kind">${esc(it.cabin || "")}</div></div>
+      <div class="route">
+        <div class="ap"><div class="code">${esc(it.from.code)}</div><div class="city">${esc(it.from.city)}${term(it.from.terminal)}</div><div class="time">${timeLabel(it.depart)}</div></div>
+        <div class="mid"><span class="plane">✈</span>${esc(it.duration || "")}</div>
+        <div class="ap"><div class="code">${esc(it.to.code)}</div><div class="city">${esc(it.to.city)}${term(it.to.terminal)}</div><div class="time">${timeLabel(it.arrive)}${nextDay}</div></div>
+      </div>
+      <div class="details">
+        <span>Confirmation ${copyBtn(it.confirmation, "confirmation")}</span>
+        ${seats ? `<span>Seats ${seats}</span>` : ""}
+        ${it.travelers ? `<span>${esc(it.travelers.join(" & "))}</span>` : ""}
+        ${it.ticket ? `<span>Ticket ${esc(it.ticket)}</span>` : ""}
+        ${it.aircraft ? `<span>${esc(it.aircraft)}</span>` : ""}
+      </div>
+      ${it.notes ? `<div class="note">${esc(it.notes)}</div>` : ""}
+    </div>`;
+  }
+  function renderHotel(it) {
+    let deadline = "";
+    if (it.deadline && it.tz) {
+      const ms = zonedToUtc(it.deadline, it.tz); const rel = relative(ms);
+      if (rel) deadline = `<div class="deadline">Free cancellation ends in ${rel.n} ${rel.u}</div>`;
+    }
+    return `<div class="item hotel">
+      <div class="row"><div class="kind"><b>Stay</b> · ${esc(it.via || "")}</div><div class="kind">${it.nights} night${it.nights === 1 ? "" : "s"}</div></div>
+      <div class="hname">${esc(it.name)}</div>
+      <a class="addr" href="${mapUrl(it.address)}" target="_blank" rel="noopener">${esc(it.address)} ↗</a>
+      <div class="stay">
+        <div><div class="k">Check in</div><div class="v">${dateLabel(it.checkin)}</div><div class="city">${timeLabel(it.checkin)}</div></div>
+        <div><div class="k">Check out</div><div class="v">${dateLabel(it.checkout)}</div><div class="city">${timeLabel(it.checkout)}</div></div>
+      </div>
+      <div class="details">
+        <span>Confirmation ${copyBtn(it.confirmation, "confirmation")}</span>
+        ${it.pin ? `<span>PIN ${copyBtn(it.pin, "PIN")}</span>` : ""}
+        ${it.total ? `<span>Total <b>${esc(it.total)}</b></span>` : ""}
+      </div>
+      <div class="note">${[it.rooms, it.guests, it.extras].filter(Boolean).map(esc).join(" · ")}</div>
+      ${it.cancellation ? `<div class="note">${esc(it.cancellation)}</div>` : ""}
+      ${deadline}
+    </div>`;
+  }
+  function renderEvent(it) {
+    return `<div class="item event">
+      <div class="row"><div class="kind"><b>Event</b> · ${esc(it.city || "")}</div><div class="kind">${shortDate(it.start)}${it.end && it.end !== it.start ? " – " + shortDate(it.end) : ""}</div></div>
+      <div class="hname">${esc(it.name)}</div>
+      ${it.details ? `<div class="note">${esc(it.details)}</div>` : ""}
+      ${it.link ? `<div class="note"><a href="${esc(it.link)}" target="_blank" rel="noopener">Schedule ↗</a></div>` : ""}
+    </div>`;
+  }
+  const renderGap = (it) => `<div class="item gap">⚑ ${esc(it.text)}</div>`;
+
+  function renderTrip(trip, open) {
+    let lastDay = "", body = "";
+    for (const it of trip.items) {
+      const day = itemStart(it).split("T")[0];
+      if (day !== lastDay && it.type !== "gap") { body += `<div class="day">${dateLabel(day, false)}</div>`; lastDay = day; }
+      body += ({ flight: renderFlight, hotel: renderHotel, event: renderEvent, gap: renderGap })[it.type]?.(it) || "";
+    }
+    const flights = trip.items.filter((i) => i.type === "flight").length;
+    const stays = trip.items.filter((i) => i.type === "hotel").length;
+    const today = todayLocal();
+    let pill;
+    if (today >= trip.start && today <= trip.end) pill = "Now";
+    else if (today < trip.start) { const d = daysBetween(today, trip.start); pill = d === 1 ? "Tomorrow" : `In ${d} days`; }
+    else pill = "Done";
+    const counts = [flights && `${flights} flight${flights > 1 ? "s" : ""}`, stays && `${stays} stay${stays > 1 ? "s" : ""}`].filter(Boolean).join(" · ");
+    return `<article class="trip${open ? " open" : ""}" style="--c:${esc(trip.color || "var(--accent)")}" id="trip-${esc(trip.id)}">
+      <button class="trip-head" aria-expanded="${open}">
+        <span class="stripe" style="background:var(--c)"></span>
+        <span class="t"><h2>${esc(trip.title)}</h2><div class="meta">${range(trip.start, trip.end)} · ${esc(trip.subtitle || "")}</div><div class="meta">${counts}</div></span>
+        <span class="pill">${pill}</span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg>
+      </button>
+      <div class="trip-body" ${open ? "" : "hidden"}>${body}</div>
+    </article>`;
+  }
+
+  function nextUp(trips) {
+    const now = Date.now(); let best = null;
+    for (const t of trips) for (const it of t.items) {
+      let ms = null, label = "";
+      if (it.type === "flight") { ms = zonedToUtc(it.depart, it.departTz); label = `${it.flight} ${it.from.code} → ${it.to.code}`; }
+      else if (it.type === "hotel") { ms = zonedToUtc(it.checkin, it.tz); label = `Check in · ${it.name}`; }
+      if (ms && ms > now && (!best || ms < best.ms)) best = { ms, label, trip: t, it };
+    }
+    return best;
+  }
+  function deadlines(trips) {
+    const out = [];
+    for (const t of trips) for (const it of t.items) if (it.deadline && it.tz) {
+      const ms = zonedToUtc(it.deadline, it.tz); const rel = relative(ms);
+      if (rel && ms - Date.now() < 14 * 864e5) out.push(`<b>${esc(it.name)}</b>: free cancellation ends in ${rel.n} ${rel.u} (${esc(it.cancellation.replace(/^Free cancellation (until|before) /, ""))}).`);
+    }
+    return out;
+  }
+
+  function render(data) {
+    const today = todayLocal();
+    const trips = [...data.trips].sort((a, b) => a.start.localeCompare(b.start));
+    const upcoming = trips.filter((t) => t.end >= today);
+    const past = trips.filter((t) => t.end < today).reverse();
+    $("#summary").textContent = `${upcoming.length} upcoming trip${upcoming.length === 1 ? "" : "s"} · ${data.travelers.join(" & ")}`;
+
+    const n = nextUp(upcoming);
+    if (n) {
+      const rel = relative(n.ms);
+      $("#next").innerHTML = `<div class="next"><div><div class="k">Next up · ${dateLabel(n.it.depart || n.it.checkin)}</div><div class="v">${esc(n.label)}</div></div>
+        <div class="count"><b>${rel.n}</b>${rel.u}</div></div>`;
+    } else $("#next").innerHTML = "";
+    const dl = deadlines(upcoming);
+    $("#alerts").innerHTML = dl.map((d) => `<div class="alert">⏰ ${d}</div>`).join("");
+
+    $("#upcoming").innerHTML = upcoming.length ? upcoming.map((t, i) => renderTrip(t, i === 0)).join("")
+      : `<p class="sub">No upcoming trips.</p>`;
+    $("#past").innerHTML = past.length ? `<div class="section-title">Past</div>` + past.map((t) => renderTrip(t, false)).join("") : "";
+    $("#foot").innerHTML = `Trip data last edited ${esc(data.updated)} · stored in your shared Google Drive folder.`;
+  }
+
+  // ---------- events ----------
+  document.addEventListener("click", async (e) => {
+    const head = e.target.closest(".trip-head");
+    if (head) {
+      const art = head.parentElement, body = art.querySelector(".trip-body");
+      const open = !art.classList.contains("open");
+      art.classList.toggle("open", open); body.hidden = !open; head.setAttribute("aria-expanded", open);
+      return;
+    }
+    const c = e.target.closest("[data-copy]");
+    if (c) {
+      try { await navigator.clipboard.writeText(c.dataset.copy); toast("Copied " + c.dataset.copy); c.classList.add("done"); }
+      catch { toast(c.dataset.copy); }
+    }
+  });
+  let tt; function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1600); }
+
+  function showApp(data) { $("#lock").hidden = true; $("#app").hidden = false; render(data); }
+  function showLock(msg) { $("#app").hidden = true; $("#lock").hidden = false; $("#err").textContent = msg || ""; }
+  function setStatus(html) { $("#status").innerHTML = html; }
+  function fmtSynced(ms) { return new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
+  const driveLink = () => CFG.DRIVE_FOLDER_URL ? ` · <a href="${esc(CFG.DRIVE_FOLDER_URL)}" target="_blank" rel="noopener">Open in Drive</a>` : "";
+
+  async function sync(interactive) {
+    const btn = $("#signInBtn"); btn.disabled = true; $("#err").textContent = "";
+    if (!$("#app").hidden) setStatus("Syncing with Google Drive…");
+    try {
+      const data = await fetchTrips(interactive);
+      const synced = Date.now();
+      store.set(CACHE, { data, synced });
+      showApp(data);
+      setStatus(`Synced from Google Drive ${fmtSynced(synced)} · <button id="refreshBtn">Refresh</button>${driveLink()}`);
+    } catch (err) {
+      const cached = store.get(CACHE);
+      // A silent refresh is often blocked by the browser; that's fine, the saved copy stays up.
+      if (cached && !$("#app").hidden && !interactive) setStatus(`Last synced ${fmtSynced(cached.synced)} · <button id="refreshBtn">Refresh</button>${driveLink()}`);
+      else if (cached && !$("#app").hidden) setStatus(`Showing the copy from ${fmtSynced(cached.synced)}. ${esc(err.message)} <button id="refreshBtn">Try again</button>`);
+      else if (interactive || !cached) showLock(interactive ? err.message : "");
+    } finally { btn.disabled = false; }
+  }
+
+  $("#signInBtn").addEventListener("click", () => sync(true));
+  document.addEventListener("click", (e) => { if (e.target.id === "refreshBtn") sync(true); });
+  $("#lockBtn").addEventListener("click", () => {
+    if (token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(token, () => {});
+    token = null; store.del(CACHE); store.del(HINT); showLock();
+  });
+
+  // Install prompt (Chrome / Edge / Android)
+  let deferred;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; $("#installBtn").classList.add("show"); });
+  $("#installBtn").addEventListener("click", async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").classList.remove("show"); });
+
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
+  // Start-up: show the last synced copy right away (works offline), then try a
+  // silent refresh from Drive. With no copy yet, wait for "Sign in with Google".
+  (() => {
+    const cached = store.get(CACHE);
+    if (!cached) return showLock();
+    showApp(cached.data);
+    setStatus(`Last synced ${fmtSynced(cached.synced)} · <button id="refreshBtn">Refresh</button>${driveLink()}`);
+    if (navigator.onLine) sync(false);
+  })();
+})();
+</script>
+</body>
+</html>
