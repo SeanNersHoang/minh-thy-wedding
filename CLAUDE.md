@@ -66,6 +66,7 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 ## His & Hers
 
 - Backdrop (owner's pick): a Crissy Field picnic: lawn, a strip of sand, the bay, sailboats, windswept cypresses, gingham picnic cloth, and the Golden Gate Bridge big and close (`addGoldenGate` / `ggVariant` in js/games-3d-romance.js). No terrace, railing, string lights or lanterns.
+- Buttons read "⬅️ Thy" and "Minh ➡️" (owner's pick; the only words allowed on game buttons, since the names are the same in both languages).
 - Other designs kept for comparison via `?gg=classic` (straight-on bridge, terracotta terrace), `postcard` (diagonal view, SF skyline, pale stone terrace), `fog` (towers above a sea of fog). Non-classic water keeps its blue in the cozy look (`userData.cozy`).
 
 ## Garden game (Thy's Garden Defense)
