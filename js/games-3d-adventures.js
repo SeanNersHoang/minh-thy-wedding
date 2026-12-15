@@ -1,6 +1,7 @@
 /**
  * MINH & THY — HOBBY FULL-BLEED 3D GAMES
  *   runWoodChop3D      — 🪓 Timber! (Minh's wood chopper in Tahoe)
+ *   runWoodChop3DV2    — 🪓 Timber! v2 (test): fell a tree, run to the next
  *   runGardenBloom3D   — 🌻 Thy's Garden Defense (garden vs. squirrels)
  */
 import {
@@ -421,6 +422,526 @@ export function runWoodChop3D(stage, ctx) {
     renderer.render(scene, camera);
   }
   animate();
+
+  ctx.registerCleanup(() => {
+    alive = false;
+    cancelAnimationFrame(rafId);
+    window.removeEventListener('keydown', onKey);
+    shell.dispose();
+  });
+}
+
+// ============================================================================
+// 4b. TIMBER! v2 (test) — fell a tree, run to the next one. Every tree is a
+// different species, taller, with more branches (and knots that take two
+// chops later on), so it gets harder as you go.
+// ============================================================================
+export function runWoodChop3DV2(stage, ctx) {
+  const DURATION = ctx.duration || 22;
+  const shell = createFullScreen3D(stage, ctx, {
+    badge: '3D WebGL · Minh’s Woodworking',
+    title: 'Timber! v2',
+    subtitle: 'Fell each tree, then run to the next one. Every tree is bigger and trickier.',
+    legendHtml: '',
+    startBtnLabel: 'Grab the Axe →',
+    statEmoji: '🌲',
+    duration: DURATION,
+    controlsHtml: `
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-left" aria-label="Chop left" style="max-width:190px;font-size:28px;">⬅️ 🪓</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-right" aria-label="Chop right" style="max-width:190px;font-size:28px;">🪓 ➡️</button>
+    `,
+    bgHex: 0xf0be86,
+    fogDensity: 0.01,
+    baseFov: 54,
+    minAspect: 1.06
+  });
+  const { scene, camera, renderer, root } = shell;
+  const GAP = 8.5; // distance from one tree to the next along the trail
+  const SEG_H = 1.05;
+  const BASE_Y = 0.6;
+  camera.position.set(0, 3.2, 10.2);
+  const camLook = new THREE.Vector3(0, 3.1, 0);
+
+  const { sun } = applySunsetLook(scene, renderer, { fogDensity: 0.02, sunPos: [-9, 16, 14], shadowExtent: 9, skySunPos: [-18, 14, -150] });
+  scene.add(sun.target);
+  // far mountains drift with the camera (parallax)
+  const n0 = scene.children.length;
+  addMountainRange(scene, -120, 0x5b6f73, true);
+  const far = new THREE.Group();
+  scene.children.slice(n0).forEach((o) => far.add(o));
+  scene.add(far);
+
+  // Ground, the trail in front of the trees, and a forest behind
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 240), new THREE.MeshStandardMaterial({ color: 0x4d8a4a, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.x = 200;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const trail = new THREE.Mesh(new THREE.PlaneGeometry(700, 2.2), new THREE.MeshStandardMaterial({ color: 0xa98763, roughness: 1 }));
+  trail.rotation.x = -Math.PI / 2;
+  trail.position.set(200, 0.008, 1.5);
+  trail.receiveShadow = true;
+  scene.add(trail);
+  const pineColors = [0x1f5a35, 0x24633b, 0x1b4f30, 0x2b6b40];
+  for (let i = 0; i < 170; i++) {
+    const x = -30 + Math.random() * 330;
+    const z = -7 - Math.random() * 55;
+    const pine = makePine(3.5 + Math.random() * 5, pineColors[i % pineColors.length]);
+    pine.position.set(x, 0, z);
+    scene.add(pine);
+  }
+  // little things along the trail: rocks, ferns, mushrooms
+  for (let i = 0; i < 90; i++) {
+    const x = -10 + Math.random() * 320;
+    const z = Math.random() < 0.5 ? 3.2 + Math.random() * 2.5 : -2.5 - Math.random() * 3;
+    const kind = Math.random();
+    let m;
+    if (kind < 0.4) m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.25 + Math.random() * 0.35), new THREE.MeshStandardMaterial({ color: 0x8d8a83, roughness: 0.9 }));
+    else if (kind < 0.8) m = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.6, 6), new THREE.MeshStandardMaterial({ color: 0x3f8f4f, roughness: 0.9 }));
+    else {
+      m = new THREE.Group();
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.22, 6), new THREE.MeshStandardMaterial({ color: 0xf5efe0 }));
+      stem.position.y = 0.11;
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd6453a }));
+      cap.position.y = 0.2;
+      m.add(stem, cap);
+    }
+    m.position.set(x, 0.1, z);
+    scene.add(m);
+  }
+  shadowize(scene);
+  ground.castShadow = false;
+  trail.castShadow = false;
+
+  // Minh with his axe
+  const lumber = new THREE.Group();
+  const axePivot = new THREE.Group();
+  const axeHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.15, 8), new THREE.MeshStandardMaterial({ color: 0xd4a373 }));
+  axeHandle.position.y = 0.45;
+  axePivot.add(axeHandle);
+  const axeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.1), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 }));
+  axeBlade.position.set(0.18, 0.92, 0);
+  axePivot.add(axeBlade);
+  axePivot.position.set(0.3, 0.72, 0.15);
+  lumber.add(axePivot);
+  const chibiMinh = makeChibi({ who: 'minh' });
+  chibiMinh.scale.setScalar(0.92);
+  chibiMinh.rotation.y = 0.5;
+  lumber.add(chibiMinh);
+  lumber.scale.setScalar(1.45);
+  shadowize(lumber);
+  scene.add(lumber);
+  const dizzy = makeDizzyStars(0.45);
+  scene.add(dizzy);
+  let dizzyT = 0;
+  const particles = createParticlePool(scene);
+
+  // --- the trees -----------------------------------------------------------
+  const KINDS = [
+    { segs: 6, r: 0.55, bark: 0xeee8dc, barkAlt: 0xdcd5c6, marks: true, leaf: 0xb7d15c, leafDark: 0x93b24b, crown: 'round', limb: 'leafy' }, // birch
+    { segs: 8, r: 0.72, bark: 0x8a5a34, barkAlt: 0x7a4c2b, leaf: 0x2b7a45, leafDark: 0x1f5a35, crown: 'cone', limb: 'bough' }, // pine
+    { segs: 9, r: 0.88, bark: 0x6e5138, barkAlt: 0x5f4530, leaf: 0x4f8f3a, leafDark: 0x3d7530, crown: 'round', limb: 'leafy' }, // oak
+    { segs: 10, r: 0.84, bark: 0x7b5a44, barkAlt: 0x6a4c39, leaf: 0xe36a2c, leafDark: 0xc9452a, crown: 'round', limb: 'leafy' }, // maple in autumn
+    { segs: 12, r: 1.02, bark: 0xa14b2e, barkAlt: 0x8c3f27, leaf: 0x2f6b3a, leafDark: 0x245a30, crown: 'cone', limb: 'bough' }, // redwood
+    { segs: 14, r: 1.18, bark: 0xb05a34, barkAlt: 0x9a4c2c, leaf: 0x356f3c, leafDark: 0x2a5c33, crown: 'cone', limb: 'bough' } // giant sequoia
+  ];
+  const kindOf = (i) => (i < KINDS.length ? KINDS[i] : KINDS[KINDS.length - 2 + (i % 2)]);
+  const segsOf = (i) => kindOf(i).segs + Math.max(0, i - KINDS.length + 1) * 2;
+  const offOf = (T) => T.k.r + 1.15; // where Minh stands from the trunk centre
+  const mats = new Map();
+  const mat = (c, extra) => {
+    const key = c + (extra ? JSON.stringify(extra) : '');
+    if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85 }, extra || {})));
+    return mats.get(key);
+  };
+  const innerWood = mat(0xe3b882);
+  const knotMat = mat(0x4a2f1c);
+
+  function makeSegment(T, branch, knot, n) {
+    const k = T.k;
+    const r = k.r * (1 - n * 0.012);
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.97, r, SEG_H - 0.03, 14), [mat(n % 2 ? k.bark : k.barkAlt), innerWood, innerWood]));
+    if (k.marks) {
+      for (let j = 0; j < 3; j++) {
+        const a = -0.9 + j * 0.9 + (Math.random() - 0.5) * 0.4;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.22 + Math.random() * 0.2, 0.05, 0.04), mat(0x2b2723));
+        m.position.set(Math.sin(a) * r, (Math.random() - 0.5) * 0.6, Math.cos(a) * r);
+        m.rotation.y = a;
+        g.add(m);
+      }
+    }
+    if (knot) {
+      // a gnarly knot: a dark burl bulging out of the front; takes two chops
+      const burl = new THREE.Mesh(new THREE.SphereGeometry(r * 0.42, 10, 8), mat(0x5a3a22));
+      burl.scale.set(1, 0.8, 0.45);
+      burl.position.set(0, 0, r * 0.92);
+      g.add(burl);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(r * 0.17, 8, 6), knotMat);
+      eye.scale.set(1, 0.8, 0.5);
+      eye.position.set(0, 0, r * 1.1);
+      g.add(eye);
+      g.userData.burl = burl;
+    }
+    if (branch !== 0) {
+      const len = 2.0;
+      const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, len, 8), mat(k.bark === 0xeee8dc ? 0x6b5a4a : k.bark));
+      limb.rotation.z = Math.PI / 2;
+      limb.position.set(branch * (r + len / 2 - 0.15), 0.05, 0);
+      g.add(limb);
+      if (k.limb === 'bough') {
+        [[0.6, 0.55, 0.62, k.leafDark], [1.15, 0.5, 0.56, k.leaf], [1.65, 0.38, 0.48, k.leaf]].forEach(([dx, rr, h, c]) => {
+          const t1 = new THREE.Mesh(new THREE.ConeGeometry(rr, h, 7), mat(c, { flatShading: true }));
+          t1.position.set(branch * (r + dx), 0.32, 0);
+          const t2 = new THREE.Mesh(new THREE.ConeGeometry(rr * 0.72, h * 0.8, 7), mat(c, { flatShading: true }));
+          t2.position.set(branch * (r + dx), 0.62, 0);
+          g.add(t1, t2);
+        });
+      } else {
+        [[0.9, 0.45, k.leafDark], [1.45, 0.55, k.leaf], [1.9, 0.4, k.leaf]].forEach(([dx, rr, c]) => {
+          const b = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 0), mat(c, { flatShading: true }));
+          b.position.set(branch * (r + dx), 0.35, (Math.random() - 0.5) * 0.3);
+          g.add(b);
+        });
+      }
+    }
+    shadowize(g, true, true);
+    return g;
+  }
+
+  function makeCrown(T) {
+    const k = T.k;
+    const g = new THREE.Group();
+    if (k.crown === 'cone') {
+      [[2.6, 2.6, 1.0], [2.1, 2.3, 2.6], [1.5, 2.0, 4.0], [0.9, 1.6, 5.2]].forEach(([rr, h, y], j) => {
+        const c = new THREE.Mesh(new THREE.ConeGeometry(rr * k.r, h * (0.8 + k.r * 0.3), 9), mat(j % 2 ? k.leaf : k.leafDark, { flatShading: true }));
+        c.position.y = y * (0.8 + k.r * 0.3);
+        g.add(c);
+      });
+    } else {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(k.r * 0.6, k.r * 0.9, 1.4, 10), mat(k.bark));
+      trunk.position.y = 0.7;
+      g.add(trunk);
+      [[0, 2.4, 0, 1.9], [-1.4, 1.9, 0.2, 1.3], [1.4, 2.0, -0.1, 1.35], [0.4, 3.4, 0, 1.3], [-0.6, 2.9, 0.6, 1.0]].forEach(([x, y, z, rr], j) => {
+        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(rr * (0.75 + k.r * 0.35), 1), mat(j % 2 ? k.leaf : k.leafDark, { flatShading: true }));
+        b.position.set(x * k.r * 1.1, y, z);
+        g.add(b);
+      });
+    }
+    shadowize(g, true, true);
+    return g;
+  }
+
+  const trees = [];
+  function buildTree(i) {
+    const k = kindOf(i);
+    const T = { i, k, x: i * GAP, group: new THREE.Group(), segs: [], drop: 0, crown: null, fall: null };
+    T.group.position.x = T.x;
+    scene.add(T.group);
+    const stump = new THREE.Mesh(new THREE.CylinderGeometry(k.r * 1.12, k.r * 1.32, BASE_Y, 14), [mat(k.bark), innerWood, innerWood]);
+    stump.position.y = BASE_Y / 2;
+    shadowize(stump, true, true);
+    T.group.add(stump);
+    const dirt = new THREE.Mesh(new THREE.CircleGeometry(k.r + 2.4, 28), mat(0x9a7552, { roughness: 1 }));
+    dirt.rotation.x = -Math.PI / 2;
+    dirt.position.y = 0.012;
+    dirt.receiveShadow = true;
+    T.group.add(dirt);
+    // harder as you go: more branches, branches repeating on one side, knots
+    const L = i;
+    const pBranch = Math.min(0.8, 0.32 + 0.08 * L);
+    const pRepeat = Math.min(0.6, 0.25 + 0.06 * L);
+    const pKnot = L < 2 ? 0 : Math.min(0.32, 0.1 + 0.05 * (L - 2));
+    const n = segsOf(i);
+    let prev = 0;
+    for (let s = 0; s < n; s++) {
+      let b = 0;
+      if (s >= 2) {
+        // never opposite branches back to back (always fair)
+        if (prev !== 0) b = Math.random() < pRepeat ? prev : 0;
+        else b = Math.random() < pBranch ? (Math.random() < 0.5 ? -1 : 1) : 0;
+      }
+      const knot = s >= 1 && Math.random() < pKnot;
+      const mesh = makeSegment(T, b, knot, s);
+      T.group.add(mesh);
+      T.segs.push({ branch: b, hp: knot ? 2 : 1, mesh });
+      prev = b;
+    }
+    T.crown = makeCrown(T);
+    T.group.add(T.crown);
+    layoutTree(T);
+    trees[i] = T;
+    return T;
+  }
+  function layoutTree(T) {
+    T.segs.forEach((s, idx) => (s.mesh.position.y = BASE_Y + idx * SEG_H + SEG_H / 2 + T.drop));
+    if (!T.fall) T.crown.position.y = BASE_Y + T.segs.length * SEG_H + T.drop;
+  }
+  buildTree(0);
+  buildTree(1);
+  buildTree(2);
+
+  let cur = 0; // index of the tree being chopped
+  let phase = 'ready';
+  let side = -1;
+  let swingAnim = 0;
+  let stunTimer = 0;
+  let shake = 0;
+  let score = 0;
+  let chops = 0;
+  let felled = 0;
+  let combo = 0;
+  let run = null; // { from, to, t, dur }
+  let startTime = 0;
+  let rafId = 0;
+  let alive = true;
+  let camX = 0;
+  const flying = [];
+
+  function placeLumber() {
+    const T = trees[cur];
+    lumber.position.set(T.x + side * offOf(T), 0, 0.25);
+    lumber.scale.x = side === -1 ? 1.45 : -1.45;
+  }
+  placeLumber();
+
+  function setAxeGlow(mult) {
+    const m = axeBlade.material;
+    m.emissive.setHex(mult >= 2 ? 0xff7a1a : 0x000000);
+    m.emissiveIntensity = mult >= 3 ? 1.6 : mult >= 2 ? 0.8 : 0;
+  }
+
+  function chop(chosen) {
+    if (phase !== 'playing' || stunTimer > 0 || run) return;
+    const T = trees[cur];
+    if (!T || T.fall) return;
+    side = chosen;
+    placeLumber();
+    swingAnim = 1;
+    const seg = T.segs[0];
+    if (seg.branch === side) return bonk(T);
+    if (seg.hp > 1) {
+      // first chop into a knot: a dull thunk, chips, the burl cracks
+      seg.hp--;
+      shell.fx.sound.thud();
+      particles.burst(new THREE.Vector3(T.x + side * 0.6, 1.1, 0.6), 0x6b4a2c, 8);
+      if (seg.mesh.userData.burl) seg.mesh.userData.burl.scale.multiplyScalar(0.7);
+      seg.mesh.position.x = side * -0.08;
+      setTimeout(() => (seg.mesh.position.x = 0), 90);
+      return;
+    }
+    T.segs.shift();
+    T.group.remove(seg.mesh);
+    seg.mesh.position.set(T.x, BASE_Y + SEG_H / 2, 0);
+    scene.add(seg.mesh);
+    flying.push({ mesh: seg.mesh, vx: -side * (10 + Math.random() * 4), vy: 4.5 + Math.random() * 2, vr: -side * 9, life: 0.8 });
+    T.drop = SEG_H;
+    chops++;
+    combo++;
+    const mult = combo >= 16 ? 3 : combo >= 8 ? 2 : 1;
+    score += 25 * mult;
+    particles.burst(new THREE.Vector3(T.x + side * 0.75, 1.1, 0.3), mult >= 2 ? 0xf5d27a : 0xe3b882, mult >= 2 ? 12 : 7);
+    if (mult >= 2) particles.burst(new THREE.Vector3(T.x + side * 0.95, 1.5, 0.35), 0xff8a1c, mult >= 3 ? 12 : 6);
+    setAxeGlow(mult);
+    shell.fx.sound.chop();
+    setTimeout(() => shell.fx.sound.whoosh(0.22), 40);
+    if (combo % 8 === 0) {
+      shell.fx.sound.chime(mult);
+      shell.fx.setIcon('🔥', mult);
+    }
+    if (T.segs.length === 0) return fell(T);
+    if (T.segs[0].branch === side) bonk(T);
+  }
+
+  function bonk(T) {
+    combo = 0;
+    stunTimer = 0.48;
+    shake = 0.32;
+    dizzyT = 1.0;
+    score = Math.max(0, score - 50);
+    setAxeGlow(1);
+    shell.fx.setIcon(null);
+    shell.fx.sound.bonk();
+    shell.fx.sound.rustle();
+    particles.burst(new THREE.Vector3(T.x + side * 1.8, 1.7, 0.2), T.k.leafDark, 14);
+  }
+
+  // Timber! The crown topples back into the forest, then Minh runs on
+  function fell(T) {
+    felled++;
+    score += 100 * (T.i + 1);
+    T.fall = { t: 0, v: 0, a: 0, landed: false };
+    shell.fx.sound.whoosh(0.5);
+    shell.fx.pulseIcon('🌲');
+    if (!trees[T.i + 3]) buildTree(T.i + 3);
+    // no waiting around: Minh sets off while the crown is still coming down
+    setTimeout(() => {
+      if (alive && phase === 'playing' && !run) startRun();
+    }, 320);
+  }
+
+  function startRun() {
+    const next = trees[cur + 1];
+    const from = lumber.position.x;
+    side = -1;
+    const to = next.x - offOf(next);
+    run = { from, to, t: 0, dur: Math.max(0.55, (to - from) / 10.5), steps: 0 };
+    lumber.scale.x = 1.45;
+  }
+
+  shell.onStart(() => {
+    phase = 'playing';
+    startTime = performance.now();
+    shell.fx.loop('birds', 0.9);
+  });
+  root.querySelector('#wc-left').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    chop(-1);
+  });
+  root.querySelector('#wc-right').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    chop(1);
+  });
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    if (phase !== 'playing') return;
+    chop(e.clientX < window.innerWidth / 2 ? -1 : 1);
+  });
+  const onKey = (e) => {
+    if (phase !== 'playing' || e.repeat) return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      e.preventDefault();
+      chop(-1);
+    } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+      e.preventDefault();
+      chop(1);
+    }
+  };
+  window.addEventListener('keydown', onKey);
+
+  const clock = new THREE.Clock();
+  function animate() {
+    if (!alive) return;
+    rafId = requestAnimationFrame(animate);
+    const dt = Math.min(0.05, clock.getDelta());
+    const t = clock.elapsedTime;
+
+    trees.forEach((T) => {
+      if (!T) return;
+      T.drop *= Math.pow(0.001, dt);
+      layoutTree(T);
+      if (T.fall && !T.fall.landed) {
+        // the crown tips over backwards, faster and faster, and crashes down
+        const f = T.fall;
+        f.t += dt;
+        f.v += dt * (5 + f.a * 12);
+        f.a = Math.min(Math.PI / 2 - 0.08, f.a + f.v * dt);
+        T.crown.rotation.x = -f.a;
+        T.crown.position.y = BASE_Y + Math.max(0, 0.3 - f.a * 0.2);
+        if (f.a >= Math.PI / 2 - 0.08) {
+          f.landed = true;
+          shake = 0.4;
+          shell.fx.sound.crash();
+          shell.fx.sound.thud();
+          for (let j = 0; j < 4; j++) particles.burst(new THREE.Vector3(T.x + (Math.random() - 0.5) * 2, 0.4, -2 - j * 1.4), j % 2 ? T.k.leaf : 0xc9b08a, 12);
+        }
+      }
+    });
+
+    if (run) {
+      run.t += dt;
+      const k = Math.min(1, run.t / run.dur);
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      lumber.position.x = run.from + (run.to - run.from) * e;
+      lumber.position.z = 0.25 + Math.sin(k * Math.PI) * 1.3; // swing out onto the trail around the stump
+      lumber.position.y = Math.abs(Math.sin(run.t * 16)) * 0.18;
+      lumber.rotation.z = -0.12;
+      const steps = Math.floor(run.t * 8);
+      if (steps > run.steps) {
+        run.steps = steps;
+        shell.fx.sound.step();
+      }
+      if (k >= 1) {
+        run = null;
+        cur++;
+        lumber.position.y = 0;
+        lumber.rotation.z = 0;
+        side = -1;
+        placeLumber();
+      }
+    }
+
+    if (swingAnim > 0) {
+      swingAnim = Math.max(0, swingAnim - dt * 8.5);
+      axePivot.rotation.z = -Math.sin(swingAnim * Math.PI) * 1.45;
+    } else {
+      axePivot.rotation.z = Math.sin(t * 3) * 0.08;
+    }
+    if (stunTimer > 0) {
+      stunTimer = Math.max(0, stunTimer - dt);
+      lumber.rotation.z = Math.sin(stunTimer * 40) * 0.12;
+    } else if (!run) lumber.rotation.z = 0;
+    dizzy.visible = dizzyT > 0;
+    if (dizzyT > 0) {
+      dizzyT -= dt;
+      dizzy.position.set(lumber.position.x, 3.35, lumber.position.z);
+      dizzy.rotation.y += dt * 7;
+    }
+
+    for (let i = flying.length - 1; i >= 0; i--) {
+      const fl = flying[i];
+      fl.life -= dt;
+      fl.mesh.position.x += fl.vx * dt;
+      fl.mesh.position.y += fl.vy * dt;
+      fl.vy -= 22 * dt;
+      fl.mesh.rotation.z += fl.vr * dt;
+      if (fl.life <= 0) {
+        scene.remove(fl.mesh);
+        flying.splice(i, 1);
+      }
+    }
+
+    if (phase === 'playing') {
+      const left = Math.max(0, DURATION - (performance.now() - startTime) / 1000);
+      shell.setHud(score, `${felled}`, left);
+      if (left <= 0) {
+        phase = 'finished';
+        shell.complete(score, `Timber! You felled ${felled} tree${felled === 1 ? '' : 's'} (${chops} logs) for Minh’s workshop!`);
+      }
+    }
+
+    // the camera follows Minh down the trail
+    const targetX = run ? lumber.position.x + 1.9 : trees[cur].x;
+    camX += (targetX - camX) * Math.min(1, dt * (run ? 6 : 3));
+    const sway = Math.sin(t * 0.5) * 0.2;
+    camera.position.x = camX + sway + (shake > 0 ? (Math.random() - 0.5) * 0.34 : 0);
+    if (shake > 0) shake -= dt;
+    camLook.set(camX, 3.1, 0);
+    camera.lookAt(camLook);
+    far.position.x = camX * 0.9;
+    sun.position.set(camX - 9, 16, 14);
+    sun.target.position.set(camX, 0, 0);
+
+    particles.update(dt);
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  if (new URLSearchParams(window.location.search).get('debug') === '1') {
+    window.__timber2 = {
+      state: () => ({ cur, felled, chops, score, running: !!run, segs: trees[cur] ? trees[cur].segs.map((s) => s.branch + (s.hp > 1 ? 'k' : '')) : [] }),
+      // chop the right way automatically (for tests)
+      auto: () => {
+        const T = trees[cur];
+        if (!T || run || T.fall || stunTimer > 0) return;
+        const nextB = T.segs[1] ? T.segs[1].branch : 0;
+        const b0 = T.segs[0].branch;
+        let s = side;
+        if (b0 === s || nextB === s) s = -s;
+        if (b0 === s || (T.segs[0].hp === 1 && nextB === s)) s = -s;
+        chop(s);
+      }
+    };
+  }
 
   ctx.registerCleanup(() => {
     alive = false;
@@ -1791,6 +2312,7 @@ export function runGardenBloom3D(stage, ctx) {
 
 window.Wedding3DGames = Object.assign(window.Wedding3DGames || {}, {
   runWoodChop3D,
+  runWoodChop3DV2,
   runWoodBox3D: runWoodChop3D,
   runGardenBloom3D
 });
