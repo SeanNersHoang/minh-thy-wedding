@@ -333,6 +333,374 @@ function createFullScreen3D(stage, ctx, opts) {
 // ============================================================================
 // 2. RUSH HOUR CROSSING (Golden-Hour Sunset Boulevard + Skyline!)
 // ============================================================================
+// ---------------------------------------------------------------------------
+// Rush Hour Crossing backdrop: the rest of District 1 around the boulevard.
+// Static decor is batched into one mesh per colour (few draw calls on phones).
+// Nothing here touches the gameplay lanes (the walk is |x| < 4, traffic |x| < 16).
+// ---------------------------------------------------------------------------
+function makeBatcher() {
+  const groups = new Map();
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const add = (geo, x, y, z, color, o = {}) => {
+    e.set(o.rx || 0, o.ry || 0, o.rz || 0);
+    q.setFromEuler(e);
+    m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(o.sx || 1, o.sy || 1, o.sz || 1));
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    g.applyMatrix4(m4);
+    const key = `${color}|${o.emissive || 0}|${o.ei || 0}`;
+    if (!groups.has(key)) groups.set(key, { color, emissive: o.emissive || 0, ei: o.ei || 0, parts: [] });
+    groups.get(key).parts.push(g);
+    geo.dispose();
+  };
+  return {
+    box: (w, h, d, x, y, z, color, o) => add(new THREE.BoxGeometry(w, h, d), x, y, z, color, o),
+    cyl: (rt, rb, h, seg, x, y, z, color, o) => add(new THREE.CylinderGeometry(rt, rb, h, seg), x, y, z, color, o),
+    cone: (r, h, seg, x, y, z, color, o) => add(new THREE.ConeGeometry(r, h, seg), x, y, z, color, o),
+    ball: (r, x, y, z, color, o) => add(new THREE.SphereGeometry(r, 10, 8), x, y, z, color, o),
+    build(scene) {
+      groups.forEach((gr) => {
+        let n = 0;
+        gr.parts.forEach((p) => (n += p.attributes.position.count));
+        const pos = new Float32Array(n * 3);
+        const nor = new Float32Array(n * 3);
+        let k = 0;
+        gr.parts.forEach((p) => {
+          pos.set(p.attributes.position.array, k * 3);
+          nor.set(p.attributes.normal.array, k * 3);
+          k += p.attributes.position.count;
+          p.dispose();
+        });
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+        geo.computeBoundingSphere();
+        const mat = new THREE.MeshStandardMaterial({ color: gr.color, roughness: 0.85, emissive: gr.emissive, emissiveIntensity: gr.ei });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+      });
+    }
+  };
+}
+
+function buildDistrict1Backdrop(scene, ROW_SIZE) {
+  const B = makeBatcher();
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const FACADES = [0xf4d27a, 0xf2b8a2, 0xbfe0cf, 0xa9cbe6, 0xf7efe1, 0xe8a87c, 0xd9c2e9, 0xf6e3a1];
+  const SIGNS = [0xd62f2f, 0x1f7a4a, 0x2563eb, 0xf59e0b, 0xdb2777, 0x0f766e];
+  const WIN = 0x2b3a45;
+  const GLOW = 0xffc979;
+  const ROAD_END = -10.5 * ROW_SIZE; // far edge of the red carpet
+
+  // Shophouse (nhà ống): tall, narrow, colourful, balconies, a shop sign and awning.
+  // `face` is the direction its front looks: +x, -x or +z.
+  function shophouse(x, z, w, h, face) {
+    const col = pick(FACADES);
+    const floors = Math.max(2, Math.round(h / 3));
+    const fh = h / floors;
+    const alongX = face === 'z';
+    const W = alongX ? w : 3.2;
+    const D = alongX ? 3.2 : w;
+    B.box(W, h, D, x, h / 2 - 0.3, z, col);
+    // front offset and lateral axis
+    const fx = face === '+x' ? 1.62 : face === '-x' ? -1.62 : 0;
+    const fz = face === 'z' ? 1.62 : 0;
+    const lat = (v) => (alongX ? [x + v, z + fz] : [x + fx, z + v]);
+    const sideW = alongX ? W : D;
+    // shop sign + striped awning on the ground floor
+    const [sx, sz] = lat(0);
+    const sign = pick(SIGNS);
+    B.box(alongX ? sideW * 0.9 : 0.12, 0.7, alongX ? 0.12 : sideW * 0.9, sx, 2.9, sz, sign, { emissive: sign, ei: 0.25 });
+    B.box(alongX ? sideW * 0.95 : 0.9, 0.08, alongX ? 0.9 : sideW * 0.95, sx + (alongX ? 0 : fx * 0.3), 2.3, sz + (alongX ? 0.3 : 0), pick([0xe11d48, 0x16a34a, 0x2563eb, 0xf59e0b]), { rz: alongX ? 0 : -Math.sign(fx) * 0.25, rx: alongX ? 0.25 : 0 });
+    // shop opening (dark) with a warm light inside
+    B.box(alongX ? sideW * 0.7 : 0.05, 1.9, alongX ? 0.05 : sideW * 0.7, sx, 0.65, sz, 0x3b2f2a, { emissive: GLOW, ei: 0.35 });
+    // upper floors: windows (some lit), a balcony with a plant and an AC unit
+    for (let f = 1; f < floors; f++) {
+      const y = f * fh + fh * 0.45;
+      const lit = rnd() < 0.35;
+      [-0.25, 0.25].forEach((v) => {
+        const [wx, wz] = lat(v * sideW);
+        B.box(alongX ? sideW * 0.32 : 0.05, fh * 0.48, alongX ? 0.05 : sideW * 0.32, wx, y, wz, lit ? 0x8a6a3a : WIN, lit ? { emissive: GLOW, ei: 0.6 } : undefined);
+      });
+      const [bx, bz] = lat(0);
+      B.box(alongX ? sideW * 0.92 : 0.5, 0.1, alongX ? 0.5 : sideW * 0.92, bx + fx * 0.15, f * fh - 0.25, bz + fz * 0.15, 0xf7f1e6);
+      B.box(alongX ? sideW * 0.92 : 0.04, 0.4, alongX ? 0.04 : sideW * 0.92, bx + fx * 0.3, f * fh - 0.02, bz + fz * 0.3, 0x3f3f46);
+      if (rnd() < 0.7) {
+        const [px, pz] = lat((rnd() - 0.5) * sideW * 0.6);
+        B.ball(0.28, px + fx * 0.22, f * fh + 0.05, pz + fz * 0.22, pick([0x2f7a43, 0x3f8f4f, 0x4c9a2a]));
+      }
+      if (rnd() < 0.5) {
+        const [ax, az] = lat(sideW * 0.38 * (rnd() < 0.5 ? -1 : 1));
+        B.box(0.55, 0.38, 0.4, ax + fx * 0.08, y + fh * 0.3, az + fz * 0.08, 0xe5e7eb);
+      }
+    }
+    // roof parapet + a water tank
+    B.box(W + 0.1, 0.3, D + 0.1, x, h - 0.15, z, 0xf7f1e6);
+    if (rnd() < 0.6) B.cyl(0.35, 0.35, 0.8, 10, x + (rnd() - 0.5), h + 0.4, z + (rnd() - 0.5), 0x9ca3af);
+  }
+
+  // City ground: warm concrete instead of a park
+  B.box(260, 0.2, 200, 0, -0.42, -60, 0x9b8d78);
+
+  // Plaza in front of the arch, then a cross street
+  B.box(36, 0.3, 3, 0, -0.15, ROAD_END - 1.5, 0xe9dcc6);
+  B.box(120, 0.3, 4.4, 0, -0.16, ROAD_END - 5.2, 0x3a4140);
+  for (let x = -40; x <= 40; x += 3) B.box(1.3, 0.02, 0.14, x, 0.0, ROAD_END - 5.2, 0xfcf8f5);
+  const BLVD0 = ROAD_END - 7.4;
+
+  // The boulevard carries on toward the sunset (Nguyễn Huệ-style): road, sidewalks,
+  // a tree line and street lamps, shophouses on both sides.
+  B.box(10, 0.3, 90, 0, -0.16, BLVD0 - 45, 0x3a4140);
+  for (let z = BLVD0 - 2; z > BLVD0 - 90; z -= 4) B.box(0.14, 0.02, 1.6, 0, 0.0, z, 0xfcf8f5);
+  [-1, 1].forEach((s) => {
+    B.box(3.2, 0.32, 90, s * 6.6, -0.12, BLVD0 - 45, 0xcfae8c);
+    for (let z = BLVD0 - 3; z > BLVD0 - 88; z -= 7) {
+      // shade trees
+      B.cyl(0.14, 0.2, 2.4, 7, s * 6.2, 1.0, z, 0x6b4f35);
+      B.ball(1.25, s * 6.2, 2.9, z, pick([0x2f6f3e, 0x357a45, 0x2a6438]), { sy: 0.85 });
+      B.ball(0.8, s * 6.2 + 0.5, 3.3, z - 0.4, 0x3b8a4c);
+      // lamp posts with warm globes
+      B.cyl(0.05, 0.06, 3.4, 6, s * 5.2, 1.5, z - 3.5, 0x2f3542);
+      B.ball(0.2, s * 5.2, 3.25, z - 3.5, 0xfff1c9, { emissive: 0xffd27a, ei: 1.2 });
+    }
+    // shophouses lining the boulevard
+    let z = BLVD0 - 1.5;
+    while (z > BLVD0 - 88) {
+      const w = 2.6 + rnd() * 1.6;
+      // GEM Center takes the first block on the right
+      if (!(s > 0 && z > BLVD0 - 17)) shophouse(s * 9.8, z - w / 2, w - 0.15, 6 + rnd() * 8, s > 0 ? '-x' : '+x');
+      z -= w;
+    }
+  });
+
+  // GEM Center: a cream and glass building on the right corner, floor 5 lit for the party
+  {
+    const gx = 17;
+    const gz = BLVD0 - 9;
+    B.box(14, 13, 16, gx, 6.2, gz, 0xf3e7d3);
+    for (let f = 0; f < 5; f++) {
+      const y = 1.7 + f * 2.4;
+      const lit = f === 4;
+      B.box(0.1, 1.5, 14, gx - 7.02, y, gz, lit ? 0xc99a4a : 0x35505c, { emissive: lit ? 0xffcf7a : 0x1b2c33, ei: lit ? 1.1 : 0.3 });
+      B.box(12, 1.5, 0.1, gx, y, gz + 8.02, lit ? 0xc99a4a : 0x35505c, { emissive: lit ? 0xffcf7a : 0x1b2c33, ei: lit ? 1.1 : 0.3 });
+      B.box(0.25, 0.25, 16.2, gx - 7.1, y + 1.05, gz, 0xe0b354);
+      B.box(14.2, 0.25, 0.25, gx, y + 1.05, gz + 8.1, 0xe0b354);
+    }
+    B.box(14.6, 0.6, 16.6, gx, 12.9, gz, 0xe0b354);
+    // entrance canopy and columns facing the plaza
+    B.box(7, 0.3, 2.4, gx - 3, 3.2, gz + 9, 0xe0b354);
+    [-6, -3, 0].forEach((dx) => B.cyl(0.14, 0.14, 3.2, 8, gx + dx, 1.6, gz + 10, 0xfcf8f5));
+  }
+
+  // Notre-Dame Cathedral (red brick, twin spires) on the left corner
+  {
+    const cx = -17;
+    const cz = BLVD0 - 12;
+    const BRICK = 0xb5523b;
+    B.box(9, 8, 14, cx, 3.8, cz, BRICK);
+    B.box(9.4, 0.4, 14.4, cx, 7.9, cz, 0x8c3b2a);
+    B.cone(6.6, 3.4, 4, cx, 9.7, cz, 0x6b3a2e, { ry: Math.PI / 4, sx: 0.7, sz: 1.45 });
+    [-2.8, 2.8].forEach((dx) => {
+      B.box(2.6, 13, 2.6, cx + dx, 6.3, cz + 6.2, BRICK);
+      B.box(1.2, 1.8, 0.1, cx + dx, 10.2, cz + 7.52, 0x3a2620);
+      B.cone(1.6, 5, 4, cx + dx, 15.3, cz + 6.2, 0x55636b, { ry: Math.PI / 4 });
+      B.box(0.08, 1.1, 0.08, cx + dx, 18.3, cz + 6.2, 0x2f3542);
+      B.box(0.6, 0.08, 0.08, cx + dx, 18.4, cz + 6.2, 0x2f3542);
+    });
+    B.box(2.2, 3.2, 0.1, cx, 1.6, cz + 7.05, 0x3a2620);
+    B.cyl(1, 1, 0.08, 20, cx, 6.2, cz + 7.08, 0xf4e5c2, { rx: Math.PI / 2, emissive: 0xffd27a, ei: 0.4 });
+  }
+
+  // Shophouses facing the crossing from beyond both ends of the road
+  [-1, 1].forEach((s) => {
+    let z = 4;
+    while (z > ROAD_END - 3) {
+      const w = 2.6 + rnd() * 1.4;
+      shophouse(s * 20.5, z - w / 2, w - 0.15, 5 + rnd() * 7, s > 0 ? '-x' : '+x');
+      z -= w;
+    }
+  });
+
+  // Taller blocks behind, so the gap to the skyline is city, not fields
+  for (let i = 0; i < 46; i++) {
+    const x = (rnd() - 0.5) * 150;
+    const z = BLVD0 - 30 - rnd() * 60;
+    if (Math.abs(x) < 14) continue;
+    const h = 10 + rnd() * 22;
+    const w = 5 + rnd() * 6;
+    B.box(w, h, w, x, h / 2 - 0.3, z, pick([0xd8cfc0, 0xc8d3d6, 0xe6d6bd, 0xb9c7c2]));
+    for (let y = 2.5; y < h - 1; y += 3) {
+      if (rnd() < 0.55) B.box(w * 0.86, 0.9, 0.05, x, y, z + w / 2 + 0.03, rnd() < 0.3 ? 0x8a6a3a : 0x4a5d68, rnd() < 0.3 ? { emissive: GLOW, ei: 0.5 } : undefined);
+    }
+  }
+
+  // Street life on the near curb and the median (well clear of the walking lane)
+  function parkedBike(x, z, rot) {
+    const c = pick([0xdc2626, 0x2563eb, 0x111827, 0xe5e7eb, 0x16a34a]);
+    B.box(1.25, 0.42, 0.4, x, 0.4, z, c, { ry: rot });
+    B.box(0.55, 0.12, 0.34, x - Math.cos(rot) * 0.1, 0.68, z + Math.sin(rot) * 0.1, 0x1f2937, { ry: rot });
+    [-0.5, 0.5].forEach((d) => B.cyl(0.2, 0.2, 0.1, 10, x + Math.cos(rot) * d, 0.2, z - Math.sin(rot) * d, 0x111827, { rx: Math.PI / 2, ry: rot }));
+  }
+  [0, 4, -1, 9].forEach((r) => {
+    const z = -r * ROW_SIZE;
+    [-1, 1].forEach((s) => {
+      for (let k = 0; k < 4; k++) if (rnd() < 0.8) parkedBike(s * (11.5 + k * 0.9), z + (rnd() - 0.5) * 0.4, Math.PI / 2 + (rnd() - 0.5) * 0.3);
+    });
+  });
+  // bánh mì cart on the start curb, plastic stools + a low table at the median
+  {
+    const x = -9.2;
+    B.box(1.6, 0.9, 0.8, x, 0.75, 0.2, 0xf3f4f6);
+    B.box(1.5, 0.6, 0.7, x, 1.5, 0.2, 0xd7f2ff, { emissive: 0xfff1c9, ei: 0.3 });
+    B.box(1.9, 0.12, 1.1, x, 2.0, 0.2, 0xd62f2f);
+    [-0.6, 0.6].forEach((d) => B.cyl(0.22, 0.22, 0.1, 12, x + d, 0.22, 0.62, 0x111827, { rx: Math.PI / 2 }));
+    for (let i = 0; i < 3; i++) B.box(0.5, 0.1, 0.16, x - 0.4 + i * 0.4, 1.32, 0.2, 0xd9a35b, { rz: 0.1 });
+  }
+  [[9.6, -4 * ROW_SIZE], [-10.4, -4 * ROW_SIZE], [10.5, 0]].forEach(([x, z]) => {
+    B.box(0.8, 0.06, 0.8, x, 0.42, z, 0x2563eb);
+    B.cyl(0.04, 0.04, 0.4, 6, x, 0.2, z, 0x2563eb);
+    [[0.7, 0], [-0.7, 0], [0, 0.7]].forEach(([dx, dz]) => B.cyl(0.2, 0.17, 0.3, 10, x + dx, 0.15, z + dz, pick([0xdc2626, 0x2563eb])));
+    B.cyl(0.07, 0.06, 0.14, 8, x + 0.15, 0.52, z, 0x7a4a2a);
+    B.cyl(0.07, 0.06, 0.14, 8, x - 0.2, 0.52, z + 0.1, 0xd6a26a);
+  });
+  // A coffee umbrella over the median table on the right
+  B.cyl(0.04, 0.04, 2.2, 6, 9.6, 1.1, -4 * ROW_SIZE, 0x6b7280);
+  B.cone(1.5, 0.6, 8, 9.6, 2.3, -4 * ROW_SIZE, 0xf59e0b);
+
+  // Saigon power poles with bundles of sagging wires along both ends
+  [-1, 1].forEach((s) => {
+    const px = s * 17.2;
+    const poles = [3, -5 * ROW_SIZE, ROAD_END];
+    poles.forEach((z) => {
+      B.cyl(0.11, 0.14, 7, 7, px, 3.2, z, 0x8b8579);
+      B.box(1.4, 0.1, 0.1, px, 6.2, z, 0x6b6459);
+      B.box(0.35, 0.5, 0.35, px + 0.25 * s, 5.4, z, 0x4b5563);
+    });
+    for (let i = 0; i < poles.length - 1; i++) {
+      const z0 = poles[i];
+      const z1 = poles[i + 1];
+      for (let wi = 0; wi < 4; wi++) {
+        const off = (wi - 1.5) * 0.25;
+        const n = 10;
+        for (let j = 0; j < n; j++) {
+          const t0 = j / n;
+          const t1 = (j + 1) / n;
+          const y0 = 6.1 - Math.sin(t0 * Math.PI) * (0.6 + wi * 0.15);
+          const y1 = 6.1 - Math.sin(t1 * Math.PI) * (0.6 + wi * 0.15);
+          const za = z0 + (z1 - z0) * t0;
+          const zb = z0 + (z1 - z0) * t1;
+          const len = Math.hypot(zb - za, y1 - y0);
+          B.box(0.035, 0.035, len, px + off, (y0 + y1) / 2, (za + zb) / 2, 0x1f2937, { rx: Math.atan2(y1 - y0, za - zb) });
+        }
+      }
+    }
+  });
+
+  // A Christmas tree on the plaza (the wedding is on Dec 25)
+  {
+    const x = -9.6;
+    const z = ROAD_END - 1.6;
+    B.cyl(0.2, 0.25, 0.8, 8, x, 0.4, z, 0x6b4f35);
+    [[1.9, 2.0, 1.6], [1.5, 1.8, 2.7], [1.05, 1.6, 3.7], [0.6, 1.3, 4.6]].forEach(([r, h, y]) => B.cone(r, h, 10, x, y, z, 0x1f6b3a));
+    B.ball(0.25, x, 5.4, z, 0xffd54a, { emissive: 0xffc107, ei: 1.4 });
+    for (let i = 0; i < 26; i++) {
+      const t = i / 26;
+      const y = 1.2 + t * 3.6;
+      const r = 1.8 * (1 - t) + 0.25;
+      const a = i * 2.4;
+      const c = [0xff4d4d, 0xffd54a, 0x4da3ff, 0xfff1c9][i % 4];
+      B.ball(0.09, x + Math.cos(a) * r, y, z + Math.sin(a) * r, c, { emissive: c, ei: 1.2 });
+    }
+    // presents under it
+    [[0.9, 0xd62f2f], [-0.8, 0x2563eb], [0.2, 0xe0b354]].forEach(([dx, c]) => B.box(0.5, 0.42, 0.5, x + dx, 0.21, z + 1.2, c));
+  }
+
+  B.build(scene);
+
+  // Locals: a bánh mì seller and customers, a couple at the coffee table, walkers
+  const people = [];
+  const addPerson = (x, z, ry, opts, hat) => {
+    const p = makePerson(opts);
+    p.position.set(x, 0, z);
+    p.rotation.y = ry;
+    p.scale.setScalar(0.95);
+    if (hat) {
+      const h = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.28, 14), new THREE.MeshStandardMaterial({ color: 0xe9d8a6, roughness: 0.8 }));
+      h.position.y = 1.78;
+      p.add(h);
+    }
+    scene.add(p);
+    people.push({ p, ph: rnd() * 6, base: ry });
+    return p;
+  };
+  addPerson(-9.2, -0.55, 0, { top: 0xfcf8f5, bottom: 0x1f2937, dress: false }, true);
+  addPerson(-8.0, 1.2, Math.PI * 0.85, { top: 0x2563eb, bottom: 0x111827 });
+  addPerson(-10.6, 1.3, Math.PI * 1.15, { top: 0xdb2777, bottom: 0x1f2937, dress: true, longHair: true });
+  addPerson(10.3, -4 * ROW_SIZE + 0.75, Math.PI, { top: 0x16a34a, bottom: 0x1f2937 });
+  addPerson(8.9, -4 * ROW_SIZE, Math.PI / 2, { top: 0xf59e0b, bottom: 0x374151, dress: true, longHair: true });
+  addPerson(-12.5, -9 * ROW_SIZE, 0.3, { top: 0x0a3d1f, bottom: 0x1f2937, accent: 0xe0b354 });
+  addPerson(-11.6, -9 * ROW_SIZE + 0.3, -0.3, { top: 0xe0b354, bottom: 0xfcf8f5, dress: true, longHair: true });
+
+  // Background traffic on the cross street and the boulevard (never near the player)
+  const movers = [];
+  const bikeMats = [0xdc2626, 0x2563eb, 0xeab308, 0x16a34a, 0xe5e7eb].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }));
+  const riderMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+  const helmMat = new THREE.MeshStandardMaterial({ color: 0xfcf8f5 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff5c2 });
+  function bikeMesh(k) {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.45, 0.45), bikeMats[k % bikeMats.length]);
+    b.position.y = 0.35;
+    g.add(b);
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.55, 8), riderMat);
+    r.position.y = 0.82;
+    g.add(r);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8), helmMat);
+    h.position.y = 1.24;
+    g.add(h);
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), lampMat);
+    l.position.set(0.62, 0.52, 0);
+    g.add(l);
+    scene.add(g);
+    return g;
+  }
+  for (let i = 0; i < 6; i++) {
+    const dir = i % 2 ? 1 : -1;
+    const m = bikeMesh(i);
+    m.position.set(-40 + rnd() * 80, 0, ROAD_END - 5.2 + dir * 0.9);
+    m.rotation.y = dir > 0 ? 0 : Math.PI;
+    movers.push({ m, axis: 'x', dir, speed: 4 + rnd() * 3, min: -45, max: 45 });
+  }
+  for (let i = 0; i < 6; i++) {
+    const dir = i % 2 ? 1 : -1;
+    const m = bikeMesh(i + 2);
+    m.position.set(dir * 2.2, 0, BLVD0 - 5 - rnd() * 80);
+    m.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+    movers.push({ m, axis: 'z', dir: dir > 0 ? -1 : 1, speed: 4 + rnd() * 3, min: BLVD0 - 88, max: BLVD0 - 2 });
+  }
+
+  let t = 0;
+  return {
+    update(dt) {
+      t += dt;
+      movers.forEach((v) => {
+        const p = v.m.position;
+        p[v.axis] += v.dir * v.speed * dt;
+        if (p[v.axis] > v.max) p[v.axis] = v.min;
+        if (p[v.axis] < v.min) p[v.axis] = v.max;
+      });
+      people.forEach((o) => {
+        o.p.position.y = Math.max(0, Math.sin(t * 2 + o.ph) * 0.03);
+        o.p.rotation.y = o.base + Math.sin(t * 0.7 + o.ph) * 0.25;
+      });
+    }
+  };
+}
+
 function runCrossStreet3D(stage, ctx) {
   const DURATION = ctx.duration || 20;
   const L = pickLang(ctx, {
@@ -404,14 +772,8 @@ function runCrossStreet3D(stage, ctx) {
   const ROW_SIZE = 2.2;
   const ROAD_ROWS = [1, 2, 3, 5, 6, 7];
 
-  // Wide green ground beneath everything
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(240, 240),
-    new THREE.MeshStandardMaterial({ color: 0x265436, roughness: 0.95 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, -0.32, -40);
-  scene.add(ground);
+  // The rest of District 1: shophouses, GEM Center, the cathedral, street life
+  const district = buildDistrict1Backdrop(scene, ROW_SIZE);
 
 
   for (let r = -1; r <= 10; r++) {
@@ -818,6 +1180,7 @@ function runCrossStreet3D(stage, ctx) {
     sun.position.set(guest.position.x - 10, 22, guest.position.z + 12);
     sun.target.position.set(guest.position.x, 0, guest.position.z - 3);
 
+    district.update(dt);
     particles.update(dt);
     renderer.render(scene, camera);
   }
