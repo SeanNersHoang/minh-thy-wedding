@@ -48,6 +48,7 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 ## Mini-game rendering
 
 - One look only: Storybook (owner's pick; the old Saigon Sunset look and the arcade's look switch were removed). `getGameStyle()` always returns `'cozy'`, so `isCozy()` is always true and `?style=` is ignored. Sunset-only code paths in engine-3d.js are now unused.
+- The Storybook look keeps the polish from the old Sunset look, tuned to suit it: depth haze at 0.85× each game's fog density (was 0.55×) in the pale storybook fog colour, contact shading (GTAO) at 0.72 on computers, bloom 0.24 (threshold 0.95), sharper soft shadows, paper grain, and a soft warm page-edge vignette (`addPaperGrain`).
 
 - `installPostFX` in `js/engine-3d.js` (called by both game shells) adds the Hà Giang film's polish to every mini-game: soft glow (bloom), contact shading (GTAO, computers only) and sharper shadows. Materials get `FX_DISPLAY` defines so colours match the plain render exactly. Pages need the `three/addons/` import map (game.html, playtest.html). `?fx=none` turns it off. See-through things (sprites, points, transparent cards) are hidden during the GTAO pass, otherwise they get a dark box around them.
 

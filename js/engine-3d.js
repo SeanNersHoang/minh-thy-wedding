@@ -1175,9 +1175,21 @@ function addPaperGrain(root) {
     opacity: '0.5',
     boxShadow: 'inset 0 0 120px rgba(120, 80, 30, 0.25)'
   });
+  // a soft warm vignette, like the edge of a printed page
+  const vignette = document.createElement('div');
+  vignette.className = 'cozy-grain';
+  vignette.setAttribute('aria-hidden', 'true');
+  Object.assign(vignette.style, {
+    position: 'absolute',
+    inset: '0',
+    pointerEvents: 'none',
+    zIndex: '1',
+    background: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(70,42,20,0.22) 100%)'
+  });
   const host = root.querySelector('.fs3d-viewport') || root;
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
   host.appendChild(grain);
+  host.appendChild(vignette);
 }
 
 // Convert everything in the scene (and anything spawned later) to the cozy look.
@@ -1193,7 +1205,8 @@ function cozifyScene(scene, state) {
     scene.background = new THREE.Color(COZY.fog);
     if (scene.fog) {
       scene.fog.color = new THREE.Color(COZY.fog);
-      if (scene.fog.density !== undefined) scene.fog.density *= 0.55;
+      // keep most of the depth haze: far things soften into the pale storybook sky
+      if (scene.fog.density !== undefined) scene.fog.density *= 0.85;
     }
     scene.traverse((o) => {
       if (o.isHemisphereLight) {
@@ -1393,7 +1406,7 @@ export function installPostFX(scene, renderer, root) {
     composer.addPass(renderPass);
     if (!mobile && GTAOPass && !skip.has('noao')) {
       aoPass = new GTAOPass(scene, camera, size.x, size.y);
-      aoPass.blendIntensity = cozy ? 0.55 : 0.75;
+      aoPass.blendIntensity = cozy ? 0.72 : 0.75;
       aoPass.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1, scale: 1 });
       // The shading pass draws the scene as solid surfaces, so see-through pictures
       // (emoji sprites, labels, sparkles, glow cards) would shade a dark box around
@@ -1420,7 +1433,7 @@ export function installPostFX(scene, renderer, root) {
       composer.addPass(aoPass);
     }
     const div = mobile ? 3 : 2;
-    if (!skip.has('nobloom')) composer.addPass(new UnrealBloomPass(new THREE.Vector2(size.x / div, size.y / div), cozy ? 0.16 : 0.32, 0.5, cozy ? 0.97 : 0.93));
+    if (!skip.has('nobloom')) composer.addPass(new UnrealBloomPass(new THREE.Vector2(size.x / div, size.y / div), cozy ? 0.24 : 0.32, 0.5, cozy ? 0.95 : 0.93));
     composer.addPass(new ShaderPass(CopyShader)); // colours are already final
   };
   renderer.render = (s, c) => {
