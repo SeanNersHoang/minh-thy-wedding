@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minh &amp; Thy — Admin Hub</title>
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Lora:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/admin.css?v=2" />
+  <style>
+    .hub-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .hub-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      color: var(--forest);
+      text-decoration: none;
+      transition: border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+    }
+
+    .hub-tile:hover {
+      border-color: var(--gold);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(10, 61, 31, 0.08);
+    }
+
+    .hub-tile--featured {
+      background: linear-gradient(180deg, rgba(200, 155, 60, 0.14), rgba(252, 248, 245, 0.9));
+      border-color: rgba(200, 155, 60, 0.45);
+    }
+
+    .hub-tile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .hub-tile-emoji {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .hub-tile-desc {
+      font-size: 13px;
+      color: var(--forest-muted);
+      line-height: 1.4;
+    }
+
+    .hub-tile-tag {
+      margin-top: auto;
+      padding-top: 6px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .hub-sublinks {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--forest-muted);
+    }
+
+    .hub-sublinks a {
+      color: var(--forest);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header class="adm-top">
+    <div>
+      <p class="adm-eyebrow">Minh &amp; Thy · All Projects &amp; Wedding Hub</p>
+      <h1>Admin</h1>
+    </div>
+    <div class="adm-status">
+      <a class="adm-btn adm-btn--gold" href="../admin-cb5d9a.html">Live Room Manager &amp; Scores ↗</a>
+      <a class="adm-btn" href="../index.html">Wedding Site ↗</a>
+    </div>
+  </header>
+
+  <main class="adm-grid">
+    <!-- WEDDING MINI-GAMES -->
+    <section class="adm-card adm-card--wide">
+      <h2>🎮 Wedding Mini-Games</h2>
+      <p class="adm-hint">Jump straight into any 3D game or open the full playtest arcade.</p>
+      <div class="hub-cards">
+        <a class="hub-tile hub-tile--featured" href="../playtest.html" target="_blank" rel="noopener">
+          <div class="hub-tile-head"><span>Mini-Games Arcade</span><span class="hub-tile-emoji">🕹️</span></div>
+          <p class="hub-tile-desc">All wedding games in one studio with Sunset &amp; Storybook look switches.</p>
+          <span class="hub-tile-tag">All Games ↗</span>
+        </a>
+
+        <a class="hub-tile" href="../playtest.html?game=woodChop3d" target="_blank" rel="noopener">
+          <div class="hub-tile-head"><span>Timber!</span><span class="hub-tile-emoji">🪓</span></div>
+          <p class="hub-tile-desc">Minh’s woodworking — chop down a towering Tahoe pine and dodge branches.</p>
+          <span class="hub-tile-tag">Play Direct ↗</span>
+        </a>
+
+        <a class="hub-tile" href="../playtest.html?game=gardenBloom3d" target="_blank" rel="noopener">
+          <div class="hub-tile-head"><span>Thy’s Garden Defense</span><span class="hub-tile-emoji">🌻</span></div>
+          <p class="hub-tile-desc">Protect Thy’s raised garden beds from armored squirrels and the squirrel tank.</p>
+          <span class="hub-tile-tag">Play Direct ↗</span>
+        </a>
+
+        <a class="hub-tile" href="../playtest.html?game=valentineSort3d" target="_blank" rel="noopener">
+          <div class="hub-tile-head"><span>His &amp; Hers</span><span class="hub-tile-emoji">💐</span></div>
+          <p class="hub-tile-desc">Crissy Field picnic — swipe flowers &amp; gummies for Thy, chocolate &amp; tools for Minh.</p>
+          <span class="hub-tile-tag">Play Direct ↗</span>
+        </a>
+
+        <a class="hub-tile" href="../playtest.html?game=cross3d" target="_blank" rel="noopener">
+          <div class="hub-tile-head"><span>Rush Hour Crossing</span><span class="hub-tile-emoji">🛵</span></div>
+          <p class="hub-tile-desc">Cross golden-hour Saigon District 1 traffic to reach GEM Center.</p>
+          <span class="hub-tile-tag">Play Direct ↗</span>
+        </a>
+
+        <a class="hub-tile" href="../playtest.html?game=rhythm3d" target="_blank" rel="noopener">
+          <div class="hub-tile-head"><span>Swing Into It</span><span class="hub-tile-emoji">🎵</span></div>
+          <p class="hub-tile-desc">Castor Hall dance rhythm runway with spotlights and 3× Fever combos.</p>
+          <span class="hub-tile-tag">Play Direct ↗</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 3D WEDDING FILMS -->
+    <section class="adm-card">
+      <h2>🎬 3D Wedding Films</h2>
+      <p class="adm-hint">Watch-only animated films with synthesised music and narration.</p>
+      <div class="hub-cards">
+        <a class="hub-tile hub-tile--featured" href="../our-story.html" target="_blank" rel="noopener">
+          <div class="hub-tile-head"><span>Our Story</span><span class="hub-tile-emoji">💛</span></div>
+          <p class="hub-tile-desc">From Hà Nội &amp; Sài Gòn to a Christmas wedding — 15 island dioramas with photos.</p>
+          <span class="hub-tile-tag">Watch Film ↗</span>
+        </a>
+
+        <a class="hub-tile hub-tile--featured" href="../ha-giang.html" target="_blank" rel="noopener">
+          <div class="hub-tile-head"><span>Hà Giang at Sunset</span><span class="hub-tile-emoji">🏍️</span></div>
+          <p class="hub-tile-desc">Sunset motorbike ride through Hà Giang with original D-major pentatonic score.</p>
+          <span class="hub-tile-tag">Watch Film ↗</span>
+        </a>
+      </div>
+      <p class="hub-sublinks">
+        Side-by-side desktop &amp; phone previews:
+        <a href="../ha-giang-preview.html?film=our-story" target="_blank" rel="noopener">Our Story preview ↗</a> ·
+        <a href="../ha-giang-preview.html" target="_blank" rel="noopener">Hà Giang preview ↗</a>
+      </p>
+    </section>
+
+    <!-- RECEPTION GAME SHOW -->
+    <section class="adm-card">
+      <h2>🎉 Reception Game Show</h2>
+      <p class="adm-hint">Host screen for the projector, guest phone quiz, and live room controls.</p>
+      <div class="adm-actions adm-actions--col">
+        <a class="adm-btn adm-btn--gold" href="../admin-cb5d9a.html" target="_blank" rel="noopener">Live Room Manager &amp; High Scores ↗</a>
+        <a class="adm-btn" href="../host.html" target="_blank" rel="noopener">Host Screen — New Room (Projector) ↗</a>
+        <a class="adm-btn" href="../host.html?room=TEST" target="_blank" rel="noopener">Practice Host Screen (TEST Room) ↗</a>
+        <a class="adm-btn" href="../game.html?room=TEST" target="_blank" rel="noopener">Guest Game Show (TEST Room) ↗</a>
+      </div>
+      <p class="hub-sublinks">
+        Quick links:
+        <a href="../game.html?room=TEST&amp;fast=1" target="_blank" rel="noopener">Quick run (4s timers) ↗</a> ·
+        <a href="../game.html?room=TEST&amp;lang=vi" target="_blank" rel="noopener">Tiếng Việt ↗</a>
+      </p>
+    </section>
+
+    <!-- APPS & TOOLS -->
+    <section class="adm-card">
+      <h2>🛠️ Apps &amp; Tools</h2>
+      <p class="adm-hint">Standalone web apps built for music, practice, and everyday use.</p>
+      <div class="hub-cards">
+        <a class="hub-tile hub-tile--featured" href="https://seannershoang.github.io/tempo-shift/" target="_blank" rel="noopener">
+          <div class="hub-tile-head"><span>TempoShift</span><span class="hub-tile-emoji">🎚️</span></div>
+          <p class="hub-tile-desc">Slow down or speed up songs (0.1×–3×), preserve pitch, trim Start/End, add reverb, and export MP3 or WAV.</p>
+          <span class="hub-tile-tag">Open App ↗</span>
+        </a>
+      </div>
+      <p class="hub-sublinks">
+        Source code:
+        <a href="https://github.com/SeanNersHoang/tempo-shift" target="_blank" rel="noopener">GitHub · tempo-shift ↗</a>
+      </p>
+    </section>
+
+    <!-- WEBSITE & REPOS -->
+    <section class="adm-card">
+      <h2>🌐 Wedding Website &amp; Repos</h2>
+      <p class="adm-hint">Public site links, preview modes, and developer dashboards.</p>
+      <div class="adm-actions adm-actions--col">
+        <a class="adm-btn" href="../index.html" target="_blank" rel="noopener">Wedding Website (minhthywedding.com) ↗</a>
+        <a class="adm-btn" href="../index.html?showgames=1" target="_blank" rel="noopener">Wedding Site with Games Tab Unlocked ↗</a>
+        <a class="adm-btn" href="https://github.com/SeanNersHoang?tab=repositories" target="_blank" rel="noopener">All GitHub Repositories ↗</a>
+      </div>
+      <p class="hub-sublinks">
+        <a href="https://github.com/SeanNersHoang/minh-thy-wedding" target="_blank" rel="noopener">Wedding Repo ↗</a> ·
+        <a href="https://github.com/SeanNersHoang/minh-thy-wedding/blob/main/FIREBASE_SETUP.md" target="_blank" rel="noopener">Game Day Guide ↗</a> ·
+        <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console ↗</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="adm-foot">Private hub page (not linked publicly and not indexed by search engines).</footer>
+</body>
+</html>
