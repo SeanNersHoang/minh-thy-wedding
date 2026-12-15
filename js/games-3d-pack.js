@@ -656,18 +656,7 @@ function buildAlleyBackdrop(scene, ROW_SIZE, ROAD_ROWS) {
 
   B.build(scene);
 
-  // Minh & Thy dancing by the gate (like their photo), and a few neighbours
-  const couple = new THREE.Group();
-  const minh = makePerson({ who: 'minh', top: 0x6b5a45, bottom: 0x4a4236 });
-  const thy = makePerson({ who: 'thy', top: 0x1f1f1f, bottom: 0xf4ede0, dress: true, longHair: true });
-  minh.position.x = -0.42;
-  thy.position.x = 0.42;
-  minh.rotation.y = Math.PI / 2;
-  thy.rotation.y = -Math.PI / 2;
-  couple.add(minh, thy);
-  couple.position.set(-6.6, 0, -8 * ROW_SIZE);
-  couple.scale.setScalar(1.1);
-  scene.add(couple);
+  // A few neighbours
   const locals = [];
   const local = (x, z, ry, opts, hat) => {
     const p = makePerson(opts);
@@ -690,12 +679,6 @@ function buildAlleyBackdrop(scene, ROW_SIZE, ROAD_ROWS) {
   return {
     update(dt) {
       t += dt;
-      // a slow swing-out: they circle each other, and Thy spins now and then
-      couple.rotation.y = Math.sin(t * 0.9) * 0.8;
-      const spin = (t % 4) / 4;
-      thy.rotation.y = -Math.PI / 2 + (spin > 0.75 ? (spin - 0.75) * 4 * Math.PI * 2 : 0);
-      minh.position.y = Math.abs(Math.sin(t * 4.2)) * 0.06;
-      thy.position.y = Math.abs(Math.sin(t * 4.2 + 1.2)) * 0.06;
       locals.forEach((o) => (o.p.rotation.y = o.base + Math.sin(t * 0.6 + o.ph) * 0.25));
     }
   };
@@ -920,7 +903,7 @@ function runCrossStreet3D(stage, ctx) {
   const ROW_SIZE = 2.2;
   const ROAD_ROWS = [1, 2, 3, 5, 6, 7];
 
-  // Old Saigon apartment blocks on three sides, wires, parked bikes, Minh & Thy dancing
+  // Old Saigon apartment blocks on three sides, wires, parked bikes, the flower gate
   const district = buildAlleyBackdrop(scene, ROW_SIZE, ROAD_ROWS);
 
 
