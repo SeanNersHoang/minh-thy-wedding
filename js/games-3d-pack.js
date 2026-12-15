@@ -1117,7 +1117,7 @@ function runCrossStreet3D(stage, ctx) {
         col = 0;
         hopT = 0;
         guest.position.set(0, 0, 0);
-        guest.rotation.y = 0;
+        guest.rotation.y = Math.PI; // face GEM Center again
         invuln = 1.0;
         dizzyT = 1.1;
       }
@@ -1129,7 +1129,7 @@ function runCrossStreet3D(stage, ctx) {
       if (celebrateT <= 0) {
         row = 0;
         maxRowThisPass = 0;
-        guest.rotation.y = 0;
+        guest.rotation.y = Math.PI; // face GEM Center again
       }
     }
     dizzyStars.visible = dizzyT > 0;
