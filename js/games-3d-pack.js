@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars } from './engine-3d.js?v=20';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars } from './engine-3d.js?v=21';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -773,6 +773,83 @@ function makeAlleyVehicle(isCar, dir) {
   return g;
 }
 
+
+// Saigon street haze: exhaust puffs from every passing bike and slow banks of
+// smog drifting along the street. Soft see-through sprites (the contact-shading
+// pass skips them), so they never darken anything.
+function makeStreetSmoke(scene) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  // a soft lumpy puff: a few overlapping radial blobs
+  [[32, 32, 30], [22, 36, 18], [42, 28, 18], [34, 22, 14]].forEach(([x, y, r]) => {
+    const grd = g.createRadialGradient(x, y, 0, x, y, r);
+    grd.addColorStop(0, 'rgba(255,255,255,0.55)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 64, 64);
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const puffs = [];
+  for (let i = 0; i < 150; i++) {
+    const m = new THREE.SpriteMaterial({ map: tex, color: 0xa39d92, transparent: true, opacity: 0, depthWrite: false });
+    const sp = new THREE.Sprite(m);
+    sp.visible = false;
+    scene.add(sp);
+    puffs.push({ sp, life: 0, max: 1, vx: 0, vy: 0, s0: 0.3, s1: 1.5, a: 0.4 });
+  }
+  let next = 0;
+  const banks = [];
+  for (let i = 0; i < 18; i++) {
+    const m = new THREE.SpriteMaterial({ map: tex, color: 0xd2cabd, transparent: true, opacity: 0.2 + Math.random() * 0.1, depthWrite: false });
+    const sp = new THREE.Sprite(m);
+    const w = 9 + Math.random() * 7;
+    sp.scale.set(w, w * 0.4, 1);
+    sp.position.set((Math.random() - 0.5) * 34, 0.8 + Math.random() * 1.8, 1 - Math.random() * 20);
+    scene.add(sp);
+    banks.push({ sp, v: 0.25 + Math.random() * 0.35 });
+  }
+  return {
+    // a puff at the tailpipe of a vehicle driving in direction `dir`
+    emit(x, y, z, dir, big) {
+      const p = puffs[next];
+      next = (next + 1) % puffs.length;
+      p.sp.visible = true;
+      p.sp.position.set(x, y, z);
+      p.life = 0;
+      p.max = 1.4 + Math.random() * 1.0;
+      p.vx = -dir * (0.4 + Math.random() * 0.5);
+      p.vy = 0.35 + Math.random() * 0.3;
+      p.s0 = big ? 0.55 : 0.4;
+      p.s1 = (big ? 3.0 : 2.3) + Math.random() * 0.8;
+      p.a = big ? 0.75 : 0.62;
+    },
+    update(dt) {
+      puffs.forEach((p) => {
+        if (!p.sp.visible) return;
+        p.life += dt;
+        const t = p.life / p.max;
+        if (t >= 1) {
+          p.sp.visible = false;
+          return;
+        }
+        p.sp.position.x += p.vx * dt;
+        p.sp.position.y += p.vy * dt;
+        p.vx *= 1 - dt * 0.8;
+        const s = p.s0 + (p.s1 - p.s0) * Math.sqrt(t);
+        p.sp.scale.set(s, s, 1);
+        p.sp.material.opacity = p.a * Math.min(1, t * 6) * (1 - t);
+      });
+      banks.forEach((b) => {
+        b.sp.position.x += b.v * dt;
+        if (b.sp.position.x > 20) b.sp.position.x = -20;
+      });
+    }
+  };
+}
+
 function runCrossStreet3D(stage, ctx) {
   const DURATION = ctx.duration || 20;
   const L = pickLang(ctx, {
@@ -823,8 +900,8 @@ function runCrossStreet3D(stage, ctx) {
       <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="cs-up" aria-label="${L.hop}" style="font-size:26px;">⬆️</button>
       <button type="button" class="fs3d-ctrl" id="cs-right" aria-label="Right" style="font-size:26px;">➡️</button>
     `,
-    bgHex: 0xdfe3df,
-    fogDensity: 0.011,
+    bgHex: 0xd9d2c4,
+    fogDensity: 0.032,
     baseFov: 56,
     minAspect: 1.12
   });
@@ -957,6 +1034,8 @@ function runCrossStreet3D(stage, ctx) {
 
 
   const particles = createParticlePool(scene);
+  const smoke = makeStreetSmoke(scene);
+  scene.userData.cozyFog = 0xd9d2c4; // smoggy warm grey instead of the usual storybook mint
 
   let phase = 'ready';
   let row = 0;
@@ -1068,6 +1147,13 @@ function runCrossStreet3D(stage, ctx) {
       }
       if (v.mesh.position.x > LANE_END) v.mesh.position.x = -LANE_END;
       if (v.mesh.position.x < -LANE_END) v.mesh.position.x = LANE_END;
+      // exhaust: a puff every so often from the tailpipe, thicker at rush hour
+      v.puffT = (v.puffT || Math.random() * 0.3) - dt * pace;
+      if (v.puffT <= 0 && Math.abs(v.mesh.position.x) < LANE_END - 4) {
+        const big = v.halfW > 1;
+        v.puffT = (big ? 0.16 : 0.24) + Math.random() * 0.12;
+        smoke.emit(v.mesh.position.x - v.dir * (big ? 1.35 : 0.75), 0.32, v.mesh.position.z + 0.12, v.dir, big);
+      }
 
       if (phase === 'playing' && invuln <= 0 && knockT <= 0 && celebrateT <= 0 && v.row === row && Math.abs(v.mesh.position.x - guest.position.x) < v.halfW + 0.36) {
         // Hit by any vehicle: honk, a puff of smoke and a spin, then back at the
@@ -1156,6 +1242,7 @@ function runCrossStreet3D(stage, ctx) {
     sun.target.position.set(guest.position.x, 0, guest.position.z - 3);
 
     district.update(dt);
+    smoke.update(dt);
     particles.update(dt);
     renderer.render(scene, camera);
   }

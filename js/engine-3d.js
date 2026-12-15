@@ -1202,9 +1202,9 @@ function cozifyScene(scene, state) {
       if (o.isMesh && o.geometry && o.geometry.type === 'CircleGeometry' && o.material && o.material.isMeshBasicMaterial && o.position.z < -100) o.visible = false;
     });
     addCozySky(scene);
-    scene.background = new THREE.Color(COZY.fog);
+    scene.background = new THREE.Color(scene.userData.cozyFog || COZY.fog);
     if (scene.fog) {
-      scene.fog.color = new THREE.Color(COZY.fog);
+      scene.fog.color = new THREE.Color(scene.userData.cozyFog || COZY.fog);
       // keep most of the depth haze: far things soften into the pale storybook sky
       if (scene.fog.density !== undefined) scene.fog.density *= 0.85;
     }
