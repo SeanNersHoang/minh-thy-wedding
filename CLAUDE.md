@@ -63,6 +63,11 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 
 - `makeAxeSwing(lumber, axePivot, body)` in js/games-3d-adventures.js: wind-up (axe back over the shoulder, lean back, crouch) → strike (eased-in whip down into the trunk, body twists/leans in, white swoosh arc `trail`) → impact callback (trunk shudders: v1 `treeGroup`, v2 the current tree's logs; tiny camera shake) → recoil (bounce off the wood, settle). Tapping during a swing skips most of the wind-up so it never lags behind fast taps.
 
+## Minh's mood in Timber! (both versions)
+
+- `makeMinhMood(chibi, axe, opts)` in js/games-3d-adventures.js. Minh gets happier the more logs he chops: 0–5 a slight closed smile, 6–13 a bigger smile, 14–21 an open smile, 22–29 a big grin with teeth and sparkles popping around his head. A bonk shows a frown for 0.7 s. At `TRANSFORM_AT` = 30 logs he transforms (flash, burst, shake, chime + cheer; the axe stops following the streak glow).
+- Transformation looks, chosen with `?tf=` while the owner decides (default `golden`): `golden` Super Lumberjack (spiky glowing gold hair, gold aura + sparks, gold axe), `bunyan` Paul Bunyan (1.32× bigger, red flannel, beard, toque, giant double-bit axe, Babe the blue ox trotting behind), `forest` Forest Guardian (branch antlers with leaves, mossy cape, green aura, orbiting leaves, crystal axe), `groom` Groom Mode (tuxedo, bow tie, rose, gold axe with a ribbon, orbiting hearts). Test hooks with `?debug=1`: `window.__timber1.mood(n)` / `.transform(kind)` (v1), `window.__timber2.mood(n)` / `.transform(kind)` (v2).
+
 ## Timber! v2 (test version, owner exploring)
 
 - `runWoodChop3DV2` in js/games-3d-adventures.js, arcade tile "Timber! v2" (`playtest.html?game=woodChop3dV2`). The original Timber! is unchanged.

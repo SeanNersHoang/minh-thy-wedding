@@ -115,10 +115,334 @@ function makeAxeSwing(lumber, axePivot, body) {
         body.rotation.z = -lean;
         body.rotation.y = bodyBase.ry + twist;
         body.position.y = bodyBase.y - crouch * 0.6;
-        body.scale.set(bodyBase.s * (1 + crouch * 0.6), bodyBase.s * (1 - crouch), bodyBase.s * (1 + crouch * 0.6));
+        const bs = (body.userData.baseScale || bodyBase.s) * (body.userData.pop || 1);
+        body.scale.set(bs * (1 + crouch * 0.6), bs * (1 - crouch), bs * (1 + crouch * 0.6));
       }
     }
   };
+}
+
+// ----------------------------------------------------------------------------
+// Minh's mood in Timber!: he starts with a small smile and gets happier the
+// more he chops (small smile → smile → grin → huge grin with sparkles), and at
+// TRANSFORM_AT logs he transforms. Four looks to choose from (?tf=):
+//   golden  — Super Lumberjack: spiky glowing gold hair, golden aura, gold axe
+//   bunyan  — Paul Bunyan: grows bigger, red flannel, beard, toque, giant axe, Babe the blue ox
+//   forest  — Forest Guardian: antlers of branches with leaves, green aura, orbiting leaves, crystal axe
+//   groom   — Groom Mode: tuxedo, bow tie, rose, golden axe with a ribbon, floating hearts
+// ----------------------------------------------------------------------------
+const TRANSFORM_AT = 30;
+const TF_KINDS = ['golden', 'bunyan', 'forest', 'groom'];
+
+function makeGlowTexture(kind) {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 128;
+  const g = c.getContext('2d');
+  if (kind === 'flame') {
+    const grd = g.createRadialGradient(32, 92, 4, 32, 80, 60);
+    grd.addColorStop(0, 'rgba(255,255,255,0.95)');
+    grd.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.beginPath();
+    g.moveTo(32, 2);
+    g.bezierCurveTo(58, 50, 62, 96, 32, 126);
+    g.bezierCurveTo(2, 96, 6, 50, 32, 2);
+    g.fill();
+  } else {
+    const grd = g.createRadialGradient(32, 64, 2, 32, 64, 32);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 32, 64, 64);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeMinhMood(chibi, axe, opts = {}) {
+  const headY = chibi.userData.headY || 1.3;
+  const [mouth, teeth] = chibi.userData.happyFace || [];
+  const frown = (chibi.userData.sadFace || [])[0];
+  const mouthBase = mouth ? mouth.position.clone() : null;
+  // a small closed smile for the early, quiet levels
+  const small = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 14, Math.PI), new THREE.MeshBasicMaterial({ color: 0x3b2618 }));
+  small.userData.cozyDone = true;
+  small.rotation.z = Math.PI;
+  small.position.set(0, headY - 0.1, 0.397);
+  chibi.add(small);
+  // sparkles that pop around his head when he's really happy
+  const sparkTex = makeGlowTexture('dot');
+  const sparks = [];
+  for (let i = 0; i < 5; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xfff2a8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.scale.setScalar(0.18);
+    chibi.add(sp);
+    sparks.push({ sp, t: Math.random() * 2, a: (i / 5) * Math.PI * 2 });
+  }
+
+  let level = -1;
+  let ouch = 0;
+  let kind = null;
+  let tfT = -1;
+  const extras = []; // per-frame animators added by the transformation
+  const api = { transformed: false, axeLocked: false };
+
+  function face(l) {
+    if (!mouth) return;
+    small.visible = l <= 1;
+    small.scale.set(l === 0 ? 0.7 : 1.15, l === 0 ? 0.7 : 1.15, 1);
+    mouth.visible = l >= 2;
+    teeth.visible = l >= 3;
+    const s = l === 2 ? 0.7 : l === 3 ? 1 : 1.22;
+    mouth.scale.set(s, s, 1);
+    teeth.scale.set(s, 1, 1);
+    mouth.position.y = mouthBase.y - (s - 1) * 0.03;
+  }
+
+  api.setChops = (n) => {
+    const l = n < 6 ? 0 : n < 14 ? 1 : n < 22 ? 2 : n < TRANSFORM_AT ? 3 : 4;
+    if (l !== level) {
+      level = l;
+      if (!ouch) face(l);
+    }
+    if (n >= TRANSFORM_AT && !api.transformed) api.transform(opts.kind || 'golden');
+  };
+  api.ouch = () => {
+    ouch = 0.7;
+    if (mouth) {
+      mouth.visible = teeth.visible = small.visible = false;
+      if (frown) frown.visible = true;
+    }
+  };
+
+  // ---- the transformations -------------------------------------------------
+  const add = (mesh, parent = chibi) => {
+    parent.add(mesh);
+    return mesh;
+  };
+  const std = (c, e, ei) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, emissive: e || 0, emissiveIntensity: ei || 0 });
+  const hairMeshes = () => {
+    const out = [];
+    chibi.traverse((o) => {
+      if (o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0x1c1512) out.push(o);
+    });
+    return out;
+  };
+  const topMeshes = () => {
+    const out = [];
+    chibi.traverse((o) => {
+      if (o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0xf7f6f2) out.push(o);
+    });
+    return out;
+  };
+  function aura(color, count, h) {
+    const tex = makeGlowTexture('flame');
+    const list = [];
+    for (let i = 0; i < count; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+      const a = (i / count) * Math.PI * 2;
+      sp.position.set(Math.cos(a) * 0.32, h * 0.5, Math.sin(a) * 0.32 - 0.1);
+      sp.scale.set(0.9, h, 1);
+      sp.renderOrder = -1;
+      chibi.add(sp);
+      list.push({ sp, a, ph: Math.random() * 6 });
+    }
+    extras.push((dt, t) =>
+      list.forEach((f) => {
+        const k = 1 + Math.sin(t * 9 + f.ph) * 0.12;
+        f.sp.scale.set(0.9 * (2 - k), h * k, 1);
+        f.sp.material.opacity = 0.42 + Math.sin(t * 13 + f.ph) * 0.12;
+      })
+    );
+  }
+  function orbiters(make, n, r, y, speed) {
+    const items = [];
+    for (let i = 0; i < n; i++) {
+      const m = make(i);
+      chibi.add(m);
+      items.push({ m, a: (i / n) * Math.PI * 2, y: y + (i % 3) * 0.35 });
+    }
+    extras.push((dt, t) =>
+      items.forEach((o, i) => {
+        const a = o.a + t * speed;
+        o.m.position.set(Math.cos(a) * r, o.y + Math.sin(t * 2 + i) * 0.12, Math.sin(a) * r);
+        o.m.rotation.set(t * 2 + i, t * 3, 0);
+      })
+    );
+  }
+
+  const LOOKS = {
+    golden() {
+      hairMeshes().forEach((m) => {
+        m.material = std(0xffd54a, 0xffb300, 0.9);
+      });
+      for (let i = 0; i < 9; i++) {
+        // spikes standing up off the crown
+        const a = (i / 9) * Math.PI * 2;
+        const el = i % 2 ? 0.55 : 0.85;
+        const n = new THREE.Vector3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el) * 0.9 - 0.15).normalize();
+        const c = add(new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.55, 7), std(0xffd54a, 0xffb300, 0.9)));
+        c.position.set(0, headY, 0).addScaledVector(n, 0.62);
+        c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+      }
+      aura(0xffc83d, 8, 2.6);
+      orbiters(() => {
+        const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), new THREE.MeshBasicMaterial({ color: 0xfff3b0 }));
+        m.userData.cozyDone = true;
+        return m;
+      }, 6, 0.6, 0.3, 2.6);
+      axe.blade.material = std(0xffe27a, 0xffb300, 1.6);
+      axe.handle.material = std(0xd9a441, 0x6b4a10, 0.4);
+    },
+    bunyan() {
+      chibi.userData.baseScale = chibi.scale.x * 1.32;
+      topMeshes().forEach((m) => (m.material = std(0xb3261e)));
+      // buffalo-check bands
+      [0.68, 0.8, 0.92].forEach((y) => add(new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.212, 0.035, 14), std(0x231a18))).position.set(0, y, 0));
+      // a big bushy beard around the grin, and sideburns
+      [[0, -0.3, 0.3, 0.2], [-0.17, -0.24, 0.27, 0.15], [0.17, -0.24, 0.27, 0.15], [-0.08, -0.36, 0.26, 0.15], [0.08, -0.36, 0.26, 0.15], [-0.3, -0.1, 0.22, 0.12], [0.3, -0.1, 0.22, 0.12]].forEach(([x, y, z, r]) =>
+        add(new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), std(0x4a2c1a))).position.set(x, headY + y, z)
+      );
+      // red toque with a white pom-pom
+      const hat = add(new THREE.Mesh(new THREE.SphereGeometry(0.46, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), std(0xc0392b)));
+      hat.position.set(0, headY + 0.08, -0.02);
+      const band = add(new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.06, 8, 22), std(0xf3efe6)));
+      band.rotation.x = Math.PI / 2;
+      band.position.set(0, headY + 0.22, -0.02);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), std(0xf3efe6))).position.set(0, headY + 0.52, -0.02);
+      // a giant double-bit axe
+      axe.pivot.scale.setScalar(1.45);
+      axe.blade.material = std(0xd6dde3, 0, 0);
+      const bit = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.1), axe.blade.material);
+      bit.position.set(-0.18, 0.92, 0);
+      axe.pivot.add(bit);
+      // Babe the blue ox wanders in behind him
+      if (opts.oxParent) {
+        const ox = new THREE.Group();
+        const blue = std(0x5b8fd6);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.8, 0.75), blue);
+        body.position.y = 0.95;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.55), blue);
+        head.position.set(0.95, 1.15, 0);
+        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.28, 0.42), std(0xf0c7b8));
+        snout.position.set(1.28, 1.05, 0);
+        ox.add(body, head, snout);
+        [-1, 1].forEach((s) => {
+          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.4, 6), std(0xf3efe6));
+          horn.position.set(0.95, 1.45, s * 0.3);
+          horn.rotation.x = s * -0.7;
+          ox.add(horn);
+          [-0.5, 0.5].forEach((dx) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.6, 0.2), blue);
+            leg.position.set(dx, 0.3, s * 0.25);
+            ox.add(leg);
+          });
+        });
+        ox.position.copy(opts.oxAt || new THREE.Vector3(-3.4, 0, -2.2));
+        ox.rotation.y = 0.35;
+        opts.oxParent.add(ox);
+        api.ox = ox;
+        extras.push((dt, t) => (ox.position.y = Math.abs(Math.sin(t * 2.2)) * 0.06));
+      }
+    },
+    forest() {
+      topMeshes().forEach((m) => (m.material = std(0x4f7f3a)));
+      // antlers made of branches, with leaves at the tips
+      const bark = std(0x6b4a2c);
+      [-1, 1].forEach((s) => {
+        const main = add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.6, 6), bark));
+        main.position.set(s * 0.26, headY + 0.5, -0.02);
+        main.rotation.z = -s * 0.5;
+        [[0.18, 0.25, 0.9], [0.32, 0.48, 0.2], [0.3, 0.3, -0.5]].forEach(([dx, dy, rz], j) => {
+          const twig = add(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.32, 5), bark));
+          twig.position.set(s * (0.26 + dx), headY + 0.5 + dy, -0.02);
+          twig.rotation.z = -s * rz;
+          const leaf = add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.1, 0), std(j % 2 ? 0x7fbf4a : 0x4c9a3a, 0x2e7d32, 0.5)));
+          leaf.position.set(s * (0.26 + dx * 1.5), headY + 0.62 + dy, -0.02);
+        });
+      });
+      // a mossy cape
+      const cape = add(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 0.7, 14, 1, true, Math.PI * 0.55, Math.PI * 0.9), std(0x3f6b34)));
+      cape.material.side = THREE.DoubleSide;
+      cape.position.set(0, 0.72, -0.02);
+      aura(0x7cff8a, 6, 2.1);
+      orbiters((i) => new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 0), std(i % 2 ? 0x9bd45a : 0xe0a03a, 0x2e7d32, 0.3)), 8, 0.75, 0.5, 1.8);
+      axe.blade.material = std(0x7dffc4, 0x1de9b6, 1.3);
+    },
+    groom() {
+      topMeshes().forEach((m) => (m.material = std(0x1f2328)));
+      const shirt = add(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.36, 0.02), std(0xfbf8f1)));
+      shirt.position.set(0, 0.84, 0.2);
+      [-1, 1].forEach((s) => {
+        const bow = add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.09, 8), std(0x111111)));
+        bow.rotation.z = s * Math.PI / 2;
+        bow.position.set(-s * 0.045, 1.0, 0.215);
+      });
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), std(0xd6304a))).position.set(0.12, 0.95, 0.2);
+      add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 0), std(0x3f8f4f))).position.set(0.16, 0.91, 0.2);
+      hairMeshes().forEach((m) => (m.material = std(0x2a1d16, 0x000000, 0)));
+      axe.blade.material = std(0xffe27a, 0xffb300, 1.0);
+      const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 6, 12), std(0xf2a7c3));
+      ribbon.position.set(0, 0.62, 0.06);
+      axe.pivot.add(ribbon);
+      const heartShape = new THREE.Shape();
+      heartShape.moveTo(0, -0.06);
+      heartShape.bezierCurveTo(-0.12, 0.03, -0.06, 0.12, 0, 0.05);
+      heartShape.bezierCurveTo(0.06, 0.12, 0.12, 0.03, 0, -0.06);
+      const hg = new THREE.ShapeGeometry(heartShape);
+      orbiters((i) => {
+        const m = new THREE.Mesh(hg, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff6b8b : 0xffb3c7, side: THREE.DoubleSide }));
+        m.scale.setScalar(2.6);
+        m.userData.cozyDone = true;
+        return m;
+      }, 7, 0.62, 0.6, 1.4);
+      aura(0xffd1dc, 5, 2.0);
+    }
+  };
+
+  api.transform = (k) => {
+    if (api.transformed) return;
+    api.transformed = true;
+    api.axeLocked = true;
+    kind = TF_KINDS.includes(k) ? k : 'golden';
+    LOOKS[kind]();
+    tfT = 0;
+    face(4);
+    if (opts.onTransform) opts.onTransform(kind);
+  };
+
+  api.update = (dt, t) => {
+    if (ouch > 0) {
+      ouch -= dt;
+      if (ouch <= 0) {
+        if (frown) frown.visible = false;
+        face(Math.max(0, level));
+      }
+    }
+    // really happy: sparkles pop around his head and he bounces a little
+    const happy = level >= 3;
+    sparks.forEach((s, i) => {
+      s.t += dt;
+      const k = (s.t % 1.6) / 1.6;
+      s.sp.material.opacity = happy ? Math.sin(k * Math.PI) * 0.9 : 0;
+      const a = s.a + Math.floor(s.t / 1.6) * 1.7;
+      s.sp.position.set(Math.cos(a) * 0.55, headY + 0.25 + Math.sin(a) * 0.35, 0.15);
+      s.sp.scale.setScalar(0.12 + Math.sin(k * Math.PI) * 0.12);
+    });
+    if (tfT >= 0) {
+      // pop in: a quick overshoot when he transforms
+      tfT += dt;
+      const k = Math.min(1, tfT / 0.5);
+      const pop = 1 + Math.sin(k * Math.PI) * 0.25;
+      chibi.userData.pop = pop;
+    }
+    extras.forEach((f) => f(dt, t));
+  };
+  api.setChops(0);
+  return api;
 }
 
 // ============================================================================
@@ -271,6 +595,13 @@ export function runWoodChop3D(stage, ctx) {
   scene.add(lumber);
   const swing = makeAxeSwing(lumber, axePivot, minhBody);
   let trunkJolt = 0;
+  const TF = new URLSearchParams(window.location.search).get('tf') || 'golden';
+  const mood = makeMinhMood(minhBody, { blade: axeBlade, handle: axeHandle, pivot: axePivot }, {
+    kind: TF,
+    oxParent: scene,
+    oxAt: new THREE.Vector3(-4.6, 0, -2.6),
+    onTransform: () => celebrateTransform(lumber.position)
+  });
   // spinning stars over Minh's head after a branch bonk
   const dizzy = makeDizzyStars(0.45);
   scene.add(dizzy);
@@ -397,6 +728,7 @@ export function runWoodChop3D(stage, ctx) {
 
     chops++;
     combo++;
+    mood.setChops(chops);
     const mult = combo >= 16 ? 3 : combo >= 8 ? 2 : 1;
     const pts = 25 * mult;
     score += pts;
@@ -418,12 +750,22 @@ export function runWoodChop3D(stage, ctx) {
   // the axe glows hotter on a streak (2x orange, 3x bright)
   function setAxeGlow(mult) {
     const m = axeBlade.material;
-    if (!m || !m.emissive) return;
+    if (!m || !m.emissive || mood.axeLocked) return;
     m.emissive.setHex(mult >= 2 ? 0xff7a1a : 0x000000);
     m.emissiveIntensity = mult >= 3 ? 1.6 : mult >= 2 ? 0.8 : 0;
   }
 
+  // the transformation moment: a flash of light, a burst, a shake and a fanfare
+  function celebrateTransform(at) {
+    shell.fx.flash('rgba(255,244,200,0.85)', 520);
+    shake = 0.5;
+    shell.fx.sound.chime(3);
+    setTimeout(() => shell.fx.sound.cheer(), 120);
+    [0xffd54a, 0xffffff, 0xff9f43].forEach((c) => particles.burst(new THREE.Vector3(at.x, 1.6, at.z + 0.3), c, 16));
+  }
+
   function triggerBonk() {
+    mood.ouch();
     combo = 0;
     stunTimer = 0.48;
     shake = 0.32;
@@ -473,6 +815,7 @@ export function runWoodChop3D(stage, ctx) {
 
     // Axe chop swing animation
     swing.update(dt, t);
+    mood.update(dt, t);
     // the trunk shudders where the axe bit
     if (trunkJolt > 0) {
       trunkJolt = Math.max(0, trunkJolt - dt * 6);
@@ -529,6 +872,10 @@ export function runWoodChop3D(stage, ctx) {
     renderer.render(scene, camera);
   }
   animate();
+
+  if (new URLSearchParams(window.location.search).get('debug') === '1') {
+    window.__timber1 = { mood: (n) => mood.setChops(n), transform: (k) => mood.transform(k) };
+  }
 
   ctx.registerCleanup(() => {
     alive = false;
@@ -640,6 +987,13 @@ export function runWoodChop3DV2(stage, ctx) {
   scene.add(lumber);
   const swing = makeAxeSwing(lumber, axePivot, chibiMinh);
   let jolt = 0;
+  const TF = new URLSearchParams(window.location.search).get('tf') || 'golden';
+  const mood = makeMinhMood(chibiMinh, { blade: axeBlade, handle: axeHandle, pivot: axePivot }, {
+    kind: TF,
+    oxParent: scene,
+    oxAt: new THREE.Vector3(-3.4, 0, -2.6),
+    onTransform: () => celebrateTransform(lumber.position)
+  });
   const dizzy = makeDizzyStars(0.45);
   scene.add(dizzy);
   let dizzyT = 0;
@@ -815,6 +1169,7 @@ export function runWoodChop3DV2(stage, ctx) {
 
   function setAxeGlow(mult) {
     const m = axeBlade.material;
+    if (mood.axeLocked) return;
     m.emissive.setHex(mult >= 2 ? 0xff7a1a : 0x000000);
     m.emissiveIntensity = mult >= 3 ? 1.6 : mult >= 2 ? 0.8 : 0;
   }
@@ -847,6 +1202,7 @@ export function runWoodChop3DV2(stage, ctx) {
     T.drop = SEG_H;
     chops++;
     combo++;
+    mood.setChops(chops);
     const mult = combo >= 16 ? 3 : combo >= 8 ? 2 : 1;
     score += 25 * mult;
     particles.burst(new THREE.Vector3(T.x + side * 0.75, 1.1, 0.3), mult >= 2 ? 0xf5d27a : 0xe3b882, mult >= 2 ? 12 : 7);
@@ -862,7 +1218,17 @@ export function runWoodChop3DV2(stage, ctx) {
     if (T.segs[0].branch === side) bonk(T);
   }
 
+  // the transformation moment: a flash of light, a burst, a shake and a fanfare
+  function celebrateTransform(at) {
+    shell.fx.flash('rgba(255,244,200,0.85)', 520);
+    shake = 0.5;
+    shell.fx.sound.chime(3);
+    setTimeout(() => shell.fx.sound.cheer(), 120);
+    [0xffd54a, 0xffffff, 0xff9f43].forEach((c) => particles.burst(new THREE.Vector3(at.x, 1.6, at.z + 0.3), c, 16));
+  }
+
   function bonk(T) {
+    mood.ouch();
     combo = 0;
     stunTimer = 0.48;
     shake = 0.32;
@@ -980,6 +1346,11 @@ export function runWoodChop3DV2(stage, ctx) {
     }
 
     swing.update(dt, t);
+    mood.update(dt, t);
+    // Babe the ox (Paul Bunyan) trots along behind Minh
+    if (mood.ox) {
+      mood.ox.position.x += (lumber.position.x - 3.2 - mood.ox.position.x) * Math.min(1, dt * 2.5);
+    }
     const TT = trees[cur];
     if (jolt > 0 && TT && !TT.fall) {
       jolt = Math.max(0, jolt - dt * 6);
@@ -1038,6 +1409,8 @@ export function runWoodChop3DV2(stage, ctx) {
   if (new URLSearchParams(window.location.search).get('debug') === '1') {
     window.__timber2 = {
       state: () => ({ cur, felled, chops, score, running: !!run, segs: trees[cur] ? trees[cur].segs.map((s) => s.branch + (s.hp > 1 ? 'k' : '')) : [] }),
+      mood: (n) => mood.setChops(n),
+      transform: (k) => mood.transform(k),
       // chop the right way automatically (for tests)
       auto: () => {
         const T = trees[cur];
