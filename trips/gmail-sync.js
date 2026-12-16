@@ -276,8 +276,8 @@
     "delta.com", "jetblue.com", "chinaairlines.com", "vietnamairlines.com", "booking.com", "airbnb.com", "marriott.com", "hilton.com", "hyatt.com",
     "ihg.com", "expedia.com", "hotels.com", "agoda.com", "chasetravel.com", "cheapoair.com", "kayak.com", "priceline.com", "trip.com"];
   // Kept short on purpose: Gmail limits how much searching each person can do per minute.
-  function gmailQuery(afterDate) {
-    const when = afterDate ? `after:${afterDate.replace(/-/g, "/")}` : "newer_than:90d";
+  function gmailQuery(afterDate, months = 3) {
+    const when = afterDate ? `after:${afterDate.replace(/-/g, "/")}` : `newer_than:${months}m`;
     return `(category:reservations OR subject:(confirmation OR confirmed OR itinerary OR reservation OR booking OR booked OR "e-ticket")) -category:promotions ${when}`;
   }
   const NOT_A_BOOKING = /check[- ]?in (now|is open|service)|time to check in|boarding pass|departing soon|gate change|approaching|reminder|survey|how was|tell us|review your|offer|sale|deal|points|miles|newsletter|welcome|password|verify|receipt for your ride|request sent|is almost here|what you'?ll need|get ready/i;
@@ -433,11 +433,12 @@
     const wait = (m) => io.onProgress(m);
     const done = new Set(mine.processed);
     let ids;
-    if (mine.queue?.length) {
+    if (!io.months && mine.queue?.length) {
       ids = mine.queue.filter((id) => !done.has(id)); // continue the last search: no new search needed
     } else {
       io.onProgress("Searching Gmail…");
-      const q = gmailQuery(since);
+      // io.months: how far back the person chose to look; otherwise only what's new since the last sync.
+      const q = gmailQuery(io.months ? null : since, io.months || 3);
       ids = []; let page = "";
       try {
         for (let n = 0; n < 3; n++) {

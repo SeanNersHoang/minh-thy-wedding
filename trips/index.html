@@ -138,6 +138,17 @@
   .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 50px; background: none; border: 0; text-decoration: none; font-size: 11px; color: var(--muted); cursor: pointer; }
   .tab.on { color: var(--accent); font-weight: 600; }
   .tab:disabled { opacity: .6; }
+  .sheet-bg { position: fixed; inset: 0; z-index: 40; background: rgba(20,14,8,.35); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { width: 100%; max-width: 560px; background: var(--bg); border-radius: 22px 22px 0 0; padding: 22px 22px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgba(0,0,0,.15); }
+  .sheet h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 24px; }
+  .sheet fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .opt { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; font-size: 15px; }
+  .opt small { display: block; color: var(--muted); font-size: 12.5px; }
+  .opt:has(input:checked) { border-color: var(--accent); background: var(--warn-bg); }
+  .opt input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+  .sheet-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  .sheet-btns .ghost { min-height: 46px; padding: 0 18px; font-size: 15px; }
+  .btn.go { background: var(--accent); color: #fff; min-height: 46px; padding: 0 26px; }
   .toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; }
   .toast.show { opacity: 1; }
 </style>
@@ -190,6 +201,14 @@
   </div>
 </nav>
 
+<div class="sheet-bg" id="syncSheet" hidden>
+  <form class="sheet" role="dialog" aria-modal="true" aria-labelledby="syncTitle" id="syncForm">
+    <h2 id="syncTitle">Sync from Gmail</h2>
+    <p class="trip-meta" style="margin:4px 0 12px">Find new flights and stays in your booking emails. Keep the app open while it reads.</p>
+    <fieldset id="syncChoices"><legend class="day" style="padding:0">Look back</legend></fieldset>
+    <div class="sheet-btns"><button type="button" class="ghost" id="syncCancel">Cancel</button><button type="submit" class="btn go">Start</button></div>
+  </form>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
@@ -545,14 +564,39 @@
   }
 
   let syncing = false;
-  async function gmailSync() {
+  function openSyncSheet() {
+    if (syncing) return;
+    const mine = current?.sync?.[store.get(HINT)] || {};
+    const left = mine.queue?.length || 0;
+    const opts = [];
+    if (left) opts.push(["continue", "Continue where it stopped", `${left} email${left === 1 ? "" : "s"} left to read`]);
+    if (mine.last) opts.push(["new", "New since last sync", `Last finished ${new Date(mine.last).toLocaleDateString([], { month: "short", day: "numeric" })}`]);
+    opts.push(["3", "Last 3 months", ""], ["6", "Last 6 months", ""], ["12", "Last year", "Takes a few taps"]);
+    const def = left ? "continue" : mine.last ? "new" : "3";
+    $("#syncChoices").innerHTML = `<legend class="day" style="padding:0">Look back</legend>` + opts.map(([v, l, sub]) =>
+      `<label class="opt"><input type="radio" name="span" value="${v}"${v === def ? " checked" : ""}><span>${esc(l)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></label>`).join("");
+    $("#syncSheet").hidden = false;
+    $("#syncForm").querySelector("input:checked")?.focus();
+  }
+  const closeSyncSheet = () => { $("#syncSheet").hidden = true; $("#gmailBtn").focus(); };
+  $("#syncCancel").addEventListener("click", closeSyncSheet);
+  $("#syncSheet").addEventListener("click", (e) => { if (e.target.id === "syncSheet") closeSyncSheet(); });
+  $("#syncSheet").addEventListener("keydown", (e) => { if (e.key === "Escape") closeSyncSheet(); });
+  $("#syncForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = new FormData(e.target).get("span");
+    $("#syncSheet").hidden = true;
+    gmailSync(/^\d+$/.test(v) ? +v : null);
+  });
+
+  async function gmailSync(months) {
     if (syncing) return; syncing = true;
     const btn = $("#gmailBtn"), lbl = btn.querySelector("span"); btn.disabled = true; lbl.textContent = "Syncing…";
     try {
       const tok = await getToken(true, true);
       const email = store.get(HINT) || "me";
       const res = await WWSync.run({
-        token: tok, email,
+        token: tok, email, months,
         readData: () => readDriveData(tok),
         writeData: (d) => writeDriveData(tok, d),
         onProgress: (m) => setStatus(esc(m)),
@@ -579,7 +623,7 @@
   }
 
   $("#signInBtn").addEventListener("click", () => sync(true));
-  $("#gmailBtn").addEventListener("click", gmailSync);
+  $("#gmailBtn").addEventListener("click", openSyncSheet);
   document.addEventListener("click", (e) => {
     if (e.target.id === "refreshBtn" || e.target.id === "refreshMenu") { $("#menu").hidden = true; sync(true); }
     const d = e.target.closest("[data-dismiss]"); if (d) dismissReview(d.dataset.dismiss);
