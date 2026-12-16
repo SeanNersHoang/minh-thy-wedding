@@ -196,15 +196,38 @@ function makeMinhMood(chibi, axe, opts = {}) {
     sparks.push({ sp, t: Math.random() * 2, a: (i / 5) * Math.PI * 2 });
   }
 
-  let level = -1;
+  let level = -99;
   let ouch = 0;
   let kind = null;
   let tfT = -1;
   const extras = []; // per-frame animators added by the transformation
   const api = { transformed: false, axeLocked: false };
+  // once he's transformed nothing stops him: branches break on him instead of bonking
+  Object.defineProperty(api, 'unstoppable', { get: () => api.transformed });
 
+  // nonchalant to start with: flat "-_-" eyes and a flat mouth
+  const flat = [];
+  const happyEyeArcs = [];
+  chibi.traverse((m) => {
+    if (m.isMesh && m.geometry && m.geometry.type === 'TorusGeometry' && Math.abs(m.position.y - (headY + 0.02)) < 0.015) happyEyeArcs.push(m);
+  });
+  [[-0.15, headY + 0.02, 0.08], [0.15, headY + 0.02, 0.08], [0, headY - 0.11, 0.075]].forEach(([x, y, w]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.016, 0.01), new THREE.MeshBasicMaterial({ color: 0x3b2618 }));
+    m.userData.cozyDone = true;
+    m.position.set(x, y, 0.395);
+    m.visible = false;
+    chibi.add(m);
+    flat.push(m);
+  });
   function face(l) {
     if (!mouth || evil) return;
+    const bored = l < 0;
+    flat.forEach((m) => (m.visible = bored));
+    happyEyeArcs.forEach((m) => (m.visible = !bored));
+    if (bored) {
+      mouth.visible = teeth.visible = small.visible = false;
+      return;
+    }
     small.visible = l <= 1;
     small.scale.set(l === 0 ? 0.7 : 1.15, l === 0 ? 0.7 : 1.15, 1);
     mouth.visible = l >= 2;
@@ -216,7 +239,8 @@ function makeMinhMood(chibi, axe, opts = {}) {
   }
 
   api.setChops = (n) => {
-    const l = RAMP ? (n < 6 ? 0 : n < 12 ? 1 : n < 18 ? 2 : 3) : n < 6 ? 0 : n < 14 ? 1 : n < 22 ? 2 : n < TRANSFORM_AT ? 3 : 4;
+    // with the Berserk ramp: nonchalant 0–5, slight smile 6–10, smile 11–15, open smile 16–20, big grin 21+
+    const l = RAMP ? (n < 6 ? -1 : n < 11 ? 0 : n < 16 ? 1 : n < 21 ? 2 : 3) : n < 6 ? 0 : n < 14 ? 1 : n < 22 ? 2 : n < TRANSFORM_AT ? 3 : 4;
     if (l !== level) {
       level = l;
       if (!ouch) face(l);
@@ -248,7 +272,7 @@ function makeMinhMood(chibi, axe, opts = {}) {
   //   4 · 30 logs  BERSERK         a 0.8 s charge-up (hair shoots up, aura swells, shaking) then the flash
   //   5 · 40 logs "overdrive"      a taller red aura, steam jets, white-hot axe, embers
   const RAMP = (opts.kind || 'berserk') === 'berserk';
-  const RAMP_AT = [24, 26, 28, TRANSFORM_AT, 40];
+  const RAMP_AT = [26, 28, 30, 32, 42]; // twitch, losing it, about to blow, BERSERK, overdrive
   let stage = 0;
   let charge = -1;
   const K = { flush: 0, steam: 0, top: 0, brows: 0, eyes: 0, spikes: 0, aura: 0, heat: 0, twitch: 0, ember: 0 };
@@ -1311,6 +1335,7 @@ export function runWoodChop3D(stage, ctx) {
     g.add(cyl);
     shadowizeLater.push(g);
 
+    const nBefore = g.children.length;
     if (branchSide !== 0) {
       const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.9, 8), barkMat);
       limb.rotation.z = Math.PI / 2;
@@ -1327,6 +1352,7 @@ export function runWoodChop3D(stage, ctx) {
         g.add(tuft2);
       });
     }
+    g.children.slice(nBefore).forEach((c) => (c.userData.branchPart = true));
     return g;
   }
 
@@ -1380,8 +1406,11 @@ export function runWoodChop3D(stage, ctx) {
 
     // Check if current bottom segment has a branch right over the player!
     if (segments[0].branch === side) {
-      triggerBonk();
-      return;
+      if (!mood.unstoppable) {
+        triggerBonk();
+        return;
+      }
+      smashBranch(segments[0], 0);
     }
 
     // Launch cut bottom segment flying to the opposite side!
@@ -1403,8 +1432,11 @@ export function runWoodChop3D(stage, ctx) {
 
     // Check if the NEW bottom segment dropped a branch onto our head!
     if (segments[0].branch === side) {
-      triggerBonk();
-      return;
+      if (!mood.unstoppable) {
+        triggerBonk();
+        return;
+      }
+      smashBranch(segments[0], 0);
     }
 
     chops++;
@@ -1485,6 +1517,23 @@ export function runWoodChop3D(stage, ctx) {
     shell.fx.sound.chime(3);
     setTimeout(() => shell.fx.sound.cheer(), 120);
     [0xffd54a, 0xffffff, 0xff9f43].forEach((c) => particles.burst(new THREE.Vector3(at.x, 1.6, at.z + 0.3), c, 16));
+  }
+
+  // Berserk: a branch that reaches him just snaps off and flies away
+  function smashBranch(seg, treeX) {
+    seg.branch = 0;
+    const parts = seg.mesh.children.filter((c) => c.userData.branchPart);
+    parts.forEach((part, i) => {
+      scene.attach(part);
+      flyingLogs.push({ mesh: part, vx: side * (5 + Math.random() * 5), vy: 5 + Math.random() * 3, vr: side * (8 + Math.random() * 6), life: 1.0 });
+    });
+    const at = new THREE.Vector3(treeX + side * 1.6, 1.7, 0.3);
+    particles.burst(at, 0x2b7a45, 14);
+    particles.burst(at, 0xe3b882, 10);
+    shell.fx.sound.crash();
+    shell.fx.sound.rustle();
+    shake = Math.max(shake, 0.18);
+    score += 25;
   }
 
   function triggerBonk() {
@@ -1790,6 +1839,7 @@ export function runWoodChop3DV2(stage, ctx) {
       g.add(eye);
       g.userData.burl = burl;
     }
+    const nBefore = g.children.length;
     if (branch !== 0) {
       const len = 2.0;
       const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, len, 8), mat(k.bark === 0xeee8dc ? 0x6b5a4a : k.bark));
@@ -1812,6 +1862,7 @@ export function runWoodChop3DV2(stage, ctx) {
         });
       }
     }
+    g.children.slice(nBefore).forEach((c) => (c.userData.branchPart = true));
     shadowize(g, true, true);
     return g;
   }
@@ -1929,7 +1980,10 @@ export function runWoodChop3DV2(stage, ctx) {
       shake = Math.max(shake, 0.06);
     });
     const seg = T.segs[0];
-    if (seg.branch === side) return bonk(T);
+    if (seg.branch === side) {
+      if (!mood.unstoppable) return bonk(T);
+      smashBranch(T, seg);
+    }
     if (seg.hp > 1) {
       // first chop into a knot: a dull thunk, chips, the burl cracks
       seg.hp--;
@@ -1959,7 +2013,27 @@ export function runWoodChop3DV2(stage, ctx) {
       shell.fx.setIcon('🔥', mult);
     }
     if (T.segs.length === 0) return fell(T);
-    if (T.segs[0].branch === side) bonk(T);
+    if (T.segs[0].branch === side) {
+      if (mood.unstoppable) smashBranch(T, T.segs[0]);
+      else bonk(T);
+    }
+  }
+
+  // Berserk: a branch that reaches him just snaps off and flies away
+  function smashBranch(T, seg) {
+    seg.branch = 0;
+    const parts = seg.mesh.children.filter((c) => c.userData.branchPart);
+    parts.forEach((part) => {
+      scene.attach(part);
+      flying.push({ mesh: part, vx: side * (5 + Math.random() * 5), vy: 5 + Math.random() * 3, vr: side * (8 + Math.random() * 6), life: 1.0 });
+    });
+    const at = new THREE.Vector3(T.x + side * (T.k.r + 1.2), 1.7, 0.3);
+    particles.burst(at, T.k.leafDark, 14);
+    particles.burst(at, 0xe3b882, 10);
+    shell.fx.sound.crash();
+    shell.fx.sound.rustle();
+    shake = Math.max(shake, 0.18);
+    score += 25;
   }
 
   // the transformation moment: a flash of light, a burst, a shake and a fanfare
