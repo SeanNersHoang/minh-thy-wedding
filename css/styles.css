@@ -1859,3 +1859,57 @@ main {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Tea ceremony: "be on time" tag + checklist */
+.program-key {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--bg-sage-tint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--forest);
+  vertical-align: middle;
+}
+
+.trip-checklist {
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(10, 61, 31, 0.12);
+}
+
+.trip-checklist ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--forest-muted);
+}
+
+.trip-checklist li + li {
+  margin-top: 4px;
+}
+
+/* Tea ceremony times are ranges ("9:20 – 10:45 AM"): let them wrap in the
+   time column on computers, and stack above the activity on phones. */
+.trip-card--top .program-row {
+  grid-template-columns: 170px 1fr;
+}
+
+.trip-card--top .program-time {
+  font-size: 17px;
+  white-space: normal;
+}
+
+@media (max-width: 640px) {
+  .trip-card--top .program-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .trip-card--top .program-time {
+    text-align: left;
+  }
+}
