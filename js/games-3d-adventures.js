@@ -1381,7 +1381,7 @@ export function runWoodChop3DV2(stage, ctx) {
   const DURATION = ctx.duration || 22;
   const shell = createFullScreen3D(stage, ctx, {
     badge: '3D WebGL · Minh’s Woodworking',
-    title: 'Timber! v2',
+    title: 'Timber!',
     subtitle: 'Fell each tree, then run to the next one. Every tree is bigger and trickier.',
     legendHtml: '',
     startBtnLabel: 'Grab the Axe →',
