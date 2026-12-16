@@ -493,7 +493,8 @@ window.WEDDING_DATA = {
             {
               time: '11:30 AM – 1:30 PM',
               title: 'Lunch on Floor 66',
-              desc: 'We’ll walk over to the Landmark tower, floor 66, for lunch with family and close friends.'
+              desc: 'We’ll walk over to the Landmark tower, floor 66, for lunch with family and close friends.',
+              links: [{ label: 'Landmark 81 on Google Maps', url: 'https://www.google.com/maps/search/?api=1&query=Landmark+81,+Binh+Thanh,+Ho+Chi+Minh+City' }]
             }
           ],
           checklist: {
@@ -832,7 +833,8 @@ window.WEDDING_DATA = {
             {
               time: '11:30 – 13:30',
               title: 'Ăn trưa tại tầng 66',
-              desc: 'Cả nhà đi bộ sang tòa Landmark, tầng 66, dùng bữa trưa cùng gia đình và bạn bè thân thiết.'
+              desc: 'Cả nhà đi bộ sang tòa Landmark, tầng 66, dùng bữa trưa cùng gia đình và bạn bè thân thiết.',
+              links: [{ label: 'Landmark 81 trên Google Maps', url: 'https://www.google.com/maps/search/?api=1&query=Landmark+81,+Binh+Thanh,+Ho+Chi+Minh+City' }]
             }
           ],
           checklist: {
