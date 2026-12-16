@@ -227,8 +227,10 @@
   // --------------------------------------------------------------------------
   // THE SHOW, in the sheet's order: quizzes between 5 mini-games, then the
   // Hà Giang film as end credits. Mini-game raw points are scaled so a strong
-  // run (`par`) is worth ~1000, which keeps games and quizzes (max 400 per
-  // question) roughly balanced. `sec` is each game's own round length.
+  // run (`par`) earns the full GAME_MAX. `sec` is each game's own round length.
+  // When a round gets longer, raise its par by the same ratio so the best score
+  // stays 200 (Dec 2026: crossing 20→30 s, His & Hers 15→30, Timber! 22→30,
+  // garden 36→45; Swing stays 20 s).
   // --------------------------------------------------------------------------
   const QUESTION_SEC = 10;
   // SCORING (normalised): a question is worth up to 100, a mini-game up to 200 (= 2 questions).
@@ -242,16 +244,16 @@
 
   const SHOW_PLAN = [
     { type: 'quiz', blockKey: 'b0', outro: { en: 'Show me how you get it done!', vi: 'Giờ thì cho xem bạn qua đường thế nào!' } },
-    { type: 'game', key: 'cross', emoji: '🛵', run: 'runCrossStreet3D', sec: 20, par: 800, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
+    { type: 'game', key: 'cross', emoji: '🛵', run: 'runCrossStreet3D', sec: 30, par: 1200, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
     { type: 'quiz', blockKey: 'b1' },
     { type: 'quiz', blockKey: 'b2' },
-    { type: 'game', key: 'hishers', emoji: '💐', run: 'runValentineSort3D', sec: 15, par: 2400, name: { en: 'His & Hers', vi: 'Quà của chàng, quà của nàng' } },
+    { type: 'game', key: 'hishers', emoji: '💐', run: 'runValentineSort3D', sec: 30, par: 4800, name: { en: 'His & Hers', vi: 'Quà của chàng, quà của nàng' } },
     { type: 'quiz', blockKey: 'b3' },
     { type: 'game', key: 'swing', emoji: '🎵', run: 'runRhythm3D', sec: 20, par: 3600, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } },
     { type: 'quiz', blockKey: 'b4' },
-    { type: 'game', key: 'timber', emoji: '🪓', run: 'runWoodChop3DV2', sec: 22, par: 4000, name: { en: 'Timber!', vi: 'Timber!' } },
+    { type: 'game', key: 'timber', emoji: '🪓', run: 'runWoodChop3DV2', sec: 30, par: 5500, name: { en: 'Timber!', vi: 'Timber!' } },
     { type: 'quiz', blockKey: 'b5' },
-    { type: 'game', key: 'garden', emoji: '🌻', run: 'runGardenBloom3D', sec: 36, par: 3200, name: { en: 'Thy’s Garden Defense', vi: 'Thy Giữ Vườn' } }
+    { type: 'game', key: 'garden', emoji: '🌻', run: 'runGardenBloom3D', sec: 45, par: 4000, name: { en: 'Thy’s Garden Defense', vi: 'Thy Giữ Vườn' } }
   ];
   const MINI_LIST = SHOW_PLAN.filter((r) => r.type === 'game');
   const quizCount = (r) => QUIZ_BLOCKS[r.blockKey].questions.length;
@@ -1042,6 +1044,9 @@
     const stage = $('#view-stage');
     stage.innerHTML = '';
 
+    // the last two rounds: quietly fetch the end-credits film's files so it starts faster
+    if (run.roundIndex >= SHOW_PLAN.length - 2) prefetchFilm();
+
     if (round.type === 'quiz') {
       runQuizRound(stage, round);
       return;
@@ -1291,6 +1296,25 @@
   // (and again from the results). It has its own Skip button; when it's skipped
   // or over it posts 'hg-done' and we carry on.
   // --------------------------------------------------------------------------
+  // Warm the browser cache with the film page and its scripts (three.js is already
+  // cached by this page), so the end credits don't wait on the network.
+  let filmPrefetched = false;
+  function prefetchFilm() {
+    if (filmPrefetched || !window.fetch) return;
+    filmPrefetched = true;
+    const get = (url) => fetch(url, { credentials: 'same-origin' }).then((r) => (r.ok ? r.text() : ''));
+    get('ha-giang.html')
+      .then((html) => {
+        const m = html.match(/src="(js\/ha-giang\.js[^"]*)"/);
+        return m ? get(m[1]) : '';
+      })
+      .then((js) => {
+        // its own imports, e.g. './ha-giang-audio.js?v=1'
+        (js.match(/from '\.\/[^']+'/g) || []).forEach((imp) => get('js/' + imp.slice(8, -1)).catch(() => {}));
+      })
+      .catch(() => {});
+  }
+
   function playFilm(onDone) {
     runCleanups();
     document.body.classList.remove('is-playing-3d');

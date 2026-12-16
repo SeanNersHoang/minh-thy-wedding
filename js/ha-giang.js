@@ -1569,9 +1569,11 @@ const T_C = timeAtS(S_C);
 // Long, unhurried shots (about 15–20 s each) with slow moves inside them
 const A1 = 12 + (T_B - 12) * 0.36;
 const A2 = 12 + (T_B - 12) * 0.68;
+// As end credits (?thanks=1) the opening aerial is cut short so the ride gets going sooner
+const OPEN_SHOT_END = params.get('thanks') === '1' ? 6.5 : 12;
 const SHOTS = [
   { t: 0, type: 'aerialOpen' },
-  { t: 12, type: 'chase' },
+  { t: OPEN_SHOT_END, type: 'chase' },
   { t: A1, type: 'front' },
   { t: A2, type: 'droneValley' },
   { t: T_B + 2, type: 'crane' },
@@ -2216,7 +2218,8 @@ const ui = {
   end: $('#end-card'),
   pause: $('#btn-pause')
 };
-$('#title-sub').textContent = tr('A sunset ride with Minh & Thy', 'Minh & Thy rong ruổi lúc hoàng hôn');
+// (as end credits, ?thanks=1, ha-giang.html's inline script has already put the thank-you lines here)
+if (params.get('thanks') !== '1') $('#title-sub').textContent = tr('A sunset ride with Minh & Thy', 'Minh & Thy rong ruổi lúc hoàng hôn');
 $('#end-sub').textContent = tr('Hà Giang · a sunset ride', 'Hà Giang · chuyến đi lúc hoàng hôn');
 $('#btn-replay').textContent = tr('Watch again', 'Xem lại');
 $('#btn-back').textContent = tr('Back to Arcade', 'Về trang trò chơi');
@@ -2250,11 +2253,8 @@ function finishFilm() {
   }
 }
 if (THANKS) {
-  $('#title-card h1').textContent = tr('Thank you for playing!', 'Cảm ơn bạn đã chơi!');
-  $('#title-card').classList.add('thanks');
-  $('#title-sub').textContent = tr('Please enjoy this short film', 'Mời bạn thưởng thức bộ phim ngắn này');
-  $('#title-small').hidden = false;
-  $('#title-small').textContent = tr('Hà Giang · a sunset ride with Minh & Thy', 'Hà Giang · Minh & Thy rong ruổi lúc hoàng hôn');
+  // the thank-you title text is filled in (and shown) by the inline script in ha-giang.html,
+  // so guests see it straight away while the scene is still being built
   $('#back-link').hidden = true;
   const skip = $('#btn-skip');
   skip.hidden = false;
@@ -2366,9 +2366,10 @@ function update(dt, snap = false) {
   // dip to dusk between shots
   let fade = 0;
   for (let k2 = 1; k2 < SHOTS.length; k2++) fade = Math.max(fade, 1 - Math.abs(t - SHOTS[k2].t) / 0.85);
-  fade = Math.max(fade, 1 - t / 2.5);
+  fade = Math.max(fade, 1 - t / (THANKS ? 0.8 : 2.5)); // end credits: a quick fade in from dark
   ui.fade.style.opacity = Math.max(0, Math.min(1, fade)).toFixed(3);
-  ui.title.classList.toggle('show', THANKS ? t > 1.2 && t < 10.5 : t > 2 && t < 9.5);
+  // end credits: the thank-you title is already up while the film loads (ha-giang.html), so it stays until 5 s in
+  ui.title.classList.toggle('show', THANKS ? t < 5 : t > 2 && t < 9.5);
   if (THANKS && state.ended) $('#btn-skip').hidden = true;
   if (sinceStop > 13 && !state.ended) {
     state.ended = true;

@@ -171,6 +171,10 @@ export function createParticlePool(scene) {
   return { burst, update };
 }
 
+// 3-2-1 before every game: one number per step (also used by games-3d-pack.js's shell)
+export const COUNTDOWN_FROM = 3;
+export const COUNTDOWN_STEP_MS = 750;
+
 export function createFullScreen3D(stage, ctx, opts) {
   const {
     badge,
@@ -322,16 +326,28 @@ export function createFullScreen3D(stage, ctx, opts) {
     complete,
     dispose,
     fx,
-    // No start screen or countdown: straight into play once the scene is up.
+    // No start screen: a quick 3-2-1 over the scene (owner's ask), then play.
     onStart(cb) {
-      root.querySelector('#fs3d-countdown').hidden = true;
-      countdownTimer = setTimeout(() => {
+      const cd = root.querySelector('#fs3d-countdown');
+      let n = COUNTDOWN_FROM;
+      const tick = () => {
         if (!root.isConnected) return;
+        if (n > 0) {
+          cd.hidden = false;
+          cd.innerHTML = `<span>${n}</span>`;
+          fx.sound.count();
+          n--;
+          countdownTimer = setTimeout(tick, COUNTDOWN_STEP_MS);
+          return;
+        }
+        cd.innerHTML = '';
+        cd.hidden = true;
         root.querySelector('#fs3d-controls').hidden = false;
         root.querySelector('#fs3d-progress').hidden = false;
         fx.sound.go();
         cb();
-      }, 350);
+      };
+      countdownTimer = setTimeout(tick, 350);
     }
   };
 }
@@ -410,6 +426,10 @@ function makeSoundKit() {
       audio();
     },
     // ---- general ----
+    // 3-2-1 countdown beep (go() is the higher "start" note after it)
+    count() {
+      tone(523, 0.12, 'triangle', 0.08);
+    },
     go() {
       tone(660, 0.1, 'triangle', 0.08);
       tone(990, 0.16, 'triangle', 0.08, 0.07);

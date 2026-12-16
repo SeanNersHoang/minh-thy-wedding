@@ -12,7 +12,7 @@ import {
   makeLantern,
   makeStringLights,
   makePerson
-} from './engine-3d.js?v=24';
+} from './engine-3d.js?v=25';
 
 // ----------------------------------------------------------------------------
 // San Francisco backdrop: grassy headland, the bay, the Golden Gate Bridge,
@@ -338,7 +338,7 @@ function addGoldenGate(scene, variant = 'classic') {
 // 7. HIS & HERS — FLOWERS FOR THY, CHOCOLATE FOR MINH (Feb 14 Valentine's Sorter!)
 // ============================================================================
 export function runValentineSort3D(stage, ctx) {
-  const DURATION = ctx.duration || 15;
+  const DURATION = ctx.duration || 30;
 
   // Every gift is a clear 3D object (no text needed):
   // Thy loves flowers, gardening, gummy bears & matcha; Minh loves bread, cookies,
