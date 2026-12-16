@@ -339,7 +339,6 @@
     }
     for (const raw of result.items || []) {
       const it = clean({ ...raw });
-      if (endOf(it).slice(0, 10) < today) continue; // already happened
       const key = keyOf(it);
       let existing = null;
       for (const t of data.trips) for (const x of t.items) if (keyOf(x) === key) existing = x;
@@ -448,6 +447,8 @@
     const first = await io.readData();
     const st = (first.sync = first.sync || {});
     const mine = (st[io.email] = st[io.email] || { processed: [], last: null });
+    // Older versions skipped trips that had already happened; forget what they read so a sync can bring those in.
+    if ((mine.rev || 1) < 2) { mine.processed = []; delete mine.last; delete mine.queue; mine.rev = 2; }
     const since = mine.last ? new Date(Date.parse(mine.last) - 7 * 864e5).toISOString().slice(0, 10) : null;
     const wait = (m) => io.onProgress(m);
     const done = new Set(mine.processed);
@@ -522,6 +523,7 @@
     io.onProgress("Saving to Google Drive…");
     const data = await io.readData();
     const s2 = (data.sync = data.sync || {}), m2 = (s2[io.email] = s2[io.email] || { processed: [], last: null });
+    if ((m2.rev || 1) < 2) { m2.processed = []; delete m2.last; delete m2.queue; m2.rev = 2; }
     const changes = [];
     const firstStart = (r) => r.out.items.map(startOf).sort()[0] || "9999";
     for (const r of results.filter((x) => x.out).sort((a, b) => firstStart(a).localeCompare(firstStart(b)))) changes.push(...merge(data, r.out, today));
