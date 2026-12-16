@@ -3108,7 +3108,12 @@ export function runWoodChop3DV2(stage, ctx) {
       shell.setHud(score, `${felled}`, left);
       if (left <= 0) {
         phase = 'finished';
-        shell.complete(score, `Timber! You felled ${felled} tree${felled === 1 ? '' : 's'} (${chops} logs) for Minh’s workshop!`);
+        shell.complete(
+          score,
+          ctx.lang === 'vi'
+            ? `Timber! Bạn đã đốn ${felled} cây (${chops} khúc gỗ) cho xưởng mộc của Minh!`
+            : `Timber! You felled ${felled} tree${felled === 1 ? '' : 's'} (${chops} logs) for Minh’s workshop!`
+        );
       }
     }
 
@@ -4318,7 +4323,9 @@ export function runGardenBloom3D(stage, ctx) {
         if (endTitle) endTitle.textContent = tankBeaten ? 'Garden Saved! 🌱' : 'The Squirrels Win! 🐿️';
         shell.complete(
           score,
-          tankBeaten
+          ctx.lang === 'vi'
+            ? `${tankBeaten ? 'Bạn đã phá tan xe tăng sóc! 💥🌱' : 'Lũ sóc mang cả xe tăng tới! 🐿️💥'} Bạn đánh bật giáp ${beaten} con sóc và thu hoạch ${harvested} cây.`
+            : tankBeaten
             ? `You blew up the squirrel tank! 💥🌱 You knocked ${beaten} squirrel${beaten === 1 ? '' : 's'} out of their armor and harvested ${harvested} plant${harvested === 1 ? '' : 's'}.`
             : `They brought a tank! 🐿️💥 You knocked ${beaten} squirrel${beaten === 1 ? '' : 's'} out of their armor and harvested ${harvested} plant${harvested === 1 ? '' : 's'}.`,
           tankBeaten

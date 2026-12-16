@@ -17,7 +17,7 @@
   if (!Sync) return;
 
   const $ = (sel) => document.querySelector(sel);
-  const ROUND_COUNT = 6;
+  const ROUND_COUNT = 10; // must match SHOW_PLAN in js/game.js
 
   let roomCode = '';
   let currentRoom = null;
@@ -84,6 +84,7 @@
     });
     $('#btn-reveal').hidden = viewId === 'host-podium';
     $('#btn-live-board').hidden = viewId !== 'host-podium';
+    $('#btn-credits').hidden = viewId !== 'host-podium';
   }
 
   function progressBadge(p) {
