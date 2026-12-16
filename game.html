@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Italiana&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/game.css?v=13" />
+  <link rel="stylesheet" href="css/game.css?v=14" />
 </head>
 <body>
   <header class="game-topbar">
@@ -41,6 +41,14 @@
         <p class="room-badge" id="lobby-room-badge" hidden></p>
 
         <form class="player-setup" id="lobby-form" novalidate>
+          <div class="lang-pick" role="group" aria-label="Language / Ngôn ngữ">
+            <span class="input-label lang-pick-label">Language · Ngôn ngữ</span>
+            <div class="lang-pick-row">
+              <button type="button" class="lang-btn lang-pill is-active" data-lang="en" aria-pressed="true">English</button>
+              <button type="button" class="lang-btn lang-pill" data-lang="vi" aria-pressed="false">Tiếng Việt</button>
+            </div>
+          </div>
+
           <label for="player-name" class="input-label" id="player-name-label">Your name</label>
           <div class="player-row">
             <input type="text" id="player-name" class="text-input" maxlength="28" autocomplete="nickname" enterkeyhint="go" />
