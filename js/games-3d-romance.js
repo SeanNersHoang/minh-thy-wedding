@@ -12,7 +12,7 @@ import {
   makeLantern,
   makeStringLights,
   makePerson
-} from './engine-3d.js?v=23';
+} from './engine-3d.js?v=24';
 
 // ----------------------------------------------------------------------------
 // San Francisco backdrop: grassy headland, the bay, the Golden Gate Bridge,

@@ -18,7 +18,7 @@ import {
   isCozy,
   makeChibi,
   makeDizzyStars
-} from './engine-3d.js?v=23';
+} from './engine-3d.js?v=24';
 
 
 
@@ -2050,6 +2050,160 @@ export function runWoodChop3D(stage, ctx) {
 // different species, taller, with more branches (and knots that take two
 // chops later on), so it gets harder as you go.
 // ============================================================================
+// ----------------------------------------------------------------------------
+// Timber! forest critters: little birds and squirrels that sit on the trees.
+// They hop off when Minh's chopping gets close, except in demon form, when
+// they're too slow and he slices them into cartoon meat (drumsticks and hams).
+// ----------------------------------------------------------------------------
+const BIRD_COLORS = [
+  [0x3f7fd0, 0xf08a3c, 0x2d5f9e], // bluebird
+  [0x8a5a3a, 0xd9482f, 0x6b4229], // robin
+  [0xe8c43a, 0xf6e7a8, 0x9a7a1e], // finch
+  [0x6b6f78, 0xf2f0ea, 0x4a4d55] // chickadee-ish
+];
+function critterMat(c) {
+  return new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 });
+}
+function makeForestBird() {
+  const P = BIRD_COLORS[Math.floor(Math.random() * BIRD_COLORS.length)];
+  const g = new THREE.Group();
+  const body = new THREE.Group();
+  g.add(body);
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), critterMat(P[0]));
+  torso.scale.set(0.9, 0.85, 1.15);
+  torso.position.y = 0.15;
+  const breast = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), critterMat(P[1]));
+  breast.position.set(0, 0.12, 0.07);
+  body.add(torso, breast);
+  const head = new THREE.Group();
+  head.position.set(0, 0.29, 0.06);
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), critterMat(P[0])));
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  [-1, 1].forEach((sd) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), eyeMat);
+    eye.position.set(sd * 0.055, 0.02, 0.075);
+    head.add(eye);
+  });
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 6), critterMat(0xf2b33d));
+  beak.rotation.x = Math.PI / 2;
+  beak.position.set(0, -0.01, 0.12);
+  head.add(beak);
+  body.add(head);
+  const wings = [-1, 1].map((sd) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(sd * 0.12, 0.2, -0.01);
+    const w = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), critterMat(P[2]));
+    w.scale.set(0.25, 0.6, 1.1);
+    w.position.set(sd * 0.01, -0.04, -0.02);
+    pivot.add(w);
+    pivot.userData.sd = sd;
+    body.add(pivot);
+    return pivot;
+  });
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.17), critterMat(P[2]));
+  tail.position.set(0, 0.15, -0.19);
+  tail.rotation.x = -0.5;
+  body.add(tail);
+  [-1, 1].forEach((sd) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.07, 5), critterMat(0x8a6a3a));
+    leg.position.set(sd * 0.04, 0.03, 0.02);
+    body.add(leg);
+  });
+  g.scale.setScalar(1.75);
+  shadowize(g, true, false);
+  return { group: g, body, head, wings, tail, colors: P };
+}
+function makeTreeSquirrel() {
+  const g = new THREE.Group();
+  const body = new THREE.Group();
+  g.add(body);
+  const fur = critterMat(0x9a5b2c);
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), fur);
+  torso.scale.set(0.9, 1.0, 1.25);
+  torso.position.set(0, 0.36, 0);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), critterMat(0xe6c8a2));
+  belly.position.set(0, 0.32, 0.2);
+  body.add(torso, belly);
+  const head = new THREE.Group();
+  head.position.set(0, 0.62, 0.3);
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), fur));
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  [-0.08, 0.08].forEach((ex) => {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.15, 6), fur);
+    ear.position.set(ex, 0.21, -0.04);
+    head.add(ear);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), eyeMat);
+    eye.position.set(ex, 0.04, 0.19);
+    head.add(eye);
+  });
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), critterMat(0x3a2418));
+  nose.position.set(0, -0.02, 0.21);
+  head.add(nose);
+  body.add(head);
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.45, -0.3);
+  const t1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), fur);
+  t1.scale.set(0.7, 1.3, 0.8);
+  t1.position.set(0, 0.17, -0.08);
+  t1.rotation.x = 0.4;
+  const t2 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), fur);
+  t2.scale.set(0.7, 1.2, 0.85);
+  t2.position.set(0, 0.53, 0);
+  t2.rotation.x = -0.35;
+  tail.add(t1, t2);
+  body.add(tail);
+  g.scale.setScalar(0.72);
+  shadowize(g, true, false);
+  return { group: g, body, head, tail };
+}
+// a roast drumstick (from a bird)
+function makeDrumstick() {
+  const g = new THREE.Group();
+  const meat = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), critterMat(0xb8652a));
+  meat.scale.set(1.35, 1, 1);
+  meat.position.x = -0.08;
+  const shine = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), critterMat(0xe29a5c));
+  shine.scale.set(1.6, 0.6, 0.5);
+  shine.position.set(-0.12, 0.09, 0.11);
+  const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.28, 8), critterMat(0xf6efe0));
+  bone.rotation.z = Math.PI / 2;
+  bone.position.x = 0.22;
+  g.add(meat, shine, bone);
+  [-1, 1].forEach((sd) => {
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), critterMat(0xf6efe0));
+    knob.position.set(0.37, sd * 0.04, 0);
+    g.add(knob);
+  });
+  shadowize(g, true, false);
+  return g;
+}
+// a big cartoon ham on the bone (from a squirrel)
+function makeHam() {
+  const g = new THREE.Group();
+  const meat = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10), critterMat(0xc45a2c));
+  meat.scale.set(1.25, 1, 1);
+  const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.035, 6, 20), critterMat(0xf3c3a0));
+  stripe.rotation.y = Math.PI / 2;
+  stripe.scale.set(1, 1, 1);
+  stripe.position.x = 0.14;
+  const shine = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), critterMat(0xe8935a));
+  shine.scale.set(1.8, 0.6, 0.5);
+  shine.position.set(-0.06, 0.16, 0.16);
+  g.add(meat, stripe, shine);
+  const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.95, 8), critterMat(0xf6efe0));
+  bone.rotation.z = Math.PI / 2;
+  g.add(bone);
+  [-1, 1].forEach((end) =>
+    [-1, 1].forEach((sd) => {
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), critterMat(0xf6efe0));
+      knob.position.set(end * 0.5, sd * 0.045, 0);
+      g.add(knob);
+    })
+  );
+  shadowize(g, true, false);
+  return g;
+}
+
 export function runWoodChop3DV2(stage, ctx) {
   const DURATION = ctx.duration || 22;
   const shell = createFullScreen3D(stage, ctx, {
@@ -2301,6 +2455,282 @@ export function runWoodChop3DV2(stage, ctx) {
     return g;
   }
 
+  // ---- forest critters on the trees (birds on branches, squirrels on limbs and trunks) ----
+  // They sit and fidget; when the chopping reaches them (their log is 1 above the
+  // cut) they jump away. In demon form (claws) they freeze in fear instead and his
+  // next slash turns them into cartoon meat.
+  const critters = [];
+  const meats = [];
+  function addCritter(T, entry, kind, where) {
+    const r = entry.r;
+    const b = entry.branch;
+    const c = { kind, T, entry, state: 'idle', t: Math.random() * 6, delay: 0, vel: new THREE.Vector3(), seed: Math.random() * 10 };
+    if (kind === 'bird') {
+      const B = makeForestBird();
+      Object.assign(c, B);
+      if (where === 'leaves') {
+        const dx = T.k.limb === 'bough' ? 1.15 : 1.45;
+        B.group.position.set(b * (r + dx), T.k.limb === 'bough' ? 0.9 : 0.86, 0.05);
+      } else {
+        B.group.position.set(b * (r + 0.55), 0.17, 0.02);
+      }
+      B.group.rotation.y = b * 0.55;
+    } else {
+      const S = makeTreeSquirrel();
+      Object.assign(c, S);
+      if (where === 'limb') {
+        // sitting up on the branch, between the trunk and the leaves
+        S.group.position.set(b * (r + 0.5), 0.13, 0.02);
+        S.group.rotation.y = b * 0.5;
+      } else {
+        // head-down on the front of the trunk, tail up, like squirrels do
+        const sd = Math.random() < 0.5 ? -1 : 1;
+        const a = sd * (0.25 + Math.random() * 0.25);
+        S.group.position.set(Math.sin(a) * (r + 0.02), 0.05, Math.cos(a) * (r + 0.02));
+        S.group.rotation.set(Math.PI / 2, 0, 0);
+        S.group.rotation.order = 'YXZ';
+        S.group.rotation.y = a;
+        c.clinging = true;
+      }
+    }
+    c.base = { pos: c.group.position.clone(), rot: c.group.rotation.clone() };
+    entry.mesh.add(c.group);
+    entry.critter = c;
+    critters.push(c);
+    return c;
+  }
+  function populate(T) {
+    // only higher logs, so they're up in the tree when Minh arrives
+    let n = 0;
+    T.segs.forEach((entry, s) => {
+      if (s < 3 || n >= 3) return;
+      if (entry.branch !== 0 && Math.random() < 0.32) {
+        if (Math.random() < 0.62) addCritter(T, entry, 'bird', Math.random() < 0.7 ? 'leaves' : 'limb');
+        else addCritter(T, entry, 'squirrel', 'limb');
+        n++;
+      } else if (entry.branch === 0 && entry.hp === 1 && Math.random() < 0.13) {
+        addCritter(T, entry, 'squirrel', 'trunk');
+        n++;
+      }
+    });
+  }
+  // keep a critter where it is in the world, off the log it was sitting on
+  function unhook(c) {
+    if (c.group.parent !== scene) scene.attach(c.group);
+    if (c.entry) c.entry.critter = null;
+  }
+  function startle(T) {
+    T.segs.forEach((entry, idx) => {
+      const c = entry.critter;
+      if (!c || idx > 1 || c.state !== 'idle') return;
+      if (mood.claws) {
+        // too scared to move: he's too fast for them now
+        c.state = 'scared';
+        c.t = 0;
+        if (c.kind === 'bird') shell.fx.sound.tweet();
+        else shell.fx.sound.squeak();
+        return;
+      }
+      c.state = 'startled';
+      c.t = 0;
+      c.delay = 0.05 + Math.random() * 0.18;
+    });
+  }
+  function flee(c) {
+    unhook(c);
+    c.state = 'flee';
+    c.t = 0;
+    const w = new THREE.Vector3();
+    c.group.getWorldPosition(w);
+    const out = Math.sign(w.x - c.T.x) || (Math.random() < 0.5 ? -1 : 1);
+    if (c.kind === 'bird') {
+      c.vel.set(out * (2.2 + Math.random()), 2.5, -1.2 - Math.random());
+      c.group.rotation.set(0, Math.atan2(c.vel.x, c.vel.z), 0);
+      shell.fx.sound.tweet();
+      shell.fx.sound.flap();
+    } else {
+      c.vel.set(out * (2.4 + Math.random() * 1.2), 4.5 + Math.random(), 0.6);
+      c.group.rotation.set(0, out * Math.PI / 2, 0);
+      shell.fx.sound.squeak();
+      setTimeout(() => shell.fx.sound.chitter(), 120);
+    }
+  }
+  function sliceCritter(c) {
+    unhook(c);
+    c.state = 'gone';
+    const at = new THREE.Vector3();
+    c.group.getWorldPosition(at);
+    at.y += 0.25;
+    scene.remove(c.group);
+    // three claw slashes right through it, a poof, feathers or fur ... and meat
+    const slash = new THREE.Group();
+    slash.position.copy(at).setZ(at.z + 0.2);
+    scene.add(slash);
+    addMarks(slash, 0.2, marks);
+    particles.burst(at, 0xffffff, 16);
+    if (c.kind === 'bird') {
+      particles.burst(at, c.colors[0], 12);
+      particles.burst(at, c.colors[1], 8);
+    } else {
+      particles.burst(at, 0x9a5b2c, 14);
+      particles.burst(at, 0xe6c8a2, 6);
+    }
+    shell.fx.sound.slice();
+    shell.fx.sound.poof();
+    const pieces = c.kind === 'bird' ? [makeDrumstick(), makeDrumstick()] : [makeHam()];
+    pieces.forEach((m, j) => {
+      m.position.copy(at);
+      scene.add(m);
+      const away = -side;
+      meats.push({
+        m,
+        vel: new THREE.Vector3(away * (1.0 + Math.random() * 1.4) + (j ? 0.9 : 0) * away, 4.2 + Math.random() * 1.2, 3.4 + Math.random() * 1.0),
+        spin: new THREE.Vector3((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 14),
+        t: 0,
+        rest: false,
+        plopped: false,
+        lift: c.kind === 'bird' ? 0.15 : 0.27
+      });
+    });
+    score += 50;
+    shell.fx.pulseIcon('🍖');
+    shake = Math.max(shake, 0.12);
+  }
+  // in demon form, a slash rips through anything sitting on the next two logs
+  function slashCritters(T) {
+    if (!mood.claws) return;
+    T.segs.slice(0, 2).forEach((entry) => {
+      if (entry.critter && (entry.critter.state === 'idle' || entry.critter.state === 'scared')) sliceCritter(entry.critter);
+    });
+  }
+  function updateCritters(dt, t) {
+    for (let i = critters.length - 1; i >= 0; i--) {
+      const c = critters[i];
+      c.t += dt;
+      const g = c.group;
+      if (c.state === 'gone') {
+        critters.splice(i, 1);
+        continue;
+      }
+      if (c.state === 'idle' || c.state === 'startled' || c.state === 'scared') {
+        const tt = t + c.seed;
+        if (c.kind === 'bird') {
+          // looks around, pecks now and then, little hops, tail bobs
+          c.head.rotation.y = Math.sin(tt * 1.3) * 0.6 + (Math.sin(tt * 0.37) > 0.6 ? 0.5 : 0);
+          c.head.rotation.x = Math.max(0, Math.sin(tt * 2.1) - 0.8) * 3;
+          c.tail.rotation.x = -0.5 + Math.sin(tt * 6) * 0.08;
+          const hop = Math.max(0, Math.sin(tt * 2.6) - 0.9) * 2.2;
+          c.body.position.y = hop * 0.25;
+          c.wings.forEach((w) => (w.rotation.z = w.userData.sd * (hop * 1.5)));
+        } else {
+          // tail flicks and head turns
+          c.tail.rotation.x = Math.sin(tt * 4) * 0.18 + (Math.sin(tt * 0.9) > 0.7 ? Math.sin(tt * 22) * 0.2 : 0);
+          c.head.rotation.y = Math.sin(tt * 1.1) * 0.5;
+          c.head.rotation.x = Math.sin(tt * 1.7) * 0.1;
+        }
+        if (c.state === 'startled') {
+          // a startled jump in place first
+          g.position.y = c.base.pos.y + Math.sin(Math.min(1, c.t / c.delay) * Math.PI) * 0.12;
+          if (c.kind === 'bird') c.wings.forEach((w) => (w.rotation.z = w.userData.sd * 1.2));
+          if (c.t >= c.delay) flee(c);
+        } else if (c.state === 'scared') {
+          // frozen in fear, trembling
+          g.position.x = c.base.pos.x + Math.sin(t * 95) * 0.025;
+          c.body.scale.set(1.08, 1.12, 1.08);
+          if (c.kind === 'bird') c.wings.forEach((w) => (w.rotation.z = w.userData.sd * (0.5 + Math.sin(t * 70) * 0.2)));
+          else c.tail.rotation.x = 0.4 + Math.sin(t * 80) * 0.1;
+        }
+        continue;
+      }
+      if (c.state === 'flee') {
+        if (c.kind === 'bird') {
+          // flaps hard, climbs away over the forest
+          c.vel.y += dt * 2.5;
+          c.vel.x *= 1 + dt * 0.6;
+          g.position.addScaledVector(c.vel, dt);
+          c.body.rotation.x = -0.35;
+          c.wings.forEach((w) => (w.rotation.z = w.userData.sd * (0.3 + Math.sin(c.t * 42) * 1.1)));
+          c.head.rotation.set(0, 0, 0);
+          if (c.t > 2.2) {
+            scene.remove(g);
+            critters.splice(i, 1);
+          }
+        } else {
+          // a leap off the tree, a bouncy landing, then it scampers into the forest
+          if (!c.landed) {
+            c.vel.y -= 18 * dt;
+            g.position.addScaledVector(c.vel, dt);
+            c.body.rotation.x = -0.4;
+            if (g.position.y <= 0) {
+              g.position.y = 0;
+              c.landed = true;
+              c.t = 0;
+              shell.fx.sound.land();
+            }
+          } else {
+            const squash = Math.max(0, 1 - c.t * 5);
+            c.body.scale.set(1 + squash * 0.3, 1 - squash * 0.35, 1 + squash * 0.3);
+            c.body.rotation.x = 0;
+            if (c.t > 0.18) {
+              const dir = Math.sign(c.vel.x) || 1;
+              g.rotation.y = dir > 0 ? 2.4 : -2.4; // turns and runs back into the trees
+              g.position.x += dir * dt * 2.5;
+              g.position.z -= dt * 5;
+              c.body.position.y = Math.abs(Math.sin(c.t * 22)) * 0.25;
+            }
+            if (c.t > 2.2) {
+              scene.remove(g);
+              critters.splice(i, 1);
+            }
+          }
+        }
+      }
+    }
+    // cartoon meat: flies, bounces, lies there steaming, then shrinks away
+    for (let i = meats.length - 1; i >= 0; i--) {
+      const M = meats[i];
+      M.t += dt;
+      if (!M.rest) {
+        M.vel.y -= 18 * dt;
+        M.m.position.addScaledVector(M.vel, dt);
+        M.m.rotation.x += M.spin.x * dt;
+        M.m.rotation.y += M.spin.y * dt;
+        M.m.rotation.z += M.spin.z * dt;
+        if (M.m.position.y <= M.lift) {
+          M.m.position.y = M.lift;
+          if (!M.plopped) {
+            M.plopped = true;
+            shell.fx.sound.plop();
+          }
+          if (M.vel.y < -2.5) {
+            M.vel.y *= -0.38;
+            M.vel.x *= 0.5;
+            M.vel.z *= 0.5;
+            M.spin.multiplyScalar(0.4);
+            M.squash = 1;
+          } else {
+            M.rest = true;
+            M.restT = M.t;
+          }
+        }
+      } else {
+        // settle flat on its side
+        M.m.rotation.x += (0 - M.m.rotation.x) * Math.min(1, dt * 8);
+        M.m.rotation.z += (0 - M.m.rotation.z) * Math.min(1, dt * 8);
+      }
+      M.squash = Math.max(0, (M.squash || 0) - dt * 5);
+      let s = 1 + Math.sin(M.squash * Math.PI) * 0.25;
+      const age = M.t - (M.restT || 99);
+      if (age > 3.2) s *= Math.max(0, 1 - (age - 3.2) / 0.4);
+      M.m.scale.set(s, 2 - s, s);
+      if (age > 3.2 && Math.random() < dt * 6) particles.burst(M.m.position.clone().setY(M.lift + 0.3), 0xffffff, 2);
+      if (age > 3.6) {
+        scene.remove(M.m);
+        meats.splice(i, 1);
+      }
+    }
+  }
+
   const trees = [];
   function buildTree(i) {
     const k = kindOf(i);
@@ -2333,13 +2763,14 @@ export function runWoodChop3DV2(stage, ctx) {
       const knot = s >= 1 && Math.random() < pKnot;
       const mesh = makeSegment(T, b, knot, s);
       T.group.add(mesh);
-      T.segs.push({ branch: b, hp: knot ? 2 : 1, mesh });
+      T.segs.push({ branch: b, hp: knot ? 2 : 1, mesh, r: k.r * (1 - s * 0.012) });
       prev = b;
     }
     T.crown = makeCrown(T);
     T.group.add(T.crown);
     layoutTree(T);
     trees[i] = T;
+    populate(T);
     return T;
   }
   function layoutTree(T) {
@@ -2390,6 +2821,7 @@ export function runWoodChop3DV2(stage, ctx) {
       jolt = 1;
       shake = Math.max(shake, 0.06);
     });
+    slashCritters(T);
     const seg = T.segs[0];
     if (seg.branch === side) {
       if (!mood.unstoppable) return bonk(T);
@@ -2403,6 +2835,7 @@ export function runWoodChop3DV2(stage, ctx) {
       if (seg.mesh.userData.burl) seg.mesh.userData.burl.scale.multiplyScalar(0.7);
       return;
     }
+    if (seg.critter) flee(seg.critter); // never carried off on a flying log
     T.segs.shift();
     T.group.remove(seg.mesh);
     seg.mesh.position.set(T.x, BASE_Y + SEG_H / 2, 0);
@@ -2432,6 +2865,7 @@ export function runWoodChop3DV2(stage, ctx) {
       shell.fx.setIcon('🔥', mult);
     }
     if (T.segs.length === 0) return fell(T);
+    startle(T);
     if (T.segs[0].branch === side) {
       if (mood.unstoppable) smashBranch(T, T.segs[0]);
       else bonk(T);
@@ -2634,6 +3068,7 @@ export function runWoodChop3DV2(stage, ctx) {
 
     swing.update(dt, t);
     mood.update(dt, t);
+    updateCritters(dt, t);
     fadeMarks(marks, dt);
     // Babe the ox (Paul Bunyan) trots along behind Minh
     if (mood.ox) {
@@ -2699,6 +3134,15 @@ export function runWoodChop3DV2(stage, ctx) {
       state: () => ({ cur, felled, chops, score, running: !!run, segs: trees[cur] ? trees[cur].segs.map((s) => s.branch + (s.hp > 1 ? 'k' : '')) : [] }),
       mood: (n) => mood.setChops(n),
       transform: (k) => mood.transform(k),
+      // put a critter on the current tree's log idx (for tests)
+      critter: (kind, idx, where) => {
+        const T = trees[cur];
+        const e = T.segs[idx];
+        if (!e || e.critter) return false;
+        addCritter(T, e, kind, where || (kind === 'bird' ? 'leaves' : e.branch ? 'limb' : 'trunk'));
+        return true;
+      },
+      critters: () => critters.map((c) => c.kind + ':' + c.state),
       // chop the right way automatically (for tests)
       auto: () => {
         const T = trees[cur];
