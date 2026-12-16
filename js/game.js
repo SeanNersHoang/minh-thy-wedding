@@ -253,6 +253,7 @@
     { type: 'quiz', blockKey: 'b5' },
     { type: 'game', key: 'garden', emoji: '🌻', run: 'runGardenBloom3D', sec: 36, par: 3200, name: { en: 'Thy’s Garden Defense', vi: 'Thy Giữ Vườn' } }
   ];
+  const MINI_LIST = SHOW_PLAN.filter((r) => r.type === 'game');
   const quizCount = (r) => QUIZ_BLOCKS[r.blockKey].questions.length;
   const TOTAL_QUESTIONS = SHOW_PLAN.filter((r) => r.type === 'quiz').reduce((n, r) => n + quizCount(r), 0);
   const GAME_COUNT = SHOW_PLAN.filter((r) => r.type !== 'quiz').length;
@@ -330,6 +331,10 @@
       accuracy: (c, n) => `${c}/${n} questions right`,
       speed: (s) => `${s}s average answer`,
       outOf: (m) => `out of ${m}`,
+      posQ: (n, of) => `Q ${n}/${of}`,
+      posDone: '✅ Finished',
+      boardNow: 'Leaderboard right now',
+      boardNowHint: 'Everyone plays at their own pace: the tag shows where each player is.',
       bestRank: [
         [2000, 'Wedding Game Legend 🏆'],
         [1500, 'Honorary Saigon Local 🌟'],
@@ -414,6 +419,10 @@
       accuracy: (c, n) => `Đúng ${c}/${n} câu`,
       speed: (s) => `Trả lời trung bình ${s} giây`,
       outOf: (m) => `trên tổng ${m}`,
+      posQ: (n, of) => `Câu ${n}/${of}`,
+      posDone: '✅ Đã xong',
+      boardNow: 'Bảng xếp hạng lúc này',
+      boardNowHint: 'Mỗi người chơi theo tốc độ riêng: nhãn cho biết từng người đang ở đâu.',
       bestRank: [
         [2000, 'Huyền thoại trò chơi đám cưới 🏆'],
         [1500, 'Dân Sài Gòn danh dự 🌟'],
@@ -690,16 +699,36 @@
   // --------------------------------------------------------------------------
   // LIVE ROOM SYNC
   // --------------------------------------------------------------------------
+  // Where a player is in the show (they all go at their own pace): question n of N,
+  // a mini-game, or done. Shown next to names on the phones' boards and the projector.
+  function playerPos(run) {
+    if (run.done) return { k: 'done' };
+    const round = SHOW_PLAN[run.roundIndex];
+    if (!round) return { k: 'done' };
+    if (round.type === 'quiz') return { k: 'q', n: Math.min(run.answered + 1, TOTAL_QUESTIONS), of: TOTAL_QUESTIONS };
+    return { k: 'g', key: round.key, emoji: round.emoji, name: round.name.en };
+  }
+  function posLabel(pos) {
+    if (!pos) return '';
+    if (pos.k === 'done') return t('posDone');
+    if (pos.k === 'q') return t('posQ', pos.n, pos.of);
+    const g = MINI_LIST.find((r) => r.key === pos.key);
+    return `${pos.emoji || ''} ${g ? L(g.name) : pos.name || ''}`.trim();
+  }
+
   function playerSnapshot(run) {
     const rounds = {};
     run.breakdown.forEach((b) => {
       rounds[String(b.idx)] = b.points;
     });
     const last = run.breakdown[run.breakdown.length - 1];
+    // points from the quiz round in progress count right away, so the board moves after every answer
+    const inQuiz = !run.done && run.quiz && run.quiz.round === run.roundIndex ? run.quiz.points || 0 : 0;
     return {
       name: run.name,
       rounds,
-      totalScore: run.totalScore,
+      totalScore: run.totalScore + inQuiz,
+      pos: playerPos(run),
       lastDelta: last ? last.points : 0,
       progress: run.breakdown.length,
       roundCount: SHOW_PLAN.length,
@@ -753,7 +782,10 @@
   }
 
   function onRoomUpdate() {
-    if (state.view === 'view-intermission') renderRankLine($('#inter-rank'));
+    if (state.view === 'view-intermission') {
+      renderRankLine($('#inter-rank'));
+      renderInterBoard();
+    }
     if (state.view === 'view-podium') renderResultsBoard();
   }
 
@@ -1015,6 +1047,7 @@
       return;
     }
 
+    syncRun(); // shows "playing <game>" next to this player's name
     const ctx3d = {
       sfx,
       playTone,
@@ -1065,6 +1098,7 @@
     $('#inter-summary').textContent = summary || '';
     $('#inter-total').textContent = t('total', fmt(run.totalScore));
     renderRankLine($('#inter-rank'));
+    renderInterBoard();
 
     const next = SHOW_PLAN[run.roundIndex];
     $('#inter-next-title').textContent = roundName(next);
@@ -1207,6 +1241,7 @@
         qs.qIdx++;
         qs.inQuestion = null;
         saveRun();
+        syncRun(); // the projector and other phones see the new score and question right away
         // Show the running score in the HUD right away (round total is added at the end)
         $('#hud-score').textContent = fmt(run.totalScore + qs.points);
 
@@ -1476,7 +1511,7 @@
       .map(
         (r) => `
         <li class="${r.isMe ? 'is-me' : ''}">
-          <span>${r.rank ? `<b class="lb-pos">${r.rank}.</b> ` : ''}${escapeHtml(r.name)}${r.isMe ? escapeHtml(t('you')) : ''}</span>
+          <span>${r.rank ? `<b class="lb-pos">${r.rank}.</b> ` : ''}${escapeHtml(r.name)}${r.isMe ? escapeHtml(t('you')) : ''}${r.where ? `<small class="lb-where">${escapeHtml(r.where)}</small>` : ''}</span>
           <strong>${fmt(r.score)}</strong>
         </li>`
       )
@@ -1492,17 +1527,36 @@
     $('#podium-lb-hint').textContent = ended ? t('winnersHint') : t('liveHint');
     if (!room) return;
     const ranked = Sync.getRankedPlayers(room);
-    const rows = ranked.slice(0, 10).map((p, i) => ({
+    renderBoardRows(liveRows(ranked, 10), $('#leaderboard-list'));
+  }
+
+  // top `limit` players (+ me if I'm further down), each with where they are in the show
+  function liveRows(ranked, limit) {
+    const run = state.run;
+    const row = (p, i) => ({
       rank: i + 1,
       name: p.name,
       score: p.totalScore,
-      isMe: p.id === run.playerId
-    }));
+      isMe: p.id === run.playerId,
+      where: posLabel(p.pos || (p.status === 'done' ? { k: 'done' } : null))
+    });
+    const rows = ranked.slice(0, limit).map(row);
     const meIdx = ranked.findIndex((p) => p.id === run.playerId);
-    if (meIdx >= 10) {
-      rows.push({ rank: meIdx + 1, name: ranked[meIdx].name, score: ranked[meIdx].totalScore, isMe: true });
-    }
-    renderBoardRows(rows, $('#leaderboard-list'));
+    if (meIdx >= limit) rows.push(row(ranked[meIdx], meIdx));
+    return rows;
+  }
+
+  // after a mini-game: how everyone is doing, live, before Continue
+  function renderInterBoard() {
+    const box = $('#inter-lb-box');
+    const run = state.run;
+    const just = run && SHOW_PLAN[run.roundIndex - 1];
+    const show = !!(run && run.mode === 'live' && just && just.type === 'game' && state.lastRoom && Sync);
+    box.hidden = !show;
+    if (!show) return;
+    $('#inter-lb-title').textContent = t('boardNow');
+    $('#inter-lb-hint').textContent = t('boardNowHint');
+    renderBoardRows(liveRows(Sync.getRankedPlayers(state.lastRoom), 5), $('#inter-lb'));
   }
 
   // --------------------------------------------------------------------------

@@ -90,6 +90,10 @@
 
   function progressBadge(p) {
     if (p.status === 'done') return '<span class="lb-progress lb-progress--done">✓</span>';
+    // where they are in the show: question n of N, or the mini-game they're playing
+    const pos = p.pos;
+    if (pos && pos.k === 'q') return `<span class="lb-progress">Q ${Number(pos.n) || 1}/${Number(pos.of) || ''}</span>`;
+    if (pos && pos.k === 'g') return `<span class="lb-progress">${escapeHtml(`${pos.emoji || ''} ${pos.name || ''}`.trim())}</span>`;
     const done = Number(p.progress) || 0;
     const total = Number(p.roundCount) || ROUND_COUNT;
     return `<span class="lb-progress">${Math.min(done + 1, total)}/${total}</span>`;
