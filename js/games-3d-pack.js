@@ -707,6 +707,9 @@ function makeMamQua(style = 'dome') {
   const add = (geo, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
   const hoop = (r, tube, y, mat = gold) => { const t = add(new THREE.TorusGeometry(r, tube, 8, 36), mat, 0, y, 0); t.rotation.x = Math.PI / 2; return t; };
 
+  // everything added after the tray itself is its load (or its lid), which spills
+  // out when the guest drops it (userData.spill)
+  const markSpill = (from) => { g.children.slice(from).forEach((c) => { c.userData.spill = true; }); return g; };
   if (style === 'box') {
     // octagonal tráp: base box, a stepped lid in two tiers, gold edges
     const oct = (r, h, y, mat) => { const m = add(new THREE.CylinderGeometry(r, r, h, 8), mat, 0, y, 0); m.rotation.y = Math.PI / 8; return m; };
@@ -714,6 +717,7 @@ function makeMamQua(style = 'dome') {
     oct(0.46, 0.3, 0.21, red);
     oct(0.475, 0.035, 0.07, gold);
     oct(0.475, 0.035, 0.36, gold);
+    const boxLid = g.children.length;
     oct(0.42, 0.18, 0.47, red);
     oct(0.435, 0.03, 0.56, gold);
     oct(0.3, 0.16, 0.65, red);
@@ -726,6 +730,10 @@ function makeMamQua(style = 'dome') {
     }
     add(new THREE.SphereGeometry(0.08, 12, 10), gold, 0, 0.82, 0);
     add(new THREE.ConeGeometry(0.035, 0.1, 10), gold, 0, 0.92, 0);
+    // medallions were added after the lid: keep them on the box
+    const keep = g.children.filter((c) => c.geometry && c.geometry.type === 'CircleGeometry');
+    markSpill(boxLid);
+    keep.forEach((c) => { c.userData.spill = false; });
     return g;
   }
 
@@ -733,6 +741,7 @@ function makeMamQua(style = 'dome') {
   add(new THREE.CylinderGeometry(0.3, 0.34, 0.06, 24), deep, 0, 0.03, 0);
   add(new THREE.CylinderGeometry(0.5, 0.44, 0.1, 28), red, 0, 0.11, 0);
   hoop(0.5, 0.026, 0.16);
+  const load = g.children.length;
 
   if (style === 'trau') {
     // betel leaves fanned around the tray, tips out and curling up
@@ -762,7 +771,7 @@ function makeMamQua(style = 'dome') {
     add(nutGeo, nutMats[0], 0, 0.24 + rings.length * 0.105, 0).scale.set(1, 1.3, 1);
     // red ribbon around the bottom of the tower
     hoop(0.3, 0.02, 0.25, new THREE.MeshStandardMaterial({ color: 0xd61f2a, roughness: 0.4 }));
-    return g;
+    return markSpill(load);
   }
 
   // lid: a drum band, then a tall dome
@@ -801,7 +810,7 @@ function makeMamQua(style = 'dome') {
     hoop(0.36, 0.014, 0.62);
     add(new THREE.SphereGeometry(0.06, 12, 10), gold, 0, 0.86, 0);
     add(new THREE.ConeGeometry(0.05, 0.12, 10), gold, 0, 0.94, 0);
-    return g;
+    return markSpill(load);
   }
 
   // dome: gold ring with little gold studs, gold knob on top
@@ -814,7 +823,115 @@ function makeMamQua(style = 'dome') {
   add(new THREE.CylinderGeometry(0.06, 0.09, 0.06, 12), gold, 0, 0.8, 0);
   add(new THREE.SphereGeometry(0.075, 12, 10), gold, 0, 0.87, 0);
   add(new THREE.ConeGeometry(0.035, 0.1, 10), gold, 0, 0.97, 0);
-  return g;
+  return markSpill(load);
+}
+
+// Dropping the mâm quả: the tray flies out of the guest's hands and lands upside
+// down with a clatter, and everything on it (or its lid) scatters, bounces and
+// rolls across the road, then shrinks away. `push` is the hitting vehicle's
+// direction along x. Returns an update(dt) that reports false once it's over.
+function dropMamQua(scene, tray, push) {
+  tray.updateWorldMatrix(true, true);
+  const centre = new THREE.Vector3();
+  tray.getWorldPosition(centre);
+  const parts = [];
+  const pieces = [];
+  tray.traverse((o) => { if (o.isMesh && !o.userData.cozyOutline && (o.userData.spill || (o.parent && o.parent.userData.spill))) pieces.push(o); });
+  const r = () => Math.random();
+  pieces.forEach((m) => {
+    scene.attach(m);
+    const out = m.position.clone().sub(centre).setY(0);
+    if (out.lengthSq() < 1e-4) out.set(r() - 0.5, 0, r() - 0.5);
+    out.normalize();
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    const leafy = m.scale.y < 0.3; // betel leaves flutter down
+    const sp = 1.4 + r() * 2.4;
+    parts.push({
+      m, leafy,
+      ring: m.geometry.type === 'TorusGeometry', // ribbons and gold hoops fall flat
+      rad: Math.max(0.02, m.geometry.boundingSphere.radius * Math.min(m.scale.x, m.scale.y, m.scale.z) * 1.05),
+      v: new THREE.Vector3(out.x * sp + push * (1.5 + r() * 2.5), 2.2 + r() * 2.8, out.z * sp + (r() - 0.6) * 1.2),
+      w: new THREE.Vector3((r() - 0.5) * 14, (r() - 0.5) * 10, (r() - 0.5) * 14),
+      rest: false
+    });
+  });
+  // the tray itself: flips over in the air and lands face down
+  scene.attach(tray);
+  const body = {
+    m: tray,
+    v: new THREE.Vector3(push * 2.6, 4.2, -0.6),
+    spin: push * -4.4,
+    landed: false,
+    wob: 0
+  };
+  let t = 0;
+  let clattered = false;
+  return function update(dt, sound) {
+    t += dt;
+    parts.forEach((p) => {
+      if (!p.rest) {
+        const g = p.leafy ? 6 : 14;
+        p.v.y -= g * dt;
+        if (p.leafy) p.v.multiplyScalar(1 - dt * 1.8);
+        p.m.position.addScaledVector(p.v, dt);
+        p.m.rotation.x += p.w.x * dt;
+        p.m.rotation.y += p.w.y * dt;
+        p.m.rotation.z += p.w.z * dt;
+        const floor = p.leafy ? 0.02 : p.ring ? 0.05 : p.rad;
+        if (p.m.position.y <= floor) {
+          p.m.position.y = floor;
+          if (p.leafy || Math.abs(p.v.y) < 1.2) {
+            p.rest = true;
+            p.v.y = 0;
+            if (p.leafy) { p.m.rotation.x = (r() - 0.5) * 0.3; p.m.rotation.z = (r() - 0.5) * 0.3; }
+            if (p.ring) { p.m.rotation.set(Math.PI / 2, 0, 0); p.m.position.y = 0.02; p.v.set(0, 0, 0); }
+          } else {
+            p.v.y = -p.v.y * 0.42;
+            p.v.x *= 0.7;
+            p.v.z *= 0.7;
+            if (sound && !p.leafy && r() < 0.25) sound.plop();
+          }
+        }
+      } else if (!p.leafy && !p.ring) {
+        // nuts roll on a little
+        p.m.position.x += p.v.x * dt;
+        p.m.position.z += p.v.z * dt;
+        p.m.rotation.z -= (p.v.x / p.rad) * dt;
+        p.m.rotation.x += (p.v.z / p.rad) * dt;
+        p.v.multiplyScalar(1 - Math.min(1, dt * 2.6));
+      }
+    });
+    const b = body;
+    if (!b.landed) {
+      b.v.y -= 14 * dt;
+      b.m.position.addScaledVector(b.v, dt);
+      b.m.rotation.z += b.spin * dt;
+      if (b.m.position.y <= 0.18 && b.v.y < 0) {
+        b.landed = true;
+        b.m.position.y = 0.18;
+        b.m.rotation.set(Math.PI, b.m.rotation.y, 0); // face down
+        b.wob = 0.35;
+        if (sound && !clattered) { clattered = true; sound.clatter(); }
+      }
+    } else {
+      // rattle on the road like a dropped plate, then lie still
+      b.wob *= 1 - Math.min(1, dt * 3.2);
+      b.m.rotation.z = Math.sin(t * 38) * b.wob;
+      b.m.position.x += b.v.x * 0.15 * dt;
+    }
+    // after a while everything shrinks away
+    const fade = t > 2.6 ? Math.max(0, 1 - (t - 2.6) / 0.4) : 1;
+    if (fade < 1) {
+      parts.forEach((p) => { p.m.scale.multiplyScalar(fade / (p.f || 1)); p.f = fade; });
+      b.m.scale.setScalar(1.05 * fade);
+    }
+    if (t > 3.0) {
+      parts.forEach((p) => scene.remove(p.m));
+      scene.remove(b.m);
+      return false;
+    }
+    return true;
+  };
 }
 
 function makeAlleyVehicle(isCar, dir) {
@@ -1096,13 +1213,20 @@ function runCrossStreet3D(stage, ctx) {
   setTrafficLight(0, 0);
   // The guest carries a mâm quả of trầu cau in front with both hands ("bê mâm quả"),
   // held at chest height by its back edge so the areca tower shows above their head.
-  const tray = makeMamQua(new URLSearchParams(window.location.search).get('tray') || 'trau');
-  tray.position.set(0, 0.92, 0.8);
-  guest.add(tray);
-  (guest.userData.arms || []).forEach((arm) => {
-    arm.rotation.x = -1.42;
-    arm.rotation.z = arm.userData.side * 0.1;
-  });
+  const TRAY_STYLE = new URLSearchParams(window.location.search).get('tray') || 'trau';
+  let tray = null;
+  function holdTray() {
+    tray = makeMamQua(TRAY_STYLE);
+    tray.position.set(0, 0.92, 0.8);
+    shadowize(tray, true, false);
+    guest.add(tray);
+    (guest.userData.arms || []).forEach((arm) => {
+      arm.rotation.x = -1.42;
+      arm.rotation.z = arm.userData.side * 0.1;
+    });
+  }
+  holdTray();
+  const spills = []; // dropped trays still tumbling / lying on the road
   guest.rotation.y = Math.PI; // walk away from the camera, toward GEM Center
   guest.scale.setScalar(1.05);
   shadowize(guest, true, false);
@@ -1229,6 +1353,30 @@ function runCrossStreet3D(stage, ctx) {
   };
   window.addEventListener('keydown', onKey);
 
+  function hitBy(dir) {
+    // Hit by any vehicle: honk, a puff of smoke and a spin, then back at the
+    // starting curb, dazed. Rows already walked this pass don't score again.
+    shake = 0.3;
+    knockT = 0.5;
+    // the mâm quả flies out of their hands and everything spills on the road
+    if (tray) {
+      spills.push(dropMamQua(scene, tray, dir));
+      tray = null;
+      (guest.userData.arms || []).forEach((arm) => {
+        arm.rotation.x = -2.6; // hands up in shock
+        arm.rotation.z = arm.userData.side * 0.7;
+      });
+    }
+    shell.fx.sound.screech();
+    shell.fx.sound.honk();
+    setTimeout(() => shell.fx.sound.poof(), 150);
+    particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0xd6d3d1, 16);
+    particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0x9ca3af, 10);
+  }
+  if (new URLSearchParams(window.location.search).get('debug') === '1') {
+    window.__cross = { hit: (dir = 1) => { if (knockT <= 0) hitBy(dir); } };
+  }
+
   const clock = new THREE.Clock();
   function animate() {
     if (!alive) return;
@@ -1274,15 +1422,7 @@ function runCrossStreet3D(stage, ctx) {
       }
 
       if (phase === 'playing' && invuln <= 0 && knockT <= 0 && celebrateT <= 0 && v.row === row && Math.abs(v.mesh.position.x - guest.position.x) < v.halfW + 0.36) {
-        // Hit by any vehicle: honk, a puff of smoke and a spin, then back at the
-        // starting curb, dazed. Rows already walked this pass don't score again.
-        shake = 0.3;
-        knockT = 0.5;
-        shell.fx.sound.screech();
-        shell.fx.sound.honk();
-        setTimeout(() => shell.fx.sound.poof(), 150);
-        particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0xd6d3d1, 16);
-        particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0x9ca3af, 10);
+        hitBy(v.dir);
       }
     });
 
@@ -1298,6 +1438,7 @@ function runCrossStreet3D(stage, ctx) {
         guest.position.set(0, 0, 0);
         guest.rotation.y = Math.PI; // face GEM Center again
         invuln = 1.0;
+        holdTray(); // a fresh tray at the curb
         dizzyT = 1.1;
       }
     }
@@ -1328,7 +1469,10 @@ function runCrossStreet3D(stage, ctx) {
       guest.position.y = 0;
     }
     // the tray tips a little with each hop and settles again
-    tray.rotation.x = -Math.sin(hopT * Math.PI) * 0.12;
+    if (tray) tray.rotation.x = -Math.sin(hopT * Math.PI) * 0.12;
+    for (let i = spills.length - 1; i >= 0; i--) {
+      if (!spills[i](dt, shell.fx.sound)) spills.splice(i, 1);
+    }
 
     if (invuln > 0) {
       invuln -= dt;
