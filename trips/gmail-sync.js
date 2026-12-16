@@ -276,10 +276,8 @@
     "delta.com", "jetblue.com", "chinaairlines.com", "vietnamairlines.com", "booking.com", "airbnb.com", "marriott.com", "hilton.com", "hyatt.com",
     "ihg.com", "expedia.com", "hotels.com", "agoda.com", "chasetravel.com", "cheapoair.com", "kayak.com", "priceline.com", "trip.com"];
   function gmailQuery(afterDate) {
-    const from = SENDERS.map((d) => `from:${d}`).join(" OR ");
-    const fwd = "(subject:(fwd OR fw) (itinerary OR confirmation OR \"e-ticket\" OR reservation OR booking))";
     const when = afterDate ? `after:${afterDate.replace(/-/g, "/")}` : "newer_than:1y";
-    return `(${from} OR ${fwd} OR category:reservations) -category:promotions ${when}`;
+    return `{category:reservations from:(${SENDERS.join(" OR ")}) subject:(fwd itinerary) subject:(fwd confirmation)} -category:promotions ${when}`;
   }
   const NOT_A_BOOKING = /check[- ]?in (now|is open|service)|time to check in|boarding pass|departing soon|gate change|approaching|reminder|survey|how was|tell us|review your|offer|sale|deal|points|miles|newsletter|welcome|password|verify|receipt for your ride|request sent|is almost here|what you'?ll need|get ready/i;
   const LOOKS_LIKE_BOOKING = /confirm|itinerary|e-?ticket|ticket number|booking|booked|reservation|trip id|you'?re going|you'?re all set/i;
@@ -379,10 +377,27 @@
   }
 
   // ---------- Gmail + Drive ----------
-  async function api(token, url, opts = {}) {
-    const r = await fetch(url, { ...opts, headers: { Authorization: "Bearer " + token, ...(opts.headers || {}) } });
-    if (!r.ok) { const e = new Error(`Google returned ${r.status}`); e.status = r.status; try { e.detail = (await r.json()).error?.message; } catch {} throw e; }
-    return r;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const isRateLimit = (e) => e.status === 429 || (e.status === 403 && /rate|quota|limit/i.test(e.detail || ""));
+  let lastCall = 0;
+  // Gmail allows a limited number of requests per minute per person. Space calls out,
+  // and when Google says "slow down", wait and try again (20 s, then 40 s, then 60 s).
+  async function api(token, url, opts = {}, onWait) {
+    for (let attempt = 0; ; attempt++) {
+      const gap = 260 - (Date.now() - lastCall); if (gap > 0) await sleep(gap);
+      lastCall = Date.now();
+      const r = await fetch(url, { ...opts, headers: { Authorization: "Bearer " + token, ...(opts.headers || {}) } });
+      if (r.ok) return r;
+      const e = new Error(`Google returned ${r.status}`); e.status = r.status;
+      try { e.detail = (await r.json()).error?.message; } catch {}
+      if (isRateLimit(e) && attempt < 3) {
+        const wait = 20 * (attempt + 1);
+        for (let s = wait; s > 0; s--) { onWait?.(`Google asked us to slow down. Continuing in ${s} s…`); await sleep(1000); }
+        continue;
+      }
+      if (isRateLimit(e)) e.rateLimited = true;
+      throw e;
+    }
   }
   function b64url(data) {
     const bin = atob(data.replace(/-/g, "+").replace(/_/g, "/"));
@@ -416,37 +431,49 @@
     const since = mine.last ? new Date(Date.parse(mine.last) - 7 * 864e5).toISOString().slice(0, 10) : null;
     io.onProgress("Searching Gmail…");
     const q = gmailQuery(since);
+    const wait = (m) => io.onProgress(m);
     let ids = [], page = "";
     for (let n = 0; n < 4; n++) {
-      const r = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=${encodeURIComponent(q)}${page ? "&pageToken=" + page : ""}`)).json();
+      const r = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=${encodeURIComponent(q)}${page ? "&pageToken=" + page : ""}`, {}, wait)).json();
       ids.push(...(r.messages || []).map((m) => m.id));
       if (!r.nextPageToken) break; page = r.nextPageToken;
     }
     const done = new Set(mine.processed);
     ids = ids.filter((id) => !done.has(id));
+    const PER_RUN = 120; // a big first sync is spread over a few taps
+    const batch = ids.slice(0, PER_RUN);
     const results = [], review = [];
     // Confirmation numbers already in the trips: an email about one of them needs no review.
     const knownConfs = new Set(first.trips.flatMap((t) => t.items.map((x) => x.confirmation)).filter((c) => c && c.length >= 5));
-    let i = 0;
-    for (const id of ids) {
-      io.onProgress(`Reading email ${++i} of ${ids.length}…`);
-      const msg = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`)).json();
-      const hdr = (n) => (msg.payload?.headers || []).find((h) => h.name.toLowerCase() === n)?.value || "";
-      const subject = hdr("subject"), from = hdr("from"), date = hdr("date");
-      if (NOT_A_BOOKING.test(subject)) { results.push({ id, skip: true }); continue; }
-      const bodies = await getBodies(io.token, msg);
-      const out = readEmail({ subject, html: bodies.html, text: bodies.text });
-      if (out) {
-        const via = Object.entries(VIA).find(([d]) => from.toLowerCase().includes(d))?.[1];
-        if (via) for (const it of out.items) if (it.type === "hotel" && !it.via) it.via = via;
-        results.push({ id, out });
+    let i = 0, stopped = null;
+    for (const id of batch) {
+      io.onProgress(`Reading email ${++i} of ${batch.length}…`);
+      try {
+        // Subject and sender first (small); the whole email only if it could be a booking.
+        const meta = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`, {}, wait)).json();
+        const hdr = (n) => (meta.payload?.headers || []).find((h) => h.name.toLowerCase() === n)?.value || "";
+        const subject = hdr("subject"), from = hdr("from"), date = hdr("date");
+        if (NOT_A_BOOKING.test(subject)) { results.push({ id, skip: true }); continue; }
+        const msg = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`, {}, wait)).json();
+        const bodies = await getBodies(io.token, msg);
+        const out = readEmail({ subject, html: bodies.html, text: bodies.text });
+        if (out) {
+          const via = Object.entries(VIA).find(([d]) => from.toLowerCase().includes(d))?.[1];
+          if (via) for (const it of out.items) if (it.type === "hotel" && !it.via) it.via = via;
+          results.push({ id, out });
+        }
+        else if (LOOKS_LIKE_BOOKING.test(subject) && ![...knownConfs].some((c) => `${subject}\n${bodies.text}`.includes(c))) {
+          results.push({ id });
+          review.push({ id, account: io.email, subject, from: from.replace(/\s*<.*>$/, "").replace(/"/g, ""), date: new Date(date || Date.now()).toISOString().slice(0, 10),
+            link: `https://mail.google.com/mail/?authuser=${encodeURIComponent(io.email)}#all/${id}` });
+        } else results.push({ id, skip: true });
+      } catch (e) {
+        if (e.rateLimited) { stopped = "rate"; break; } // keep what we have; the next tap continues
+        throw e;
       }
-      else if (LOOKS_LIKE_BOOKING.test(subject) && ![...knownConfs].some((c) => `${subject}\n${bodies.text}`.includes(c))) {
-        results.push({ id });
-        review.push({ id, account: io.email, subject, from: from.replace(/\s*<.*>$/, "").replace(/"/g, ""), date: new Date(date || Date.now()).toISOString().slice(0, 10),
-          link: `https://mail.google.com/mail/?authuser=${encodeURIComponent(io.email)}#all/${id}` });
-      } else results.push({ id, skip: true });
     }
+    const remaining = ids.length - results.length;
+    if (!results.length && stopped) { const e = new Error("Google's Gmail limit is still in effect. Wait a minute, then tap Sync Gmail again."); e.rateLimited = true; throw e; }
     // Re-read just before writing so an edit made meanwhile (by the other person, or by Claude) isn't lost.
     io.onProgress("Saving to Google Drive…");
     const data = await io.readData();
@@ -458,13 +485,13 @@
     const known = new Set((data.review || []).map((x) => x.id));
     data.review = [...(data.review || []), ...review.filter((x) => !known.has(x.id))];
     m2.processed = [...new Set([...m2.processed, ...results.map((r) => r.id)])].slice(-3000);
-    m2.last = new Date().toISOString();
+    if (remaining <= 0) m2.last = new Date().toISOString(); // otherwise the next run searches the same window again
     data.updated = today;
     await io.writeData(data);
-    return { data, changes, review: review.length, scanned: ids.length };
+    return { data, changes, review: review.length, scanned: results.length, remaining: Math.max(0, remaining) };
   }
 
-  const api_ = { htmlToText, readEmail, merge, consolidate, gmailQuery, run, parseDate, parseTime };
+  const api_ = { isRateLimit, htmlToText, readEmail, merge, consolidate, gmailQuery, run, parseDate, parseTime };
   if (typeof module !== "undefined") module.exports = api_;
   root.WWSync = api_;
 })(typeof window !== "undefined" ? window : globalThis);
