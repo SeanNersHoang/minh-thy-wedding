@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Italiana&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/game.css?v=10" />
+  <link rel="stylesheet" href="css/game.css?v=11" />
 </head>
 <body>
   <header class="game-topbar">
@@ -106,9 +106,38 @@
 
       <p class="podium-note" id="podium-note" hidden></p>
       <div class="stage-actions">
-        <a href="ha-giang.html" class="btn btn-primary" id="btn-credits">🎬 End credits: Hà Giang at sunset</a>
+        <button type="button" class="btn btn-primary" id="btn-mini">🎮 Play the mini-games again</button>
+        <button type="button" class="btn btn-outline" id="btn-credits">🎬 Watch the thank-you film again</button>
         <button type="button" class="btn btn-outline" id="btn-play-again" hidden>Play again</button>
         <a href="index.html" class="btn btn-outline" id="btn-back-site">Back to the wedding site</a>
+      </div>
+    </section>
+
+    <!-- VIEW 5: MINI-GAMES AGAIN (just for fun, all-time boards) -->
+    <section id="view-mini" class="stage-card stage-center" hidden>
+      <span class="eyebrow-badge" id="mini-badge">Just for fun</span>
+      <h2 class="stage-heading" id="mini-title">Mini-games</h2>
+      <p class="inter-summary" id="mini-hint"></p>
+      <div class="mini-list" id="mini-list"></div>
+      <div class="stage-actions">
+        <button type="button" class="btn btn-outline" id="btn-mini-back">← My results</button>
+      </div>
+    </section>
+
+    <!-- VIEW 6: A MINI-GAME SCORE -->
+    <section id="view-mini-score" class="stage-card stage-center" hidden>
+      <span class="eyebrow-badge" id="mini-score-badge"></span>
+      <h2 class="stage-heading" id="mini-score-title"></h2>
+      <p class="inter-points" id="mini-score-points"></p>
+      <p class="inter-summary" id="mini-score-best"></p>
+      <div class="leaderboard-box">
+        <h3 id="mini-lb-title">All-time top scores</h3>
+        <p class="leaderboard-hint" id="mini-lb-hint"></p>
+        <ol class="leaderboard-list" id="mini-lb"></ol>
+      </div>
+      <div class="stage-actions">
+        <button type="button" class="btn btn-primary" id="btn-mini-again">Play again</button>
+        <button type="button" class="btn btn-outline" id="btn-mini-list">All mini-games</button>
       </div>
     </section>
   </main>
@@ -128,6 +157,6 @@
   <script type="module" src="js/games-3d-pack.js?v=47"></script>
   <script type="module" src="js/games-3d-adventures.js?v=66"></script>
   <script type="module" src="js/games-3d-romance.js?v=44"></script>
-  <script src="js/game.js?v=22"></script>
+  <script src="js/game.js?v=23"></script>
 </body>
 </html>

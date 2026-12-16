@@ -235,16 +235,16 @@
 
   const SHOW_PLAN = [
     { type: 'quiz', blockKey: 'b0', outro: { en: 'Show me how you get it done!', vi: 'Giờ thì cho xem bạn qua đường thế nào!' } },
-    { type: 'game', run: 'runCrossStreet3D', sec: 20, par: 800, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
+    { type: 'game', key: 'cross', emoji: '🛵', run: 'runCrossStreet3D', sec: 20, par: 800, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
     { type: 'quiz', blockKey: 'b1' },
     { type: 'quiz', blockKey: 'b2' },
-    { type: 'game', run: 'runValentineSort3D', sec: 15, par: 2400, name: { en: 'His & Hers', vi: 'Quà của chàng, quà của nàng' } },
+    { type: 'game', key: 'hishers', emoji: '💐', run: 'runValentineSort3D', sec: 15, par: 2400, name: { en: 'His & Hers', vi: 'Quà của chàng, quà của nàng' } },
     { type: 'quiz', blockKey: 'b3' },
-    { type: 'game', run: 'runRhythm3D', sec: 20, par: 3600, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } },
+    { type: 'game', key: 'swing', emoji: '🎵', run: 'runRhythm3D', sec: 20, par: 3600, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } },
     { type: 'quiz', blockKey: 'b4' },
-    { type: 'game', run: 'runWoodChop3DV2', sec: 22, par: 4000, name: { en: 'Timber!', vi: 'Timber!' } },
+    { type: 'game', key: 'timber', emoji: '🪓', run: 'runWoodChop3DV2', sec: 22, par: 4000, name: { en: 'Timber!', vi: 'Timber!' } },
     { type: 'quiz', blockKey: 'b5' },
-    { type: 'game', run: 'runGardenBloom3D', sec: 36, par: 3200, name: { en: 'Thy’s Garden Defense', vi: 'Thy Giữ Vườn' } }
+    { type: 'game', key: 'garden', emoji: '🌻', run: 'runGardenBloom3D', sec: 36, par: 3200, name: { en: 'Thy’s Garden Defense', vi: 'Thy Giữ Vườn' } }
   ];
   const quizCount = (r) => QUIZ_BLOCKS[r.blockKey].questions.length;
   const TOTAL_QUESTIONS = SHOW_PLAN.filter((r) => r.type === 'quiz').reduce((n, r) => n + quizCount(r), 0);
@@ -302,7 +302,21 @@
       nextGameDesc: (sec) => `${sec}-second mini-game`,
       nextQuizDesc: (n) => `${n} question${n === 1 ? '' : 's'} · ${QUESTION_SEC}s ${n === 1 ? '' : 'each'}`.trim(),
       allRight: 'Trick question: every answer is right! 😄',
-      credits: '🎬 End credits: Hà Giang at sunset',
+      credits: '🎬 Watch the thank-you film again',
+      miniAgain: '🎮 Play the mini-games again',
+      miniBadge: 'Just for fun',
+      miniTitle: 'Mini-games',
+      miniHint: 'Replays don’t change your score for tonight. Each game keeps its own all-time leaderboard, across every room and every guest.',
+      miniBest: (n) => `Your best: ${n}`,
+      miniTop: (n) => `All-time top: ${n}`,
+      miniNone: 'Not played yet',
+      miniNewBest: 'New personal best! 🎉',
+      miniNice: 'Nice run!',
+      miniBoard: 'All-time top scores',
+      miniBoardHint: 'Everyone who has replayed this game, in every room.',
+      miniPlay: 'Play again',
+      miniList: 'All mini-games',
+      myResults: '← My results',
       doneBadge: 'Game complete!',
       accuracy: (c, n) => `${c}/${n} questions right`,
       speed: (s) => `${s}s average answer`,
@@ -371,7 +385,21 @@
       nextGameDesc: (sec) => `Trò chơi nhỏ ${sec} giây`,
       nextQuizDesc: (n) => (n === 1 ? `1 câu hỏi · ${QUESTION_SEC} giây` : `${n} câu hỏi · mỗi câu ${QUESTION_SEC} giây`),
       allRight: 'Câu đố mẹo: đáp án nào cũng đúng! 😄',
-      credits: '🎬 Phim kết: Hà Giang lúc hoàng hôn',
+      credits: '🎬 Xem lại phim cảm ơn',
+      miniAgain: '🎮 Chơi lại các trò chơi nhỏ',
+      miniBadge: 'Chơi cho vui',
+      miniTitle: 'Trò chơi nhỏ',
+      miniHint: 'Chơi lại không thay đổi điểm của bạn tối nay. Mỗi trò có bảng xếp hạng mọi thời đại riêng, tính cho mọi phòng và mọi khách.',
+      miniBest: (n) => `Điểm cao của bạn: ${n}`,
+      miniTop: (n) => `Cao nhất mọi thời đại: ${n}`,
+      miniNone: 'Chưa chơi',
+      miniNewBest: 'Kỷ lục mới của bạn! 🎉',
+      miniNice: 'Chơi hay lắm!',
+      miniBoard: 'Điểm cao mọi thời đại',
+      miniBoardHint: 'Tất cả những ai đã chơi lại trò này, ở mọi phòng.',
+      miniPlay: 'Chơi lại',
+      miniList: 'Tất cả trò chơi nhỏ',
+      myResults: '← Kết quả của tôi',
       doneBadge: 'Hoàn thành!',
       accuracy: (c, n) => `Đúng ${c}/${n} câu`,
       speed: (s) => `Trả lời trung bình ${s} giây`,
@@ -733,11 +761,12 @@
   // --------------------------------------------------------------------------
   function showView(id) {
     state.view = id;
-    ['view-lobby', 'view-stage', 'view-intermission', 'view-podium'].forEach((v) => {
+    ['view-lobby', 'view-stage', 'view-intermission', 'view-podium', 'view-mini', 'view-mini-score'].forEach((v) => {
       $('#' + v).hidden = v !== id;
     });
-    $('#topbar-hud').hidden = id === 'view-lobby' || id === 'view-podium';
-    $('#topbar-lang').hidden = !(id === 'view-lobby' || id === 'view-podium');
+    const menu = id === 'view-lobby' || id === 'view-podium' || id === 'view-mini' || id === 'view-mini-score';
+    $('#topbar-hud').hidden = menu || state.mini;
+    $('#topbar-lang').hidden = !menu;
     window.scrollTo(0, 0);
   }
 
@@ -1007,7 +1036,12 @@
     syncRun();
 
     if (run.done) {
-      showResults();
+      // the thank-you film first (once), then the results
+      if (!run.filmShown) {
+        run.filmShown = true;
+        saveRun();
+        playFilm(showResults);
+      } else showResults();
       return;
     }
 
@@ -1203,6 +1237,145 @@
   }
 
   // --------------------------------------------------------------------------
+  // THANK-YOU FILM: the Hà Giang ride plays inside the page after the last round
+  // (and again from the results). It has its own Skip button; when it's skipped
+  // or over it posts 'hg-done' and we carry on.
+  // --------------------------------------------------------------------------
+  function playFilm(onDone) {
+    runCleanups();
+    document.body.classList.remove('is-playing-3d');
+    const wrap = document.createElement('div');
+    wrap.className = 'film-overlay';
+    wrap.innerHTML = `<iframe src="ha-giang.html?thanks=1&amp;lang=${state.lang}" allow="autoplay; fullscreen" title="Hà Giang"></iframe>`;
+    document.body.appendChild(wrap);
+    document.body.classList.add('is-film');
+    let closed = false;
+    function close() {
+      if (closed) return;
+      closed = true;
+      window.removeEventListener('message', onMsg);
+      wrap.remove();
+      document.body.classList.remove('is-film');
+      onDone();
+    }
+    function onMsg(e) {
+      if (e.origin === window.location.origin && e.data && e.data.type === 'hg-done') close();
+    }
+    window.addEventListener('message', onMsg);
+  }
+
+  // --------------------------------------------------------------------------
+  // MINI-GAMES AGAIN (from the results): replay any of the 5 games just for fun.
+  // Nothing goes to the room or the run; each game has its own all-time board
+  // (highscores/mini_<key>) shared by every room, plus a personal best on the phone.
+  // --------------------------------------------------------------------------
+  const MINI_GAMES = SHOW_PLAN.filter((r) => r.type === 'game');
+  const miniBoard = (round) => `mini_${round.key}`;
+  function miniBests() {
+    try {
+      return JSON.parse(localStorage.getItem('minhThyMiniBest') || '{}') || {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function openMiniGames() {
+    runCleanups();
+    state.mini = false;
+    document.body.classList.remove('is-playing-3d');
+    $('#mini-badge').textContent = t('miniBadge');
+    $('#mini-title').textContent = t('miniTitle');
+    $('#mini-hint').textContent = t('miniHint');
+    $('#btn-mini-back').textContent = t('myResults');
+    const best = miniBests();
+    const list = $('#mini-list');
+    list.innerHTML = MINI_GAMES.map(
+      (r) => `
+      <button type="button" class="mini-row" data-key="${r.key}">
+        <span class="mini-emoji">${r.emoji}</span>
+        <span class="mini-text">
+          <strong>${escapeHtml(L(r.name))}</strong>
+          <small>${escapeHtml(best[r.key] != null ? t('miniBest', fmt(best[r.key])) : t('miniNone'))}<span class="mini-top" data-top="${r.key}"></span></small>
+        </span>
+        <span class="mini-go">▶</span>
+      </button>`
+    ).join('');
+    $$('.mini-row', list).forEach((b) =>
+      b.addEventListener('click', () => launchMini(MINI_GAMES.find((r) => r.key === b.dataset.key)))
+    );
+    showView('view-mini');
+    if (Sync) {
+      MINI_GAMES.forEach(async (r) => {
+        try {
+          const rows = await Sync.getHighScores(miniBoard(r));
+          const el = $(`[data-top="${r.key}"]`, list);
+          if (el && rows && rows.length) el.textContent = ` · ${t('miniTop', fmt(rows[0].score))}`;
+        } catch (_) {}
+      });
+    }
+  }
+  function launchMini(round) {
+    runCleanups();
+    state.mini = true;
+    showView('view-stage');
+    const stage = $('#view-stage');
+    stage.innerHTML = '';
+    const ctx3d = {
+      sfx,
+      playTone,
+      registerCleanup,
+      lang: state.lang,
+      duration: gameSec(round),
+      finishRound: (raw) => {
+        runCleanups();
+        document.body.classList.remove('is-playing-3d');
+        state.mini = false;
+        showMiniScore(round, Math.max(0, Math.round(Number(raw) || 0)));
+      },
+      onExit: openMiniGames
+    };
+    waitFor3DPack(round.run, (g) => g[round.run](stage, ctx3d));
+  }
+  async function showMiniScore(round, raw, redraw) {
+    state.miniLast = { round, raw };
+    const best = miniBests();
+    const isBest = !redraw && (best[round.key] == null || raw > best[round.key]);
+    if (isBest) {
+      best[round.key] = raw;
+      try {
+        localStorage.setItem('minhThyMiniBest', JSON.stringify(best));
+      } catch (_) {}
+    }
+    $('#mini-score-badge').textContent = `${round.emoji} ${L(round.name)}`;
+    $('#mini-score-title').textContent = raw > 0 && (isBest || (redraw && raw >= (best[round.key] || 0))) ? t('miniNewBest') : t('miniNice');
+    $('#mini-score-points').textContent = `${fmt(raw)} ${t('ptsShort')}`;
+    $('#mini-score-best').textContent = t('miniBest', fmt(best[round.key] || raw));
+    $('#mini-lb-title').textContent = t('miniBoard');
+    $('#mini-lb-hint').textContent = t('miniBoardHint');
+    $('#btn-mini-again').textContent = t('miniPlay');
+    $('#btn-mini-list').textContent = t('miniList');
+    showView('view-mini-score');
+    if (isBest && raw > 0) fireConfetti(40);
+    const name = state.run ? state.run.name : 'Wedding Guest';
+    let rows = [];
+    if (Sync) {
+      try {
+        rows = redraw ? await Sync.getHighScores(miniBoard(round)) : await Sync.submitHighScore(miniBoard(round), name, raw);
+      } catch (_) {
+        rows = [];
+      }
+    }
+    let marked = false;
+    renderBoardRows(
+      (rows || []).slice(0, 10).map((r, i) => {
+        const me = !marked && r.name === name && r.score === raw;
+        if (me) marked = true;
+        return { rank: i + 1, name: r.name, score: r.score, isMe: me };
+      }),
+      $('#mini-lb')
+    );
+  }
+
+  // --------------------------------------------------------------------------
   // RESULTS
   // --------------------------------------------------------------------------
   let highscoreRows = null;
@@ -1241,11 +1414,8 @@
 
     const isLive = run.mode === 'live';
     const canReplay = !isLive || isPractice(run.room);
-    const creditsBtn = $('#btn-credits');
-    if (creditsBtn) {
-      creditsBtn.textContent = t('credits');
-      creditsBtn.href = `ha-giang.html?lang=${state.lang}`;
-    }
+    $('#btn-credits').textContent = t('credits');
+    $('#btn-mini').textContent = t('miniAgain');
     const againBtn = $('#btn-play-again');
     againBtn.hidden = !canReplay;
     againBtn.textContent = isLive ? t('practiceAgain') : t('playAgain');
@@ -1328,6 +1498,8 @@
       localStorage.setItem('minhThyLang', state.lang);
     } catch (_) {}
     if (state.view === 'view-podium' && state.run) showResults();
+    else if (state.view === 'view-mini' && state.run) openMiniGames();
+    else if (state.view === 'view-mini-score' && state.miniLast) showMiniScore(state.miniLast.round, state.miniLast.raw, true);
     else renderLobby();
   }
 
@@ -1355,6 +1527,11 @@
   });
 
   $('#btn-next-round').addEventListener('click', () => launchRound());
+  $('#btn-credits').addEventListener('click', () => playFilm(showResults));
+  $('#btn-mini').addEventListener('click', openMiniGames);
+  $('#btn-mini-back').addEventListener('click', showResults);
+  $('#btn-mini-list').addEventListener('click', openMiniGames);
+  $('#btn-mini-again').addEventListener('click', () => state.miniLast && launchMini(state.miniLast.round));
   $('#hud-exit').addEventListener('click', exitToLobby);
 
   $('#btn-play-again').addEventListener('click', () => {
