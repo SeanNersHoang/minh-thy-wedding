@@ -691,6 +691,41 @@ function vmat(c) {
   if (!_vehMats.has(c)) _vehMats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 }));
   return _vehMats.get(c);
 }
+// Mâm quả: the red lacquered wedding gift tray (with its tall domed lid) that
+// guests carry in the procession ("bê mâm quả"). Built around its own origin at
+// the bottom of the tray, facing +Z like the chibis.
+function makeMamQua() {
+  const g = new THREE.Group();
+  const red = new THREE.MeshStandardMaterial({ color: 0xb3121c, roughness: 0.28, metalness: 0.05 });
+  const deep = new THREE.MeshStandardMaterial({ color: 0x7f0d14, roughness: 0.35 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd9a93a, roughness: 0.32, metalness: 0.55 });
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  // foot ring and tray
+  add(new THREE.CylinderGeometry(0.3, 0.34, 0.06, 24), deep, 0, 0.03, 0);
+  add(new THREE.CylinderGeometry(0.5, 0.44, 0.1, 28), red, 0, 0.11, 0);
+  const rim = add(new THREE.TorusGeometry(0.5, 0.026, 8, 32), gold, 0, 0.16, 0);
+  rim.rotation.x = Math.PI / 2;
+  // lid: a drum band, then a tall dome
+  add(new THREE.CylinderGeometry(0.43, 0.43, 0.14, 28), red, 0, 0.23, 0);
+  const band = add(new THREE.TorusGeometry(0.432, 0.02, 8, 32), gold, 0, 0.23, 0);
+  band.rotation.x = Math.PI / 2;
+  const dome = add(new THREE.SphereGeometry(0.43, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), red, 0, 0.3, 0);
+  dome.scale.y = 1.15;
+  // gold ring with little gold studs around the dome
+  const ring = add(new THREE.TorusGeometry(0.33, 0.018, 8, 28), gold, 0, 0.6, 0);
+  ring.rotation.x = Math.PI / 2;
+  const stud = new THREE.SphereGeometry(0.035, 8, 6);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    add(stud, gold, Math.cos(a) * 0.405, 0.42, Math.sin(a) * 0.405);
+  }
+  // gold knob on top
+  add(new THREE.CylinderGeometry(0.06, 0.09, 0.06, 12), gold, 0, 0.8, 0);
+  add(new THREE.SphereGeometry(0.075, 12, 10), gold, 0, 0.87, 0);
+  add(new THREE.ConeGeometry(0.035, 0.1, 10), gold, 0, 0.97, 0);
+  return g;
+}
+
 function makeAlleyVehicle(isCar, dir) {
   const g = new THREE.Group();
   const R = Math.random;
@@ -968,6 +1003,15 @@ function runCrossStreet3D(stage, ctx) {
     });
   }
   setTrafficLight(0, 0);
+  // The guest carries a mâm quả in front with both hands ("bê mâm quả"), held at
+  // chest height by its back edge so the domed lid rises above their head.
+  const tray = makeMamQua();
+  tray.position.set(0, 0.92, 0.8);
+  guest.add(tray);
+  (guest.userData.arms || []).forEach((arm) => {
+    arm.rotation.x = -1.42;
+    arm.rotation.z = arm.userData.side * 0.1;
+  });
   guest.rotation.y = Math.PI; // walk away from the camera, toward GEM Center
   guest.scale.setScalar(1.05);
   shadowize(guest, true, false);
@@ -1192,6 +1236,8 @@ function runCrossStreet3D(stage, ctx) {
     } else {
       guest.position.y = 0;
     }
+    // the tray tips a little with each hop and settles again
+    tray.rotation.x = -Math.sin(hopT * Math.PI) * 0.12;
 
     if (invuln > 0) {
       invuln -= dt;
