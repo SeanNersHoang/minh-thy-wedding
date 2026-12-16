@@ -1913,3 +1913,17 @@ main {
     text-align: left;
   }
 }
+
+.program-row-body .program-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 6px;
+}
+
+.program-links a {
+  font-size: 13px;
+  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
