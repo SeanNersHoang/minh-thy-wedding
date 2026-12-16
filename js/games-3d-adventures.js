@@ -21,6 +21,36 @@ import {
 } from './engine-3d.js?v=23';
 
 
+
+// Claw scratches on a log: three slanted glowing streaks on the side facing the
+// camera, faded out by fadeMarks() each frame.
+function addMarks(seg, r, list) {
+  const tilt = (Math.random() < 0.5 ? -1 : 1) * 0.5;
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.62, 0.02),
+      new THREE.MeshBasicMaterial({ color: 0xff3a1a, transparent: true, opacity: 0.95, depthWrite: false })
+    );
+    m.userData.cozyDone = true;
+    m.position.set(-0.2 + i * 0.2, 0, r * 0.98 + 0.03);
+    m.rotation.z = tilt;
+    seg.add(m);
+    list.push({ m, seg, t: 0 });
+  }
+}
+function fadeMarks(list, dt) {
+  for (let i = list.length - 1; i >= 0; i--) {
+    const k = list[i];
+    k.t += dt;
+    k.m.material.opacity = Math.max(0, 0.95 - k.t * 1.3);
+    k.m.material.color.lerp(new THREE.Color(0x3a0a08), Math.min(1, dt * 3));
+    if (k.t > 0.75) {
+      k.seg.remove(k.m);
+      list.splice(i, 1);
+    }
+  }
+}
+
 // ----------------------------------------------------------------------------
 // The axe swing (both Timber! versions). A real chop in four beats:
 //   wind-up  — the axe goes back over Minh's shoulder, he leans back and crouches
@@ -115,7 +145,7 @@ function makeAxeSwing(lumber, axePivot, body) {
         body.rotation.z = -lean + (body.userData.twitch || 0);
         body.rotation.y = bodyBase.ry + twist;
         body.position.y = bodyBase.y - crouch * 0.6 + (body.userData.lift || 0);
-        const bs = (body.userData.baseScale || bodyBase.s) * (body.userData.pop || 1);
+        const bs = (body.userData.baseScale || bodyBase.s) * (body.userData.pop || 1) * (1 + (body.userData.breath || 0));
         body.scale.set(bs * (1 + crouch * 0.6), bs * (1 - crouch), bs * (1 + crouch * 0.6));
       }
     }
@@ -478,6 +508,154 @@ function makeMinhMood(chibi, axe, opts = {}) {
     // 8 · inferno: he hovers off the ground on beating wings, flames lick around his feet
     { flush: 0.2, steam: 0.8, top: 0.8, brows: 1, eyes: 1.4, spikes: 1.25, aura: 2.1, heat: 1, twitch: 0.5, ember: 2, horns: 1.25, demon: 1, wings: 1.15, hover: 1, fire: 1 }
   ];
+  // ---- more animation: transition "cutscenes", arms, claws, breathing ----
+  // Each big phase change plays a short animation instead of things just
+  // fading in: Berserk (arms flex up, head back), possessed (clutches his head,
+  // shakes, horns burst out), DEMON (crouches, wings burst open with a big flap,
+  // arms spread in a roar, claws shoot out of his hands), inferno (crouch, big
+  // wing downbeat, lifts off with a ring of fire). In demon form he slashes with
+  // alternating arms and breathes heavily; a dark pulse ring marks each change.
+  const arms = chibi.userData.arms || [];
+  const armT = arms.map((a) => ({ z: a.userData.rest, x: 0 }));
+  let anim = null; // { s, t, dur }
+  let slashI = 0;
+  const slashes = arms.map(() => -1);
+  const armClaws = [];
+  const pulses = [];
+  const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const bump = (x, a, b) => (x < a || x > b ? 0 : Math.sin(((x - a) / (b - a)) * Math.PI));
+  function pulse(color, size) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    m.userData.cozyDone = true;
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.04;
+    chibi.add(m);
+    pulses.push({ m, t: 0, size });
+  }
+  function growArmClaws() {
+    arms.forEach((a) => {
+      const g = new THREE.Group();
+      for (let i = 0; i < 3; i++) {
+        const c = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.26, 6), std(0x15090a, 0x3a0006, 0.3));
+        c.rotation.x = Math.PI; // pointing down, out of the hand
+        c.position.set(-0.04 + i * 0.04, -0.45, 0.04);
+        g.add(c);
+      }
+      g.scale.setScalar(0.001);
+      a.add(g);
+      armClaws.push(g);
+    });
+  }
+  function startAnim(s) {
+    const dur = { 4: 0.8, 6: 1.1, 7: 1.3, 8: 1.0 }[s];
+    if (!dur) return;
+    anim = { s, t: 0, dur };
+    if (s === 6) pulse(0xb3001e, 3);
+    if (s === 7) {
+      pulse(0x9e0016, 4);
+      growArmClaws();
+    }
+    if (s === 8) pulse(0xff6a1a, 5);
+  }
+  api.onChop = () => {
+    if (!api.claws || !arms.length) return;
+    // slash with alternating arms
+    slashes[slashI % arms.length] = 0;
+    slashI++;
+  };
+  function animateBody(dt, t) {
+    // default arm pose
+    arms.forEach((a, i) => {
+      armT[i].z = a.userData.rest;
+      armT[i].x = 0;
+    });
+    let roar = 0;
+    let crouch = 0;
+    if (anim) {
+      anim.t += dt;
+      const k = anim.t / anim.dur;
+      const s = anim.s;
+      if (s === 4) {
+        // flexing: arms up, fists clenched, head thrown back
+        const up = bump(k, 0, 1.05);
+        arms.forEach((a, i) => {
+          armT[i].z = a.userData.side * (0.25 + up * 2.3);
+          armT[i].x = -up * 0.3;
+        });
+        roar = up * 0.25;
+      } else if (s === 6) {
+        // clutches his head and shakes; the horns burst out at 45%
+        const clutch = bump(k, 0, 1.1);
+        arms.forEach((a, i) => {
+          armT[i].z = a.userData.side * (0.25 + clutch * 2.5);
+          armT[i].x = -clutch * 0.9;
+        });
+        chibi.userData.twitch = (chibi.userData.twitch || 0) + Math.sin(t * 80) * 0.08 * clutch;
+        const pop = k > 0.45 ? 1 + Math.sin(Math.min(1, (k - 0.45) / 0.3) * Math.PI) * 0.6 : 0.001;
+        rig.horns.forEach((h) => h.scale.setScalar(Math.max(0.001, pop * Math.max(0.3, K.horns))));
+      } else if (s === 7) {
+        // crouch … then the wings burst open, arms spread wide, a roar
+        crouch = bump(k, 0, 0.45) * 0.22;
+        const burst = k > 0.35 ? ease((k - 0.35) / 0.25) : 0;
+        const over = k > 0.35 ? 1 + Math.sin(Math.min(1, (k - 0.35) / 0.4) * Math.PI) * 0.4 : 0.001;
+        rig.wings.forEach((w) => {
+          w.pivot.scale.setScalar(Math.max(0.001, burst * over));
+          w.pivot.rotation.y = w.sd * (0.2 + burst * 0.9 - bump(k, 0.6, 0.85) * 0.8); // one huge flap
+        });
+        const spread = bump(k, 0.35, 1.05);
+        arms.forEach((a, i) => {
+          armT[i].z = a.userData.side * (0.25 + spread * 1.5);
+          armT[i].x = -spread * 0.2;
+        });
+        roar = spread * 0.3;
+        armClaws.forEach((c) => c.scale.setScalar(Math.max(0.001, ease((k - 0.55) / 0.2) * (1 + bump(k, 0.55, 0.8) * 0.4))));
+      } else if (s === 8) {
+        // crouch, one giant wing downbeat, lift off, arms up in triumph
+        crouch = bump(k, 0, 0.35) * 0.25;
+        rig.wings.forEach((w) => (w.pivot.rotation.y = w.sd * (1.2 - bump(k, 0.25, 0.6) * 1.4)));
+        const up = bump(k, 0.4, 1.1);
+        arms.forEach((a, i) => {
+          armT[i].z = a.userData.side * (0.25 + up * 2.6);
+        });
+        roar = up * 0.2;
+      }
+      if (anim.t >= anim.dur) anim = null;
+    }
+    // claw slashes: the arm whips up and rakes down across the trunk
+    slashes.forEach((st, i) => {
+      if (st < 0) return;
+      slashes[i] = st + dt;
+      const k = slashes[i] / 0.22;
+      const a = arms[i];
+      const up = k < 0.35 ? ease(k / 0.35) : 1 - ease((k - 0.35) / 0.65);
+      armT[i].z = a.userData.side * (0.25 + up * 2.4);
+      armT[i].x = -up * 0.6 - (k > 0.35 ? (1 - up) * 0.5 : 0);
+      if (k >= 1) slashes[i] = -1;
+    });
+    // ease the arms toward their pose
+    const kk = Math.min(1, dt * 18);
+    arms.forEach((a, i) => {
+      a.rotation.z += (armT[i].z - a.rotation.z) * kk;
+      a.rotation.x += (armT[i].x - a.rotation.x) * kk;
+    });
+    // heavy breathing in demon form; head thrown back when roaring; crouching
+    const demonish = Math.min(1, K.demon);
+    chibi.userData.breath = Math.sin(t * 3.2) * 0.025 * demonish;
+    chibi.rotation.x = -roar;
+    chibi.userData.lift = (chibi.userData.lift || 0) - crouch;
+    // expanding pulse rings
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      const p = pulses[i];
+      p.t += dt;
+      const k = p.t / 0.8;
+      p.m.scale.setScalar(0.3 + k * p.size);
+      p.m.material.opacity = 0.8 * (1 - k);
+      if (k >= 1) {
+        chibi.remove(p.m);
+        pulses.splice(i, 1);
+      }
+    }
+  }
   function setStage(s) {
     if (s <= stage) return;
     stage = s;
@@ -520,7 +698,7 @@ function makeMinhMood(chibi, axe, opts = {}) {
       }
       axe.handle.visible = false;
       axe.blade.visible = false;
-      rig.claw.visible = true;
+      rig.claw.visible = false; // the claws come out of his own hands (see growArmClaws)
       // the swoosh turns into three red claw marks
       const lumberG = chibi.parent;
       if (lumberG) {
@@ -537,6 +715,7 @@ function makeMinhMood(chibi, axe, opts = {}) {
         });
       }
     }
+    startAnim(s);
     if (opts.onStage) opts.onStage(s);
   }
   function updateRig(dt, t) {
@@ -631,6 +810,7 @@ function makeMinhMood(chibi, axe, opts = {}) {
       const amp = 0.09 * Math.min(1.2, K.twitch);
       chibi.userData.twitch = (twitchT < 0 ? Math.sin(t * 90) * amp : 0) + (charge >= 0 ? Math.sin(t * 70) * 0.06 * surge : 0);
     }
+    animateBody(dt, t);
   }
 
   // ---- the transformations -------------------------------------------------
@@ -1644,9 +1824,11 @@ export function runWoodChop3D(stage, ctx) {
     }
     setAxeGlow(mult);
     if (mood.claws) {
-      // claws rip into the wood instead
+      // claws rip into the wood instead, leaving glowing scratch marks
       shell.fx.sound.swish();
       shell.fx.sound.crunch();
+      mood.onChop();
+      clawMarks();
     } else {
       shell.fx.sound.chop();
       setTimeout(() => shell.fx.sound.whoosh(0.22), 40);
@@ -1714,6 +1896,14 @@ export function runWoodChop3D(stage, ctx) {
     shell.fx.sound.chime(3);
     setTimeout(() => shell.fx.sound.cheer(), 120);
     [0xffd54a, 0xffffff, 0xff9f43].forEach((c) => particles.burst(new THREE.Vector3(at.x, 1.6, at.z + 0.3), c, 16));
+  }
+
+  const marks = [];
+  // demon claws leave three glowing scratches on the trunk that fade away
+  function clawMarks() {
+    const seg = segments[0];
+    if (!seg) return;
+    addMarks(seg.mesh, 0.85, marks);
   }
 
   // Berserk: a branch that reaches him just snaps off and flies away
@@ -1785,6 +1975,7 @@ export function runWoodChop3D(stage, ctx) {
     // Axe chop swing animation
     swing.update(dt, t);
     mood.update(dt, t);
+    fadeMarks(marks, dt);
     // the trunk shudders where the axe bit
     if (trunkJolt > 0) {
       trunkJolt = Math.max(0, trunkJolt - dt * 6);
@@ -2227,9 +2418,11 @@ export function runWoodChop3DV2(stage, ctx) {
     if (mult >= 2) particles.burst(new THREE.Vector3(T.x + side * 0.95, 1.5, 0.35), 0xff8a1c, mult >= 3 ? 12 : 6);
     setAxeGlow(mult);
     if (mood.claws) {
-      // claws rip into the wood instead
+      // claws rip into the wood instead, leaving glowing scratch marks
       shell.fx.sound.swish();
       shell.fx.sound.crunch();
+      mood.onChop();
+      clawMarks();
     } else {
       shell.fx.sound.chop();
       setTimeout(() => shell.fx.sound.whoosh(0.22), 40);
@@ -2243,6 +2436,14 @@ export function runWoodChop3DV2(stage, ctx) {
       if (mood.unstoppable) smashBranch(T, T.segs[0]);
       else bonk(T);
     }
+  }
+
+  const marks = [];
+  // demon claws leave three glowing scratches on the trunk that fade away
+  function clawMarks() {
+    const T = trees[cur];
+    if (!T || !T.segs[0]) return;
+    addMarks(T.segs[0].mesh, T.k.r, marks);
   }
 
   // Berserk: a branch that reaches him just snaps off and flies away
@@ -2433,6 +2634,7 @@ export function runWoodChop3DV2(stage, ctx) {
 
     swing.update(dt, t);
     mood.update(dt, t);
+    fadeMarks(marks, dt);
     // Babe the ox (Paul Bunyan) trots along behind Minh
     if (mood.ox) {
       mood.ox.position.x += (lumber.position.x - 3.2 - mood.ox.position.x) * Math.min(1, dt * 2.5);
