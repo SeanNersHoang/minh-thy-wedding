@@ -9,135 +9,137 @@
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#f6f1e9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#fffdf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#16130f" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="WalkingWilliams">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
   :root {
-    --bg: #f6f1e9;
-    --card: #fffdf9;
-    --ink: #1f1a14;
-    --muted: #7a6f62;
-    --line: #e6ddd0;
-    --accent: #d9692b;
-    --warn-bg: #fff3df;
-    --warn-ink: #8a5310;
-    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --radius: 16px;
-    --shadow: 0 1px 2px rgba(60,40,20,.06), 0 4px 16px rgba(60,40,20,.06);
+    --bg: #fffdf9; --tile: #f8f2e9; --ink: #1f1a14; --muted: #6e6357; --line: #efe6da; --dots: #e0c9b4;
+    --accent: #c95a1f; --warn-bg: #fbefe6; --warn-ink: #7a3e0c; --chip: #fffdf9; --chip-line: #e0b896;
+    --serif: "Fraunces", "Iowan Old Style", Georgia, serif;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --shadow: 0 1px 2px rgba(60,40,20,.06), 0 6px 18px rgba(60,40,20,.08);
   }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #16130f; --card: #211d18; --ink: #f1e9dd; --muted: #a3978a; --line: #342e27;
-      --warn-bg: #3a2a12; --warn-ink: #f3c98a;
-      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
-    }
+    :root { --bg: #16130f; --tile: #221d18; --ink: #f1e9dd; --muted: #a89c8e; --line: #2e2822; --dots: #5a4b3c;
+      --accent: #e0773a; --warn-bg: #3a2412; --warn-ink: #f3c98a; --chip: #16130f; --chip-line: #7a5236; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.3); }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
-  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
   button { font: inherit; color: inherit; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 20px 18px 64px; }
+  a { color: var(--accent); }
   [hidden] { display: none !important; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 18px 22px calc(110px + env(safe-area-inset-bottom)); }
 
-  /* Lock screen */
+  /* Sign-in */
   #lock { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
   .lock-card { width: 100%; max-width: 360px; text-align: center; }
-  .lock-card img { width: 72px; height: 72px; border-radius: 18px; box-shadow: var(--shadow); }
-  .lock-card h1 { font-family: var(--serif); font-weight: 600; font-size: 34px; margin: 18px 0 4px; letter-spacing: -.01em; }
+  .lock-card img { width: 76px; height: 76px; border-radius: 18px; box-shadow: var(--shadow); }
+  .lock-card h1 { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 34px; margin: 18px 0 4px; }
   .lock-card p { color: var(--muted); margin: 0 0 24px; }
-  .field { display: flex; gap: 8px; }
-  .field input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); outline: none; }
-  .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
-  .btn { border: 0; border-radius: 12px; padding: 13px 18px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+  .btn { border: 0; border-radius: 12px; padding: 13px 18px; cursor: pointer; font-weight: 600; }
   .btn:disabled { opacity: .6; cursor: default; }
-  .gbtn { display: inline-flex; align-items: center; gap: 10px; background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 13px 22px; }
-  .gbtn:hover { border-color: var(--muted); }
+  .gbtn { display: inline-flex; align-items: center; gap: 10px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 13px 22px; }
   .hint { font-size: 13px; margin-top: 16px !important; }
-  .status { color: var(--muted); font-size: 13px; margin: -8px 0 16px; }
-  .status a, .status button { color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; font-size: 13px; text-decoration: underline; }
   .err { color: #c2412d; font-size: 14px; min-height: 20px; margin-top: 10px; }
 
   /* Header */
-  header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 8px 0 18px; }
-  header.top h1 { font-family: var(--serif); font-weight: 600; font-size: 36px; margin: 0; letter-spacing: -.015em; }
-  .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
-  .icon-btn { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; font-size: 13px; color: var(--muted); cursor: pointer; }
-  .icon-btn:hover { color: var(--ink); }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 0 4px; position: relative; }
+  .brand { margin: 0; font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 24px; }
+  .brand span { color: var(--accent); }
+  .who { background: none; border: 0; color: var(--muted); font-size: 13px; padding: 10px 0 10px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
+  .menu { position: absolute; right: 0; top: 46px; z-index: 20; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; min-width: 210px; display: flex; flex-direction: column; }
+  .menu button, .menu a { text-align: left; background: none; border: 0; padding: 11px 12px; border-radius: 9px; font-size: 15px; color: var(--ink); text-decoration: none; cursor: pointer; }
+  .menu button:hover, .menu a:hover { background: var(--tile); }
+  .status { color: var(--muted); font-size: 12.5px; min-height: 18px; margin-bottom: 14px; }
+  .status button { color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; font-size: 12.5px; text-decoration: underline; }
 
-  /* Next-up banner */
-  .next { background: var(--ink); color: var(--bg); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .next .k { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
-  .next .v { font-family: var(--serif); font-size: 20px; margin-top: 2px; }
-  .next .count { text-align: right; font-variant-numeric: tabular-nums; }
-  .next .count b { font-family: var(--serif); font-size: 30px; font-weight: 600; display: block; line-height: 1; }
-
-  .review { background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; }
-  .review-h { font-weight: 600; font-size: 14px; }
-  .review-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
-  .review-row a { flex: 1; min-width: 0; color: var(--ink); text-decoration: none; font-size: 14px; }
-  .review-row a b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .review-row a span { color: var(--muted); font-size: 12px; }
-  header.top { flex-wrap: wrap; }
-  header.top .icon-btn { white-space: nowrap; }
-  .alert { background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 11px 14px; font-size: 14px; margin-bottom: 18px; line-height: 1.4; }
-
-  /* Trip cards */
-  .trip { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
-  .trip-head { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; background: none; border: 0; padding: 18px; cursor: pointer; }
-  .stripe { width: 6px; align-self: stretch; border-radius: 6px; flex: none; }
-  .trip-head .t { flex: 1; min-width: 0; }
-  .trip-head h2 { font-family: var(--serif); font-weight: 600; font-size: 22px; margin: 0; letter-spacing: -.01em; }
-  .trip-head .meta { color: var(--muted); font-size: 14px; margin-top: 3px; }
-  .pill { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); white-space: nowrap; }
-  .chev { color: var(--muted); transition: transform .2s; flex: none; }
-  .trip.open .chev { transform: rotate(90deg); }
-  .trip-body { border-top: 1px solid var(--line); padding: 6px 18px 18px; }
-
-  .day { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
-
-  /* Items */
-  .item { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; background: var(--card); }
-  .item .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  .kind { font-size: 12px; color: var(--muted); }
-  .kind b { color: var(--ink); font-weight: 600; }
-  .route { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 10px 0 6px; }
-  .route .ap { min-width: 0; }
-  .route .ap:last-child { text-align: right; }
-  .code { font-family: var(--serif); font-size: 32px; font-weight: 600; letter-spacing: .01em; line-height: 1; }
-  .city { color: var(--muted); font-size: 13px; margin-top: 3px; }
-  .time { font-size: 17px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; }
-  .time small { font-weight: 400; color: var(--muted); font-size: 12px; }
-  .mid { text-align: center; color: var(--muted); font-size: 12px; }
-  .mid .plane { display: block; font-size: 18px; color: var(--c); }
-  .details { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin-top: 8px; }
-  .details span b { color: var(--ink); font-weight: 600; }
-  .copy { font-family: var(--mono); font-size: 13px; font-weight: 600; background: color-mix(in srgb, var(--c) 10%, transparent); color: var(--ink); border: 1px dashed color-mix(in srgb, var(--c) 45%, transparent); border-radius: 8px; padding: 3px 8px; cursor: pointer; }
-  .copy.done { border-style: solid; }
-  .hname { font-family: var(--serif); font-size: 20px; font-weight: 600; margin: 6px 0 2px; }
-  .addr { font-size: 14px; color: var(--muted); text-decoration: none; }
-  .addr:hover { text-decoration: underline; }
-  .stay { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
-  .stay > div { background: color-mix(in srgb, var(--c) 7%, transparent); border-radius: 10px; padding: 9px 11px; }
-  .stay .k { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-  .stay .v { font-weight: 600; margin-top: 2px; font-size: 15px; }
-  .note { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
-  .deadline { display: inline-block; margin-top: 8px; font-size: 13px; background: var(--warn-bg); color: var(--warn-ink); padding: 5px 9px; border-radius: 8px; }
-  .item.event { border-style: solid; background: color-mix(in srgb, var(--c) 6%, var(--card)); }
-  .item.gap { border-style: dashed; background: transparent; color: var(--muted); font-size: 14px; padding: 11px 14px; }
-  .item a { color: var(--c); }
-
-  .section-title { font-family: var(--serif); font-size: 18px; color: var(--muted); margin: 30px 0 12px; font-weight: 600; }
+  /* Home */
+  .hero .k { font-size: 13px; color: var(--muted); }
+  .hero .city { font-family: var(--serif); font-weight: 600; font-size: clamp(48px, 16vw, 66px); line-height: 1; letter-spacing: -0.02em; margin-top: 6px; overflow-wrap: anywhere; }
+  .hero .line { font-size: 15px; margin-top: 10px; line-height: 1.45; }
+  .hero .line b { font-weight: 600; }
+  .hero .soon { color: var(--accent); font-weight: 600; }
+  .year { margin: 22px 0 6px; max-width: 420px; }
+  .year svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .alert { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; padding: 12px 14px; border-radius: 14px; background: var(--warn-bg); color: var(--warn-ink); margin: 14px 0 0; }
+  .alert b { font-weight: 600; }
+  .alert svg { flex: none; margin-top: 1px; }
+  .trips { margin-top: 18px; }
+  .row-trip { display: grid; grid-template-columns: 56px 20px minmax(0, 1fr); gap: 10px; text-decoration: none; color: inherit; padding: 10px 0; align-items: start; }
+  .row-trip .d { font-size: 12px; color: var(--muted); text-align: right; padding-top: 5px; text-transform: uppercase; letter-spacing: .02em; }
+  .spine { display: flex; flex-direction: column; align-items: center; align-self: stretch; }
+  .spine .ln { flex: 1; border-left: 2.5px dotted var(--dots); margin-top: 4px; min-height: 14px; }
+  .row-trip:last-child .spine .ln, .rl > .node:last-of-type .ln { display: none; }
+  .dot { width: 14px; height: 14px; border-radius: 7px; margin-top: 4px; flex: none; box-sizing: border-box; }
+  .row-trip h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 20px; line-height: 1.2; }
+  .row-trip .s { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .section-title { font-family: var(--serif); font-size: 17px; color: var(--muted); margin: 26px 0 4px; font-weight: 600; }
+  .past .row-trip { opacity: .7; }
   footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 30px; line-height: 1.6; }
-  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+
+  /* Trip */
+  .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--muted); text-decoration: none; font-size: 15px; }
+  .trip-title { margin: 2px 0 0; font-family: var(--serif); font-weight: 600; font-size: 34px; line-height: 1.05; letter-spacing: -0.015em; }
+  .trip-meta { font-size: 14px; color: var(--muted); margin: 6px 0 18px; }
+  .rl { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 12px; }
+  .node { display: flex; flex-direction: column; align-items: center; }
+  .node .ln { flex: 1; border-left: 2.5px dotted var(--dots); margin-top: 4px; }
+  .n-ring { width: 12px; height: 12px; border-radius: 6px; border: 3px solid var(--accent); margin-top: 2px; }
+  .n-stay { width: 14px; height: 14px; border-radius: 4px; background: var(--accent); margin-top: 1px; }
+  .n-gap { width: 12px; height: 12px; border-radius: 6px; border: 2px dashed var(--dots); margin-top: 3px; }
+  .n-event { width: 11px; height: 11px; transform: rotate(45deg); background: #2f6f8f; margin-top: 4px; }
+  .cell { padding-bottom: 18px; min-width: 0; }
+  .day { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .day em { font-style: normal; color: var(--accent); }
+  .gap-line { font-size: 14px; color: var(--muted); font-style: italic; padding-top: 1px; }
+  .ticket { background: var(--tile); border-radius: 16px; overflow: hidden; }
+  .ticket .hd { padding: 12px 14px 8px; display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
+  .ticket .hd b { color: var(--ink); font-weight: 600; }
+  .codes { padding: 0 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
+  .codes .r { text-align: right; }
+  .code { font-family: var(--serif); font-weight: 600; font-size: 32px; line-height: 1; }
+  .ct { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .tm { font-size: 15px; font-weight: 600; margin-top: 5px; font-variant-numeric: tabular-nums; }
+  .tm small { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .mid { text-align: center; font-size: 11px; color: var(--muted); }
+  .tear { margin-top: 12px; border-top: 2px dashed color-mix(in srgb, var(--dots) 80%, transparent); }
+  .ft { padding: 9px 14px 11px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; color: var(--muted); }
+  .ft b { color: var(--ink); font-weight: 600; }
+  .copy { font-family: var(--mono); font-size: 13px; min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px dashed var(--chip-line); background: var(--chip); color: var(--ink); cursor: pointer; }
+  .copy.done { border-style: solid; }
+  .note { padding: 0 14px 12px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .hname { padding: 0 14px; font-family: var(--serif); font-weight: 600; font-size: 20px; line-height: 1.2; }
+  .addr { display: block; padding: 3px 14px 0; font-size: 13px; color: var(--muted); text-decoration: none; }
+  .addr:hover { text-decoration: underline; }
+  .inout { padding: 10px 14px 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .inout > div { background: var(--bg); border-radius: 10px; padding: 8px 10px; }
+  .inout .k { font-size: 11px; color: var(--warn-ink); text-transform: uppercase; letter-spacing: .06em; }
+  .inout .v { font-weight: 600; font-size: 15px; margin-top: 1px; }
+  .pill { display: inline-block; margin: 0 14px 12px; font-size: 13px; background: var(--warn-bg); color: var(--warn-ink); padding: 5px 10px; border-radius: 999px; }
+
+  /* To check */
+  .review-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .review-row a { flex: 1; min-width: 0; color: var(--ink); text-decoration: none; font-size: 15px; }
+  .review-row a b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .review-row a span { color: var(--muted); font-size: 12.5px; }
+  .ghost { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 0 14px; min-height: 36px; font-size: 13px; color: var(--muted); cursor: pointer; }
+
+  /* Bottom bar */
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--bg); border-top: 1px solid var(--line); padding: 6px 12px calc(10px + env(safe-area-inset-bottom)); }
+  .tabbar .in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 50px; background: none; border: 0; text-decoration: none; font-size: 11px; color: var(--muted); cursor: pointer; }
+  .tab.on { color: var(--accent); font-weight: 600; }
+  .tab:disabled { opacity: .6; }
+  .toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; }
   .toast.show { opacity: 1; }
-  .install { display: none; }
-  .install.show { display: inline-block; }
 </style>
 </head>
 <body>
@@ -157,24 +159,36 @@
 </section>
 
 <main id="app" class="wrap" hidden>
-  <header class="top">
-    <div>
-      <h1>WalkingWilliams</h1>
-      <div class="sub" id="summary"></div>
-    </div>
-    <div style="display:flex;gap:8px">
-      <button class="icon-btn install" id="installBtn">Install app</button>
-      <button class="icon-btn" id="gmailBtn" title="Add new bookings from your Gmail">Sync from Gmail</button>
-      <button class="icon-btn" id="lockBtn" title="Sign out and clear this device">Sign out</button>
-    </div>
-  </header>
-  <div class="status" id="status"></div>
-  <div id="next"></div>
-  <div id="alerts"></div>
-  <div id="upcoming"></div>
-  <div id="past"></div>
-  <footer id="foot"></footer>
+  <div id="homeView">
+    <header class="top">
+      <h1 class="brand">Walking<span>Williams</span></h1>
+      <button class="who" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu">Minh &amp; Thy
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="menu" id="menu" hidden>
+        <button id="refreshMenu">Refresh from Drive</button>
+        <a id="driveLink" target="_blank" rel="noopener">Open trips folder in Drive</a>
+        <button id="installBtn" hidden>Install app</button>
+        <button id="lockBtn">Sign out of this device</button>
+      </div>
+    </header>
+    <div class="status" id="status" role="status"></div>
+    <section class="hero" id="hero" aria-label="Next stop"></section>
+    <figure class="year" id="year" aria-label="Your trips this year"></figure>
+    <div id="alerts"></div>
+    <section class="trips" id="tripList" aria-label="Upcoming trips"></section>
+    <section class="past" id="pastList"></section>
+    <footer id="foot"></footer>
+  </div>
+  <div id="tripView" hidden></div>
+  <div id="checkView" hidden></div>
 </main>
+<nav class="tabbar" id="tabbar" aria-label="Main" hidden>
+  <div class="in">
+    <a class="tab" href="#" data-tab="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l18-8-7 17-2-7-9-2z"/></svg>Trips</a>
+    <button class="tab" id="gmailBtn" title="Add new bookings from your Gmail"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg><span>Sync Gmail</span></button>
+    <a class="tab" href="#check" data-tab="check"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span id="checkLabel">To check</span></a>
+  </div>
+</nav>
 
 <div class="toast" id="toast"></div>
 
@@ -322,160 +336,195 @@
     const d = Math.round(h / 24); return { n: d, u: d === 1 ? "day" : "days" };
   }
 
-  // ---------- rendering ----------
-  const itemStart = (it) => it.depart || it.checkin || it.start;
-  const copyBtn = (val, label) => `<button class="copy" data-copy="${esc(val)}" title="Copy ${esc(label || "")}">${esc(val)}</button>`;
+  // ---------- rendering (design D: dotted route + boarding-pass tickets) ----------
+  const itemStart = (it) => it.depart || it.checkin || it.start || "";
+  const copyBtn = (val, label) => `<button class="copy" data-copy="${esc(val)}" aria-label="Copy ${esc(label)} ${esc(val)}">${esc(val)}</button>`;
   const mapUrl = (a) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const trail = `<svg width="48" height="16" viewBox="0 0 52 16" aria-hidden="true"><path d="M2 12 C14 2 32 2 42 8" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="0.5 5"/><path d="M40 5 L50 3 L44 11 Z" fill="var(--accent)"/></svg>`;
+  const clock = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
+  const term = (t) => !t ? "" : (t.length <= 2 ? "T" + t : t.replace("International", "Intl"));
+  function dayWord(local) {
+    const d = daysBetween(todayLocal(), local.slice(0, 10));
+    return d === 0 ? "today" : d === 1 ? "tomorrow" : null;
+  }
 
-  const term = (t) => !t ? "" : " · " + (t.length <= 2 ? "T" + esc(t) : esc(t.replace("International", "Intl")) + " terminal");
-  function renderFlight(it) {
+  function ticketFlight(it) {
     const seats = it.seats ? Object.entries(it.seats).map(([n, s]) => `${esc(n.split(" ")[0])} <b>${esc(s)}</b>`).join(" · ") : "";
-    const nextDay = parts(it.arrive).d !== parts(it.depart).d ? `<small> · ${shortDate(it.arrive)}</small>` : "";
-    return `<div class="item flight">
-      <div class="row"><div class="kind"><b>${esc(it.airline)}</b> · ${esc(it.flight)}</div><div class="kind">${esc(it.cabin || "")}</div></div>
-      <div class="route">
-        <div class="ap"><div class="code">${esc(it.from.code)}</div><div class="city">${esc(it.from.city)}${term(it.from.terminal)}</div><div class="time">${timeLabel(it.depart)}</div></div>
-        <div class="mid"><span class="plane">✈</span>${esc(it.duration || "")}</div>
-        <div class="ap"><div class="code">${esc(it.to.code)}</div><div class="city">${esc(it.to.city)}${term(it.to.terminal)}</div><div class="time">${timeLabel(it.arrive)}${nextDay}</div></div>
+    const who = !seats && it.travelers?.length ? esc(it.travelers.map((n) => n.split(" ")[0]).join(" & ")) : "";
+    const nextDay = it.arrive.slice(0, 10) !== it.depart.slice(0, 10) ? ` <small>${DOW[new Date(it.arrive.slice(0, 10) + "T12:00Z").getUTCDay()]}</small>` : "";
+    const a = term(it.from.terminal), z = term(it.to.terminal);
+    const terms = a && z ? `<span>${esc(a)} → ${esc(z)}</span>` : a ? `<span>Departs ${esc(a)}</span>` : z ? `<span>Arrives ${esc(z)}</span>` : "";
+    return `<article class="ticket">
+      <div class="hd"><span><b>${esc(it.airline)}</b> · ${esc(it.flight)}</span><span>${esc([it.cabin, it.aircraft?.replace(/^Airbus /, "")].filter(Boolean).join(" · "))}</span></div>
+      <div class="codes">
+        <div><div class="code">${esc(it.from.code)}</div><div class="ct">${esc(it.from.city)}</div><div class="tm">${timeLabel(it.depart)}</div></div>
+        <div class="mid">${trail}<div>${esc(it.duration || "")}</div></div>
+        <div class="r"><div class="code">${esc(it.to.code)}</div><div class="ct">${esc(it.to.city)}</div><div class="tm">${timeLabel(it.arrive)}${nextDay}</div></div>
       </div>
-      <div class="details">
-        <span>Confirmation ${copyBtn(it.confirmation, "confirmation")}</span>
-        ${seats ? `<span>Seats ${seats}</span>` : ""}
-        ${it.travelers ? `<span>${esc(it.travelers.join(" & "))}</span>` : ""}
-        ${it.ticket ? `<span>Ticket ${esc(it.ticket)}</span>` : ""}
-        ${it.aircraft ? `<span>${esc(it.aircraft)}</span>` : ""}
-      </div>
+      <div class="tear"></div>
+      <div class="ft">${copyBtn(it.confirmation, "confirmation")}${seats ? `<span>${seats}</span>` : ""}${who ? `<span>${who}</span>` : ""}${terms}${it.ticket ? `<span>Ticket ${esc(it.ticket)}</span>` : ""}</div>
       ${it.notes ? `<div class="note">${esc(it.notes)}</div>` : ""}
-    </div>`;
-  }
-  function renderHotel(it) {
-    let deadline = "";
-    if (it.deadline && it.tz) {
-      const ms = zonedToUtc(it.deadline, it.tz); const rel = relative(ms);
-      if (rel) deadline = `<div class="deadline">Free cancellation ends in ${rel.n} ${rel.u}</div>`;
-    }
-    return `<div class="item hotel">
-      <div class="row"><div class="kind"><b>Stay</b> · ${esc(it.via || "")}</div><div class="kind">${it.nights} night${it.nights === 1 ? "" : "s"}</div></div>
-      <div class="hname">${esc(it.name)}</div>
-      <a class="addr" href="${mapUrl(it.address)}" target="_blank" rel="noopener">${esc(it.address)} ↗</a>
-      <div class="stay">
-        <div><div class="k">Check in</div><div class="v">${dateLabel(it.checkin)}</div><div class="city">${timeLabel(it.checkin)}</div></div>
-        <div><div class="k">Check out</div><div class="v">${dateLabel(it.checkout)}</div><div class="city">${timeLabel(it.checkout)}</div></div>
-      </div>
-      <div class="details">
-        <span>Confirmation ${copyBtn(it.confirmation, "confirmation")}</span>
-        ${it.pin ? `<span>PIN ${copyBtn(it.pin, "PIN")}</span>` : ""}
-        ${it.total ? `<span>Total <b>${esc(it.total)}</b></span>` : ""}
-      </div>
-      <div class="note">${[it.rooms, it.guests, it.extras].filter(Boolean).map(esc).join(" · ")}</div>
-      ${it.cancellation ? `<div class="note">${esc(it.cancellation)}</div>` : ""}
-      ${deadline}
-    </div>`;
-  }
-  function renderEvent(it) {
-    return `<div class="item event">
-      <div class="row"><div class="kind"><b>Event</b> · ${esc(it.city || "")}</div><div class="kind">${shortDate(it.start)}${it.end && it.end !== it.start ? " – " + shortDate(it.end) : ""}</div></div>
-      <div class="hname">${esc(it.name)}</div>
-      ${it.details ? `<div class="note">${esc(it.details)}</div>` : ""}
-      ${it.link ? `<div class="note"><a href="${esc(it.link)}" target="_blank" rel="noopener">Schedule ↗</a></div>` : ""}
-    </div>`;
-  }
-  const renderGap = (it) => `<div class="item gap">⚑ ${esc(it.text)}</div>`;
-
-  function renderTrip(trip, open) {
-    let lastDay = "", body = "";
-    for (const it of trip.items) {
-      const day = itemStart(it).split("T")[0];
-      if (day !== lastDay && it.type !== "gap") { body += `<div class="day">${dateLabel(day, false)}</div>`; lastDay = day; }
-      body += ({ flight: renderFlight, hotel: renderHotel, event: renderEvent, gap: renderGap })[it.type]?.(it) || "";
-    }
-    const flights = trip.items.filter((i) => i.type === "flight").length;
-    const stays = trip.items.filter((i) => i.type === "hotel").length;
-    const today = todayLocal();
-    let pill;
-    if (today >= trip.start && today <= trip.end) pill = "Now";
-    else if (today < trip.start) { const d = daysBetween(today, trip.start); pill = d === 1 ? "Tomorrow" : `In ${d} days`; }
-    else pill = "Done";
-    const counts = [flights && `${flights} flight${flights > 1 ? "s" : ""}`, stays && `${stays} stay${stays > 1 ? "s" : ""}`].filter(Boolean).join(" · ");
-    return `<article class="trip${open ? " open" : ""}" style="--c:${esc(trip.color || "var(--accent)")}" id="trip-${esc(trip.id)}">
-      <button class="trip-head" aria-expanded="${open}">
-        <span class="stripe" style="background:var(--c)"></span>
-        <span class="t"><h2>${esc(trip.title)}</h2><div class="meta">${range(trip.start, trip.end)} · ${esc(trip.subtitle || "")}</div><div class="meta">${counts}</div></span>
-        <span class="pill">${pill}</span>
-        <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg>
-      </button>
-      <div class="trip-body" ${open ? "" : "hidden"}>${body}</div>
     </article>`;
+  }
+  function ticketStay(it) {
+    let pill = "";
+    if (it.deadline && it.tz) { const rel = relative(zonedToUtc(it.deadline, it.tz)); if (rel) pill = `<span class="pill">Free cancellation ends in ${rel.n} ${rel.u}</span>`; }
+    const short = (l) => { const p = parts(l); return `${DOW[new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay()]} ${MONTHS[p.m - 1]} ${p.d} · ${timeLabel(l).replace(":00", "")}`; };
+    return `<article class="ticket">
+      <div class="hd"><span><b>Stay</b>${it.via ? " · " + esc(it.via) : ""}</span><span>${plural(it.nights, "night")}</span></div>
+      <div class="hname">${esc(it.name)}</div>
+      ${it.address ? `<a class="addr" href="${mapUrl(it.address)}" target="_blank" rel="noopener">${esc(it.address)} ↗</a>` : ""}
+      <div class="inout"><div><div class="k">In</div><div class="v">${short(it.checkin)}</div></div><div><div class="k">Out</div><div class="v">${short(it.checkout)}</div></div></div>
+      <div class="ft">${copyBtn(it.confirmation, "confirmation")}${it.pin ? `<span>PIN</span>${copyBtn(it.pin, "PIN")}` : ""}${it.total ? `<span><b>${esc(it.total)}</b></span>` : ""}</div>
+      ${[it.rooms, it.guests, it.extras].some(Boolean) ? `<div class="note">${[it.rooms, it.guests, it.extras].filter(Boolean).map(esc).join(" · ")}${it.cancellation ? "<br>" + esc(it.cancellation) : ""}</div>` : ""}
+      ${pill}
+    </article>`;
+  }
+  function ticketEvent(it) {
+    return `<article class="ticket">
+      <div class="hd"><span><b>Event</b>${it.city ? " · " + esc(it.city) : ""}</span><span>${shortDate(it.start)}${it.end && it.end !== it.start ? " – " + shortDate(it.end) : ""}</span></div>
+      <div class="hname" style="padding-bottom:8px">${esc(it.name)}</div>
+      ${it.details ? `<div class="note">${esc(it.details)}${it.link ? ` · <a href="${esc(it.link)}" target="_blank" rel="noopener">Schedule ↗</a>` : ""}</div>` : ""}
+    </article>`;
+  }
+
+  function tripMeta(t) {
+    const f = t.items.filter((i) => i.type === "flight").length, s = t.items.filter((i) => i.type === "hotel").length;
+    const days = daysBetween(t.start, t.end);
+    const yr = parts(t.start).y !== new Date().getFullYear() ? String(parts(t.start).y) : "";
+    return [yr, !f && t.subtitle ? t.subtitle : "", days ? plural(days, "day") : "", f && plural(f, "flight"), s && plural(s, "stay")].filter(Boolean).join(" · ");
+  }
+  function tripRow(t, first) {
+    const c = esc(t.color || "var(--accent)");
+    const dot = first ? `background:${c}` : `border:3px solid ${c}`;
+    const p = parts(t.start);
+    return `<a class="row-trip" href="#trip/${encodeURIComponent(t.id)}">
+      <div class="d">${MONTHS[p.m - 1]} ${p.d}</div>
+      <div class="spine"><span class="dot" style="${dot}"></span><span class="ln"></span></div>
+      <div><h2>${esc(t.title)}</h2><div class="s">${esc(tripMeta(t))}</div></div>
+    </a>`;
+  }
+  function shortName(t) {
+    if (t.short) return t.short;
+    return t.title.length <= 12 ? t.title : t.title.split(/[\s&,·]+/)[0];
+  }
+  function yearRoute(trips) {
+    const list = trips.slice(0, 6), n = list.length;
+    if (!n) return "";
+    const W = 342, xs = list.map((_, i) => n === 1 ? 16 : 10 + (i * (W - 20)) / (n - 1)), ys = list.map((_, i) => (i % 2 ? 40 : 60));
+    let d = `M${xs[0]} ${ys[0]}`;
+    if (n === 1) d += ` C80 20 180 80 ${W - 10} 40`;
+    for (let i = 1; i < n; i++) { const mx = (xs[i - 1] + xs[i]) / 2; d += ` C${mx} ${ys[i - 1] - 34} ${mx} ${ys[i] + 30} ${xs[i]} ${ys[i]}`; }
+    const dots = list.map((t, i) => `<circle cx="${xs[i]}" cy="${ys[i]}" r="${i ? 6 : 7}" fill="${esc(t.color || "var(--accent)")}"/>`).join("");
+    const labels = list.map((t, i) => {
+      if (n > 4 && i > 0 && i < n - 1) return "";
+      const anchor = i === 0 ? "start" : i === n - 1 && n > 1 ? "end" : "middle", x = i === 0 ? 2 : i === n - 1 && n > 1 ? W : xs[i];
+      return `<text x="${x}" y="94" text-anchor="${anchor}" font-size="11" fill="var(--muted)" font-family="var(--sans)">${MONTHS[parts(t.start).m - 1]} · ${esc(shortName(t))}</text>`;
+    }).join("");
+    return `<svg viewBox="0 0 ${W} 98" role="img" aria-label="${esc(list.map((t) => `${t.title}, ${shortDate(t.start)}`).join("; "))}"><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.5 9"/>${dots}${labels}</svg>`;
   }
 
   function nextUp(trips) {
     const now = Date.now(); let best = null;
     for (const t of trips) for (const it of t.items) {
-      let ms = null, label = "";
-      if (it.type === "flight") { ms = zonedToUtc(it.depart, it.departTz); label = `${it.flight} ${it.from.code} → ${it.to.code}`; }
-      else if (it.type === "hotel") { ms = zonedToUtc(it.checkin, it.tz); label = `Check in · ${it.name}`; }
-      if (ms && ms > now && (!best || ms < best.ms)) best = { ms, label, trip: t, it };
+      let ms = null;
+      if (it.type === "flight") ms = zonedToUtc(it.depart, it.departTz);
+      else if (it.type === "hotel") ms = zonedToUtc(it.checkin, it.tz);
+      if (ms && ms > now && (!best || ms < best.ms)) best = { ms, trip: t, it };
     }
     return best;
+  }
+  function heroHTML(n) {
+    if (!n) return `<div class="k">Next stop</div><div class="city">Home</div><div class="line">No trips coming up. Tap <b>Sync Gmail</b> after you book one.</div>`;
+    const it = n.it, rel = relative(n.ms), soon = rel ? `<span class="soon">in ${rel.n} ${rel.u}</span>` : "";
+    const when = (l) => `${dayWord(l) || dateLabel(l)}, ${timeLabel(l)}`;
+    if (it.type === "flight") return `<div class="k">Next stop</div><div class="city">${esc(it.to.city)}</div>
+      <div class="line">Leaving <b>${esc(it.from.code)} ${esc(when(it.depart))}</b> on ${esc(it.airline)} ${esc(it.flight)} · ${soon}</div>`;
+    return `<div class="k">Next stop</div><div class="city">${esc(n.trip.title)}</div>
+      <div class="line">Check in at <b>${esc(it.name)}</b> ${esc(when(it.checkin))} · ${soon}</div>`;
   }
   function deadlines(trips) {
     const out = [];
     for (const t of trips) for (const it of t.items) if (it.deadline && it.tz) {
-      const ms = zonedToUtc(it.deadline, it.tz); const rel = relative(ms);
-      if (rel && ms - Date.now() < 14 * 864e5) out.push(`<b>${esc(it.name)}</b>: free cancellation ends in ${rel.n} ${rel.u} (${esc(it.cancellation.replace(/^Free cancellation (until|before) /, ""))}).`);
+      const ms = zonedToUtc(it.deadline, it.tz);
+      if (ms > Date.now() && ms - Date.now() < 14 * 864e5) out.push(`<div class="alert">${clock}<span>Free cancellation at <b>${esc(it.name)}</b> ends ${esc(shortDate(it.deadline))}, ${esc(timeLabel(it.deadline))}</span></div>`);
     }
-    return out;
+    return out.join("");
   }
 
-  function render(data) {
+  function renderHome(data) {
     const today = todayLocal();
     const trips = [...data.trips].sort((a, b) => a.start.localeCompare(b.start));
-    const upcoming = trips.filter((t) => t.end >= today);
-    const past = trips.filter((t) => t.end < today).reverse();
-    $("#summary").textContent = `${upcoming.length} upcoming trip${upcoming.length === 1 ? "" : "s"} · ${data.travelers.join(" & ")}`;
-
-    const n = nextUp(upcoming);
-    if (n) {
-      const rel = relative(n.ms);
-      $("#next").innerHTML = `<div class="next"><div><div class="k">Next up · ${dateLabel(n.it.depart || n.it.checkin)}</div><div class="v">${esc(n.label)}</div></div>
-        <div class="count"><b>${rel.n}</b>${rel.u}</div></div>`;
-    } else $("#next").innerHTML = "";
-    const dl = deadlines(upcoming);
-    const review = data.review || [];
-    $("#alerts").innerHTML = dl.map((d) => `<div class="alert">⏰ ${d}</div>`).join("") + (review.length ? `<div class="review">
-      <div class="review-h">${review.length} booking email${review.length === 1 ? "" : "s"} to add by hand</div>
-      <div class="sub" style="margin:2px 0 8px">Sync found these but couldn't read them. Add them in Drive or ask Claude, then tap Done.</div>
-      ${review.map((r) => `<div class="review-row"><a href="${esc(r.link)}" target="_blank" rel="noopener"><b>${esc(r.subject)}</b><span>${esc(r.from)} · ${esc(r.date)} · ${esc(r.account.split("@")[0])}</span></a>
-        <button class="icon-btn" data-dismiss="${esc(r.id)}">Done</button></div>`).join("")}</div>` : "");
-
-    $("#upcoming").innerHTML = upcoming.length ? upcoming.map((t, i) => renderTrip(t, i === 0)).join("")
-      : `<p class="sub">No upcoming trips.</p>`;
-    $("#past").innerHTML = past.length ? `<div class="section-title">Past</div>` + past.map((t) => renderTrip(t, false)).join("") : "";
-    $("#foot").innerHTML = `Trip data last edited ${esc(data.updated)} · stored in your shared Google Drive folder.`;
+    const upcoming = trips.filter((t) => t.end >= today), past = trips.filter((t) => t.end < today).reverse();
+    $("#hero").innerHTML = heroHTML(nextUp(upcoming));
+    $("#year").innerHTML = yearRoute(upcoming);
+    $("#year").hidden = upcoming.length < 2;
+    $("#alerts").innerHTML = deadlines(upcoming);
+    $("#tripList").innerHTML = upcoming.map((t, i) => tripRow(t, i === 0)).join("");
+    $("#pastList").innerHTML = past.length ? `<div class="section-title">Past</div>` + past.map((t) => tripRow(t, false)).join("") : "";
+    $("#foot").textContent = `Trip data last edited ${data.updated} · kept in your shared Google Drive folder.`;
   }
+  function renderTrip(t) {
+    let lastDay = "", rows = "";
+    for (const it of t.items) {
+      const day = itemStart(it).slice(0, 10);
+      let label = "";
+      if (it.type !== "gap" && day !== lastDay) {
+        const w = dayWord(day); label = `<div class="day">${dateLabel(day)}${w ? ` · <em>${w}</em>` : ""}</div>`; lastDay = day;
+      }
+      const node = { flight: "n-ring", hotel: "n-stay", event: "n-event", gap: "n-gap" }[it.type] || "n-ring";
+      const body = it.type === "flight" ? ticketFlight(it) : it.type === "hotel" ? ticketStay(it) : it.type === "event" ? ticketEvent(it) : `<div class="gap-line">${esc(it.text)}</div>`;
+      rows += `<div class="node"><span class="${node}"></span><span class="ln"></span></div><div class="cell">${label}${body}</div>`;
+    }
+    $("#tripView").innerHTML = `<a class="back" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Trips</a>
+      <h1 class="trip-title">${esc(t.title)}</h1>
+      <div class="trip-meta">${esc(range(t.start, t.end))}${t.subtitle ? " · " + esc(t.subtitle) : ""}</div>
+      <div class="rl" style="--accent:${esc(t.color || "")}">${rows}</div>`;
+  }
+  function renderCheck(data) {
+    const review = data.review || [];
+    $("#checkView").innerHTML = `<h1 class="trip-title" style="margin-top:12px">To check</h1>
+      <div class="trip-meta">Booking emails Sync found but couldn't read. Add them in Drive or ask Claude, then tap Done.</div>
+      ${review.length ? review.map((r) => `<div class="review-row"><a href="${esc(r.link)}" target="_blank" rel="noopener"><b>${esc(r.subject)}</b><span>${esc(r.from)} · ${esc(r.date)} · ${esc(String(r.account).split("@")[0])}</span></a>
+        <button class="ghost" data-dismiss="${esc(r.id)}">Done</button></div>`).join("") : `<p class="trip-meta">Nothing to check. You're all set.</p>`}`;
+  }
+
+  let current = null;
+  function route() {
+    if (!current) return;
+    const h = decodeURIComponent(location.hash.slice(1));
+    const trip = h.startsWith("trip/") ? current.trips.find((t) => t.id === h.slice(5)) : null;
+    const view = trip ? "trip" : h === "check" ? "check" : "home";
+    if (trip) renderTrip(trip);
+    if (view === "check") renderCheck(current);
+    $("#homeView").hidden = view !== "home"; $("#tripView").hidden = view !== "trip"; $("#checkView").hidden = view !== "check";
+    for (const a of document.querySelectorAll(".tab[data-tab]")) a.classList.toggle("on", a.dataset.tab === (view === "check" ? "check" : "home"));
+    const n = (current.review || []).length;
+    $("#checkLabel").textContent = n ? `To check · ${n}` : "To check";
+  }
+  function render(data) { current = data; renderHome(data); route(); }
+  window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
 
   // ---------- events ----------
   document.addEventListener("click", async (e) => {
-    const head = e.target.closest(".trip-head");
-    if (head) {
-      const art = head.parentElement, body = art.querySelector(".trip-body");
-      const open = !art.classList.contains("open");
-      art.classList.toggle("open", open); body.hidden = !open; head.setAttribute("aria-expanded", open);
-      return;
-    }
     const c = e.target.closest("[data-copy]");
     if (c) {
       try { await navigator.clipboard.writeText(c.dataset.copy); toast("Copied " + c.dataset.copy); c.classList.add("done"); }
       catch { toast(c.dataset.copy); }
     }
+    const menu = $("#menu");
+    if (e.target.closest("#menuBtn")) { menu.hidden = !menu.hidden; $("#menuBtn").setAttribute("aria-expanded", String(!menu.hidden)); }
+    else if (!e.target.closest("#menu")) { menu.hidden = true; $("#menuBtn").setAttribute("aria-expanded", "false"); }
   });
   let tt; function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1600); }
 
-  function showApp(data) { $("#lock").hidden = true; $("#app").hidden = false; render(data); }
-  function showLock(msg) { $("#app").hidden = true; $("#lock").hidden = false; $("#err").textContent = msg || ""; }
+  function showApp(data) { $("#lock").hidden = true; $("#app").hidden = false; $("#tabbar").hidden = false; render(data); }
+  function showLock(msg) { $("#app").hidden = true; $("#tabbar").hidden = true; $("#lock").hidden = false; $("#err").textContent = msg || ""; }
   function setStatus(html) { $("#status").innerHTML = html; }
   function fmtSynced(ms) { return new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
-  const driveLink = () => CFG.DRIVE_FOLDER_URL ? ` · <a href="${esc(CFG.DRIVE_FOLDER_URL)}" target="_blank" rel="noopener">Open in Drive</a>` : "";
+  const driveLink = () => "";
+  if (CFG.DRIVE_FOLDER_URL) $("#driveLink").href = CFG.DRIVE_FOLDER_URL; else $("#driveLink").hidden = true;
 
   async function sync(interactive) {
     const btn = $("#signInBtn"); btn.disabled = true; $("#err").textContent = "";
@@ -485,11 +534,11 @@
       const synced = Date.now();
       store.set(CACHE, { data, synced });
       showApp(data);
-      setStatus(`Synced from Google Drive ${fmtSynced(synced)} · <button id="refreshBtn">Refresh</button>${driveLink()}`);
+      setStatus(`Synced ${fmtSynced(synced)}`);
     } catch (err) {
       const cached = store.get(CACHE);
       // A silent refresh is often blocked by the browser; that's fine, the saved copy stays up.
-      if (cached && !$("#app").hidden && !interactive) setStatus(`Last synced ${fmtSynced(cached.synced)} · <button id="refreshBtn">Refresh</button>${driveLink()}`);
+      if (cached && !$("#app").hidden && !interactive) setStatus(`Last synced ${fmtSynced(cached.synced)} · <button id="refreshBtn">Refresh</button>`);
       else if (cached && !$("#app").hidden) setStatus(`Showing the copy from ${fmtSynced(cached.synced)}. ${esc(err.message)} <button id="refreshBtn">Try again</button>`);
       else if (interactive || !cached) showLock(interactive ? err.message : "");
     } finally { btn.disabled = false; }
@@ -498,7 +547,7 @@
   let syncing = false;
   async function gmailSync() {
     if (syncing) return; syncing = true;
-    const btn = $("#gmailBtn"); btn.disabled = true; btn.textContent = "Syncing…";
+    const btn = $("#gmailBtn"), lbl = btn.querySelector("span"); btn.disabled = true; lbl.textContent = "Syncing…";
     try {
       const tok = await getToken(true, true);
       const email = store.get(HINT) || "me";
@@ -512,11 +561,11 @@
       store.set(CACHE, { data: res.data, synced });
       showApp(res.data);
       const added = res.changes.length ? res.changes.slice(0, 4).join(" · ") + (res.changes.length > 4 ? ` · +${res.changes.length - 4} more` : "") : "No new bookings";
-      setStatus(`Gmail sync done: ${esc(added)}${res.review ? ` · ${res.review} to check` : ""} · <button id="refreshBtn">Refresh</button>${driveLink()}`);
+      setStatus(`Gmail sync done: ${esc(added)}${res.review ? ` · ${res.review} to check` : ""}`);
       toast(res.changes.length ? `Updated ${res.changes.length} thing${res.changes.length === 1 ? "" : "s"}` : "You're up to date");
     } catch (err) {
       setStatus(`Gmail sync didn't finish: ${esc(err.detail || err.message)} <button id="refreshBtn">Refresh</button>`);
-    } finally { syncing = false; btn.disabled = false; btn.textContent = "Sync from Gmail"; }
+    } finally { syncing = false; btn.disabled = false; lbl.textContent = "Sync Gmail"; }
   }
   async function dismissReview(id) {
     try {
@@ -531,18 +580,18 @@
   $("#signInBtn").addEventListener("click", () => sync(true));
   $("#gmailBtn").addEventListener("click", gmailSync);
   document.addEventListener("click", (e) => {
-    if (e.target.id === "refreshBtn") sync(true);
+    if (e.target.id === "refreshBtn" || e.target.id === "refreshMenu") { $("#menu").hidden = true; sync(true); }
     const d = e.target.closest("[data-dismiss]"); if (d) dismissReview(d.dataset.dismiss);
   });
   $("#lockBtn").addEventListener("click", () => {
     if (token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(token, () => {});
-    token = null; store.del(CACHE); store.del(HINT); showLock();
+    token = null; current = null; store.del(CACHE); store.del(HINT); $("#menu").hidden = true; location.hash = ""; showLock();
   });
 
   // Install prompt (Chrome / Edge / Android)
   let deferred;
-  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; $("#installBtn").classList.add("show"); });
-  $("#installBtn").addEventListener("click", async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").classList.remove("show"); });
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; $("#installBtn").hidden = false; });
+  $("#installBtn").addEventListener("click", async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").hidden = true; });
 
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
@@ -552,7 +601,7 @@
     const cached = store.get(CACHE);
     if (!cached) return showLock();
     showApp(cached.data);
-    setStatus(`Last synced ${fmtSynced(cached.synced)} · <button id="refreshBtn">Refresh</button>${driveLink()}`);
+    setStatus(`Last synced ${fmtSynced(cached.synced)} · <button id="refreshBtn">Refresh</button>`);
     if (navigator.onLine) sync(false);
   })();
 })();
