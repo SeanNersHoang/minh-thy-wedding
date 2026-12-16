@@ -2584,7 +2584,7 @@ export function runWoodChop3DV2(stage, ctx) {
       const away = -side;
       meats.push({
         m,
-        vel: new THREE.Vector3(away * (1.0 + Math.random() * 1.4) + (j ? 0.9 : 0) * away, 4.2 + Math.random() * 1.2, 3.4 + Math.random() * 1.0),
+        vel: new THREE.Vector3(away * (1.0 + Math.random() * 1.4) + (j ? 0.9 : 0) * away, 4.2 + Math.random() * 1.2, 2.5 + Math.random() * 0.8),
         spin: new THREE.Vector3((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 14),
         t: 0,
         rest: false,
