@@ -643,8 +643,8 @@
     if (syncing) return; syncing = true;
     if (location.hash !== "#sync") location.hash = "sync";
     const label = $("#syncLabel"), bar = $("#syncBar"), wrap = $("#syncBarWrap"), log = $("#syncLog");
-    const tally = { new: 0, known: 0, skip: 0, check: 0, cancel: 0 };
-    const showCounts = () => { $("#syncCounts").innerHTML = [["new", "added"], ["known", "already in trips"], ["check", "to check"], ["skip", "not bookings"], ["cancel", "cancelled"]]
+    const tally = { new: 0, known: 0, skip: 0, check: 0, cancel: 0, private: 0 };
+    const showCounts = () => { $("#syncCounts").innerHTML = [["new", "added"], ["known", "already in trips"], ["check", "to check"], ["skip", "not bookings"], ["cancel", "cancelled"], ["private", "private, not opened"]]
       .filter(([k]) => tally[k]).map(([k, w]) => `<span><b>${tally[k]}</b> ${w}</span>`).join(""); };
     $("#syncForm").hidden = true; $("#syncRun").hidden = false; $("#syncDone").innerHTML = ""; log.innerHTML = ""; showCounts();
     const step = (t) => { $("#syncStep").textContent = t; };
@@ -666,6 +666,7 @@
           tally[kind]++; showCounts();
           bar.style.width = `${Math.round((index / total) * 100)}%`;
           label.textContent = `Syncing ${index}/${total}`;
+          if (kind === "private") return; // never listed: only counted
           const li = document.createElement("li"); li.className = `k-${kind}`;
           li.innerHTML = `<span class="ic" aria-hidden="true">${ICON[kind]}</span><div><div class="s">${esc(subject || "(no subject)")}</div><div class="o">${esc(text)}${from ? " · " + esc(from.replace(/\s*<.*>$/, "").replace(/"/g, "")) : ""}</div></div>`;
           log.prepend(li);

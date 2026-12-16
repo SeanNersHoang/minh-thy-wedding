@@ -306,7 +306,7 @@
     const when = afterDate ? `after:${afterDate.replace(/-/g, "/")}` : `newer_than:${months}m`;
     const qs = [];
     for (let i = 0; i < SENDERS.length; i += 10) qs.push({ q: `from:(${SENDERS.slice(i, i + 10).join(" OR ")}) -category:promotions ${when}` });
-    qs.push({ q: `category:reservations -category:promotions ${when}`, reservations: true });
+    qs.push({ q: `category:reservations subject:(flight OR hotel OR itinerary OR reservation OR booking OR stay OR trip OR "e-ticket" OR airbnb OR resort) -from:(opentable.com OR resy.com OR exploretock.com OR yelp.com OR eventbrite.com OR ticketmaster.com OR livenation.com OR axs.com OR dice.fm OR universe.com OR zocdoc.com OR calendly.com OR google.com OR apple.com) -category:promotions ${when}`, reservations: true });
     qs.push({ q: `from:(${HOUSEHOLD().join(" OR ")}) subject:(fwd OR fw) subject:(itinerary OR flight OR hotel OR reservation OR booking OR "e-ticket" OR ticket OR airbnb OR stay OR confirmation) ${when}` });
     return qs;
   }
@@ -493,6 +493,8 @@
     const done = new Set(mine.processed);
     const fromRes = new Set(mine.fromRes || []);
     let ids;
+    const QUERY_VERSION = 3; // bump whenever the search rules change
+    if (mine.queue?.length && mine.queueV !== QUERY_VERSION) { delete mine.queue; delete mine.fromRes; }
     if (!io.months && mine.queue?.length) {
       ids = mine.queue.filter((id) => !done.has(id)); // continue the last search: no new search needed
     } else {
@@ -534,7 +536,7 @@
         const meta = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`, {}, wait)).json();
         const hdr = (n) => (meta.payload?.headers || []).find((h) => h.name.toLowerCase() === n)?.value || "";
         const subject = hdr("subject"), from = hdr("from"), date = hdr("date");
-        if (!allowedToOpen(subject, from, fromRes.has(id))) { results.push({ id, skip: true }); tell({ subject: "Private email", from: "", kind: "skip", text: "Not opened: not from a travel company" }); continue; }
+        if (!allowedToOpen(subject, from, fromRes.has(id))) { results.push({ id, skip: true }); tell({ subject: "", from: "", kind: "private", text: "" }); continue; }
         if (!maybeBooking(subject, from)) { results.push({ id, skip: true }); tell({ subject, from, kind: "skip", text: "Not a booking" }); continue; }
         const msg = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`, {}, wait)).json();
         const bodies = await getBodies(io.token, msg);
@@ -568,6 +570,7 @@
     io.onProgress("Saving to Google Drive…");
     const data = await io.readData();
     const s2 = (data.sync = data.sync || {}), m2 = (s2[io.email] = s2[io.email] || { processed: [], last: null });
+    if (m2.queue?.length && m2.queueV !== QUERY_VERSION) { delete m2.queue; delete m2.fromRes; }
     if ((m2.rev || 1) < 2) { m2.processed = []; delete m2.last; delete m2.queue; m2.rev = 2; }
     const changes = [];
     const firstStart = (r) => r.out.items.map(startOf).sort()[0] || "9999";
@@ -580,6 +583,7 @@
     const handled = new Set(results.map((r) => r.id));
     m2.queue = ids.filter((id) => !handled.has(id)); // emails still to read: the next tap starts here, without searching again
     m2.fromRes = m2.queue.filter((id) => fromRes.has(id));
+    m2.queueV = QUERY_VERSION;
     if (!m2.queue.length) { delete m2.queue; delete m2.fromRes; m2.last = new Date().toISOString(); }
     data.updated = today;
     await io.writeData(data);
