@@ -1553,3 +1553,39 @@ body.is-film { overflow: hidden; }
   background: rgba(10, 61, 31, 0.08); color: inherit; opacity: 0.85;
 }
 #inter-lb-box { width: 100%; max-width: 460px; margin: 10px auto 4px; text-align: left; }
+
+/* Language choice on the welcome card (also in the top bar) */
+.lang-pick {
+  margin-bottom: 16px;
+}
+
+.lang-pick-label {
+  display: block;
+}
+
+.lang-pick-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.lang-pick .lang-btn.lang-pill {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(10, 61, 31, 0.25);
+  background: #fff;
+  color: var(--forest);
+  text-decoration: none;
+}
+
+.lang-pick .lang-btn.lang-pill.is-active {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: #f5d27a;
+  font-weight: 700;
+  text-decoration: none;
+}
