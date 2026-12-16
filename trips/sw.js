@@ -1,6 +1,6 @@
 // Offline support. App shell is cache-first; trip data is network-first so
 // updates show up as soon as you're online, with the cached copy as fallback.
-const VERSION = "trips-v10";
+const VERSION = "trips-v11";
 // Trip data never passes through here: it comes from Google Drive (another
 // origin) and is kept only in the page's own storage after sign-in.
 const SHELL = ["./", "index.html", "config.js", "gmail-sync.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
@@ -20,7 +20,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
 
-  const networkFirst = e.request.mode === "navigate" || url.pathname.endsWith("config.js");
+  // Pages and scripts: newest version when online (so fixes arrive at once), saved copy when offline.
+  const networkFirst = e.request.mode === "navigate" || /\.(js|html|webmanifest)$/.test(url.pathname) || url.pathname.endsWith("/");
   if (networkFirst) {
     e.respondWith(
       fetch(e.request).then((res) => {

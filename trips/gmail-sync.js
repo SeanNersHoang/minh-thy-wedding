@@ -194,9 +194,9 @@
     return items.length ? { items, cancel: [] } : null;
   }
 
-  function readBookingCom(text, subject) {
-    if (/canceled|cancelled/i.test(subject) && /booking\.com/i.test(text)) {
-      const c = (text.match(/Confirmation Number:\s*(\d{8,})/i) || text.match(/Confirmation:\s*(\d{8,})/) || [])[1];
+  function readBookingCom(text, subject, from = "") {
+    if (/cancel+ed/i.test(subject) && (/booking\.com/i.test(from + "\n" + text) || /PIN code/i.test(text))) {
+      const c = (text.match(/Confirmation Number:\s*(\d{8,})/i) || text.match(/Booking number\s*(\d{8,})/i) || text.match(/Confirmation:\s*(\d{8,})/) || [])[1];
       return c ? { items: [], cancel: [c] } : null;
     }
     const conf = (text.match(/^Confirmation:\s*(\d{8,})/m) || [])[1];
@@ -263,11 +263,11 @@
   }
 
   const READERS = [readStarlux, readEvaTicket, readBookingCom, readMarriott, readChaseTravel];
-  function readEmail({ subject, html, text }) {
+  function readEmail({ subject, html, text, from }) {
     const ld = readJsonLd(html);
     if (ld) return ld;
     const t = text || htmlToText(html);
-    for (const r of READERS) { const out = r(t, subject || ""); if (out) return out; }
+    for (const r of READERS) { const out = r(t, subject || "", from || ""); if (out) return out; }
     return null;
   }
 
@@ -280,10 +280,10 @@
     const when = afterDate ? `after:${afterDate.replace(/-/g, "/")}` : `newer_than:${months}m`;
     return `(category:reservations OR subject:(confirmation OR confirmed OR itinerary OR reservation OR booking OR booked OR "e-ticket")) -category:promotions ${when}`;
   }
-  const NOT_A_BOOKING = /check[- ]?in (now|is open|service)|time to check in|boarding pass|departing soon|gate change|approaching|reminder|survey|how was|tell us|review your|offer|sale|deal|points|miles|newsletter|welcome|password|verify|receipt for your ride|request sent|is almost here|what you'?ll need|get ready/i;
+  const NOT_A_BOOKING = /check[- ]?in (now|is open|service)|time to check in|boarding pass|departing soon|gate change|approaching|reminder|survey|how was|tell us|review your|offer|sale|deal|points|miles|newsletter|welcome|password|verify|receipt for your ride|request sent|is almost here|what you'?ll need|get ready|rate the|rate your|rating|^\s*(updated )?invitation:|^\s*accepted:|^\s*declined:|deadline|availability|overflow/i;
   // Words that only travel emails use, and senders/subjects that are never travel bookings.
   const TRAVEL = /flight|airline|airways|\bair\b|itinerary|e-?ticket|\btickets?\b|boarding|hotel|resort|check-?in|check-?out|reservation|airbnb|booking\.com|lodging|depart|arriv|\bpnr\b|\bnights?\b|\bvilla\b|\bhostel\b|\bseat\b/i;
-  const NOT_TRAVEL_SENDER = /github\.com|anthropic\.com|claude\.ai|google\.com|apple\.com|stripe\.com|paypal\.com|venmo\.com|amazon\.|linkedin\.com|slack\.com|notion\.so|figma\.com|vercel\.com|uber\.com|lyft\.com|doordash\.com|opentable\.com|resy\.com/i;
+  const NOT_TRAVEL_SENDER = /github|anthropic|claude\.ai|google|apple\.com|stripe|paypal|venmo|amazon|linkedin|slack|notion|figma|vercel|uber|lyft|doordash|opentable|resy|tock/i;
   const NOT_TRAVEL_SUBJECT = /^\s*re:|subscription|membership|invoice|payment|your order|order #|account|security|sign[- ]?in|verify|password|newsletter|pull request|\bPR #\d+/i;
   const travelSender = (from) => SENDERS.some((d) => String(from).toLowerCase().includes(d));
   // Worth opening at all?
@@ -330,6 +330,8 @@
   function merge(data, result, today) {
     const changes = [];
     data.trips = data.trips || [];
+    data.cancelled = [...new Set([...(data.cancelled || []), ...(result.cancel || [])])];
+    const cancelled = new Set(data.cancelled);
     for (const conf of result.cancel || []) {
       for (const t of data.trips) {
         const before = t.items.length;
@@ -339,6 +341,7 @@
     }
     for (const raw of result.items || []) {
       const it = clean({ ...raw });
+      if (it.confirmation && cancelled.has(it.confirmation)) continue; // you cancelled this one
       const key = keyOf(it);
       let existing = null;
       for (const t of data.trips) for (const x of t.items) if (keyOf(x) === key) existing = x;
@@ -393,6 +396,12 @@
         data.trips.splice(i + 1, 1);
       } else i++;
     }
+  }
+
+  // Keep "To check" to real, still-open items: not travel, cancelled, or already in the trips -> gone.
+  function tidyReview(data) {
+    const confs = [...new Set([...data.trips.flatMap((t) => t.items.map((x) => x.confirmation)), ...(data.cancelled || [])].filter((c) => c && c.length >= 5))];
+    return (data.review || []).filter((r) => worthReview(r.subject, r.from, "") && !confs.some((c) => String(r.subject).includes(c)));
   }
 
   // ---------- Gmail + Drive ----------
@@ -493,7 +502,7 @@
         if (!maybeBooking(subject, from)) { results.push({ id, skip: true }); tell({ subject, from, kind: "skip", text: "Not a booking" }); continue; }
         const msg = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`, {}, wait)).json();
         const bodies = await getBodies(io.token, msg);
-        const out = readEmail({ subject, html: bodies.html, text: bodies.text });
+        const out = readEmail({ subject, from, html: bodies.html, text: bodies.text });
         if (out) {
           const via = Object.entries(VIA).find(([d]) => from.toLowerCase().includes(d))?.[1];
           if (via) for (const it of out.items) if (it.type === "hotel" && !it.via) it.via = via;
@@ -528,7 +537,7 @@
     const firstStart = (r) => r.out.items.map(startOf).sort()[0] || "9999";
     for (const r of results.filter((x) => x.out).sort((a, b) => firstStart(a).localeCompare(firstStart(b)))) changes.push(...merge(data, r.out, today));
     consolidate(data);
-    data.review = (data.review || []).filter((r) => worthReview(r.subject, r.from, "")); // drop earlier false alarms
+    data.review = tidyReview(data);
     const known = new Set((data.review || []).map((x) => x.id));
     data.review = [...(data.review || []), ...review.filter((x) => !known.has(x.id))];
     m2.processed = [...new Set([...m2.processed, ...results.map((r) => r.id)])].slice(-3000);
@@ -541,7 +550,7 @@
     return { data, changes, review: review.length, scanned: results.length, remaining: Math.max(0, remaining) };
   }
 
-  const api_ = { maybeBooking, worthReview, isRateLimit, htmlToText, readEmail, merge, consolidate, gmailQuery, run, parseDate, parseTime };
+  const api_ = { tidyReview, maybeBooking, worthReview, isRateLimit, htmlToText, readEmail, merge, consolidate, gmailQuery, run, parseDate, parseTime };
   if (typeof module !== "undefined") module.exports = api_;
   root.WWSync = api_;
 })(typeof window !== "undefined" ? window : globalThis);
