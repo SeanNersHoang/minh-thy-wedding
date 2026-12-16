@@ -457,6 +457,11 @@
     const results = [], review = [];
     // Confirmation numbers already in the trips: an email about one of them needs no review.
     const knownConfs = new Set(first.trips.flatMap((t) => t.items.map((x) => x.confirmation)).filter((c) => c && c.length >= 5));
+    const knownKeys = new Set(first.trips.flatMap((t) => t.items.map(keyOf)).filter(Boolean));
+    const label = (it) => it.type === "flight" ? `${it.flight} ${it.from.code} → ${it.to.code}` : it.name;
+    // Live report for the sync page: one entry per email read.
+    const tell = (e) => io.onEmail?.({ index: i, total: batch.length, ...e });
+    io.onPlan?.({ batch: batch.length, total: ids.length });
     let i = 0, stopped = null;
     for (const id of batch) {
       io.onProgress(`Reading email ${++i} of ${batch.length}…`);
@@ -465,7 +470,7 @@
         const meta = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`, {}, wait)).json();
         const hdr = (n) => (meta.payload?.headers || []).find((h) => h.name.toLowerCase() === n)?.value || "";
         const subject = hdr("subject"), from = hdr("from"), date = hdr("date");
-        if (NOT_A_BOOKING.test(subject)) { results.push({ id, skip: true }); continue; }
+        if (NOT_A_BOOKING.test(subject)) { results.push({ id, skip: true }); tell({ subject, from, kind: "skip", text: "Not a booking" }); continue; }
         const msg = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`, {}, wait)).json();
         const bodies = await getBodies(io.token, msg);
         const out = readEmail({ subject, html: bodies.html, text: bodies.text });
@@ -473,12 +478,20 @@
           const via = Object.entries(VIA).find(([d]) => from.toLowerCase().includes(d))?.[1];
           if (via) for (const it of out.items) if (it.type === "hotel" && !it.via) it.via = via;
           results.push({ id, out });
+          const fresh = out.items.filter((x) => !knownKeys.has(keyOf(x)));
+          if (out.cancel.length) tell({ subject, from, kind: "cancel", text: `Cancellation of ${out.cancel.join(", ")}` });
+          else if (fresh.length) tell({ subject, from, kind: "new", text: "Added " + fresh.map(label).join(" · ") });
+          else tell({ subject, from, kind: "known", text: "Already in your trips" });
         }
         else if (LOOKS_LIKE_BOOKING.test(subject) && ![...knownConfs].some((c) => `${subject}\n${bodies.text}`.includes(c))) {
           results.push({ id });
           review.push({ id, account: io.email, subject, from: from.replace(/\s*<.*>$/, "").replace(/"/g, ""), date: new Date(date || Date.now()).toISOString().slice(0, 10),
             link: `https://mail.google.com/mail/?authuser=${encodeURIComponent(io.email)}#all/${id}` });
-        } else results.push({ id, skip: true });
+          tell({ subject, from, kind: "check", text: "Couldn't read it: added to To check" });
+        } else {
+          results.push({ id, skip: true });
+          tell({ subject, from, kind: LOOKS_LIKE_BOOKING.test(subject) ? "known" : "skip", text: LOOKS_LIKE_BOOKING.test(subject) ? "Already in your trips" : "Not a booking" });
+        }
       } catch (e) {
         if (e.rateLimited) { stopped = "rate"; break; } // keep what we have; the next tap continues
         throw e;
