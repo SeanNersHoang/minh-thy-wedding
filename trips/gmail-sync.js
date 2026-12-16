@@ -271,24 +271,53 @@
     return null;
   }
 
-  // ---------- which emails matter ----------
-  const SENDERS = ["starlux-airlines.com", "evaair.com", "amadeus.com", "vietjetair.com", "aa.com", "united.com", "alaskaair.com", "southwest.com",
-    "delta.com", "jetblue.com", "chinaairlines.com", "vietnamairlines.com", "booking.com", "airbnb.com", "marriott.com", "hilton.com", "hyatt.com",
-    "ihg.com", "expedia.com", "hotels.com", "agoda.com", "chasetravel.com", "cheapoair.com", "kayak.com", "priceline.com", "trip.com"];
-  // Kept short on purpose: Gmail limits how much searching each person can do per minute.
-  function gmailQuery(afterDate, months = 3) {
-    const when = afterDate ? `after:${afterDate.replace(/-/g, "/")}` : `newer_than:${months}m`;
-    return `(category:reservations OR subject:(confirmation OR confirmed OR itinerary OR reservation OR booking OR booked OR "e-ticket")) -category:promotions ${when}`;
+  // ---------- which emails the app may open (privacy rules) ----------
+  // ALLOWLIST: only travel companies. Everything else is never searched, opened or shown.
+  const SENDERS = [
+    // airlines
+    "starlux-airlines.com", "evaair.com", "amadeus.com", "vietjetair.com", "vietnamairlines.com", "bambooairways.com", "aa.com", "united.com",
+    "alaskaair.com", "southwest.com", "luv.southwest.com", "delta.com", "jetblue.com", "chinaairlines.com", "cathaypacific.com", "koreanair.com",
+    "ana.co.jp", "jal.com", "singaporeair.com", "flyfrontier.com", "spirit.com", "hawaiianairlines.com", "aircanada.com", "britishairways.com",
+    // stays
+    "booking.com", "airbnb.com", "vrbo.com", "marriott.com", "hilton.com", "hyatt.com", "ihg.com", "accor.com", "wyndhamhotels.com", "choicehotels.com",
+    "bestwestern.com", "agoda.com", "hotels.com", "expedia.com",
+    // travel agencies
+    "chasetravel.com", "cheapoair.com", "kayak.com", "priceline.com", "trip.com", "hopper.com", "orbitz.com", "travelocity.com"];
+  // BLOCKLIST: banks, cards, brokerages, payments, taxes and credit. Blocked even if a rule above would allow it.
+  const FINANCIAL_DOMAIN = /(^|\.)(chase\.com|jpmorgan\.com|bankofamerica\.com|bofa\.com|wellsfargo\.com|citi\.com|citibank\.com|capitalone\.com|americanexpress\.com|aexp\.com|discover\.com|usbank\.com|pnc\.com|ally\.com|sofi\.com|marcus\.com|goldmansachs\.com|schwab\.com|fidelity\.com|vanguard\.com|robinhood\.com|etrade\.com|morganstanley\.com|tdameritrade\.com|webull\.com|wealthfront\.com|betterment\.com|coinbase\.com|kraken\.com|binance\.com|gemini\.com|paypal\.com|venmo\.com|zellepay\.com|cash\.app|squareup\.com|wise\.com|revolut\.com|intuit\.com|turbotax\.com|creditkarma\.com|experian\.com|equifax\.com|transunion\.com|irs\.gov|ftb\.ca\.gov|plaid\.com|stripe\.com|affirm\.com|klarna\.com|afterpay\.com|synchrony\.com|barclays\.com|hsbc\.com|navyfederal\.org|usaa\.com|chime\.com)$/i;
+  const FINANCIAL_SUBJECT = /statement|transaction|payment (received|due|confirm|scheduled|posted)|autopay|balance|deposit|withdraw|\bwire\b|transfer|\btrades?\b|trading|order (filled|executed)|brokerage|portfolio|dividend|\btax(es)?\b|1099|\bw-?2\b|credit (card|score|limit|report)|debit card|account (alert|ending|update|statement)|fraud|\bloan\b|mortgage|invoice|\bbills?\b|\bbank(ing)?\b|investment|401\(?k\)?|\bira\b|crypto|bitcoin|zelle|venmo|paypal|payroll|paycheck|salary/i;
+  const HOUSEHOLD = () => ((root.TRIPS_CONFIG || {}).HOUSEHOLD_EMAILS || ["seannershoang@gmail.com", "thy.ph.do@gmail.com"]).map((e) => e.toLowerCase());
+  const addrOf = (from) => (String(from).match(/<([^>]+)>/)?.[1] || String(from)).trim().toLowerCase();
+  const domainOf = (from) => addrOf(from).split("@")[1] || "";
+  const isTravelDomain = (d) => SENDERS.some((x) => d === x || d.endsWith("." + x));
+  const travelSender = (from) => isTravelDomain(domainOf(from));
+  const FORWARD = /^\s*(fwd?|fw)\s*:/i;
+  // May the app open this email at all? Decided from the sender and subject only, before anything is read.
+  function allowedToOpen(subject, from, fromReservations) {
+    const d = domainOf(from);
+    if (FINANCIAL_DOMAIN.test(d) || FINANCIAL_SUBJECT.test(subject)) return false;  // banking, trading, payments: never
+    if (isTravelDomain(d)) return true;                                                // airlines, hotels, travel sites
+    if (HOUSEHOLD().includes(addrOf(from))) return FORWARD.test(subject) && (TRAVEL.test(subject) || LOOKS_LIKE_BOOKING.test(subject)); // a booking you forwarded to each other
+    if (fromReservations) return TRAVEL.test(subject) && !NOT_TRAVEL_SENDER.test(from); // Gmail itself filed it under Reservations
+    return false;                                                                       // anything else is personal: never opened
   }
+  // Search queries: each one only returns emails from the allowlist (kept small, Gmail limits search cost).
+  function gmailQueries(afterDate, months = 3) {
+    const when = afterDate ? `after:${afterDate.replace(/-/g, "/")}` : `newer_than:${months}m`;
+    const qs = [];
+    for (let i = 0; i < SENDERS.length; i += 10) qs.push({ q: `from:(${SENDERS.slice(i, i + 10).join(" OR ")}) -category:promotions ${when}` });
+    qs.push({ q: `category:reservations -category:promotions ${when}`, reservations: true });
+    qs.push({ q: `from:(${HOUSEHOLD().join(" OR ")}) subject:(fwd OR fw) subject:(itinerary OR flight OR hotel OR reservation OR booking OR "e-ticket" OR ticket OR airbnb OR stay OR confirmation) ${when}` });
+    return qs;
+  }
+  const gmailQuery = (a, m) => gmailQueries(a, m).map((x) => x.q).join("\n");
   const NOT_A_BOOKING = /check[- ]?in (now|is open|service)|time to check in|boarding pass|departing soon|gate change|approaching|reminder|survey|how was|tell us|review your|offer|sale|deal|points|miles|newsletter|welcome|password|verify|receipt for your ride|request sent|is almost here|what you'?ll need|get ready|rate the|rate your|rating|^\s*(updated )?invitation:|^\s*accepted:|^\s*declined:|deadline|availability|overflow/i;
-  // Words that only travel emails use, and senders/subjects that are never travel bookings.
   const TRAVEL = /flight|airline|airways|\bair\b|itinerary|e-?ticket|\btickets?\b|boarding|hotel|resort|check-?in|check-?out|reservation|airbnb|booking\.com|lodging|depart|arriv|\bpnr\b|\bnights?\b|\bvilla\b|\bhostel\b|\bseat\b/i;
   const NOT_TRAVEL_SENDER = /github|anthropic|claude\.ai|google|apple\.com|stripe|paypal|venmo|amazon|linkedin|slack|notion|figma|vercel|uber|lyft|doordash|opentable|resy|tock/i;
   const NOT_TRAVEL_SUBJECT = /^\s*re:|subscription|membership|invoice|payment|your order|order #|account|security|sign[- ]?in|verify|password|newsletter|pull request|\bPR #\d+/i;
-  const travelSender = (from) => SENDERS.some((d) => String(from).toLowerCase().includes(d));
-  // Worth opening at all?
+  // Is an allowed email a booking (not a reminder, survey or receipt)?
   function maybeBooking(subject, from) {
-    if (NOT_A_BOOKING.test(subject)) return false;
+    if (NOT_A_BOOKING.test(subject) || FINANCIAL_SUBJECT.test(subject) || FINANCIAL_DOMAIN.test(domainOf(from))) return false;
     if (NOT_TRAVEL_SENDER.test(from) && !travelSender(from)) return false;
     if (NOT_TRAVEL_SUBJECT.test(subject) && !(travelSender(from) && /itinerary|reservation|e-?ticket|confirm/i.test(subject))) return false;
     return travelSender(from) || TRAVEL.test(subject) || LOOKS_LIKE_BOOKING.test(subject);
@@ -298,7 +327,7 @@
     if (!maybeBooking(subject, from)) return false;
     if (travelSender(from) || TRAVEL.test(subject)) return true;
     const hits = new Set((String(body).match(new RegExp(TRAVEL.source, "gi")) || []).map((w) => w.toLowerCase()));
-    return hits.size >= 3; // e.g. a forwarded hotel confirmation from a small booking site
+    return hits.size >= 3;
   }
   const LOOKS_LIKE_BOOKING = /confirm|itinerary|e-?ticket|ticket number|booking|booked|reservation|trip id|you(?:'|’| a)re going|you'?re all set/i;
 
@@ -401,7 +430,8 @@
   // Keep "To check" to real, still-open items: not travel, cancelled, or already in the trips -> gone.
   function tidyReview(data) {
     const confs = [...new Set([...data.trips.flatMap((t) => t.items.map((x) => x.confirmation)), ...(data.cancelled || [])].filter((c) => c && c.length >= 5))];
-    return (data.review || []).filter((r) => worthReview(r.subject, r.from, "") && !confs.some((c) => String(r.subject).includes(c)));
+    return (data.review || []).filter((r) => worthReview(r.subject, r.from, "") && !confs.some((c) => String(r.subject).includes(c))
+      && !FINANCIAL_SUBJECT.test(r.subject) && !FINANCIAL_DOMAIN.test(r.domain || "") && !FINANCIAL_SUBJECT.test(r.from || ""));
   }
 
   // ---------- Gmail + Drive ----------
@@ -461,24 +491,29 @@
     const since = mine.last ? new Date(Date.parse(mine.last) - 7 * 864e5).toISOString().slice(0, 10) : null;
     const wait = (m) => io.onProgress(m);
     const done = new Set(mine.processed);
+    const fromRes = new Set(mine.fromRes || []);
     let ids;
     if (!io.months && mine.queue?.length) {
       ids = mine.queue.filter((id) => !done.has(id)); // continue the last search: no new search needed
     } else {
       io.onProgress("Searching Gmail…");
       // io.months: how far back the person chose to look; otherwise only what's new since the last sync.
-      const q = gmailQuery(io.months ? null : since, io.months || 3);
-      ids = []; let page = "";
+      const queries = gmailQueries(io.months ? null : since, io.months || 3);
+      ids = [];
       try {
-        for (let n = 0; n < 3; n++) {
-          const r = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=${encodeURIComponent(q)}${page ? "&pageToken=" + page : ""}`, {}, wait)).json();
-          ids.push(...(r.messages || []).map((m) => m.id));
-          if (!r.nextPageToken) break; page = r.nextPageToken;
+        for (const { q, reservations } of queries) {
+          let page = "";
+          for (let n = 0; n < 2; n++) {
+            const r = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=${encodeURIComponent(q)}${page ? "&pageToken=" + page : ""}`, {}, wait)).json();
+            for (const m of r.messages || []) { ids.push(m.id); if (reservations) fromRes.add(m.id); }
+            if (!r.nextPageToken) break; page = r.nextPageToken;
+          }
         }
       } catch (e) {
         if (e.rateLimited) e.message = "Google's Gmail limit is in effect. Wait a few minutes, then tap Sync Gmail again.";
         throw e;
       }
+      ids = [...new Set(ids)];
       ids = ids.filter((id) => !done.has(id));
     }
     const PER_RUN = 100; // a big first sync is spread over a few taps
@@ -499,6 +534,7 @@
         const meta = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`, {}, wait)).json();
         const hdr = (n) => (meta.payload?.headers || []).find((h) => h.name.toLowerCase() === n)?.value || "";
         const subject = hdr("subject"), from = hdr("from"), date = hdr("date");
+        if (!allowedToOpen(subject, from, fromRes.has(id))) { results.push({ id, skip: true }); tell({ subject: "Private email", from: "", kind: "skip", text: "Not opened: not from a travel company" }); continue; }
         if (!maybeBooking(subject, from)) { results.push({ id, skip: true }); tell({ subject, from, kind: "skip", text: "Not a booking" }); continue; }
         const msg = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`, {}, wait)).json();
         const bodies = await getBodies(io.token, msg);
@@ -514,7 +550,7 @@
         }
         else if (worthReview(subject, from, bodies.text) && ![...knownConfs].some((c) => `${subject}\n${bodies.text}`.includes(c))) {
           results.push({ id });
-          review.push({ id, account: io.email, subject, from: from.replace(/\s*<.*>$/, "").replace(/"/g, ""), date: new Date(date || Date.now()).toISOString().slice(0, 10),
+          review.push({ id, account: io.email, domain: domainOf(from), subject, from: from.replace(/\s*<.*>$/, "").replace(/"/g, ""), date: new Date(date || Date.now()).toISOString().slice(0, 10),
             link: `https://mail.google.com/mail/?authuser=${encodeURIComponent(io.email)}#all/${id}` });
           tell({ subject, from, kind: "check", text: "Couldn't read it: added to To check" });
         } else {
@@ -543,14 +579,15 @@
     m2.processed = [...new Set([...m2.processed, ...results.map((r) => r.id)])].slice(-3000);
     const handled = new Set(results.map((r) => r.id));
     m2.queue = ids.filter((id) => !handled.has(id)); // emails still to read: the next tap starts here, without searching again
-    if (!m2.queue.length) { delete m2.queue; m2.last = new Date().toISOString(); }
+    m2.fromRes = m2.queue.filter((id) => fromRes.has(id));
+    if (!m2.queue.length) { delete m2.queue; delete m2.fromRes; m2.last = new Date().toISOString(); }
     data.updated = today;
     await io.writeData(data);
     if (!results.length && stopped) { const e = new Error("Google's Gmail limit is in effect. Your place is saved: wait a few minutes, then tap Sync Gmail again."); e.rateLimited = true; throw e; }
     return { data, changes, review: review.length, scanned: results.length, remaining: Math.max(0, remaining) };
   }
 
-  const api_ = { tidyReview, maybeBooking, worthReview, isRateLimit, htmlToText, readEmail, merge, consolidate, gmailQuery, run, parseDate, parseTime };
+  const api_ = { allowedToOpen, gmailQueries, tidyReview, maybeBooking, worthReview, isRateLimit, htmlToText, readEmail, merge, consolidate, gmailQuery, run, parseDate, parseTime };
   if (typeof module !== "undefined") module.exports = api_;
   root.WWSync = api_;
 })(typeof window !== "undefined" ? window : globalThis);
