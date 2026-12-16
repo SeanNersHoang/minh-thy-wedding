@@ -691,35 +691,125 @@ function vmat(c) {
   if (!_vehMats.has(c)) _vehMats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 }));
   return _vehMats.get(c);
 }
-// Mâm quả: the red lacquered wedding gift tray (with its tall domed lid) that
-// guests carry in the procession ("bê mâm quả"). Built around its own origin at
-// the bottom of the tray, facing +Z like the chibis.
-function makeMamQua() {
+// Mâm quả: the red lacquered wedding gift tray that guests carry in the
+// procession ("bê mâm quả"). Built around its own origin at the bottom of the
+// tray, facing +Z like the chibis. Styles (preview with ?tray=):
+//   dome  – tall domed lacquer lid with gold rim, bands, studs and knob
+//   silk  – the domed tray under a draped red silk cloth with gold trim + tassel
+//   trau  – open tray of trầu cau: a tower of areca nuts ringed by betel leaves
+//   box   – octagonal two-tier lacquer box (tráp) with gold edges
+function makeMamQua(style = 'dome') {
   const g = new THREE.Group();
   const red = new THREE.MeshStandardMaterial({ color: 0xb3121c, roughness: 0.28, metalness: 0.05 });
   const deep = new THREE.MeshStandardMaterial({ color: 0x7f0d14, roughness: 0.35 });
   const gold = new THREE.MeshStandardMaterial({ color: 0xd9a93a, roughness: 0.32, metalness: 0.55 });
-  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
-  // foot ring and tray
+  const add = (geo, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
+  const hoop = (r, tube, y, mat = gold) => { const t = add(new THREE.TorusGeometry(r, tube, 8, 36), mat, 0, y, 0); t.rotation.x = Math.PI / 2; return t; };
+
+  if (style === 'box') {
+    // octagonal tráp: base box, a stepped lid in two tiers, gold edges
+    const oct = (r, h, y, mat) => { const m = add(new THREE.CylinderGeometry(r, r, h, 8), mat, 0, y, 0); m.rotation.y = Math.PI / 8; return m; };
+    oct(0.36, 0.06, 0.03, deep);
+    oct(0.46, 0.3, 0.21, red);
+    oct(0.475, 0.035, 0.07, gold);
+    oct(0.475, 0.035, 0.36, gold);
+    oct(0.42, 0.18, 0.47, red);
+    oct(0.435, 0.03, 0.56, gold);
+    oct(0.3, 0.16, 0.65, red);
+    oct(0.315, 0.03, 0.73, gold);
+    // gold medallions on the side panels
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const m = add(new THREE.CircleGeometry(0.075, 16), gold, Math.sin(a) * 0.428, 0.215, Math.cos(a) * 0.428);
+      m.rotation.y = a;
+    }
+    add(new THREE.SphereGeometry(0.08, 12, 10), gold, 0, 0.82, 0);
+    add(new THREE.ConeGeometry(0.035, 0.1, 10), gold, 0, 0.92, 0);
+    return g;
+  }
+
+  // round lacquer tray on a foot ring (dome, silk, trau)
   add(new THREE.CylinderGeometry(0.3, 0.34, 0.06, 24), deep, 0, 0.03, 0);
   add(new THREE.CylinderGeometry(0.5, 0.44, 0.1, 28), red, 0, 0.11, 0);
-  const rim = add(new THREE.TorusGeometry(0.5, 0.026, 8, 32), gold, 0, 0.16, 0);
-  rim.rotation.x = Math.PI / 2;
+  hoop(0.5, 0.026, 0.16);
+
+  if (style === 'trau') {
+    // betel leaves fanned around the tray, tips out and curling up
+    const leafGeo = new THREE.SphereGeometry(0.15, 12, 8);
+    const leafMats = [0x2f7a2a, 0x3d8f33, 0x276b24].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }));
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const pivot = new THREE.Group();
+      pivot.position.y = 0.17;
+      pivot.rotation.y = a;
+      g.add(pivot);
+      const leaf = add(leafGeo, leafMats[i % 3], 0, 0.03, 0.3, pivot);
+      leaf.scale.set(0.62, 0.12, 1.15);
+      leaf.rotation.x = -0.35;
+    }
+    // a tower of areca nuts (cau) stacked in rings
+    const nutGeo = new THREE.SphereGeometry(0.062, 10, 8);
+    const nutMats = [0x7fae2e, 0x9cbc34, 0xc9b23a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }));
+    const rings = [[0.27, 13], [0.22, 11], [0.17, 9], [0.12, 7], [0.075, 5], [0.03, 3]];
+    rings.forEach(([r, n], k) => {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + k * 0.4;
+        const nut = add(nutGeo, nutMats[(i + k) % 3], Math.cos(a) * r, 0.24 + k * 0.105, Math.sin(a) * r);
+        nut.scale.set(1, 1.3, 1);
+      }
+    });
+    add(nutGeo, nutMats[0], 0, 0.24 + rings.length * 0.105, 0).scale.set(1, 1.3, 1);
+    // red ribbon around the bottom of the tower
+    hoop(0.3, 0.02, 0.25, new THREE.MeshStandardMaterial({ color: 0xd61f2a, roughness: 0.4 }));
+    return g;
+  }
+
   // lid: a drum band, then a tall dome
   add(new THREE.CylinderGeometry(0.43, 0.43, 0.14, 28), red, 0, 0.23, 0);
-  const band = add(new THREE.TorusGeometry(0.432, 0.02, 8, 32), gold, 0, 0.23, 0);
-  band.rotation.x = Math.PI / 2;
+  hoop(0.432, 0.02, 0.23);
   const dome = add(new THREE.SphereGeometry(0.43, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), red, 0, 0.3, 0);
   dome.scale.y = 1.15;
-  // gold ring with little gold studs around the dome
-  const ring = add(new THREE.TorusGeometry(0.33, 0.018, 8, 28), gold, 0, 0.6, 0);
-  ring.rotation.x = Math.PI / 2;
+
+  if (style === 'silk') {
+    // red silk cloth draped over the lid: a lathe from the peak down past the
+    // tray edge, with a wavy hem where the cloth folds
+    const silk = new THREE.MeshStandardMaterial({ color: 0xd8202c, roughness: 0.45, metalness: 0.08 });
+    const pts = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16; // 0 = peak, 1 = hem
+      const ang = t * Math.PI / 2;
+      const r = Math.sin(ang) * 0.47 + (t > 0.85 ? (t - 0.85) * 0.5 : 0);
+      const y = 0.3 + Math.cos(ang) * 0.53 - (t > 0.85 ? (t - 0.85) * 1.3 : 0);
+      pts.push(new THREE.Vector2(Math.max(0.001, r), y));
+    }
+    pts.reverse(); // hem first, so the faces (and the outline) point outward
+    const geo = new THREE.LatheGeometry(pts, 48);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i);
+      const a = Math.atan2(z, x);
+      const low = Math.max(0, (0.55 - y) / 0.35); // folds grow toward the hem
+      const k = 1 + Math.sin(a * 9) * 0.06 * low;
+      pos.setXYZ(i, x * k, y - Math.max(0, Math.sin(a * 9)) * 0.04 * low, z * k);
+    }
+    geo.computeVertexNormals();
+    add(geo, silk, 0, 0, 0);
+    // gold trim near the hem and a gold tassel on top
+    const trim = hoop(0.5, 0.018, 0.13);
+    trim.scale.set(1.02, 1.02, 1);
+    hoop(0.36, 0.014, 0.62);
+    add(new THREE.SphereGeometry(0.06, 12, 10), gold, 0, 0.86, 0);
+    add(new THREE.ConeGeometry(0.05, 0.12, 10), gold, 0, 0.94, 0);
+    return g;
+  }
+
+  // dome: gold ring with little gold studs, gold knob on top
+  hoop(0.33, 0.018, 0.6);
   const stud = new THREE.SphereGeometry(0.035, 8, 6);
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
     add(stud, gold, Math.cos(a) * 0.405, 0.42, Math.sin(a) * 0.405);
   }
-  // gold knob on top
   add(new THREE.CylinderGeometry(0.06, 0.09, 0.06, 12), gold, 0, 0.8, 0);
   add(new THREE.SphereGeometry(0.075, 12, 10), gold, 0, 0.87, 0);
   add(new THREE.ConeGeometry(0.035, 0.1, 10), gold, 0, 0.97, 0);
@@ -1005,7 +1095,7 @@ function runCrossStreet3D(stage, ctx) {
   setTrafficLight(0, 0);
   // The guest carries a mâm quả in front with both hands ("bê mâm quả"), held at
   // chest height by its back edge so the domed lid rises above their head.
-  const tray = makeMamQua();
+  const tray = makeMamQua(new URLSearchParams(window.location.search).get('tray') || 'dome');
   tray.position.set(0, 0.92, 0.8);
   guest.add(tray);
   (guest.userData.arms || []).forEach((arm) => {
