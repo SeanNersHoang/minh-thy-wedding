@@ -459,7 +459,7 @@ window.WEDDING_DATA = {
               title: 'Wedding Party Gathers',
               desc: 'Groomsmen gather at Minh’s apartment (Vinhomes Landmark 3, Vinhomes Central Park, Bình Thạnh); bridesmaids gather at Thy’s home (29 Dương Văn An, Bình Trưng ward).',
               links: [
-                { label: 'Minh’s apartment on Google Maps', url: 'https://www.google.com/maps/search/?api=1&query=Vinhomes+Landmark+3,+Vinhomes+Central+Park,+Binh+Thanh,+Ho+Chi+Minh+City' },
+                { label: 'Minh’s apartment on Google Maps', url: 'https://maps.app.goo.gl/Lxkh2V2ffuYfe6KC6' },
                 { label: 'Thy’s home on Google Maps', url: 'https://www.google.com/maps/search/?api=1&query=29+Duong+Van+An,+Binh+Trung,+Ho+Chi+Minh+City' }
               ]
             },
@@ -799,7 +799,7 @@ window.WEDDING_DATA = {
               title: 'Đội phù rể & phù dâu tập trung',
               desc: 'Phù rể tập trung tại căn hộ của Minh (Vinhomes Landmark 3, Vinhomes Central Park, Bình Thạnh); phù dâu tập trung tại nhà Thy (29 Dương Văn An, phường Bình Trưng).',
               links: [
-                { label: 'Căn hộ của Minh trên Google Maps', url: 'https://www.google.com/maps/search/?api=1&query=Vinhomes+Landmark+3,+Vinhomes+Central+Park,+Binh+Thanh,+Ho+Chi+Minh+City' },
+                { label: 'Căn hộ của Minh trên Google Maps', url: 'https://maps.app.goo.gl/Lxkh2V2ffuYfe6KC6' },
                 { label: 'Nhà Thy trên Google Maps', url: 'https://www.google.com/maps/search/?api=1&query=29+Duong+Van+An,+Binh+Trung,+Ho+Chi+Minh+City' }
               ]
             },
