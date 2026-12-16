@@ -221,7 +221,7 @@ function makeMinhMood(chibi, axe, opts = {}) {
       level = l;
       if (!ouch) face(l);
     }
-    if (n >= TRANSFORM_AT && !api.transformed) api.transform(opts.kind || 'frenzy');
+    if (n >= TRANSFORM_AT && !api.transformed) api.transform(opts.kind || 'berserk');
   };
   api.ouch = () => {
     if (evil) return;
@@ -843,7 +843,7 @@ function makeMinhMood(chibi, axe, opts = {}) {
     if (api.transformed) return;
     api.transformed = true;
     api.axeLocked = true;
-    kind = TF_KINDS.includes(k) ? k : 'frenzy';
+    kind = TF_KINDS.includes(k) ? k : 'berserk';
     api.evil = EVIL_KINDS.includes(kind);
     api.manic = MANIC_KINDS.includes(kind);
     api.kind = kind;
@@ -1040,7 +1040,7 @@ export function runWoodChop3D(stage, ctx) {
   scene.add(lumber);
   const swing = makeAxeSwing(lumber, axePivot, minhBody);
   let trunkJolt = 0;
-  const TF = new URLSearchParams(window.location.search).get('tf') || 'frenzy';
+  const TF = new URLSearchParams(window.location.search).get('tf') || 'berserk';
   const mood = makeMinhMood(minhBody, { blade: axeBlade, handle: axeHandle, pivot: axePivot }, {
     kind: TF,
     oxParent: scene,
@@ -1474,7 +1474,7 @@ export function runWoodChop3DV2(stage, ctx) {
   scene.add(lumber);
   const swing = makeAxeSwing(lumber, axePivot, chibiMinh);
   let jolt = 0;
-  const TF = new URLSearchParams(window.location.search).get('tf') || 'frenzy';
+  const TF = new URLSearchParams(window.location.search).get('tf') || 'berserk';
   const mood = makeMinhMood(chibiMinh, { blade: axeBlade, handle: axeHandle, pivot: axePivot }, {
     kind: TF,
     oxParent: scene,
