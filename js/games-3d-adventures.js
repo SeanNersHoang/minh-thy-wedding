@@ -216,10 +216,18 @@ function makeMinhMood(chibi, axe, opts = {}) {
   }
 
   api.setChops = (n) => {
-    const l = n < 6 ? 0 : n < 14 ? 1 : n < 22 ? 2 : n < TRANSFORM_AT ? 3 : 4;
+    const l = RAMP ? (n < 6 ? 0 : n < 12 ? 1 : n < 18 ? 2 : 3) : n < 6 ? 0 : n < 14 ? 1 : n < 22 ? 2 : n < TRANSFORM_AT ? 3 : 4;
     if (l !== level) {
       level = l;
       if (!ouch) face(l);
+    }
+    if (RAMP) {
+      let st = 0;
+      RAMP_AT.forEach((at, i) => {
+        if (n >= at) st = i + 1;
+      });
+      for (let s2 = stage + 1; s2 <= st; s2++) setStage(s2);
+      return;
     }
     if (n >= TRANSFORM_AT && !api.transformed) api.transform(opts.kind || 'berserk');
   };
@@ -231,6 +239,207 @@ function makeMinhMood(chibi, axe, opts = {}) {
       if (frown) frown.visible = true;
     }
   };
+
+  // ---- Berserk, in phases (owner: "the transformation seems a bit sudden") ----
+  // Instead of snapping into Berserk at 30 logs, it creeps up on him:
+  //   1 · 24 logs "a twitch"       a first wisp of steam from his ears, a hint of red, the odd twitch
+  //   2 · 26 logs "losing it"      the grin turns manic, brows start to slant, hair starts to stand up
+  //   3 · 28 logs "about to blow"  eyes snap open and glow, brows fully angry, the aura flickers, the axe heats up
+  //   4 · 30 logs  BERSERK         a 0.8 s charge-up (hair shoots up, aura swells, shaking) then the flash
+  //   5 · 40 logs "overdrive"      a taller red aura, steam jets, white-hot axe, embers
+  const RAMP = (opts.kind || 'berserk') === 'berserk';
+  const RAMP_AT = [24, 26, 28, TRANSFORM_AT, 40];
+  let stage = 0;
+  let charge = -1;
+  const K = { flush: 0, steam: 0, top: 0, brows: 0, eyes: 0, spikes: 0, aura: 0, heat: 0, twitch: 0, ember: 0 };
+  const T = Object.assign({}, K);
+  let rig = null;
+  function buildRig() {
+    const markD = (m) => {
+      m.userData.cozyDone = true;
+      return m;
+    };
+    const fade = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0 });
+    const r = { happyEyes: [], glow: [], brows: [], flush: [], spikes: [], steam: [], aura: [], embers: [] };
+    chibi.traverse((m) => {
+      if (m.isMesh && m.geometry && m.geometry.type === 'TorusGeometry' && Math.abs(m.position.y - (headY + 0.02)) < 0.015) r.happyEyes.push(m);
+    });
+    [-1, 1].forEach((sd) => {
+      const e = chibi.add(markD(new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), fade(0xfffbe8)))) && chibi.children[chibi.children.length - 1];
+      e.scale.set(1.3, 0.5, 0.3);
+      e.position.set(sd * 0.15, headY + 0.03, 0.394);
+      e.rotation.z = sd * 0.35;
+      const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xfff1b0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      g.scale.setScalar(0.3);
+      g.position.set(sd * 0.15, headY + 0.03, 0.43);
+      chibi.add(g);
+      r.glow.push(e, g);
+      const b = markD(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: 0x1a0f0c })));
+      b.visible = false;
+      b.userData.sd = sd;
+      chibi.add(b);
+      r.brows.push(b);
+      const f = markD(new THREE.Mesh(new THREE.CircleGeometry(0.11, 16), fade(0xff3b2a)));
+      f.position.set(sd * 0.22, headY - 0.06, 0.37);
+      f.rotation.y = sd * 0.45;
+      chibi.add(f);
+      r.flush.push(f);
+    });
+    // the manic grin (shown from phase 2)
+    const grin = new THREE.Group();
+    const gm = markD(new THREE.Mesh(new THREE.CircleGeometry(0.14, 28, Math.PI * 1.02, Math.PI * 0.96), new THREE.MeshBasicMaterial({ color: 0x3a0d0b })));
+    gm.position.set(0, headY - 0.075, 0.402);
+    gm.scale.set(1.25, 0.95, 1);
+    const top = markD(new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.04), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+    top.position.set(0, headY - 0.095, 0.406);
+    const bot = markD(new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.03), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+    bot.position.set(0, headY - 0.19, 0.404);
+    grin.add(gm, top, bot);
+    for (let i = -4; i <= 4; i++) {
+      const gap = markD(new THREE.Mesh(new THREE.PlaneGeometry(0.005, 0.04), new THREE.MeshBasicMaterial({ color: 0xcfc6be })));
+      gap.position.set(i * 0.033, headY - 0.095, 0.407);
+      grin.add(gap);
+    }
+    grin.visible = false;
+    chibi.add(grin);
+    r.grin = grin;
+    // hair standing on end, one spike after another
+    const hm = hairMeshes()[0];
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + Math.random() * 0.3;
+      const n = new THREE.Vector3(Math.cos(a) * (0.5 + Math.random() * 0.4), 0.5 + Math.random() * 0.5, Math.sin(a) * 0.7 - 0.25).normalize();
+      const pivot = new THREE.Group();
+      pivot.position.set(0, headY, 0).addScaledVector(n, 0.4);
+      pivot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.055 + Math.random() * 0.03, 0.26 + Math.random() * 0.22, 5), hm ? hm.material : std(0x1c1512));
+      c.position.y = 0.1;
+      pivot.add(c);
+      pivot.scale.setScalar(0.001);
+      chibi.add(pivot);
+      r.spikes.push({ pivot, at: i / 16 });
+    }
+    // steam: ears and the top of his head
+    for (let i = 0; i < 12; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+      chibi.add(sp);
+      r.steam.push({ sp, t: i / 12, sd: i % 3 === 0 ? 0 : i % 3 === 1 ? -1 : 1 });
+    }
+    // the hot aura
+    const flame = makeGlowTexture('flame');
+    for (let i = 0; i < 7; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flame, color: 0xff7a3a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      const a = (i / 7) * Math.PI * 2;
+      sp.position.set(Math.cos(a) * 0.32, 1.1, Math.sin(a) * 0.32 - 0.1);
+      sp.renderOrder = -1;
+      chibi.add(sp);
+      r.aura.push({ sp, ph: Math.random() * 6 });
+    }
+    // embers (overdrive)
+    for (let i = 0; i < 9; i++) {
+      const m = markD(new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0 })));
+      chibi.add(m);
+      r.embers.push({ m, a: (i / 9) * Math.PI * 2, y: Math.random() });
+    }
+    return r;
+  }
+  const PHASES = [
+    { flush: 0, steam: 0, top: 0, brows: 0, eyes: 0, spikes: 0, aura: 0, heat: 0, twitch: 0, ember: 0 },
+    { flush: 0.15, steam: 0.3, top: 0, brows: 0, eyes: 0, spikes: 0, aura: 0, heat: 0, twitch: 0.35, ember: 0 },
+    { flush: 0.3, steam: 0.55, top: 0, brows: 0.5, eyes: 0, spikes: 0.3, aura: 0, heat: 0.15, twitch: 0.6, ember: 0 },
+    { flush: 0.45, steam: 0.8, top: 0.3, brows: 1, eyes: 0.55, spikes: 0.65, aura: 0.3, heat: 0.45, twitch: 0.85, ember: 0 },
+    { flush: 0.55, steam: 1, top: 1, brows: 1, eyes: 1, spikes: 1, aura: 1, heat: 0.75, twitch: 1, ember: 0 },
+    { flush: 0.62, steam: 1.35, top: 1.4, brows: 1, eyes: 1.2, spikes: 1.15, aura: 1.5, heat: 1, twitch: 1.2, ember: 1 }
+  ];
+  function setStage(s) {
+    if (s <= stage) return;
+    stage = s;
+    Object.assign(T, PHASES[s]);
+    if (s >= 2) {
+      evil = true; // the happy mouth stays hidden from now on
+      if (mouth) mouth.visible = teeth.visible = false;
+      small.visible = false;
+      rig.grin.visible = true;
+      rig.brows.forEach((b) => (b.visible = true));
+    }
+    if (s >= 3) api.axeLocked = true;
+    if (s === 4) {
+      // the charge-up: everything rushes in over 0.8 s, then the flash
+      charge = 0;
+      api.transformed = true;
+      api.manic = true;
+      api.kind = kind = 'berserk';
+    }
+    if (opts.onStage) opts.onStage(s);
+  }
+  function updateRig(dt, t) {
+    const k = Math.min(1, dt * 3);
+    let surge = 0;
+    if (charge >= 0) {
+      charge += dt;
+      surge = Math.min(1, charge / 0.8);
+      if (charge >= 0.8) {
+        charge = -1;
+        if (opts.onTransform) opts.onTransform('berserk');
+      }
+    }
+    Object.keys(K).forEach((key) => (K[key] += (T[key] - K[key]) * (charge >= 0 ? Math.min(1, dt * 1.6) : k)));
+    rig.flush.forEach((f) => (f.material.opacity = K.flush));
+    rig.glow.forEach((g, i) => {
+      g.material.opacity = Math.min(1, K.eyes) * (i % 2 ? 0.95 : 1) * (stage === 3 ? 0.75 + Math.sin(t * 20) * 0.25 : 1);
+    });
+    if (K.eyes > 0.15) rig.happyEyes.forEach((m) => (m.visible = false));
+    rig.brows.forEach((b) => {
+      const sd = b.userData.sd;
+      b.position.set(sd * 0.14, headY + 0.13 - K.brows * 0.02, 0.386);
+      b.rotation.z = sd * 0.5 * K.brows;
+    });
+    rig.spikes.forEach((s) => {
+      // each spike pops up when the "hair level" passes it, with a little overshoot
+      const x = Math.max(0, Math.min(1.2, (K.spikes - s.at * 0.85) * 3.2));
+      const v = x <= 0 ? 0.001 : x < 1 ? x + Math.sin(x * Math.PI) * 0.25 : 1 + (x - 1) * 0.5;
+      s.pivot.scale.set(v, v * (1 + surge * 0.3 * Math.sin(t * 40)), v);
+    });
+    rig.steam.forEach((p) => {
+      const amt = p.sd === 0 ? K.top : K.steam;
+      p.t += dt * (1.1 + amt * 0.6);
+      const kk = p.t % 1;
+      const x0 = p.sd * 0.44;
+      const y0 = p.sd === 0 ? headY + 0.5 : headY;
+      p.sp.position.set(x0 + p.sd * kk * 0.35, y0 + kk * 0.6 * (0.7 + amt * 0.4), 0);
+      p.sp.scale.setScalar((0.14 + kk * 0.4) * (0.6 + amt * 0.5));
+      p.sp.material.opacity = Math.sin(kk * Math.PI) * Math.min(0.9, amt * 0.8);
+    });
+    rig.aura.forEach((a) => {
+      const h = 2.3 * (0.6 + K.aura * 0.4) + surge * 0.6;
+      const fl = 1 + Math.sin(t * 9 + a.ph) * 0.12;
+      a.sp.scale.set(0.9 * (2 - fl), h * fl, 1);
+      a.sp.position.y = h * 0.48;
+      // phase 3 flickers on and off, like it can't hold it in
+      const flicker = stage === 3 ? (Math.sin(t * 13 + a.ph) > 0.2 ? 1 : 0.15) : 1;
+      a.sp.material.opacity = Math.min(0.6, K.aura * 0.45) * flicker * (0.85 + Math.sin(t * 13 + a.ph) * 0.15);
+      a.sp.material.color.setHex(stage >= 5 ? 0xff4422 : 0xff7a3a);
+    });
+    rig.embers.forEach((e, i) => {
+      const a = e.a + t * 2.4;
+      e.y = (e.y + dt * 0.5) % 1;
+      e.m.position.set(Math.cos(a) * 0.6, 0.3 + e.y * 1.8, Math.sin(a) * 0.6);
+      e.m.material.opacity = K.ember * Math.sin(e.y * Math.PI);
+    });
+    // the axe heats up: dull red → orange → white-hot
+    const bm = axe.blade.material;
+    if (stage >= 3 && bm && bm.emissive) {
+      const c = new THREE.Color(0xff2a10).lerp(new THREE.Color(0xffe6b0), Math.max(0, K.heat - 0.5) * 2);
+      bm.emissive.copy(c);
+      bm.emissiveIntensity = K.heat * 1.8 * (0.9 + Math.sin(t * 7) * 0.1);
+    }
+    // twitches come more and more often; during the charge-up he shakes
+    if (K.twitch > 0.02 || surge > 0) {
+      twitchT -= dt;
+      if (twitchT < -0.12) twitchT = (2.6 - K.twitch * 1.8) * (0.5 + Math.random());
+      const amp = 0.09 * Math.min(1.2, K.twitch);
+      chibi.userData.twitch = (twitchT < 0 ? Math.sin(t * 90) * amp : 0) + (charge >= 0 ? Math.sin(t * 70) * 0.06 * surge : 0);
+    }
+  }
 
   // ---- the transformations -------------------------------------------------
   const add = (mesh, parent = chibi) => {
@@ -841,6 +1050,10 @@ function makeMinhMood(chibi, axe, opts = {}) {
 
   api.transform = (k) => {
     if (api.transformed) return;
+    if (RAMP && (!k || k === 'berserk')) {
+      for (let s2 = stage + 1; s2 <= 4; s2++) setStage(s2);
+      return;
+    }
     api.transformed = true;
     api.axeLocked = true;
     kind = TF_KINDS.includes(k) ? k : 'berserk';
@@ -862,7 +1075,7 @@ function makeMinhMood(chibi, axe, opts = {}) {
       }
     }
     // really happy: sparkles pop around his head and he bounces a little
-    const happy = level >= 3;
+    const happy = level >= 3 && stage < 2;
     sparks.forEach((s, i) => {
       s.t += dt;
       const k = (s.t % 1.6) / 1.6;
@@ -879,6 +1092,7 @@ function makeMinhMood(chibi, axe, opts = {}) {
       chibi.userData.pop = pop;
     }
     extras.forEach((f) => f(dt, t));
+    if (rig) updateRig(dt, t);
     if (twitchy) {
       // every so often his head jerks
       twitchT -= dt;
@@ -886,6 +1100,7 @@ function makeMinhMood(chibi, axe, opts = {}) {
       chibi.userData.twitch = twitchT < 0 ? Math.sin(t * 90) * 0.09 : 0;
     }
   };
+  if (RAMP) rig = buildRig();
   api.setChops(0);
   return api;
 }
@@ -1045,8 +1260,29 @@ export function runWoodChop3D(stage, ctx) {
     kind: TF,
     oxParent: scene,
     oxAt: new THREE.Vector3(-4.6, 0, -2.6),
-    onTransform: () => celebrateTransform(lumber.position)
+    onTransform: () => celebrateTransform(lumber.position),
+    onStage: (st) => rageStage(st)
   });
+  // sounds and jolts as Berserk creeps up (see makeMinhMood)
+  function rageStage(st) {
+    if (st === 1) shell.fx.sound.ting();
+    if (st === 2) shell.fx.sound.drum();
+    if (st === 3) {
+      shell.fx.sound.drum();
+      setTimeout(() => shell.fx.sound.drum(), 180); // a heartbeat
+      shake = Math.max(shake, 0.15);
+    }
+    if (st === 4) {
+      shell.fx.sound.whoosh(0.8);
+      [0, 250, 450, 600, 700].forEach((ms) => setTimeout(() => shell.fx.sound.drum(), ms));
+    }
+    if (st === 5) {
+      shell.fx.sound.boom();
+      shell.fx.flash('rgba(255,90,30,0.45)', 300);
+      shell.fx.tint('rgba(255,60,0,0.18)');
+      shake = 0.4;
+    }
+  }
   // spinning stars over Minh's head after a branch bonk
   const dizzy = makeDizzyStars(0.45);
   scene.add(dizzy);
@@ -1479,8 +1715,29 @@ export function runWoodChop3DV2(stage, ctx) {
     kind: TF,
     oxParent: scene,
     oxAt: new THREE.Vector3(-3.4, 0, -2.6),
-    onTransform: () => celebrateTransform(lumber.position)
+    onTransform: () => celebrateTransform(lumber.position),
+    onStage: (st) => rageStage(st)
   });
+  // sounds and jolts as Berserk creeps up (see makeMinhMood)
+  function rageStage(st) {
+    if (st === 1) shell.fx.sound.ting();
+    if (st === 2) shell.fx.sound.drum();
+    if (st === 3) {
+      shell.fx.sound.drum();
+      setTimeout(() => shell.fx.sound.drum(), 180); // a heartbeat
+      shake = Math.max(shake, 0.15);
+    }
+    if (st === 4) {
+      shell.fx.sound.whoosh(0.8);
+      [0, 250, 450, 600, 700].forEach((ms) => setTimeout(() => shell.fx.sound.drum(), ms));
+    }
+    if (st === 5) {
+      shell.fx.sound.boom();
+      shell.fx.flash('rgba(255,90,30,0.45)', 300);
+      shell.fx.tint('rgba(255,60,0,0.18)');
+      shake = 0.4;
+    }
+  }
   const dizzy = makeDizzyStars(0.45);
   scene.add(dizzy);
   let dizzyT = 0;
