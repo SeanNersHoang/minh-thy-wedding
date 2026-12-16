@@ -275,9 +275,10 @@
   const SENDERS = ["starlux-airlines.com", "evaair.com", "amadeus.com", "vietjetair.com", "aa.com", "united.com", "alaskaair.com", "southwest.com",
     "delta.com", "jetblue.com", "chinaairlines.com", "vietnamairlines.com", "booking.com", "airbnb.com", "marriott.com", "hilton.com", "hyatt.com",
     "ihg.com", "expedia.com", "hotels.com", "agoda.com", "chasetravel.com", "cheapoair.com", "kayak.com", "priceline.com", "trip.com"];
+  // Kept short on purpose: Gmail limits how much searching each person can do per minute.
   function gmailQuery(afterDate) {
-    const when = afterDate ? `after:${afterDate.replace(/-/g, "/")}` : "newer_than:1y";
-    return `{category:reservations from:(${SENDERS.join(" OR ")}) subject:(fwd itinerary) subject:(fwd confirmation)} -category:promotions ${when}`;
+    const when = afterDate ? `after:${afterDate.replace(/-/g, "/")}` : "newer_than:90d";
+    return `(category:reservations OR subject:(confirmation OR confirmed OR itinerary OR reservation OR booking OR booked OR "e-ticket")) -category:promotions ${when}`;
   }
   const NOT_A_BOOKING = /check[- ]?in (now|is open|service)|time to check in|boarding pass|departing soon|gate change|approaching|reminder|survey|how was|tell us|review your|offer|sale|deal|points|miles|newsletter|welcome|password|verify|receipt for your ride|request sent|is almost here|what you'?ll need|get ready/i;
   const LOOKS_LIKE_BOOKING = /confirm|itinerary|e-?ticket|ticket number|booking|booked|reservation|trip id|you'?re going|you'?re all set/i;
@@ -384,14 +385,14 @@
   // and when Google says "slow down", wait and try again (20 s, then 40 s, then 60 s).
   async function api(token, url, opts = {}, onWait) {
     for (let attempt = 0; ; attempt++) {
-      const gap = 260 - (Date.now() - lastCall); if (gap > 0) await sleep(gap);
+      const gap = 400 - (Date.now() - lastCall); if (gap > 0) await sleep(gap);
       lastCall = Date.now();
       const r = await fetch(url, { ...opts, headers: { Authorization: "Bearer " + token, ...(opts.headers || {}) } });
       if (r.ok) return r;
       const e = new Error(`Google returned ${r.status}`); e.status = r.status;
       try { e.detail = (await r.json()).error?.message; } catch {}
-      if (isRateLimit(e) && attempt < 3) {
-        const wait = 20 * (attempt + 1);
+      if (isRateLimit(e) && attempt < 1) {
+        const wait = 60;
         for (let s = wait; s > 0; s--) { onWait?.(`Google asked us to slow down. Continuing in ${s} s…`); await sleep(1000); }
         continue;
       }
@@ -429,18 +430,28 @@
     const st = (first.sync = first.sync || {});
     const mine = (st[io.email] = st[io.email] || { processed: [], last: null });
     const since = mine.last ? new Date(Date.parse(mine.last) - 7 * 864e5).toISOString().slice(0, 10) : null;
-    io.onProgress("Searching Gmail…");
-    const q = gmailQuery(since);
     const wait = (m) => io.onProgress(m);
-    let ids = [], page = "";
-    for (let n = 0; n < 4; n++) {
-      const r = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=${encodeURIComponent(q)}${page ? "&pageToken=" + page : ""}`, {}, wait)).json();
-      ids.push(...(r.messages || []).map((m) => m.id));
-      if (!r.nextPageToken) break; page = r.nextPageToken;
-    }
     const done = new Set(mine.processed);
-    ids = ids.filter((id) => !done.has(id));
-    const PER_RUN = 120; // a big first sync is spread over a few taps
+    let ids;
+    if (mine.queue?.length) {
+      ids = mine.queue.filter((id) => !done.has(id)); // continue the last search: no new search needed
+    } else {
+      io.onProgress("Searching Gmail…");
+      const q = gmailQuery(since);
+      ids = []; let page = "";
+      try {
+        for (let n = 0; n < 3; n++) {
+          const r = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=${encodeURIComponent(q)}${page ? "&pageToken=" + page : ""}`, {}, wait)).json();
+          ids.push(...(r.messages || []).map((m) => m.id));
+          if (!r.nextPageToken) break; page = r.nextPageToken;
+        }
+      } catch (e) {
+        if (e.rateLimited) e.message = "Google's Gmail limit is in effect. Wait a few minutes, then tap Sync Gmail again.";
+        throw e;
+      }
+      ids = ids.filter((id) => !done.has(id));
+    }
+    const PER_RUN = 100; // a big first sync is spread over a few taps
     const batch = ids.slice(0, PER_RUN);
     const results = [], review = [];
     // Confirmation numbers already in the trips: an email about one of them needs no review.
@@ -473,7 +484,6 @@
       }
     }
     const remaining = ids.length - results.length;
-    if (!results.length && stopped) { const e = new Error("Google's Gmail limit is still in effect. Wait a minute, then tap Sync Gmail again."); e.rateLimited = true; throw e; }
     // Re-read just before writing so an edit made meanwhile (by the other person, or by Claude) isn't lost.
     io.onProgress("Saving to Google Drive…");
     const data = await io.readData();
@@ -485,9 +495,12 @@
     const known = new Set((data.review || []).map((x) => x.id));
     data.review = [...(data.review || []), ...review.filter((x) => !known.has(x.id))];
     m2.processed = [...new Set([...m2.processed, ...results.map((r) => r.id)])].slice(-3000);
-    if (remaining <= 0) m2.last = new Date().toISOString(); // otherwise the next run searches the same window again
+    const handled = new Set(results.map((r) => r.id));
+    m2.queue = ids.filter((id) => !handled.has(id)); // emails still to read: the next tap starts here, without searching again
+    if (!m2.queue.length) { delete m2.queue; m2.last = new Date().toISOString(); }
     data.updated = today;
     await io.writeData(data);
+    if (!results.length && stopped) { const e = new Error("Google's Gmail limit is in effect. Your place is saved: wait a few minutes, then tap Sync Gmail again."); e.rateLimited = true; throw e; }
     return { data, changes, review: review.length, scanned: results.length, remaining: Math.max(0, remaining) };
   }
 

@@ -1,6 +1,6 @@
 // Offline support. App shell is cache-first; trip data is network-first so
 // updates show up as soon as you're online, with the cached copy as fallback.
-const VERSION = "trips-v5";
+const VERSION = "trips-v6";
 // Trip data never passes through here: it comes from Google Drive (another
 // origin) and is kept only in the page's own storage after sign-in.
 const SHELL = ["./", "index.html", "config.js", "gmail-sync.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];

@@ -565,7 +565,7 @@
       setStatus(`Gmail sync ${res.remaining ? "paused" : "done"}: ${esc(added)}${res.review ? ` · ${res.review} to check` : ""}${more}`);
       toast(res.changes.length ? `Updated ${res.changes.length} thing${res.changes.length === 1 ? "" : "s"}` : "You're up to date");
     } catch (err) {
-      setStatus(err.rateLimited ? "Google's Gmail limit is in effect. Your progress is saved: wait a minute, then tap Sync Gmail again." : `Gmail sync didn't finish: ${esc(err.detail || err.message)}`);
+      setStatus(err.rateLimited ? esc(err.message) : `Gmail sync didn't finish: ${esc(err.detail || err.message)}`);
     } finally { syncing = false; btn.disabled = false; lbl.textContent = "Sync Gmail"; }
   }
   async function dismissReview(id) {
