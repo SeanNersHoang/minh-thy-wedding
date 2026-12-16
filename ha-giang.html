@@ -122,6 +122,25 @@
       font: 500 clamp(54px, 11vw, 112px) / 1 var(--display);
       letter-spacing: 0.04em;
     }
+    .title-card.thanks h1 { font-size: clamp(34px, 7.4vw, 80px); line-height: 1.08; }
+    .title-card .title-small {
+      margin-top: 18px;
+      font: 600 clamp(12px, 1.6vw, 15px) var(--body);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+    .skip {
+      position: fixed;
+      right: clamp(12px, 3vw, 22px);
+      bottom: clamp(12px, 3vh, 22px);
+      z-index: 12;
+      opacity: 0.75;
+      font-size: 12px;
+      padding: 7px 12px;
+    }
+    .skip:hover { opacity: 1; }
+    .skip[hidden] { display: none; }
     .title-card p {
       margin: 10px 0 0;
       font: italic 500 clamp(18px, 3.2vw, 28px) var(--display);
@@ -213,7 +232,10 @@
   <div class="title-card" id="title-card">
     <h1>Hà Giang</h1>
     <p id="title-sub"></p>
+    <p class="title-small" id="title-small" hidden></p>
   </div>
+
+  <button type="button" class="chip skip" id="btn-skip" hidden>Skip ⏭</button>
 
   <div class="end-card" id="end-card" hidden>
     <h2>Minh &amp; Thy</h2>
@@ -242,6 +264,6 @@
       }
     }
   </script>
-  <script type="module" src="js/ha-giang.js?v=17"></script>
+  <script type="module" src="js/ha-giang.js?v=18"></script>
 </body>
 </html>
