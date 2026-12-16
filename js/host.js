@@ -17,7 +17,7 @@
   if (!Sync) return;
 
   const $ = (sel) => document.querySelector(sel);
-  const ROUND_COUNT = 10; // must match SHOW_PLAN in js/game.js
+  const ROUND_COUNT = 11; // must match SHOW_PLAN in js/game.js
 
   let roomCode = '';
   let currentRoom = null;
