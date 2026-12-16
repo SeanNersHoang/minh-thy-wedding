@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars } from './engine-3d.js?v=21';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars } from './engine-3d.js?v=22';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {

@@ -504,6 +504,17 @@ function makeSoundKit() {
     clap() {
       for (let i = 0; i < 3; i++) noise(0.05, 0.3, i * 0.012, { freq: 1600, q: 0.9 });
     },
+    cackle() {
+      // a cartoon villain's "mwa-ha-ha-ha!": a low "mwa", then laughs that climb and fall
+      tone(150, 0.28, 'sawtooth', 0.05, 0, 190);
+      noise(0.28, 0.05, 0, { freq: 700, q: 2 });
+      [0, 1, 2, 3, 4].forEach((i) => {
+        const f = 230 + (i < 3 ? i * 14 : (5 - i) * 10);
+        tone(f, 0.12, 'sawtooth', 0.06, 0.36 + i * 0.17, f * 0.85);
+        tone(f * 2.02, 0.12, 'square', 0.018, 0.36 + i * 0.17, f * 1.7);
+        noise(0.08, 0.06, 0.36 + i * 0.17, { freq: 1200, q: 1.5 });
+      });
+    },
     honk() {
       tone(415, 0.26, 'square', 0.045);
       tone(330, 0.26, 'square', 0.045);
