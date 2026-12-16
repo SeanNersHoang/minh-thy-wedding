@@ -828,8 +828,8 @@ function makeMamQua(style = 'dome') {
 
 // Dropping the mâm quả: the tray flies out of the guest's hands and lands upside
 // down with a clatter, and everything on it (or its lid) scatters, bounces and
-// rolls across the road, then shrinks away. `push` is the hitting vehicle's
-// direction along x. Returns an update(dt) that reports false once it's over.
+// rolls across the road and stays there until clear() is called. `push` is the hitting vehicle's
+// direction along x. Returns update(dt, sound), false once cleared away.
 function dropMamQua(scene, tray, push) {
   tray.updateWorldMatrix(true, true);
   const centre = new THREE.Vector3();
@@ -866,7 +866,7 @@ function dropMamQua(scene, tray, push) {
   };
   let t = 0;
   let clattered = false;
-  return function update(dt, sound) {
+  function update(dt, sound) {
     t += dt;
     parts.forEach((p) => {
       if (!p.rest) {
@@ -919,19 +919,22 @@ function dropMamQua(scene, tray, push) {
       b.m.rotation.z = Math.sin(t * 38) * b.wob;
       b.m.position.x += b.v.x * 0.15 * dt;
     }
-    // after a while everything shrinks away
-    const fade = t > 2.6 ? Math.max(0, 1 - (t - 2.6) / 0.4) : 1;
-    if (fade < 1) {
+    // the mess stays on the road; it only shrinks away once clear() is called
+    if (clearAt !== null) {
+      const fade = Math.max(0.001, 1 - (t - clearAt) / 0.4);
       parts.forEach((p) => { p.m.scale.multiplyScalar(fade / (p.f || 1)); p.f = fade; });
       b.m.scale.setScalar(1.05 * fade);
-    }
-    if (t > 3.0) {
-      parts.forEach((p) => scene.remove(p.m));
-      scene.remove(b.m);
-      return false;
+      if (fade <= 0.001) {
+        parts.forEach((p) => scene.remove(p.m));
+        scene.remove(b.m);
+        return false;
+      }
     }
     return true;
   };
+  let clearAt = null;
+  update.clear = () => { if (clearAt === null) clearAt = t; };
+  return update;
 }
 
 function makeAlleyVehicle(isCar, dir) {
@@ -1226,7 +1229,8 @@ function runCrossStreet3D(stage, ctx) {
     });
   }
   holdTray();
-  const spills = []; // dropped trays still tumbling / lying on the road
+  const spills = []; // dropped trays tumbling or lying on the road
+  const MAX_SPILLS = 6;
   guest.rotation.y = Math.PI; // walk away from the camera, toward GEM Center
   guest.scale.setScalar(1.05);
   shadowize(guest, true, false);
@@ -1361,6 +1365,10 @@ function runCrossStreet3D(stage, ctx) {
     // the mâm quả flies out of their hands and everything spills on the road
     if (tray) {
       spills.push(dropMamQua(scene, tray, dir));
+      // the mess stays on the road for the round; only past MAX_SPILLS does the
+      // oldest one shrink away, so phones don't slow down
+      const lying = spills.filter((sp) => !sp.clearing);
+      if (lying.length > MAX_SPILLS) { lying[0].clearing = true; lying[0].clear(); }
       tray = null;
       (guest.userData.arms || []).forEach((arm) => {
         arm.rotation.x = -2.6; // hands up in shock
@@ -1374,7 +1382,10 @@ function runCrossStreet3D(stage, ctx) {
     particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0x9ca3af, 10);
   }
   if (new URLSearchParams(window.location.search).get('debug') === '1') {
-    window.__cross = { hit: (dir = 1) => { if (knockT <= 0) hitBy(dir); } };
+    window.__cross = {
+      hit: (dir = 1) => { if (knockT <= 0) hitBy(dir); },
+      state: () => ({ visible: guest.visible, invuln, knockT, row, x: guest.position.x, y: guest.position.y, z: guest.position.z, spills: spills.length })
+    };
   }
 
   const clock = new THREE.Clock();
