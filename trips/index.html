@@ -626,7 +626,8 @@
     if (mine.last) opts.push(["new", "New since last sync", `Last finished ${new Date(mine.last).toLocaleDateString([], { month: "short", day: "numeric" })}`]);
     opts.push(["3", "Last 3 months", ""], ["6", "Last 6 months", ""], ["12", "Last year", "Takes a few rounds"]);
     const def = left ? "continue" : mine.last ? "new" : "3";
-    $("#syncWho").textContent = `Reads ${email ? email : "your Gmail"} for new flights and stays. Keep the app open while it reads.`;
+    $("#syncWho").innerHTML = `Reads ${esc(email || "your Gmail")} for new flights and stays. Keep the app open while it reads.
+      <span style="display:block;margin-top:8px">Read-only. Only emails from airlines, hotels and travel booking sites, and booking emails you forward to each other, are opened. Banking, investment, payment, tax and personal emails are never opened or shown.</span>`;
     $("#syncChoices").innerHTML = `<legend class="day" style="padding:0;margin-bottom:8px">Look back</legend>` + opts.map(([v, l, sub]) =>
       `<label class="opt"><input type="radio" name="span" value="${v}"${v === def ? " checked" : ""}><span>${esc(l)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></label>`).join("");
     $("#syncForm").hidden = false;
