@@ -558,6 +558,24 @@ function makeSoundKit() {
     rustle() {
       for (let i = 0; i < 3; i++) noise(0.12, 0.12, i * 0.05, { type: 'highpass', freq: 2200 });
     },
+    // forest critters (Timber!)
+    tweet() {
+      // a startled little bird: quick rising chirps
+      for (let i = 0; i < 3; i++) tone(rnd(2700, 3300), 0.06, 'sine', 0.06, i * 0.075, rnd(3900, 4500));
+    },
+    flap() {
+      for (let i = 0; i < 6; i++) noise(0.05, 0.1, i * 0.055, { freq: 700, q: 1.1 });
+    },
+    slice() {
+      // a sharp "shing"
+      noise(0.14, 0.3, 0, { type: 'highpass', freq: 3000, freqTo: 7000 });
+      tone(2300, 0.22, 'triangle', 0.05, 0, 3600);
+    },
+    plop() {
+      // cartoon meat landing on the ground
+      tone(rnd(220, 280), 0.13, 'sine', 0.17, 0, rnd(110, 140));
+      noise(0.06, 0.12, 0, { type: 'lowpass', freq: 600 });
+    },
     // ---- garden ----
     squeak() {
       tone(rnd(1300, 1700), 0.12, 'sine', 0.1, 0, rnd(2200, 2600));
