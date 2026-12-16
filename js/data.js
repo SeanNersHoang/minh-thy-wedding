@@ -446,38 +446,68 @@ window.WEDDING_DATA = {
         ],
         arrivalNote: 'Christmas night tip: District 1 traffic can be lively on December 25 — we recommend leaving 15–20 minutes early via Grab and heading straight up to Castor Hall on the 5th Floor.',
         morning: {
-          eyebrow: 'Dec 25 · Morning & Afternoon · Family & Wedding Party',
-          title: 'Traditional Ceremonies',
-          note: 'In traditional Vietnamese weddings, groomsmen and bridesmaids play an active ceremonial role in carrying and receiving the symbolic gift trays (mâm quả). These morning ceremonies are private for family, the wedding party, and invited guests.',
+          eyebrow: 'Dec 25 · Morning · Family & Wedding Party',
+          title: 'Tea Ceremony',
+          note: 'In traditional Vietnamese weddings, groomsmen and bridesmaids play an active ceremonial role in carrying and receiving the symbolic gift trays (mâm quả). The morning tea ceremony is private for family, the wedding party, and invited guests. Thank you all so much for helping us!',
           expandLabel: 'Expand',
           collapseLabel: 'Collapse',
+          keyLabel: '★ Please be on time',
           items: [
             {
-              time: '8:00 AM',
-              title: 'Wedding Party Arrival',
-              desc: 'Groomsmen arrive at Minh’s home; bridesmaids arrive at Thy’s home.'
+              time: '7:30 AM',
+              key: true,
+              title: 'Wedding Party Gathers',
+              desc: 'Groomsmen gather at Minh’s apartment (Vinhomes Landmark 3, Vinhomes Central Park, Bình Thạnh); bridesmaids gather at Thy’s home (29 Dương Văn An, Bình Trưng ward).',
+              links: [
+                { label: 'Minh’s apartment on Google Maps', url: 'https://maps.app.goo.gl/Lxkh2V2ffuYfe6KC6' },
+                { label: 'Thy’s home on Google Maps', url: 'https://www.google.com/maps/search/?api=1&query=29+Duong+Van+An,+Binh+Trung,+Ho+Chi+Minh+City' }
+              ]
             },
             {
-              time: '8:30 AM',
-              title: 'Procession to Thy’s Home',
-              desc: 'Minh’s family and groomsmen depart at 8:30 AM, arriving at Thy’s home at 8:45 AM.'
+              time: '7:30 – 8:30 AM',
+              title: 'Photos',
+              desc: 'Everyone: getting-ready photos in traditional clothes.'
             },
             {
-              time: '9:00 AM',
-              title: 'Ceremony at Thy’s Home (9:00 – 10:00 AM)',
-              desc: 'Groomsmen present the mâm quả gift trays to the bridesmaids, followed by the traditional family ceremony.'
+              time: '8:30 – 9:00 AM',
+              title: 'Breakfast',
+              desc: 'Breakfast, and a moment to breathe :)'
             },
             {
-              time: '10:00 AM',
-              title: 'Group Photos & Ceremony at Minh’s Home',
-              desc: 'Take photos with everyone in front of Thy’s home, then head to Minh’s home for the second ceremony.'
+              time: '9:05 AM',
+              key: true,
+              title: 'Groomsmen Head to Thy’s Home',
+              desc: 'Groomsmen leave Minh’s apartment for Thy’s home.'
             },
             {
-              time: '11:00 AM',
-              title: 'Morning Party Lunch',
-              desc: 'Celebratory lunch together before resting up for the evening reception at GEM Center.'
+              time: '9:20 – 10:45 AM',
+              title: 'Ceremony at Thy’s Home',
+              desc: 'The tea ceremony at Thy’s home, with lots of photos and lots of talking in Vietnamese 😅'
+            },
+            {
+              time: '10:45 – 11:30 AM',
+              key: true,
+              title: 'Final Ceremony at Minh’s Home',
+              desc: 'The whole party heads to Minh’s home for the last ceremony.'
+            },
+            {
+              time: '11:30 AM – 1:30 PM',
+              title: 'Lunch on Floor 66',
+              desc: 'We’ll walk over to the Landmark tower, floor 66, for lunch with family and close friends.',
+              links: [{ label: 'Lunch spot on Google Maps', url: 'https://maps.app.goo.gl/fJBdazAkJ8G1y5Gv8' }]
             }
-          ]
+          ],
+          checklist: {
+            label: 'Notes & Checklist',
+            items: [
+              'Groomsmen and bridesmaids wear traditional clothes from 7:30 to 11:30 AM.',
+              'Groomsmen: please bring your beige pants. We’ll have the top ready for you.',
+              'Bridesmaids: we’ll prepare both the top and bottom for you. There are no pockets, so bring a handbag or purse.',
+              'Everyone: bring a change of clothes for lunch if you like, since it will be hot and humid.',
+              'Everyone: bring a fan (or your jisuu fan) and sunglasses.',
+              'Times marked ★ are very important to both families (the stars need to align!). If you can’t make one, please let us know in advance or as soon as possible.'
+            ]
+          }
         },
         hoian: {
           eyebrow: 'Post-Wedding Trip · December 26 – 29, 2026',
@@ -756,38 +786,68 @@ window.WEDDING_DATA = {
         ],
         arrivalNote: 'Lưu ý đêm Giáng sinh: Khu vực Quận 1 tối 25/12 khá nhộn nhịp — quý khách nên di chuyển sớm hơn 15–20 phút (ưu tiên đi Grab) và lên thẳng Sảnh Castor ở Lầu 5 nhé!',
         morning: {
-          eyebrow: '25/12 · Buổi Sáng & Trưa · Gia Đình & Đội Bưng Quả',
-          title: 'Nghi Lễ Truyền Thống',
-          note: 'Trong lễ cưới truyền thống Việt Nam, dàn phù rể và phù dâu đóng vai trò quan trọng khi trao và nhận mâm quả. Các nghi lễ buổi sáng diễn ra thân mật cùng gia đình hai bên, đội bưng quả và khách được mời riêng.',
+          eyebrow: 'Sáng 25/12 · Gia Đình & Đội Phù Dâu Phù Rể',
+          title: 'Lễ Gia Tiên',
+          note: 'Trong đám cưới truyền thống Việt Nam, đội phù rể và phù dâu đảm nhận vai trò bưng và nhận mâm quả. Lễ gia tiên buổi sáng là nghi lễ riêng dành cho gia đình, đội phù dâu phù rể và khách được mời. Cảm ơn mọi người rất nhiều vì đã giúp tụi mình!',
           expandLabel: 'Mở rộng',
           collapseLabel: 'Thu gọn',
+          keyLabel: '★ Vui lòng đúng giờ',
           items: [
             {
-              time: '8:00',
-              title: 'Đội phù rể & phù dâu có mặt',
-              desc: 'Phù rể có mặt tại nhà Minh; phù dâu có mặt tại nhà Thy.'
+              time: '7:30',
+              key: true,
+              title: 'Đội phù rể & phù dâu tập trung',
+              desc: 'Phù rể tập trung tại căn hộ của Minh (Vinhomes Landmark 3, Vinhomes Central Park, Bình Thạnh); phù dâu tập trung tại nhà Thy (29 Dương Văn An, phường Bình Trưng).',
+              links: [
+                { label: 'Căn hộ của Minh trên Google Maps', url: 'https://maps.app.goo.gl/Lxkh2V2ffuYfe6KC6' },
+                { label: 'Nhà Thy trên Google Maps', url: 'https://www.google.com/maps/search/?api=1&query=29+Duong+Van+An,+Binh+Trung,+Ho+Chi+Minh+City' }
+              ]
             },
             {
-              time: '8:30',
-              title: 'Nhà trai khởi hành sang nhà gái',
-              desc: 'Gia đình nhà trai và đội phù rể xuất phát lúc 8:30, đến nhà Thy lúc 8:45.'
+              time: '7:30 – 8:30',
+              title: 'Chụp hình',
+              desc: 'Mọi người cùng chụp hình trong trang phục truyền thống.'
             },
             {
-              time: '9:00',
-              title: 'Lễ tại nhà gái (9:00 – 10:00)',
-              desc: 'Trao nhận mâm quả giữa phù rể và phù dâu, tiếp nối bằng nghi thức gia tiên tại nhà Thy.'
+              time: '8:30 – 9:00',
+              title: 'Ăn sáng',
+              desc: 'Ăn sáng và nghỉ ngơi một chút :)'
             },
             {
-              time: '10:00',
-              title: 'Chụp hình & Sang nhà trai làm lễ',
-              desc: 'Chụp hình lưu niệm cùng mọi người trước nhà Thy, sau đó di chuyển sang nhà Minh làm lễ gia tiên.'
+              time: '9:05',
+              key: true,
+              title: 'Nhà trai sang nhà Thy',
+              desc: 'Đội phù rể xuất phát từ căn hộ của Minh sang nhà Thy.'
             },
             {
-              time: '11:00',
-              title: 'Tiệc trưa thân mật',
-              desc: 'Dùng bữa trưa chung vui trước khi nghỉ ngơi chuẩn bị cho tiệc tối tại GEM Center.'
+              time: '9:20 – 10:45',
+              title: 'Lễ tại nhà gái',
+              desc: 'Lễ gia tiên tại nhà Thy, chụp thật nhiều hình và nói thật nhiều tiếng Việt 😅'
+            },
+            {
+              time: '10:45 – 11:30',
+              key: true,
+              title: 'Lễ cuối tại nhà trai',
+              desc: 'Cả đoàn di chuyển sang nhà Minh làm lễ cuối.'
+            },
+            {
+              time: '11:30 – 13:30',
+              title: 'Ăn trưa tại tầng 66',
+              desc: 'Cả nhà đi bộ sang tòa Landmark, tầng 66, dùng bữa trưa cùng gia đình và bạn bè thân thiết.',
+              links: [{ label: 'Chỗ ăn trưa trên Google Maps', url: 'https://maps.app.goo.gl/fJBdazAkJ8G1y5Gv8' }]
             }
-          ]
+          ],
+          checklist: {
+            label: 'Lưu Ý & Những Thứ Cần Mang',
+            items: [
+              'Phù rể và phù dâu mặc trang phục truyền thống từ 7:30 đến 11:30.',
+              'Phù rể: nhớ mang quần màu be. Tụi mình sẽ chuẩn bị áo cho mọi người.',
+              'Phù dâu: tụi mình chuẩn bị cả áo và quần. Trang phục không có túi nên mọi người nên mang theo túi xách nhỏ.',
+              'Mọi người: mang thêm một bộ đồ để thay khi đi ăn trưa nếu muốn, vì trời sẽ nóng và ẩm.',
+              'Mọi người: mang theo quạt (hoặc quạt jisuu) và kính râm.',
+              'Các mốc giờ có dấu ★ rất quan trọng với cả hai gia đình (giờ đẹp!). Nếu không đến kịp, mọi người báo tụi mình trước hoặc sớm nhất có thể nhé.'
+            ]
+          }
         },
         hoian: {
           eyebrow: 'Sau Tiệc Cưới · 26 – 29 tháng 12, 2026',

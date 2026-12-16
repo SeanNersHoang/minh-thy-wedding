@@ -212,13 +212,22 @@
         <div class="program-row ${options.isDate ? 'program-row--date' : ''}">
           <span class="program-time ${options.isDate ? 'trip-date' : ''}">${escapeHtml(row.time || row.date)}</span>
           <div class="program-row-body">
-            <h4>${escapeHtml(row.title)}</h4>
+            <h4>${escapeHtml(row.title)}${row.key && section.keyLabel ? ` <span class="program-key">${escapeHtml(section.keyLabel)}</span>` : ''}</h4>
             <p>${escapeHtml(row.desc)}</p>
+            ${(row.links || []).length ? `<p class="program-links">${row.links.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">📍 ${escapeHtml(l.label)}</a>`).join('')}</p>` : ''}
           </div>
         </div>
       `
       )
       .join('');
+
+    const checklist = section.checklist;
+    const checklistHtml = checklist
+      ? `<div class="trip-checklist">
+          <p class="trip-stay-label">${escapeHtml(checklist.label)}</p>
+          <ul>${checklist.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+        </div>`
+      : '';
 
     const calBtnHtml =
       section.icsEvent && section.addToCalendar
@@ -259,6 +268,7 @@
           ${stayHtml}
           ${calBtnHtml}
           <div class="program-list">${rowsHtml}</div>
+          ${checklistHtml}
           ${footerNoteHtml}
         </div>
       </details>
