@@ -90,8 +90,8 @@
           id: 'thy-food',
           q: { en: 'What does Thy like to eat?', vi: 'Thy thích ăn gì?' },
           answers: {
-            en: ['Gummy bears', 'Bread', 'Durian', 'Kale salad'],
-            vi: ['Kẹo dẻo hình gấu', 'Bánh mì', 'Sầu riêng', 'Salad cải xoăn']
+            en: ['Gummy bears', 'Bread', 'Bread', 'Bread'],
+            vi: ['Kẹo dẻo hình gấu', 'Bánh mì', 'Bánh mì', 'Bánh mì']
           }
         }
       ]
@@ -104,8 +104,8 @@
           id: 'first-meet',
           q: { en: 'How did Minh and Thy first meet?', vi: 'Minh và Thy gặp nhau lần đầu như thế nào?' },
           answers: {
-            en: ['Through a mutual friend, Tài', 'At a swing dance', 'On a dating app', 'At work'],
-            vi: ['Qua một người bạn chung, Tài', 'Ở một buổi nhảy swing', 'Qua ứng dụng hẹn hò', 'Ở chỗ làm']
+            en: ['Through a mutual friend', 'At a dance', 'On a dating app', 'At work'],
+            vi: ['Qua một người bạn chung', 'Ở một buổi khiêu vũ', 'Qua ứng dụng hẹn hò', 'Ở chỗ làm']
           }
         },
         {
@@ -139,7 +139,7 @@
         {
           id: 'first-trip',
           q: { en: 'Where was their first trip together?', vi: 'Chuyến đi đầu tiên của hai người là ở đâu?' },
-          answers: { en: ['Leavenworth', 'Lake Tahoe', 'Hà Giang', 'Solvang'], vi: ['Leavenworth', 'Hồ Tahoe', 'Hà Giang', 'Solvang'] }
+          answers: { en: ['Leavenworth', 'Frankenmuth', 'Hà Giang', 'Solvang'], vi: ['Leavenworth', 'Frankenmuth', 'Hà Giang', 'Solvang'] }
         },
         {
           id: 'long-distance',
@@ -147,14 +147,14 @@
             en: 'During COVID they dated long distance between Seattle and Sunnyvale. For how long?',
             vi: 'Mùa COVID, hai người yêu xa giữa Seattle và Sunnyvale. Trong bao lâu?'
           },
-          answers: { en: ['A year and a half', 'A year', 'Three years', 'Five years'], vi: ['Một năm rưỡi', 'Một năm', 'Ba năm', 'Năm năm'] }
+          answers: { en: ['A year and a half', 'A year', 'Three years', 'Less than a year'], vi: ['Một năm rưỡi', 'Một năm', 'Ba năm', 'Chưa đến một năm'] }
         },
         {
           id: 'done-together',
           q: { en: 'Which of these have Minh and Thy done together?', vi: 'Minh và Thy đã cùng nhau làm điều nào sau đây?' },
           answers: {
-            en: ['Ran a big race', 'Went skydiving', 'Started a YouTube channel', 'Opened a stall at the flea market'],
-            vi: ['Chạy một giải đua lớn', 'Nhảy dù', 'Mở kênh YouTube', 'Mở sạp ở chợ đồ cũ']
+            en: ['Ran a big race', 'Went skydiving', 'Running home, holding each other’s hands under the rain, and singing our lungs out', 'Opened a stall at the flea market'],
+            vi: ['Chạy một giải đua lớn', 'Nhảy dù', 'Nắm tay nhau chạy về nhà dưới mưa, hát vang hết cỡ', 'Mở sạp ở chợ đồ cũ']
           }
         },
         {
@@ -193,16 +193,16 @@
             vi: 'Minh cầu hôn trong chuyến lái xe qua dãy núi Blue Ridge vào mùa thu 2025, canh đúng mùa lá đổi màu mà Thy yêu thích. Chuyện gì đã xảy ra?'
           },
           answers: {
-            en: ['They were too early: the leaves were still green', 'It snowed the whole drive', 'They got lost on the way', 'They were too late: the leaves had fallen'],
-            vi: ['Đến quá sớm: lá vẫn còn xanh', 'Tuyết rơi suốt chặng đường', 'Bị lạc đường', 'Đến quá muộn: lá đã rụng hết']
+            en: ['They were too early: the leaves were still green', 'It snowed the whole drive', 'AI directed them to a “romantic” spot that had been closed for years', 'They were too late: the leaves had fallen'],
+            vi: ['Đến quá sớm: lá vẫn còn xanh', 'Tuyết rơi suốt chặng đường', 'AI chỉ đường đến một điểm “lãng mạn” đã đóng cửa từ lâu', 'Đến quá muộn: lá đã rụng hết']
           }
         },
         {
           id: 'renovate',
           q: { en: 'How did they learn how to renovate their old house?', vi: 'Hai người học cách sửa căn nhà cũ của mình từ đâu?' },
           answers: {
-            en: ['YouTube videos', 'AI', 'Lessons from Minh’s dad', 'A contractor who coached them'],
-            vi: ['Video trên YouTube', 'AI', 'Ba của Minh chỉ dạy', 'Một nhà thầu kèm cặp']
+            en: ['YouTube videos', 'AI', 'They didn’t. They just hired people', 'They fucked around and found out'],
+            vi: ['Video trên YouTube', 'AI', 'Không học gì cả, thuê người làm hết', 'Cứ làm đại, hỏng đâu sửa đó']
           }
         },
         {
