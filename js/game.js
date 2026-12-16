@@ -34,6 +34,23 @@
   // every answer counts, and they keep their order (`fixed`).
   // --------------------------------------------------------------------------
   const QUIZ_BLOCKS = {
+    b0: {
+      title: { en: 'Warm-up', vi: 'Khởi động' },
+      eyebrow: { en: 'Warm-up', vi: 'Khởi động' },
+      questions: [
+        {
+          id: 'vn-traffic',
+          q: { en: 'Let’s warm up first! How’s traffic in Vietnam?', vi: 'Khởi động chút nào! Giao thông ở Việt Nam thế nào?' },
+          answers: {
+            en: ['Organized chaos', 'A sea of motorbikes', 'Honk first, ask later', 'Somehow it all works'],
+            vi: ['Hỗn loạn mà có trật tự', 'Một biển xe máy', 'Bóp còi trước, tính sau', 'Chẳng hiểu sao vẫn chạy ổn']
+          },
+          allCorrect: true,
+          fixed: true,
+          note: { en: 'All of the above! Every answer is right. 🛵', vi: 'Tất cả đều đúng! 🛵' }
+        }
+      ]
+    },
     b1: {
       title: { en: 'Before They Met', vi: 'Trước khi gặp nhau' },
       eyebrow: { en: 'Quiz 1 · Before They Met', vi: 'Câu đố 1 · Trước khi gặp nhau' },
@@ -209,6 +226,7 @@
   const FACT_AUTO_ADVANCE_MS = 2600;
 
   const SHOW_PLAN = [
+    { type: 'quiz', blockKey: 'b0', outro: { en: 'Show me how you get it done!', vi: 'Giờ thì cho xem bạn qua đường thế nào!' } },
     { type: 'game', run: 'runCrossStreet3D', sec: 20, par: 800, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
     { type: 'quiz', blockKey: 'b1' },
     { type: 'quiz', blockKey: 'b2' },
@@ -987,7 +1005,7 @@
 
     if (points >= 900) fireConfetti(50);
     $('#inter-badge').textContent = roundName(round);
-    $('#inter-title').textContent = points >= 900 ? t('great') : points > 0 ? t('nice') : t('roundDone');
+    $('#inter-title').textContent = round.outro ? L(round.outro) : points >= 900 ? t('great') : points > 0 ? t('nice') : t('roundDone');
     $('#inter-points').textContent = `+${fmt(points)} ${t('ptsShort')}`;
     $('#inter-summary').textContent = summary || '';
     $('#inter-total').textContent = t('total', fmt(run.totalScore));
@@ -1026,7 +1044,8 @@
         q: item.q,
         options: { en: order.map((k) => item.answers.en[k]), vi: order.map((k) => item.answers.vi[k]) },
         answer: order.indexOf(0),
-        allCorrect: !!item.allCorrect
+        allCorrect: !!item.allCorrect,
+        note: item.note
       };
     });
 
@@ -1147,7 +1166,7 @@
           <strong>${escapeHtml(
             chosenIdx === -1 ? t('timesUp') : isCorrect ? t('correct', earned, (elapsedMs / 1000).toFixed(1)) : t('wrong')
           )}</strong>
-          ${item.allCorrect ? `<p>${escapeHtml(t('allRight'))}</p>` : ''}
+          ${item.allCorrect ? `<p>${escapeHtml(item.note ? L(item.note) : t('allRight'))}</p>` : ''}
         `;
 
         $('#q-next-wrap', stage).hidden = false;
