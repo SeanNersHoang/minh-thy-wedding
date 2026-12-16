@@ -85,6 +85,14 @@
           answers: { en: ['Bread', 'Bread', 'Bread', 'Bread'], vi: ['Bánh mì', 'Bánh mì', 'Bánh mì', 'Bánh mì'] },
           allCorrect: true,
           fixed: true
+        },
+        {
+          id: 'thy-food',
+          q: { en: 'What does Thy like to eat?', vi: 'Thy thích ăn gì?' },
+          answers: {
+            en: ['Gummy bears', 'Bread', 'Durian', 'Kale salad'],
+            vi: ['Kẹo dẻo hình gấu', 'Bánh mì', 'Sầu riêng', 'Salad cải xoăn']
+          }
         }
       ]
     },
