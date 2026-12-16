@@ -694,6 +694,7 @@ function vmat(c) {
 // Mâm quả: the red lacquered wedding gift tray that guests carry in the
 // procession ("bê mâm quả"). Built around its own origin at the bottom of the
 // tray, facing +Z like the chibis. Styles (preview with ?tray=):
+//   trau  – (default, owner's pick) see below
 //   dome  – tall domed lacquer lid with gold rim, bands, studs and knob
 //   silk  – the domed tray under a draped red silk cloth with gold trim + tassel
 //   trau  – open tray of trầu cau: a tower of areca nuts ringed by betel leaves
@@ -1093,9 +1094,9 @@ function runCrossStreet3D(stage, ctx) {
     });
   }
   setTrafficLight(0, 0);
-  // The guest carries a mâm quả in front with both hands ("bê mâm quả"), held at
-  // chest height by its back edge so the domed lid rises above their head.
-  const tray = makeMamQua(new URLSearchParams(window.location.search).get('tray') || 'dome');
+  // The guest carries a mâm quả of trầu cau in front with both hands ("bê mâm quả"),
+  // held at chest height by its back edge so the areca tower shows above their head.
+  const tray = makeMamQua(new URLSearchParams(window.location.search).get('tray') || 'trau');
   tray.position.set(0, 0.92, 0.8);
   guest.add(tray);
   (guest.userData.arms || []).forEach((arm) => {
