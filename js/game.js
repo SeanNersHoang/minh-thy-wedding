@@ -28,324 +28,205 @@
   }
 
   // --------------------------------------------------------------------------
-  // QUIZ BANK (English + Vietnamese). `pick` in SHOW_PLAN chooses which
-  // questions are used, so the unused ones stay here and are easy to swap back.
+  // QUIZ BANK (English + Vietnamese), from the "Reception quiz questions" sheet.
+  // Each question lists the correct answer first; the answers are shuffled for
+  // every player (the same way on a resume). `allCorrect` questions are a joke:
+  // every answer counts, and they keep their order (`fixed`).
   // --------------------------------------------------------------------------
   const QUIZ_BLOCKS = {
-    ch1_vietnam: {
-      title: { en: 'Flights, Adventures & Arriving in Vietnam', vi: 'Chuyến bay, phiêu lưu & đến Việt Nam' },
-      eyebrow: { en: 'Quiz 1 · How They Met & Travels', vi: 'Câu đố 1 · Gặp gỡ & những chuyến đi' },
+    b1: {
+      title: { en: 'Before They Met', vi: 'Trước khi gặp nhau' },
+      eyebrow: { en: 'Quiz 1 · Before They Met', vi: 'Câu đố 1 · Trước khi gặp nhau' },
       questions: [
         {
-          q: {
-            en: 'Who first introduced Minh and Thy (even though they didn’t keep in touch right away)?',
-            vi: 'Ai là người đầu tiên giới thiệu Minh và Thy với nhau (dù lúc đó hai bạn chưa giữ liên lạc ngay)?'
-          },
-          options: {
-            en: ['Their friend Tài', 'Their dance teacher', 'A roommate in Seattle', 'A barista in Saigon'],
-            vi: ['Bạn Tài', 'Thầy dạy nhảy', 'Bạn cùng phòng ở Seattle', 'Một barista ở Sài Gòn']
-          },
-          answer: 0,
-          fact: {
-            en: 'Mutual friend Tài introduced them! Six months later, fate brought them back together.',
-            vi: 'Chính bạn Tài đã giới thiệu hai người! Sáu tháng sau, duyên số lại đưa họ gặp nhau.'
-          }
+          id: 'minh-college',
+          q: { en: 'Where did Minh go to college?', vi: 'Minh học đại học ở đâu?' },
+          answers: { en: ['Texas', 'California', 'New York', 'Washington'], vi: ['Texas', 'California', 'New York', 'Washington'] }
         },
         {
-          q: {
-            en: 'Where did Minh and Thy randomly cross paths 6 months later over Thanksgiving and actually hit it off?',
-            vi: 'Sáu tháng sau, dịp Lễ Tạ ơn, Minh và Thy tình cờ gặp lại và "bắt sóng" nhau ở đâu?'
-          },
-          options: {
-            en: ['San Francisco', 'Washington, D.C.', 'Ho Chi Minh City', 'New York City'],
-            vi: ['San Francisco', 'Washington, D.C.', 'TP. Hồ Chí Minh', 'New York']
-          },
-          answer: 1,
-          fact: {
-            en: 'Minh was in D.C. for a dance event & Thy was visiting friends—and Minh bought a plane ticket the very next weekend!',
-            vi: 'Minh đến D.C. dự sự kiện nhảy, Thy đi thăm bạn bè — và ngay cuối tuần sau, Minh đã mua vé máy bay!'
-          }
+          id: 'thy-college',
+          q: { en: 'Where did Thy go to college?', vi: 'Thy học đại học ở đâu?' },
+          answers: { en: ['Pennsylvania', 'Texas', 'California', 'Washington'], vi: ['Pennsylvania', 'Texas', 'California', 'Washington'] }
         },
         {
-          q: {
-            en: 'For 1.5 years during COVID, Minh and Thy dated long-distance (a 2-hour flight) between which two places?',
-            vi: 'Suốt 1,5 năm mùa COVID, Minh và Thy yêu xa (cách nhau 2 tiếng bay) giữa hai nơi nào?'
-          },
-          options: {
-            en: ['Seattle & Sunnyvale (Bay Area)', 'Los Angeles & Boston', 'Saigon & Hanoi', 'Chicago & Austin'],
-            vi: ['Seattle & Sunnyvale (vùng Vịnh)', 'Los Angeles & Boston', 'Sài Gòn & Hà Nội', 'Chicago & Austin']
-          },
-          answer: 0,
-          fact: {
-            en: 'Remote work during COVID actually helped them fly back and forth between Seattle and the Bay Area!',
-            vi: 'Làm việc từ xa thời COVID giúp hai bạn bay qua bay lại giữa Seattle và vùng Vịnh!'
-          }
-        },
-        {
-          q: {
-            en: 'Minh and Thy love backpacking, hiking, and skiing—where did they take a full 1-month adventure trip together?',
-            vi: 'Minh và Thy mê đi phượt, leo núi và trượt tuyết — hai bạn từng có chuyến phiêu lưu trọn 1 tháng ở đâu?'
-          },
-          options: {
-            en: ['Banff', 'Lake Tahoe', 'Swiss Alps', 'Yosemite'],
-            vi: ['Banff', 'Lake Tahoe', 'Dãy Alps (Thụy Sĩ)', 'Yosemite']
-          },
-          answer: 1,
-          fact: {
-            en: 'A full month in Lake Tahoe—skiing, hiking and adventures together!',
-            vi: 'Trọn một tháng ở Lake Tahoe — trượt tuyết, leo núi và phiêu lưu cùng nhau!'
+          id: 'work-moves',
+          q: { en: 'After college, where did each of them move for work?', vi: 'Ra trường, mỗi người chuyển đến đâu để đi làm?' },
+          answers: {
+            en: ['Minh to the San Francisco Bay Area, Thy to Seattle', 'Minh to Seattle, Thy to the Bay Area', 'Both to New York', 'Minh to Texas, Thy to Boston'],
+            vi: ['Minh đến vùng Vịnh San Francisco, Thy đến Seattle', 'Minh đến Seattle, Thy đến vùng Vịnh', 'Cả hai đến New York', 'Minh đến Texas, Thy đến Boston']
           }
         }
       ]
     },
-    ch2_saigon: {
-      title: { en: 'Building a Home & Surviving Saigon', vi: 'Xây tổ ấm & sống sót ở Sài Gòn' },
-      eyebrow: { en: 'Quiz 2 · Home, Hobbies & Saigon', vi: 'Câu đố 2 · Tổ ấm, sở thích & Sài Gòn' },
+    b2: {
+      title: { en: 'The Little Things', vi: 'Những điều nhỏ xinh' },
+      eyebrow: { en: 'Quiz 2 · The Little Things', vi: 'Câu đố 2 · Những điều nhỏ xinh' },
       questions: [
         {
-          q: {
-            en: 'Minh and Thy renovated an old house with their own hands! What are their two favorite hands-on hobbies?',
-            vi: 'Minh và Thy tự tay sửa lại một căn nhà cũ! Hai sở thích "tự làm" yêu thích của hai bạn là gì?'
-          },
-          options: {
-            en: ['Woodworking (Minh) & Gardening (Thy)', 'Pottery & Surfing', 'Baking & Painting', 'Fishing & Knitting'],
-            vi: ['Làm mộc (Minh) & làm vườn (Thy)', 'Làm gốm & lướt sóng', 'Làm bánh & vẽ tranh', 'Câu cá & đan len']
-          },
-          answer: 0,
-          fact: {
-            en: 'Minh learned electrical & carpentry online for their house, and Thy brings the garden to life!',
-            vi: 'Minh tự học điện và mộc trên mạng để sửa nhà, còn Thy thổi hồn vào khu vườn!'
+          id: 'minh-food',
+          q: { en: 'What does Minh like to eat?', vi: 'Minh thích ăn gì?' },
+          answers: { en: ['Bread', 'Bread', 'Bread', 'Bread'], vi: ['Bánh mì', 'Bánh mì', 'Bánh mì', 'Bánh mì'] },
+          allCorrect: true,
+          fixed: true
+        }
+      ]
+    },
+    b3: {
+      title: { en: 'How It Started', vi: 'Chuyện bắt đầu thế nào' },
+      eyebrow: { en: 'Quiz 3 · How It Started', vi: 'Câu đố 3 · Chuyện bắt đầu thế nào' },
+      questions: [
+        {
+          id: 'first-meet',
+          q: { en: 'How did Minh and Thy first meet?', vi: 'Minh và Thy gặp nhau lần đầu như thế nào?' },
+          answers: {
+            en: ['Through a mutual friend, Tài', 'At a swing dance', 'On a dating app', 'At work'],
+            vi: ['Qua một người bạn chung, Tài', 'Ở một buổi nhảy swing', 'Qua ứng dụng hẹn hò', 'Ở chỗ làm']
           }
         },
         {
+          id: 'dc',
           q: {
-            en: 'Instead of cake cutting tonight at GEM Center (Castor Hall, Floor 5), what special ritual are Minh & Thy doing?',
-            vi: 'Thay vì cắt bánh tối nay tại GEM Center (Sảnh Castor, Lầu 5), Minh & Thy sẽ làm nghi thức đặc biệt nào?'
+            en: 'Half a year later, they ran into each other at Thanksgiving in Washington, D.C. What was Minh there for?',
+            vi: 'Nửa năm sau, hai người tình cờ gặp lại nhau dịp Lễ Tạ ơn ở Washington, D.C. Minh đến đó để làm gì?'
           },
-          options: {
-            en: [
-              'Releasing lanterns indoors',
-              'Assembling a reclaimed-wood box & sealing letters for 5 years',
-              'Pouring a 10-tier boba tower',
-              'Painting a mural live on stage'
-            ],
-            vi: [
-              'Thả đèn lồng trong sảnh',
-              'Lắp một chiếc hộp gỗ tái chế & niêm phong thư trong 5 năm',
-              'Rót tháp trà sữa 10 tầng',
-              'Vẽ tranh tường ngay trên sân khấu'
-            ]
-          },
-          answer: 1,
-          fact: {
-            en: 'Minh handcrafted the wooden box from wood saved during their house renovation—to be opened on their 5th anniversary!',
-            vi: 'Minh tự tay đóng chiếc hộp từ gỗ giữ lại khi sửa nhà — sẽ được mở vào kỷ niệm 5 năm ngày cưới!'
+          answers: {
+            en: ['A dance event', 'A tech conference', 'A marathon', 'A cousin’s wedding'],
+            vi: ['Một sự kiện nhảy', 'Một hội nghị công nghệ', 'Một giải marathon', 'Đám cưới của một người họ hàng']
           }
         },
         {
+          id: 'ticket',
           q: {
-            en: 'When did Minh suddenly realize Thy was the missing piece that completed his life?',
-            vi: 'Khi nào Minh chợt nhận ra Thy chính là mảnh ghép còn thiếu của đời mình?'
+            en: 'Thy didn’t know how to dance, but she still went to watch Minh’s event. How much did she pay to get in?',
+            vi: 'Thy không biết nhảy nhưng vẫn đến xem sự kiện của Minh. Thy đã trả bao nhiêu tiền vé vào cửa?'
           },
-          options: {
-            en: ['On their first hello', 'At the airport gate', 'On New Year’s Eve with friends', 'While painting a ceiling'],
-            vi: ['Ngay lần đầu chào nhau', 'Ở cửa ra máy bay', 'Đêm giao thừa năm mới cùng bạn bè', 'Khi đang sơn trần nhà']
-          },
-          answer: 2,
-          fact: {
-            en: 'New Year’s Eve! And for Thy, love grew gently in everyday moments of feeling 100% herself with Minh.',
-            vi: 'Đêm giao thừa! Còn với Thy, tình yêu lớn dần qua những khoảnh khắc thường ngày được là chính mình bên Minh.'
-          }
-        },
-        {
-          q: {
-            en: 'What is the golden rule for crossing a busy District 1 street in Saigon to reach GEM Center?',
-            vi: 'Quy tắc vàng khi băng qua một con đường đông đúc ở Quận 1 để đến GEM Center là gì?'
-          },
-          options: {
-            en: ['Sprint as fast as you can', 'Freeze in the middle', 'Walk steadily & predictably', 'Close your eyes'],
-            vi: ['Chạy thật nhanh', 'Đứng yên giữa đường', 'Bước đều & dễ đoán', 'Nhắm mắt lại']
-          },
-          answer: 2,
-          fact: {
-            en: 'Steady confidence! Put it to the test in Rush Hour Crossing next!',
-            vi: 'Cứ bình tĩnh và tự tin! Thử ngay trong trò Qua Đường Giờ Cao Điểm tiếp theo!'
+          answers: {
+            en: ['$70', 'Nothing, she snuck in', '$20', '$200'],
+            vi: ['70 đô', 'Không đồng nào, Thy lẻn vào', '20 đô', '200 đô']
           }
         }
       ]
     },
-    ch3_snacks: {
-      title: { en: 'The Sweetest Inside Jokes', vi: 'Những chuyện riêng ngọt ngào' },
-      eyebrow: { en: 'Quiz 3 · Love Notes & Snacks', vi: 'Câu đố 3 · Thơ tình & đồ ăn vặt' },
+    b4: {
+      title: { en: 'Adventures & Hobbies', vi: 'Phiêu lưu & sở thích' },
+      eyebrow: { en: 'Quiz 4 · Adventures & Hobbies', vi: 'Câu đố 4 · Phiêu lưu & sở thích' },
       questions: [
         {
+          id: 'first-trip',
+          q: { en: 'Where was their first trip together?', vi: 'Chuyến đi đầu tiên của hai người là ở đâu?' },
+          answers: { en: ['Leavenworth', 'Lake Tahoe', 'Hà Giang', 'Solvang'], vi: ['Leavenworth', 'Hồ Tahoe', 'Hà Giang', 'Solvang'] }
+        },
+        {
+          id: 'long-distance',
           q: {
-            en: 'Every Valentine’s Day, Minh brings Thy flowers and lots of chocolate. What happens to the chocolate?',
-            vi: 'Mỗi dịp Valentine, Minh tặng Thy hoa và thật nhiều sô-cô-la. Số sô-cô-la đó đi đâu?'
+            en: 'During COVID they dated long distance between Seattle and Sunnyvale. For how long?',
+            vi: 'Mùa COVID, hai người yêu xa giữa Seattle và Sunnyvale. Trong bao lâu?'
           },
-          options: {
-            en: ['Thy finishes it in one night', 'Minh eats it all himself!', 'They freeze it for Christmas', 'They regift it to Tài'],
-            vi: ['Thy ăn hết trong một đêm', 'Minh tự ăn hết!', 'Cất tủ đông đến Giáng sinh', 'Đem tặng lại cho Tài']
-          },
-          answer: 1,
-          fact: {
-            en: 'Thy keeps the flowers and Minh happily handles the chocolate because our bride isn’t big on sweets!',
-            vi: 'Thy giữ hoa, còn Minh vui vẻ "xử lý" sô-cô-la vì cô dâu không mê đồ ngọt!'
+          answers: { en: ['A year and a half', 'A year', 'Three years', 'Five years'], vi: ['Một năm rưỡi', 'Một năm', 'Ba năm', 'Năm năm'] }
+        },
+        {
+          id: 'done-together',
+          q: { en: 'Which of these have Minh and Thy done together?', vi: 'Minh và Thy đã cùng nhau làm điều nào sau đây?' },
+          answers: {
+            en: ['Ran a big race', 'Went skydiving', 'Started a YouTube channel', 'Opened a stall at the flea market'],
+            vi: ['Chạy một giải đua lớn', 'Nhảy dù', 'Mở kênh YouTube', 'Mở sạp ở chợ đồ cũ']
           }
         },
         {
+          id: 'minh-hobby',
           q: {
-            en: 'Minh writes handmade love poems for Thy. What does Thy lovingly tease them as?',
-            vi: 'Minh hay tự làm thơ tình tặng Thy. Thy trìu mến trêu chúng là gì?'
+            en: 'Besides their shared hobbies, what does Minh love to do on his own?',
+            vi: 'Ngoài những sở thích chung, Minh thích tự mình làm gì?'
           },
-          options: {
-            en: ['Thơ "con cóc" (toad poems)', 'Shakespeare Remix', 'Minh’s Haiku Club', 'Secret Rap Lyrics'],
-            vi: ['Thơ "con cóc"', 'Shakespeare phiên bản mới', 'Câu lạc bộ Haiku của Minh', 'Lời rap bí mật']
+          answers: {
+            en: ['Woodworking', 'Playing games', 'Making memes', 'Getting distracted and getting into a new hobby'],
+            vi: ['Làm đồ gỗ', 'Chơi game', 'Làm meme', 'Bị xao nhãng rồi lao vào một sở thích mới']
           },
-          answer: 0,
-          fact: {
-            en: 'Thơ "con cóc"—maybe a little clumsy, but 100% sincere and from the heart!',
-            vi: 'Thơ "con cóc" — có thể hơi vụng về, nhưng chân thành 100% từ trái tim!'
-          }
-        },
-        {
-          q: {
-            en: 'Even though Thy skips most sweets, what chewy snack does she ACTUALLY love?',
-            vi: 'Dù không mê đồ ngọt, Thy THẬT SỰ thích món ăn vặt dẻo dai nào?'
-          },
-          options: {
-            en: ['Gummy Bears', 'Black licorice', 'Fruitcake', 'Mint candies'],
-            vi: ['Kẹo dẻo gấu', 'Kẹo cam thảo đen', 'Bánh trái cây', 'Kẹo bạc hà']
-          },
-          answer: 0,
-          fact: {
-            en: 'Gummy Bears! Chewy, colorful and always in Thy’s bag.',
-            vi: 'Kẹo dẻo gấu! Dẻo dai, nhiều màu và lúc nào cũng có trong túi của Thy.'
-          }
-        },
-        {
-          q: {
-            en: 'What crunchy sweet snack does Thy strictly AVOID?',
-            vi: 'Thy tuyệt đối TRÁNH món ngọt giòn nào?'
-          },
-          options: {
-            en: ['Boba tea', 'Soft mochi', 'Crunchy sweet things (like Oreos & Cookies!)', 'Savory bánh mì'],
-            vi: ['Trà sữa', 'Mochi mềm', 'Đồ ngọt giòn (như Oreo & bánh quy!)', 'Bánh mì mặn']
-          },
-          answer: 2,
-          fact: {
-            en: 'Oreos, cookies & waffle cones are a hard pass for our bride—crunchy sweets just aren’t her thing!',
-            vi: 'Oreo, bánh quy và ốc quế thì cô dâu xin kiếu — đồ ngọt giòn không phải gu của Thy!'
-          }
+          allCorrect: true,
+          fixed: true
         }
       ]
     },
-    ch4_dance: {
-      title: { en: 'Hit the Dance Floor', vi: 'Ra sàn nhảy thôi' },
-      eyebrow: { en: 'Quiz 4 · Swing Jazz & Finale', vi: 'Câu đố 4 · Swing jazz & màn kết' },
+    b5: {
+      title: { en: 'A Proposal & a Home', vi: 'Lời cầu hôn & tổ ấm' },
+      eyebrow: { en: 'Quiz 5 · A Proposal & a Home', vi: 'Câu đố 5 · Lời cầu hôn & tổ ấm' },
       questions: [
         {
+          id: 'ai-leaves',
           q: {
-            en: 'How did Minh and Thy’s romance really spark during that Thanksgiving trip in Washington, D.C.?',
-            vi: 'Tình yêu của Minh và Thy thật sự "bén lửa" thế nào trong chuyến đi Lễ Tạ ơn ở Washington, D.C.?'
+            en: 'Before the proposal trip, who promised Minh the fall leaves would be perfect?',
+            vi: 'Trước chuyến đi cầu hôn, ai đã hứa với Minh rằng lá mùa thu sẽ đẹp hoàn hảo?'
           },
-          options: {
-            en: [
-              'They got stuck in an elevator',
-              'Thy tagged along to watch a show at Minh’s dance event',
-              'They raced in a marathon',
-              'They bid on the same chair'
-            ],
-            vi: [
-              'Bị kẹt trong thang máy',
-              'Thy đi cùng Minh xem biểu diễn ở sự kiện nhảy',
-              'Cùng chạy marathon',
-              'Cùng đấu giá một chiếc ghế'
-            ]
+          answers: { en: ['AI', 'AI', 'AI', 'AI'], vi: ['AI', 'AI', 'AI', 'AI'] },
+          allCorrect: true,
+          fixed: true
+        },
+        {
+          id: 'proposal',
+          q: {
+            en: 'Minh proposed on a drive through the Blue Ridge Mountains in autumn 2025, timed for the fall leaves Thy loves. What happened?',
+            vi: 'Minh cầu hôn trong chuyến lái xe qua dãy núi Blue Ridge vào mùa thu 2025, canh đúng mùa lá đổi màu mà Thy yêu thích. Chuyện gì đã xảy ra?'
           },
-          answer: 1,
-          fact: {
-            en: 'Ever adventurous, Thy joined Minh at his dance event after dinner—and the rest is history!',
-            vi: 'Vốn ưa phiêu lưu, Thy đi cùng Minh đến sự kiện nhảy sau bữa tối — và phần còn lại đã là lịch sử!'
+          answers: {
+            en: ['They were too early: the leaves were still green', 'It snowed the whole drive', 'They got lost on the way', 'They were too late: the leaves had fallen'],
+            vi: ['Đến quá sớm: lá vẫn còn xanh', 'Tuyết rơi suốt chặng đường', 'Bị lạc đường', 'Đến quá muộn: lá đã rụng hết']
           }
         },
         {
-          q: {
-            en: 'What is the title of Minh & Thy’s First Dance song tonight?',
-            vi: 'Bài hát cho điệu nhảy đầu tiên của Minh & Thy tối nay tên là gì?'
-          },
-          options: {
-            en: ['Fly Me to the Moon', 'Mill House Stomp', 'All of Me', 'La Vie en Rose'],
-            vi: ['Fly Me to the Moon', 'Mill House Stomp', 'All of Me', 'La Vie en Rose']
-          },
-          answer: 1,
-          fact: {
-            en: 'Mill House Stomp by Jonathan Stout and his Campus Five—with live saxophone by Khôi earlier tonight!',
-            vi: 'Mill House Stomp của Jonathan Stout and his Campus Five — cùng tiếng saxophone trực tiếp của Khôi đầu buổi tối nay!'
+          id: 'renovate',
+          q: { en: 'How did they learn how to renovate their old house?', vi: 'Hai người học cách sửa căn nhà cũ của mình từ đâu?' },
+          answers: {
+            en: ['YouTube videos', 'AI', 'Lessons from Minh’s dad', 'A contractor who coached them'],
+            vi: ['Video trên YouTube', 'AI', 'Ba của Minh chỉ dạy', 'Một nhà thầu kèm cặp']
           }
         },
         {
-          q: {
-            en: 'During tonight’s Swing "Steal Jam," how do you jump in to dance with the bride or groom?',
-            vi: 'Trong màn "Steal Jam" swing tối nay, làm sao để nhảy cùng cô dâu hoặc chú rể?'
-          },
-          options: {
-            en: ['Shout "Snowball!"', 'Tap someone’s shoulder to "steal" their partner', 'Wait in a ticket line', 'Throw confetti first'],
-            vi: ['Hô to "Snowball!"', 'Vỗ vai ai đó để "cướp" bạn nhảy của họ', 'Xếp hàng lấy vé', 'Tung hoa giấy trước']
-          },
-          answer: 1,
-          fact: {
-            en: 'Tap a shoulder to steal a partner—followed by a Snowball dance until the whole floor is full!',
-            vi: 'Vỗ vai để cướp bạn nhảy — tiếp theo là màn Snowball cho đến khi cả sàn kín người!'
+          id: 'thy-home',
+          q: { en: 'And what does Thy love most at home?', vi: 'Còn ở nhà, Thy thích làm gì nhất?' },
+          answers: {
+            en: ['Cooking and gardening', 'Knitting and sewing', 'Reading and painting', 'Karaoke and K-dramas'],
+            vi: ['Nấu ăn và làm vườn', 'Đan len và may vá', 'Đọc sách và vẽ tranh', 'Hát karaoke và xem phim Hàn']
           }
         },
         {
-          q: {
-            en: 'What makes tonight’s December 25 celebration in Ho Chi Minh City extra unforgettable?',
-            vi: 'Điều gì khiến buổi tiệc 25/12 tối nay tại TP. Hồ Chí Minh càng khó quên?'
-          },
-          options: {
-            en: [
-              'It’s snowing in District 1',
-              'They combined 2 weddings into 1 Christmas celebration!',
-              'Everyone has to wear ski boots',
-              'It starts at 4:00 AM'
-            ],
-            vi: [
-              'Tuyết rơi ở Quận 1',
-              'Hai bạn gộp 2 đám cưới thành 1 buổi tiệc Giáng sinh!',
-              'Ai cũng phải mang giày trượt tuyết',
-              'Tiệc bắt đầu lúc 4 giờ sáng'
-            ]
-          },
-          answer: 1,
-          fact: {
-            en: 'Merry Christmas & congratulations Minh & Thy! Time for the finale: Swing Into It!',
-            vi: 'Giáng sinh an lành & chúc mừng Minh & Thy! Đến màn kết: Nhảy Swing Thôi!'
-          }
+          id: 'plants',
+          q: { en: 'How many plants does Thy have?', vi: 'Thy có bao nhiêu chậu cây?' },
+          answers: { en: ['A lot', 'A LOT', 'Too many', 'Not enough (says Thy)'], vi: ['Nhiều', 'NHIỀU LẮM', 'Quá nhiều', 'Chưa đủ (theo lời Thy)'] },
+          allCorrect: true,
+          fixed: true
         }
       ]
     }
   };
 
   // --------------------------------------------------------------------------
-  // THE ~5-MINUTE SHOW: 12 questions + 2 x 20s mini-games.
-  // Mini-game raw points are scaled so a strong run (`par`) is worth ~1000,
-  // which keeps games and quizzes (max 400 per question) roughly balanced.
+  // THE SHOW, in the sheet's order: quizzes between 5 mini-games, then the
+  // Hà Giang film as end credits. Mini-game raw points are scaled so a strong
+  // run (`par`) is worth ~1000, which keeps games and quizzes (max 400 per
+  // question) roughly balanced. `sec` is each game's own round length.
   // --------------------------------------------------------------------------
   const QUESTION_SEC = 10;
-  const FACT_AUTO_ADVANCE_MS = 4500;
-  const GAME_SEC = 20;
+  const FACT_AUTO_ADVANCE_MS = 2600;
 
   const SHOW_PLAN = [
-    { type: 'quiz', blockKey: 'ch1_vietnam', pick: [0, 1, 3] },
-    { type: 'quiz', blockKey: 'ch2_saigon', pick: [1, 2, 3] },
-    { type: 'cross3d', run: 'runCrossStreet3D', par: 800, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
-    { type: 'quiz', blockKey: 'ch3_snacks', pick: [1, 2, 3] },
-    { type: 'quiz', blockKey: 'ch4_dance', pick: [0, 1, 3] },
-    { type: 'rhythm3d', run: 'runRhythm3D', par: 3600, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } }
+    { type: 'game', run: 'runCrossStreet3D', sec: 20, par: 800, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
+    { type: 'quiz', blockKey: 'b1' },
+    { type: 'quiz', blockKey: 'b2' },
+    { type: 'game', run: 'runValentineSort3D', sec: 15, par: 2400, name: { en: 'His & Hers', vi: 'Quà của chàng, quà của nàng' } },
+    { type: 'quiz', blockKey: 'b3' },
+    { type: 'game', run: 'runRhythm3D', sec: 20, par: 3600, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } },
+    { type: 'quiz', blockKey: 'b4' },
+    { type: 'game', run: 'runWoodChop3DV2', sec: 22, par: 4000, name: { en: 'Timber!', vi: 'Timber!' } },
+    { type: 'quiz', blockKey: 'b5' },
+    { type: 'game', run: 'runGardenBloom3D', sec: 36, par: 3200, name: { en: 'Thy’s Garden Defense', vi: 'Thy Giữ Vườn' } }
   ];
-  const TOTAL_QUESTIONS = SHOW_PLAN.filter((r) => r.type === 'quiz').reduce((n, r) => n + r.pick.length, 0);
+  const quizCount = (r) => QUIZ_BLOCKS[r.blockKey].questions.length;
+  const TOTAL_QUESTIONS = SHOW_PLAN.filter((r) => r.type === 'quiz').reduce((n, r) => n + quizCount(r), 0);
+  const GAME_COUNT = SHOW_PLAN.filter((r) => r.type !== 'quiz').length;
+  const SHOW_MINUTES = Math.round(
+    (TOTAL_QUESTIONS * 12 + SHOW_PLAN.reduce((s, r) => s + (r.sec || 0), 0) + SHOW_PLAN.length * 8) / 60
+  );
+
 
   // --------------------------------------------------------------------------
   // UI TEXT
@@ -357,7 +238,7 @@
       brand: 'MINH & THY · WEDDING GAME',
       eyebrow: 'Christmas Reception Game',
       title: 'Minh & Thy<br />Wedding Game',
-      subtitle: `${TOTAL_QUESTIONS} quick questions about Minh & Thy and 2 mini-games — about 5 minutes. Your score is accuracy + speed, so answer right and answer fast!`,
+      subtitle: `${TOTAL_QUESTIONS} quick questions about Minh & Thy and ${GAME_COUNT} mini-games — about ${SHOW_MINUTES} minutes. Your score is accuracy + speed, so answer right and answer fast!`,
       liveBadge: (code) => `Live room ${code} · your score shows on the big screen`,
       practiceBadge: (code) => `Practice room ${code} · replay as often as you like`,
       nameLabel: 'Your name (shown on the big screen)',
@@ -393,14 +274,16 @@
       seeFinal: 'See my final score →',
       exit: 'Exit',
       nextGameDesc: (sec) => `${sec}-second mini-game`,
-      nextQuizDesc: (n) => `${n} questions · ${QUESTION_SEC}s each`,
+      nextQuizDesc: (n) => `${n} question${n === 1 ? '' : 's'} · ${QUESTION_SEC}s ${n === 1 ? '' : 'each'}`.trim(),
+      allRight: 'Trick question: every answer is right! 😄',
+      credits: '🎬 End credits: Hà Giang at sunset',
       doneBadge: 'Game complete!',
       accuracy: (c, n) => `${c}/${n} questions right`,
       speed: (s) => `${s}s average answer`,
       bestRank: [
-        [4200, 'Wedding Game Legend 🏆'],
-        [3000, 'Honorary Saigon Local 🌟'],
-        [1900, 'Certified Wedding Pro 🎉'],
+        [7000, 'Wedding Game Legend 🏆'],
+        [5000, 'Honorary Saigon Local 🌟'],
+        [3200, 'Certified Wedding Pro 🎉'],
         [0, 'Here for the Snacks & Vibes 🧋']
       ],
       liveBoard: (code) => `Room ${code} — live leaderboard`,
@@ -424,7 +307,7 @@
       brand: 'MINH & THY · TRÒ CHƠI',
       eyebrow: 'Trò chơi tiệc Giáng sinh',
       title: 'Minh & Thy<br />Trò Chơi Đám Cưới',
-      subtitle: `${TOTAL_QUESTIONS} câu hỏi nhanh về Minh & Thy và 2 trò chơi nhỏ — khoảng 5 phút. Điểm tính theo độ chính xác + tốc độ, nên hãy trả lời đúng và thật nhanh!`,
+      subtitle: `${TOTAL_QUESTIONS} câu hỏi nhanh về Minh & Thy và ${GAME_COUNT} trò chơi nhỏ — khoảng ${SHOW_MINUTES} phút. Điểm tính theo độ chính xác + tốc độ, nên hãy trả lời đúng và thật nhanh!`,
       liveBadge: (code) => `Phòng ${code} · điểm của bạn hiện trên màn hình lớn`,
       practiceBadge: (code) => `Phòng tập ${code} · chơi lại bao nhiêu lần cũng được`,
       nameLabel: 'Tên của bạn (hiện trên màn hình lớn)',
@@ -460,14 +343,16 @@
       seeFinal: 'Xem điểm cuối cùng →',
       exit: 'Thoát',
       nextGameDesc: (sec) => `Trò chơi nhỏ ${sec} giây`,
-      nextQuizDesc: (n) => `${n} câu hỏi · mỗi câu ${QUESTION_SEC} giây`,
+      nextQuizDesc: (n) => (n === 1 ? `1 câu hỏi · ${QUESTION_SEC} giây` : `${n} câu hỏi · mỗi câu ${QUESTION_SEC} giây`),
+      allRight: 'Câu đố mẹo: đáp án nào cũng đúng! 😄',
+      credits: '🎬 Phim kết: Hà Giang lúc hoàng hôn',
       doneBadge: 'Hoàn thành!',
       accuracy: (c, n) => `Đúng ${c}/${n} câu`,
       speed: (s) => `Trả lời trung bình ${s} giây`,
       bestRank: [
-        [4200, 'Huyền thoại trò chơi đám cưới 🏆'],
-        [3000, 'Dân Sài Gòn danh dự 🌟'],
-        [1900, 'Khách mời chuyên nghiệp 🎉'],
+        [7000, 'Huyền thoại trò chơi đám cưới 🏆'],
+        [5000, 'Dân Sài Gòn danh dự 🌟'],
+        [3200, 'Khách mời chuyên nghiệp 🎉'],
         [0, 'Đến vì đồ ăn & không khí 🧋']
       ],
       liveBoard: (code) => `Phòng ${code} — bảng xếp hạng trực tiếp`,
@@ -529,7 +414,7 @@
   // ?fast=1 shortens timers for quick test runs (practice rooms / solo only).
   const FAST = params.get('fast') === '1' && (!state.roomCode || isPractice(state.roomCode));
   const Q_SEC = FAST ? 4 : QUESTION_SEC;
-  const G_SEC = FAST ? 4 : GAME_SEC;
+  const gameSec = (round) => (FAST ? 4 : round.sec || 20);
   const FACT_MS = FAST ? 400 : FACT_AUTO_ADVANCE_MS;
 
   function t(key, ...args) {
@@ -582,7 +467,7 @@
   }
 
   function runKey(code) {
-    return `minhThyGameRun_v2_${code || 'solo'}`;
+    return `minhThyGameRun_v3_${code || 'solo'}`;
   }
 
   function loadRun() {
@@ -591,7 +476,7 @@
     if (!store) return null;
     try {
       const run = JSON.parse(store.getItem(runKey(state.roomCode)) || 'null');
-      return run && run.v === 2 ? run : null;
+      return run && run.v === 3 ? run : null;
     } catch (_) {
       return null;
     }
@@ -908,7 +793,8 @@
   // --------------------------------------------------------------------------
   function newRun(mode, room, playerId, name) {
     return {
-      v: 2,
+      v: 3,
+      seed: Math.floor(Math.random() * 1e9),
       mode,
       room: room || '',
       playerId: playerId || '',
@@ -1019,8 +905,9 @@
   // --------------------------------------------------------------------------
   // ROUND FLOW
   // --------------------------------------------------------------------------
-  function waitFor3DPack(callback) {
-    if (window.Wedding3DGames) {
+  function waitFor3DPack(fnName, callback) {
+    const ready = () => window.Wedding3DGames && typeof window.Wedding3DGames[fnName] === 'function';
+    if (ready()) {
       callback(window.Wedding3DGames);
       return;
     }
@@ -1029,7 +916,7 @@
     let tries = 0;
     const poll = setInterval(() => {
       tries++;
-      if (window.Wedding3DGames) {
+      if (ready()) {
         clearInterval(poll);
         callback(window.Wedding3DGames);
       } else if (tries > 150) {
@@ -1066,14 +953,14 @@
       playTone,
       registerCleanup,
       lang: state.lang,
-      duration: G_SEC,
+      duration: gameSec(round),
       finishRound: (raw, summary) => {
         const pts = Math.max(0, Math.round(((Number(raw) || 0) * 1000) / round.par));
         completeRound(pts, summary);
       },
       onExit: exitToLobby
     };
-    waitFor3DPack((g) => g[round.run](stage, ctx3d));
+    waitFor3DPack(round.run, (g) => g[round.run](stage, ctx3d));
   }
 
   function completeRound(points, summary) {
@@ -1109,7 +996,7 @@
     const next = SHOW_PLAN[run.roundIndex];
     $('#inter-next-title').textContent = roundName(next);
     $('#inter-next-desc').textContent =
-      next.type === 'quiz' ? t('nextQuizDesc', next.pick.length) : t('nextGameDesc', G_SEC);
+      next.type === 'quiz' ? t('nextQuizDesc', quizCount(next)) : t('nextGameDesc', gameSec(next));
     $('#btn-next-round').textContent = t('continue');
     updateHud();
     showView('view-intermission');
@@ -1123,7 +1010,25 @@
   function runQuizRound(stage, round) {
     const run = state.run;
     const block = QUIZ_BLOCKS[round.blockKey];
-    const questions = round.pick.map((i) => block.questions[i]);
+    const questions = block.questions.map((item) => {
+      // answers: correct one first in the bank, shuffled per player (stable on resume)
+      const order = [0, 1, 2, 3];
+      if (!item.fixed) {
+        let h = (run.seed || 1) >>> 0;
+        for (const ch of item.id) h = (Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0) + 1;
+        for (let i = order.length - 1; i > 0; i--) {
+          h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+          const j = h % (i + 1);
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+      }
+      return {
+        q: item.q,
+        options: { en: order.map((k) => item.answers.en[k]), vi: order.map((k) => item.answers.vi[k]) },
+        answer: order.indexOf(0),
+        allCorrect: !!item.allCorrect
+      };
+    });
 
     if (!run.quiz || run.quiz.round !== run.roundIndex) {
       run.quiz = { round: run.roundIndex, qIdx: 0, points: 0, correct: 0, streak: 0, inQuestion: null };
@@ -1205,7 +1110,7 @@
         clearInterval(timerId);
         const elapsedMs = Math.min(Q_SEC * 1000, performance.now() - startMs);
         const remaining = Math.max(0, Q_SEC - elapsedMs / 1000);
-        const isCorrect = chosenIdx === item.answer;
+        const isCorrect = chosenIdx !== -1 && (item.allCorrect || chosenIdx === item.answer);
         let earned = 0;
 
         run.answered++;
@@ -1231,7 +1136,7 @@
 
         $$('.quiz-opt', stage).forEach((btn, idx) => {
           btn.disabled = true;
-          if (idx === item.answer) btn.classList.add('is-correct');
+          if (idx === item.answer || item.allCorrect) btn.classList.add('is-correct');
           else if (idx === chosenIdx) btn.classList.add('is-wrong');
           else btn.classList.add('is-dim');
         });
@@ -1242,7 +1147,7 @@
           <strong>${escapeHtml(
             chosenIdx === -1 ? t('timesUp') : isCorrect ? t('correct', earned, (elapsedMs / 1000).toFixed(1)) : t('wrong')
           )}</strong>
-          <p>${escapeHtml(L(item.fact))}</p>
+          ${item.allCorrect ? `<p>${escapeHtml(t('allRight'))}</p>` : ''}
         `;
 
         $('#q-next-wrap', stage).hidden = false;
@@ -1309,6 +1214,11 @@
 
     const isLive = run.mode === 'live';
     const canReplay = !isLive || isPractice(run.room);
+    const creditsBtn = $('#btn-credits');
+    if (creditsBtn) {
+      creditsBtn.textContent = t('credits');
+      creditsBtn.href = `ha-giang.html?lang=${state.lang}`;
+    }
     const againBtn = $('#btn-play-again');
     againBtn.hidden = !canReplay;
     againBtn.textContent = isLive ? t('practiceAgain') : t('playAgain');
