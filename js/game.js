@@ -231,6 +231,13 @@
   // question) roughly balanced. `sec` is each game's own round length.
   // --------------------------------------------------------------------------
   const QUESTION_SEC = 10;
+  // SCORING (normalised): a question is worth up to 100, a mini-game up to 200 (= 2 questions).
+  // Question: right = 100 × speed. Speed is 1.0 for the first GRACE seconds (time to read),
+  // then slides down to 0.5 at the buzzer, so knowing the answer always beats being fast.
+  // Wrong or timed out = 0. Mini-game: 200 × min(1, raw / par). Ties: less total answer time wins.
+  const Q_MAX = 100;
+  const GAME_MAX = 200;
+  const GRACE_SEC = 2;
   const FACT_AUTO_ADVANCE_MS = 2600;
 
   const SHOW_PLAN = [
@@ -249,6 +256,8 @@
   const quizCount = (r) => QUIZ_BLOCKS[r.blockKey].questions.length;
   const TOTAL_QUESTIONS = SHOW_PLAN.filter((r) => r.type === 'quiz').reduce((n, r) => n + quizCount(r), 0);
   const GAME_COUNT = SHOW_PLAN.filter((r) => r.type !== 'quiz').length;
+  const MAX_SCORE = TOTAL_QUESTIONS * Q_MAX + GAME_COUNT * GAME_MAX;
+  const roundMax = (r) => (r.type === 'quiz' ? quizCount(r) * Q_MAX : GAME_MAX);
   const SHOW_MINUTES = Math.round(
     (TOTAL_QUESTIONS * 12 + SHOW_PLAN.reduce((s, r) => s + (r.sec || 0), 0) + SHOW_PLAN.length * 8) / 60
   );
@@ -264,7 +273,7 @@
       brand: 'MINH & THY · WEDDING GAME',
       eyebrow: 'Christmas Reception Game',
       title: 'Minh & Thy<br />Wedding Game',
-      subtitle: `${TOTAL_QUESTIONS} quick questions about Minh & Thy and ${GAME_COUNT} mini-games — about ${SHOW_MINUTES} minutes. Your score is accuracy + speed, so answer right and answer fast!`,
+      subtitle: `${TOTAL_QUESTIONS} quick questions about Minh & Thy and ${GAME_COUNT} mini-games — about ${SHOW_MINUTES} minutes. Each question is worth up to ${Q_MAX} points (right and fast), each mini-game up to ${GAME_MAX}.`,
       liveBadge: (code) => `Live room ${code} · your score shows on the big screen`,
       practiceBadge: (code) => `Practice room ${code} · replay as often as you like`,
       nameLabel: 'Your name (shown on the big screen)',
@@ -320,10 +329,11 @@
       doneBadge: 'Game complete!',
       accuracy: (c, n) => `${c}/${n} questions right`,
       speed: (s) => `${s}s average answer`,
+      outOf: (m) => `out of ${m}`,
       bestRank: [
-        [7000, 'Wedding Game Legend 🏆'],
-        [5000, 'Honorary Saigon Local 🌟'],
-        [3200, 'Certified Wedding Pro 🎉'],
+        [2000, 'Wedding Game Legend 🏆'],
+        [1500, 'Honorary Saigon Local 🌟'],
+        [1000, 'Certified Wedding Pro 🎉'],
         [0, 'Here for the Snacks & Vibes 🧋']
       ],
       liveBoard: (code) => `Room ${code} — live leaderboard`,
@@ -347,7 +357,7 @@
       brand: 'MINH & THY · TRÒ CHƠI',
       eyebrow: 'Trò chơi tiệc Giáng sinh',
       title: 'Minh & Thy<br />Trò Chơi Đám Cưới',
-      subtitle: `${TOTAL_QUESTIONS} câu hỏi nhanh về Minh & Thy và ${GAME_COUNT} trò chơi nhỏ — khoảng ${SHOW_MINUTES} phút. Điểm tính theo độ chính xác + tốc độ, nên hãy trả lời đúng và thật nhanh!`,
+      subtitle: `${TOTAL_QUESTIONS} câu hỏi nhanh về Minh & Thy và ${GAME_COUNT} trò chơi nhỏ — khoảng ${SHOW_MINUTES} phút. Mỗi câu hỏi tối đa ${Q_MAX} điểm (đúng và nhanh), mỗi trò chơi nhỏ tối đa ${GAME_MAX} điểm.`,
       liveBadge: (code) => `Phòng ${code} · điểm của bạn hiện trên màn hình lớn`,
       practiceBadge: (code) => `Phòng tập ${code} · chơi lại bao nhiêu lần cũng được`,
       nameLabel: 'Tên của bạn (hiện trên màn hình lớn)',
@@ -403,10 +413,11 @@
       doneBadge: 'Hoàn thành!',
       accuracy: (c, n) => `Đúng ${c}/${n} câu`,
       speed: (s) => `Trả lời trung bình ${s} giây`,
+      outOf: (m) => `trên tổng ${m}`,
       bestRank: [
-        [7000, 'Huyền thoại trò chơi đám cưới 🏆'],
-        [5000, 'Dân Sài Gòn danh dự 🌟'],
-        [3200, 'Khách mời chuyên nghiệp 🎉'],
+        [2000, 'Huyền thoại trò chơi đám cưới 🏆'],
+        [1500, 'Dân Sài Gòn danh dự 🌟'],
+        [1000, 'Khách mời chuyên nghiệp 🎉'],
         [0, 'Đến vì đồ ăn & không khí 🧋']
       ],
       liveBoard: (code) => `Phòng ${code} — bảng xếp hạng trực tiếp`,
@@ -521,7 +532,7 @@
   }
 
   function runKey(code) {
-    return `minhThyGameRun_v3_${code || 'solo'}`;
+    return `minhThyGameRun_v4_${code || 'solo'}`;
   }
 
   function loadRun() {
@@ -530,7 +541,7 @@
     if (!store) return null;
     try {
       const run = JSON.parse(store.getItem(runKey(state.roomCode)) || 'null');
-      return run && run.v === 3 ? run : null;
+      return run && run.v === 4 ? run : null;
     } catch (_) {
       return null;
     }
@@ -695,6 +706,7 @@
       status: run.done ? 'done' : 'playing',
       correct: run.correct,
       answered: run.answered,
+      answerMs: Math.round(run.answerMsSum),
       finishedAt: run.done ? run.finishedAt : null,
       lang: state.lang,
       updatedAt: Date.now()
@@ -848,7 +860,7 @@
   // --------------------------------------------------------------------------
   function newRun(mode, room, playerId, name) {
     return {
-      v: 3,
+      v: 4,
       seed: Math.floor(Math.random() * 1e9),
       mode,
       room: room || '',
@@ -1010,7 +1022,7 @@
       lang: state.lang,
       duration: gameSec(round),
       finishRound: (raw, summary) => {
-        const pts = Math.max(0, Math.round(((Number(raw) || 0) * 1000) / round.par));
+        const pts = Math.round(GAME_MAX * Math.min(1, Math.max(0, Number(raw) || 0) / round.par));
         completeRound(pts, summary);
       },
       onExit: exitToLobby
@@ -1045,9 +1057,10 @@
       return;
     }
 
-    if (points >= 900) fireConfetti(50);
+    const great = points >= roundMax(round) * 0.9;
+    if (great) fireConfetti(50);
     $('#inter-badge').textContent = roundName(round);
-    $('#inter-title').textContent = round.outro ? L(round.outro) : points >= 900 ? t('great') : points > 0 ? t('nice') : t('roundDone');
+    $('#inter-title').textContent = round.outro ? L(round.outro) : great ? t('great') : points > 0 ? t('nice') : t('roundDone');
     $('#inter-points').textContent = `+${fmt(points)} ${t('ptsShort')}`;
     $('#inter-summary').textContent = summary || '';
     $('#inter-total').textContent = t('total', fmt(run.totalScore));
@@ -1170,7 +1183,9 @@
         locked = true;
         clearInterval(timerId);
         const elapsedMs = Math.min(Q_SEC * 1000, performance.now() - startMs);
-        const remaining = Math.max(0, Q_SEC - elapsedMs / 1000);
+        const grace = FAST ? 0.5 : GRACE_SEC;
+        const late = Math.min(1, Math.max(0, (elapsedMs / 1000 - grace) / (Q_SEC - grace)));
+        const speed = 1 - 0.5 * late;
         const isCorrect = chosenIdx !== -1 && (item.allCorrect || chosenIdx === item.answer);
         let earned = 0;
 
@@ -1179,7 +1194,7 @@
         else run.answerMsSum += Q_SEC * 1000;
 
         if (isCorrect) {
-          earned = 200 + Math.round((remaining / Q_SEC) * 200);
+          earned = Math.round(Q_MAX * speed);
           qs.points += earned;
           qs.correct++;
           qs.streak++;
@@ -1395,6 +1410,7 @@
 
     $('#podium-badge').textContent = t('doneBadge');
     $('#podium-score').textContent = `${fmt(run.totalScore)} ${t('ptsShort')}`;
+    $('#podium-max').textContent = t('outOf', fmt(MAX_SCORE));
     const title = (t('bestRank').find(([min]) => run.totalScore >= min) || [0, ''])[1];
     $('#podium-rank').textContent = `${run.name} — ${title}`;
     const avg = run.answered ? (run.answerMsSum / run.answered / 1000).toFixed(1) : '–';
@@ -1431,7 +1447,7 @@
       $('#podium-lb-hint').textContent = t('globalHint');
       if (!run.highscoreSaved && Sync) {
         try {
-          highscoreRows = await Sync.submitHighScore('wedding_game', run.name, run.totalScore);
+          highscoreRows = await Sync.submitHighScore('wedding_game_v2', run.name, run.totalScore);
           run.highscoreSaved = true;
           saveRun();
         } catch (_) {
@@ -1439,7 +1455,7 @@
         }
       } else if (!highscoreRows && Sync) {
         try {
-          highscoreRows = await Sync.getHighScores('wedding_game');
+          highscoreRows = await Sync.getHighScores('wedding_game_v2');
         } catch (_) {
           highscoreRows = [];
         }

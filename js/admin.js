@@ -226,7 +226,7 @@
     if (!Sync) return;
     const el = $('#hs-list');
     try {
-      const rows = await Sync.getHighScores('wedding_game');
+      const rows = await Sync.getHighScores('wedding_game_v2');
       el.innerHTML = rows.length
         ? rows
             .map((r) => `<li><span>${escapeHtml(r.name)}</span><strong>${(r.score || 0).toLocaleString()}</strong></li>`)
@@ -239,7 +239,7 @@
 
   async function clearHighScores() {
     if (!window.confirm('Clear all solo high scores?')) return;
-    await Sync.clearHighScores('wedding_game');
+    await Sync.clearHighScores('wedding_game_v2');
     loadHighScores();
   }
 

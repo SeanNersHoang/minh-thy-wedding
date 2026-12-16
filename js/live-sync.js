@@ -388,7 +388,10 @@
       if ((b.totalScore || 0) !== (a.totalScore || 0)) {
         return (b.totalScore || 0) - (a.totalScore || 0);
       }
-      // Same score: whoever finished first ranks higher
+      // Same score: less total time answering questions ranks higher, then whoever finished first
+      const am = a.answerMs == null ? Infinity : a.answerMs;
+      const bm = b.answerMs == null ? Infinity : b.answerMs;
+      if (am !== bm) return am - bm;
       const af = a.finishedAt || Infinity;
       const bf = b.finishedAt || Infinity;
       if (af !== bf) return af - bf;
