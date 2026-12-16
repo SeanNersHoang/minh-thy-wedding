@@ -114,7 +114,7 @@ function makeAxeSwing(lumber, axePivot, body) {
       if (body) {
         body.rotation.z = -lean + (body.userData.twitch || 0);
         body.rotation.y = bodyBase.ry + twist;
-        body.position.y = bodyBase.y - crouch * 0.6;
+        body.position.y = bodyBase.y - crouch * 0.6 + (body.userData.lift || 0);
         const bs = (body.userData.baseScale || bodyBase.s) * (body.userData.pop || 1);
         body.scale.set(bs * (1 + crouch * 0.6), bs * (1 - crouch), bs * (1 + crouch * 0.6));
       }
@@ -272,10 +272,11 @@ function makeMinhMood(chibi, axe, opts = {}) {
   //   4 · 30 logs  BERSERK         a 0.8 s charge-up (hair shoots up, aura swells, shaking) then the flash
   //   5 · 40 logs "overdrive"      a taller red aura, steam jets, white-hot axe, embers
   const RAMP = (opts.kind || 'berserk') === 'berserk';
-  const RAMP_AT = [26, 28, 30, 32, 42]; // twitch, losing it, about to blow, BERSERK, overdrive
+  // twitch, losing it, about to blow, BERSERK, overdrive, possessed, DEMON (wings + claws), inferno
+  const RAMP_AT = [26, 28, 30, 32, 42, 48, 54, 62];
   let stage = 0;
   let charge = -1;
-  const K = { flush: 0, steam: 0, top: 0, brows: 0, eyes: 0, spikes: 0, aura: 0, heat: 0, twitch: 0, ember: 0 };
+  const K = { flush: 0, steam: 0, top: 0, brows: 0, eyes: 0, spikes: 0, aura: 0, heat: 0, twitch: 0, ember: 0, horns: 0, demon: 0, wings: 0, hover: 0, fire: 0 };
   const T = Object.assign({}, K);
   let rig = null;
   function buildRig() {
@@ -364,6 +365,103 @@ function makeMinhMood(chibi, axe, opts = {}) {
       chibi.add(m);
       r.embers.push({ m, a: (i / 9) * Math.PI * 2, y: Math.random() });
     }
+    // ---- demon parts (phases 6–8), hidden until then ----
+    const hornMat = std(0x3a0d10, 0x6a0a0a, 0.5);
+    r.horns = [];
+    [-1, 1].forEach((sd) => {
+      const g = new THREE.Group();
+      g.position.set(sd * 0.25, headY + 0.36, 0.06);
+      g.rotation.z = -sd * 0.45;
+      const base = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 10), hornMat);
+      base.position.y = 0.2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.26, 10), hornMat);
+      tip.position.set(sd * 0.12, 0.47, 0);
+      tip.rotation.z = -sd * 0.7;
+      g.add(base, tip);
+      g.scale.setScalar(0.001);
+      chibi.add(g);
+      r.horns.push(g);
+    });
+    const tail = new THREE.Group();
+    const tailSeg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.55, 6), hornMat);
+    tailSeg.position.y = 0.27;
+    const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.16, 4), std(0x8e0f16, 0x5a0008, 0.4));
+    tailTip.position.y = 0.6;
+    tail.add(tailSeg, tailTip);
+    tail.position.set(0, 0.55, -0.22);
+    tail.rotation.x = -1.0;
+    tail.scale.setScalar(0.001);
+    chibi.add(tail);
+    r.tail = tail;
+    // bat wings: a membrane with finger bones, opening out from his back
+    const ws = new THREE.Shape();
+    ws.moveTo(0, 0);
+    ws.lineTo(0.22, 0.32);
+    ws.lineTo(0.52, 0.5);
+    ws.lineTo(0.88, 0.48);
+    ws.lineTo(0.78, 0.3);
+    ws.lineTo(0.7, 0.32);
+    ws.lineTo(0.6, 0.12);
+    ws.lineTo(0.5, 0.15);
+    ws.lineTo(0.4, -0.02);
+    ws.lineTo(0.28, 0.02);
+    ws.lineTo(0.16, -0.12);
+    ws.lineTo(0, 0);
+    const wingGeo = new THREE.ShapeGeometry(ws);
+    const membrane = std(0x4a0c14, 0x2a0006, 0.4);
+    membrane.side = THREE.DoubleSide;
+    r.wings = [];
+    [-1, 1].forEach((sd) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(sd * 0.1, 1.02, -0.2);
+      const w = new THREE.Mesh(wingGeo, membrane);
+      w.scale.set(sd * 1.9, 1.9, 1);
+      pivot.add(w);
+      [[0.22, 0.32], [0.52, 0.5], [0.88, 0.48]].forEach(([x, y]) => {
+        const len = Math.hypot(x, y) * 1.9;
+        const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.024, len, 5), hornMat);
+        bone.position.set((sd * x * 1.9) / 2, (y * 1.9) / 2, 0.005);
+        bone.rotation.z = -Math.atan2(sd * x, y);
+        pivot.add(bone);
+      });
+      pivot.scale.setScalar(0.001);
+      chibi.add(pivot);
+      r.wings.push({ pivot, sd });
+    });
+    // claws, swapped in for the axe at phase 7
+    const claw = new THREE.Group();
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), std(0x7a141c, 0x3a0006, 0.3));
+    palm.position.y = 0.62;
+    claw.add(palm);
+    for (let i = 0; i < 4; i++) {
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.42, 6), std(0x15090a, 0x3a0006, 0.3));
+      c.position.set(-0.075 + i * 0.05, 0.86, (i % 2) * 0.02);
+      c.rotation.z = -0.25 + i * 0.05;
+      claw.add(c);
+    }
+    claw.visible = false;
+    axe.pivot.add(claw);
+    r.claw = claw;
+    // flames licking around his feet (inferno)
+    r.fire = [];
+    for (let i = 0; i < 6; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flame, color: 0xff5a1a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      const a = (i / 6) * Math.PI * 2;
+      sp.position.set(Math.cos(a) * 0.3, 0.2, Math.sin(a) * 0.3);
+      chibi.add(sp);
+      r.fire.push({ sp, ph: Math.random() * 6 });
+    }
+    // materials that turn demonic (cloned so other Minhs are untouched)
+    r.skin = [];
+    r.shirt = [];
+    chibi.traverse((o) => {
+      if (!o.isMesh || !o.material || !o.material.color) return;
+      const hex = o.material.color.getHex();
+      if (hex === 0xf6c596 || hex === 0xf7f6f2) {
+        o.material = o.material.clone();
+        (hex === 0xf6c596 ? r.skin : r.shirt).push({ m: o.material, from: new THREE.Color(hex) });
+      }
+    });
     return r;
   }
   const PHASES = [
@@ -372,7 +470,13 @@ function makeMinhMood(chibi, axe, opts = {}) {
     { flush: 0.3, steam: 0.55, top: 0, brows: 0.5, eyes: 0, spikes: 0.3, aura: 0, heat: 0.15, twitch: 0.6, ember: 0 },
     { flush: 0.45, steam: 0.8, top: 0.3, brows: 1, eyes: 0.55, spikes: 0.65, aura: 0.3, heat: 0.45, twitch: 0.85, ember: 0 },
     { flush: 0.55, steam: 1, top: 1, brows: 1, eyes: 1, spikes: 1, aura: 1, heat: 0.75, twitch: 1, ember: 0 },
-    { flush: 0.62, steam: 1.35, top: 1.4, brows: 1, eyes: 1.2, spikes: 1.15, aura: 1.5, heat: 1, twitch: 1.2, ember: 1 }
+    { flush: 0.62, steam: 1.35, top: 1.4, brows: 1, eyes: 1.2, spikes: 1.15, aura: 1.5, heat: 1, twitch: 1.2, ember: 1 },
+    // 6 · possessed: horns push through his hair, his skin and shirt darken to red, his eyes turn red, a tail
+    { flush: 0.4, steam: 1.1, top: 1.2, brows: 1, eyes: 1.2, spikes: 1.15, aura: 1.6, heat: 1, twitch: 1, ember: 1.2, horns: 1, demon: 0.6, wings: 0, hover: 0, fire: 0 },
+    // 7 · DEMON: bat wings burst open, he throws the axe away and rips into the wood with his claws
+    { flush: 0.2, steam: 0.8, top: 0.8, brows: 1, eyes: 1.3, spikes: 1.2, aura: 1.8, heat: 1, twitch: 0.7, ember: 1.5, horns: 1.15, demon: 1, wings: 1, hover: 0, fire: 0 },
+    // 8 · inferno: he hovers off the ground on beating wings, flames lick around his feet
+    { flush: 0.2, steam: 0.8, top: 0.8, brows: 1, eyes: 1.4, spikes: 1.25, aura: 2.1, heat: 1, twitch: 0.5, ember: 2, horns: 1.25, demon: 1, wings: 1.15, hover: 1, fire: 1 }
   ];
   function setStage(s) {
     if (s <= stage) return;
@@ -392,6 +496,46 @@ function makeMinhMood(chibi, axe, opts = {}) {
       api.transformed = true;
       api.manic = true;
       api.kind = kind = 'berserk';
+    }
+    if (s === 7) {
+      // he tosses the axe away (it spins off into the forest) and uses his claws
+      api.claws = true;
+      const world = chibi.parent && chibi.parent.parent;
+      if (world) {
+        const thrown = new THREE.Group();
+        [axe.handle, axe.blade].forEach((src) => thrown.add(src.clone()));
+        axe.pivot.updateMatrixWorld(true);
+        axe.pivot.matrixWorld.decompose(thrown.position, thrown.quaternion, thrown.scale);
+        world.add(thrown);
+        let life = 0;
+        const v = new THREE.Vector3(-2.5, 7, -3);
+        extras.push((dt2) => {
+          if (!thrown.parent) return;
+          life += dt2;
+          v.y -= 18 * dt2;
+          thrown.position.addScaledVector(v, dt2);
+          thrown.rotation.z += dt2 * 14;
+          if (life > 1.6) world.remove(thrown);
+        });
+      }
+      axe.handle.visible = false;
+      axe.blade.visible = false;
+      rig.claw.visible = true;
+      // the swoosh turns into three red claw marks
+      const lumberG = chibi.parent;
+      if (lumberG) {
+        lumberG.children.forEach((c) => {
+          if (c.isMesh && c.geometry && c.geometry.type === 'RingGeometry') {
+            c.material.color.setHex(0xff2a2a);
+            [-0.12, 0.12].forEach((dz) => {
+              const m = c.clone();
+              m.material = c.material;
+              m.scale.setScalar(1 + dz);
+              lumberG.add(m);
+            });
+          }
+        });
+      }
     }
     if (opts.onStage) opts.onStage(s);
   }
@@ -442,7 +586,31 @@ function makeMinhMood(chibi, axe, opts = {}) {
       const flicker = stage === 3 ? (Math.sin(t * 13 + a.ph) > 0.2 ? 1 : 0.15) : 1;
       a.sp.material.opacity = Math.min(0.6, K.aura * 0.45) * flicker * (0.85 + Math.sin(t * 13 + a.ph) * 0.15);
       a.sp.material.color.setHex(stage >= 5 ? 0xff4422 : 0xff7a3a);
+      if (K.demon > 0.01) a.sp.material.color.lerp(new THREE.Color(0x9e0016), Math.min(1, K.demon));
     });
+    if (K.horns > 0.01 || K.demon > 0.01 || K.wings > 0.01) {
+      // horns and tail grow, skin and shirt redden, eyes turn red
+      rig.horns.forEach((h) => h.scale.setScalar(Math.max(0.001, K.horns)));
+      rig.tail.scale.setScalar(Math.max(0.001, K.horns));
+      rig.tail.rotation.z = Math.sin(t * 3) * 0.4;
+      rig.skin.forEach((o) => o.m.color.copy(o.from).lerp(new THREE.Color(0xc4473a), K.demon * 0.8));
+      rig.shirt.forEach((o) => o.m.color.copy(o.from).lerp(new THREE.Color(0x2a1216), K.demon));
+      rig.glow.forEach((g) => g.material.color.lerp(new THREE.Color(0xff2a1a), Math.min(1, K.demon) * 0.2));
+      // wings open out, then beat (faster when hovering)
+      rig.wings.forEach((w) => {
+        w.pivot.scale.setScalar(Math.max(0.001, K.wings));
+        const beat = Math.sin(t * (5 + K.hover * 5)) * (0.25 + K.hover * 0.2);
+        w.pivot.rotation.y = w.sd * (0.55 + beat);
+        w.pivot.rotation.z = w.sd * 0.15;
+      });
+      chibi.userData.lift = K.hover * (0.45 + Math.sin(t * (5 + K.hover * 5)) * 0.08);
+      rig.fire.forEach((f) => {
+        const fl = 1 + Math.sin(t * 11 + f.ph) * 0.2;
+        f.sp.scale.set(0.5 * (2 - fl), 0.9 * fl, 1);
+        f.sp.position.y = 0.3 - chibi.userData.lift * 0.6;
+        f.sp.material.opacity = K.fire * 0.6;
+      });
+    }
     rig.embers.forEach((e, i) => {
       const a = e.a + t * 2.4;
       e.y = (e.y + dt * 0.5) % 1;
@@ -1306,6 +1474,29 @@ export function runWoodChop3D(stage, ctx) {
       shell.fx.tint('rgba(255,60,0,0.18)');
       shake = 0.4;
     }
+    if (st === 6) {
+      // possessed: a deep rumble, the light turns red
+      shell.fx.sound.drum();
+      shell.fx.sound.boom();
+      shell.fx.tint('rgba(150,0,10,0.2)');
+      shake = 0.3;
+    }
+    if (st === 7) {
+      // DEMON: wings burst open with a crack of thunder and a villain's laugh
+      shell.fx.flash('rgba(160,0,20,0.6)', 500);
+      shell.fx.sound.explosion();
+      setTimeout(() => shell.fx.sound.cackle(), 300);
+      shell.fx.tint('rgba(110,0,20,0.26)');
+      shake = 0.7;
+    }
+    if (st === 8) {
+      // inferno: he lifts off the ground in a burst of fire
+      shell.fx.flash('rgba(255,120,20,0.55)', 400);
+      shell.fx.sound.boom();
+      setTimeout(() => shell.fx.sound.cackle(), 250);
+      shell.fx.tint('rgba(120,10,0,0.32)');
+      shake = 0.6;
+    }
   }
   // spinning stars over Minh's head after a branch bonk
   const dizzy = makeDizzyStars(0.45);
@@ -1452,8 +1643,14 @@ export function runWoodChop3D(stage, ctx) {
       particles.burst(new THREE.Vector3(side * 0.95, 1.5, 0.35), 0xff8a1c, mult >= 3 ? 12 : 6);
     }
     setAxeGlow(mult);
-    shell.fx.sound.chop();
-    setTimeout(() => shell.fx.sound.whoosh(0.22), 40);
+    if (mood.claws) {
+      // claws rip into the wood instead
+      shell.fx.sound.swish();
+      shell.fx.sound.crunch();
+    } else {
+      shell.fx.sound.chop();
+      setTimeout(() => shell.fx.sound.whoosh(0.22), 40);
+    }
     if (combo > 0 && combo % 8 === 0) {
       shell.fx.sound.chime(mult);
       shell.fx.setIcon('🔥', mult);
@@ -1786,6 +1983,29 @@ export function runWoodChop3DV2(stage, ctx) {
       shell.fx.tint('rgba(255,60,0,0.18)');
       shake = 0.4;
     }
+    if (st === 6) {
+      // possessed: a deep rumble, the light turns red
+      shell.fx.sound.drum();
+      shell.fx.sound.boom();
+      shell.fx.tint('rgba(150,0,10,0.2)');
+      shake = 0.3;
+    }
+    if (st === 7) {
+      // DEMON: wings burst open with a crack of thunder and a villain's laugh
+      shell.fx.flash('rgba(160,0,20,0.6)', 500);
+      shell.fx.sound.explosion();
+      setTimeout(() => shell.fx.sound.cackle(), 300);
+      shell.fx.tint('rgba(110,0,20,0.26)');
+      shake = 0.7;
+    }
+    if (st === 8) {
+      // inferno: he lifts off the ground in a burst of fire
+      shell.fx.flash('rgba(255,120,20,0.55)', 400);
+      shell.fx.sound.boom();
+      setTimeout(() => shell.fx.sound.cackle(), 250);
+      shell.fx.tint('rgba(120,10,0,0.32)');
+      shake = 0.6;
+    }
   }
   const dizzy = makeDizzyStars(0.45);
   scene.add(dizzy);
@@ -2006,8 +2226,14 @@ export function runWoodChop3DV2(stage, ctx) {
     particles.burst(new THREE.Vector3(T.x + side * 0.75, 1.1, 0.3), mult >= 2 ? 0xf5d27a : 0xe3b882, mult >= 2 ? 12 : 7);
     if (mult >= 2) particles.burst(new THREE.Vector3(T.x + side * 0.95, 1.5, 0.35), 0xff8a1c, mult >= 3 ? 12 : 6);
     setAxeGlow(mult);
-    shell.fx.sound.chop();
-    setTimeout(() => shell.fx.sound.whoosh(0.22), 40);
+    if (mood.claws) {
+      // claws rip into the wood instead
+      shell.fx.sound.swish();
+      shell.fx.sound.crunch();
+    } else {
+      shell.fx.sound.chop();
+      setTimeout(() => shell.fx.sound.whoosh(0.22), 40);
+    }
     if (combo % 8 === 0) {
       shell.fx.sound.chime(mult);
       shell.fx.setIcon('🔥', mult);
