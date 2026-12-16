@@ -84,157 +84,199 @@
       color: var(--forest);
       font-weight: 600;
     }
+
+    /* parts of the page: The wedding / My other projects / Behind the scenes */
+    .hub-part {
+      grid-column: 1 / -1;
+      margin: 18px 0 -4px;
+      font-size: 22px;
+      scroll-margin-top: 16px;
+    }
+    .hub-part:first-child { margin-top: 0; }
+    .hub-part span {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+    }
+
+    .hub-two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+    @media (max-width: 760px) {
+      .hub-two { grid-template-columns: 1fr; }
+    }
+    .hub-step {
+      margin: 0 0 10px;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--forest-muted);
+    }
+
+    /* tiles with two links (open + code / preview): the title link covers the tile */
+    div.hub-tile { position: relative; }
+    .hub-tile-main { color: inherit; text-decoration: none; }
+    .hub-tile-main::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+    .hub-tile-tag a { position: relative; z-index: 1; color: inherit; text-decoration: none; }
+    .hub-tile-tag a:hover { text-decoration: underline; }
+
+    .adm-card--quiet { padding: 14px 18px; box-shadow: none; background: transparent; }
+    .adm-card--quiet .adm-actions { margin: 0; }
   </style>
 </head>
 <body>
   <header class="adm-top">
     <div>
-      <p class="adm-eyebrow">Minh &amp; Thy · All Projects &amp; Wedding Hub</p>
+      <p class="adm-eyebrow">Minh &amp; Thy · Wedding &amp; Projects Hub</p>
       <h1>Admin</h1>
     </div>
-    <div class="adm-status">
-      <a class="adm-btn adm-btn--gold" href="../admin-cb5d9a.html">Live Room Manager &amp; Scores ↗</a>
-      <a class="adm-btn" href="https://claude.ai/artifact/3m238obNyQmNkqSjp3thKA" target="_blank" rel="noopener">Reception quiz sheet 📋 ↗</a>
-      <a class="adm-btn" href="../index.html">Wedding Site ↗</a>
-    </div>
+    <nav class="adm-status" aria-label="Jump to">
+      <a class="adm-btn" href="#wedding">💍 Wedding ↓</a>
+      <a class="adm-btn" href="#projects">🧰 Projects ↓</a>
+      <a class="adm-btn adm-btn--gold" href="../index.html" target="_blank" rel="noopener">Wedding site ↗</a>
+    </nav>
   </header>
 
   <main class="adm-grid">
-    <!-- WEDDING MINI-GAMES -->
+    <!-- ================= PART 1: THE WEDDING ================= -->
+    <h2 class="hub-part" id="wedding">💍 The wedding <span>Dec 25, 2026 · GEM Center, Sài Gòn</span></h2>
+
+    <!-- RECEPTION NIGHT -->
     <section class="adm-card adm-card--wide">
-      <h2>🎮 Wedding Mini-Games</h2>
-      <p class="adm-hint">Jump straight into any 3D game or open the full playtest arcade.</p>
+      <h2>🎉 Reception night</h2>
+      <p class="adm-hint">The quiz-and-games show on guests’ phones, with the live leaderboard on the projector.</p>
+      <div class="hub-two">
+        <div>
+          <h3 class="hub-step">Before the night</h3>
+          <div class="adm-actions adm-actions--col">
+            <a class="adm-btn" href="https://claude.ai/artifact/3m238obNyQmNkqSjp3thKA" target="_blank" rel="noopener">📋 Quiz questions sheet ↗</a>
+            <a class="adm-btn" href="https://github.com/SeanNersHoang/minh-thy-wedding/blob/main/FIREBASE_SETUP.md" target="_blank" rel="noopener">📖 Game Day Guide ↗</a>
+            <a class="adm-btn" href="../game.html?room=TEST" target="_blank" rel="noopener">📱 Practice as a guest (TEST room) ↗</a>
+            <a class="adm-btn" href="../host.html?room=TEST" target="_blank" rel="noopener">📺 Practice host screen (TEST room) ↗</a>
+          </div>
+          <p class="hub-sublinks">
+            Practice variations:
+            <a href="../game.html?room=TEST&amp;fast=1" target="_blank" rel="noopener">Quick run (4 s timers) ↗</a> ·
+            <a href="../game.html?room=TEST&amp;lang=vi" target="_blank" rel="noopener">Tiếng Việt ↗</a>
+          </p>
+        </div>
+        <div>
+          <h3 class="hub-step">On the night</h3>
+          <div class="adm-actions adm-actions--col">
+            <a class="adm-btn adm-btn--gold" href="../host.html" target="_blank" rel="noopener">① Host screen: new room (projector) ↗</a>
+            <a class="adm-btn" href="../admin-cb5d9a.html" target="_blank" rel="noopener">② Live room manager &amp; scores ↗</a>
+          </div>
+          <p class="hub-sublinks">Guests join by scanning the QR code on the projector. After “Reveal winners”, the host screen shows a 🎬 End credits button for the Hà Giang film.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MINI-GAMES -->
+    <section class="adm-card adm-card--wide">
+      <h2>🎮 Mini-games</h2>
+      <p class="adm-hint">In the order guests play them at the reception. Each one opens straight into the game.</p>
       <div class="hub-cards">
         <a class="hub-tile hub-tile--featured" href="../playtest.html" target="_blank" rel="noopener">
-          <div class="hub-tile-head"><span>Mini-Games Arcade</span><span class="hub-tile-emoji">🕹️</span></div>
-          <p class="hub-tile-desc">All wedding games in one studio, in the Storybook look.</p>
-          <span class="hub-tile-tag">All Games ↗</span>
+          <div class="hub-tile-head"><span>Mini-games arcade</span><span class="hub-tile-emoji">🕹️</span></div>
+          <p class="hub-tile-desc">All five games in one place, with Replay and Next game.</p>
+          <span class="hub-tile-tag">All games ↗</span>
         </a>
-
-        <a class="hub-tile" href="../playtest.html?game=woodChop3d" target="_blank" rel="noopener">
-          <div class="hub-tile-head"><span>Timber!</span><span class="hub-tile-emoji">🪓</span></div>
-          <p class="hub-tile-desc">Minh’s woodworking — fell tree after tree down the trail, dodging branches, until he goes berserk.</p>
-          <span class="hub-tile-tag">Play Direct ↗</span>
-        </a>
-
-        <a class="hub-tile" href="../playtest.html?game=woodChop3dLegacy" target="_blank" rel="noopener">
-          <div class="hub-tile-head"><span>Timber! (legacy)</span><span class="hub-tile-emoji">🗄️</span></div>
-          <p class="hub-tile-desc">The original single-tree version: one endless Tahoe pine. Kept for reference; not in the arcade.</p>
-          <span class="hub-tile-tag">Play Legacy ↗</span>
-        </a>
-
-        <a class="hub-tile" href="../playtest.html?game=gardenBloom3d" target="_blank" rel="noopener">
-          <div class="hub-tile-head"><span>Thy’s Garden Defense</span><span class="hub-tile-emoji">🌻</span></div>
-          <p class="hub-tile-desc">Protect Thy’s raised garden beds from armored squirrels and the squirrel tank.</p>
-          <span class="hub-tile-tag">Play Direct ↗</span>
-        </a>
-
-        <a class="hub-tile" href="../playtest.html?game=valentineSort3d" target="_blank" rel="noopener">
-          <div class="hub-tile-head"><span>His &amp; Hers</span><span class="hub-tile-emoji">💐</span></div>
-          <p class="hub-tile-desc">Crissy Field picnic — swipe flowers &amp; gummies for Thy, chocolate &amp; tools for Minh.</p>
-          <span class="hub-tile-tag">Play Direct ↗</span>
-        </a>
-
         <a class="hub-tile" href="../playtest.html?game=cross3d" target="_blank" rel="noopener">
           <div class="hub-tile-head"><span>Rush Hour Crossing</span><span class="hub-tile-emoji">🛵</span></div>
           <p class="hub-tile-desc">Cross a smoggy rush-hour street between old Saigon apartment blocks to reach GEM Center.</p>
-          <span class="hub-tile-tag">Play Direct ↗</span>
+          <span class="hub-tile-tag">Game 1 · Play ↗</span>
         </a>
-
+        <a class="hub-tile" href="../playtest.html?game=valentineSort3d" target="_blank" rel="noopener">
+          <div class="hub-tile-head"><span>His &amp; Hers</span><span class="hub-tile-emoji">💐</span></div>
+          <p class="hub-tile-desc">Crissy Field picnic: flowers &amp; gummies for Thy, bread, chocolate &amp; tools for Minh.</p>
+          <span class="hub-tile-tag">Game 2 · Play ↗</span>
+        </a>
         <a class="hub-tile" href="../playtest.html?game=rhythm3d" target="_blank" rel="noopener">
           <div class="hub-tile-head"><span>Swing Into It</span><span class="hub-tile-emoji">🎵</span></div>
-          <p class="hub-tile-desc">Castor Hall dance rhythm runway with spotlights and 3× Fever combos.</p>
-          <span class="hub-tile-tag">Play Direct ↗</span>
+          <p class="hub-tile-desc">Tap the stars on the beat in a ballroom, with a swing drum groove.</p>
+          <span class="hub-tile-tag">Game 3 · Play ↗</span>
+        </a>
+        <a class="hub-tile" href="../playtest.html?game=woodChop3d" target="_blank" rel="noopener">
+          <div class="hub-tile-head"><span>Timber!</span><span class="hub-tile-emoji">🪓</span></div>
+          <p class="hub-tile-desc">Fell tree after tree down the trail until Minh goes berserk, then full demon.</p>
+          <span class="hub-tile-tag">Game 4 · Play ↗</span>
+        </a>
+        <a class="hub-tile" href="../playtest.html?game=gardenBloom3d" target="_blank" rel="noopener">
+          <div class="hub-tile-head"><span>Thy’s Garden Defense</span><span class="hub-tile-emoji">🌻</span></div>
+          <p class="hub-tile-desc">Protect Thy’s garden beds from armoured squirrels and, at the end, the squirrel tank.</p>
+          <span class="hub-tile-tag">Game 5 · Play ↗</span>
         </a>
       </div>
     </section>
 
-    <!-- 3D WEDDING FILMS -->
+    <!-- FILMS -->
     <section class="adm-card">
-      <h2>🎬 3D Wedding Films</h2>
-      <p class="adm-hint">Watch-only animated films with synthesised music and narration.</p>
+      <h2>🎬 Films</h2>
+      <p class="adm-hint">Watch-only animated films with synthesised music.</p>
       <div class="hub-cards">
-        <a class="hub-tile hub-tile--featured" href="../our-story.html" target="_blank" rel="noopener">
-          <div class="hub-tile-head"><span>Our Story</span><span class="hub-tile-emoji">💛</span></div>
-          <p class="hub-tile-desc">From Hà Nội &amp; Sài Gòn to a Christmas wedding — 15 island dioramas with photos.</p>
-          <span class="hub-tile-tag">Watch Film ↗</span>
-        </a>
-
-        <a class="hub-tile hub-tile--featured" href="../ha-giang.html" target="_blank" rel="noopener">
-          <div class="hub-tile-head"><span>Hà Giang at Sunset</span><span class="hub-tile-emoji">🏍️</span></div>
-          <p class="hub-tile-desc">Sunset motorbike ride through Hà Giang with original D-major pentatonic score.</p>
-          <span class="hub-tile-tag">Watch Film ↗</span>
-        </a>
+        <div class="hub-tile hub-tile--featured">
+          <div class="hub-tile-head"><a class="hub-tile-main" href="../our-story.html" target="_blank" rel="noopener">Our Story</a><span class="hub-tile-emoji">💛</span></div>
+          <p class="hub-tile-desc">From Hà Nội &amp; Sài Gòn to a Christmas wedding: 15 island dioramas with photos and narration.</p>
+          <span class="hub-tile-tag"><a href="../our-story.html" target="_blank" rel="noopener">Watch ↗</a> · <a href="../ha-giang-preview.html?film=our-story" target="_blank" rel="noopener">Desktop &amp; phone ↗</a></span>
+        </div>
+        <div class="hub-tile hub-tile--featured">
+          <div class="hub-tile-head"><a class="hub-tile-main" href="../ha-giang.html" target="_blank" rel="noopener">Hà Giang at Sunset</a><span class="hub-tile-emoji">🏍️</span></div>
+          <p class="hub-tile-desc">The motorbike ride at sunset, with an original score. The reception game’s end credits.</p>
+          <span class="hub-tile-tag"><a href="../ha-giang.html" target="_blank" rel="noopener">Watch ↗</a> · <a href="../ha-giang-preview.html" target="_blank" rel="noopener">Desktop &amp; phone ↗</a></span>
+        </div>
       </div>
-      <p class="hub-sublinks">
-        Side-by-side desktop &amp; phone previews:
-        <a href="../ha-giang-preview.html?film=our-story" target="_blank" rel="noopener">Our Story preview ↗</a> ·
-        <a href="../ha-giang-preview.html" target="_blank" rel="noopener">Hà Giang preview ↗</a>
-      </p>
     </section>
 
-    <!-- RECEPTION GAME SHOW -->
+    <!-- WEDDING WEBSITE -->
     <section class="adm-card">
-      <h2>🎉 Reception Game Show</h2>
-      <p class="adm-hint">Host screen for the projector, guest phone quiz, and live room controls.</p>
+      <h2>🌐 Wedding website</h2>
+      <p class="adm-hint">The public site. Its Games tab turns on by itself from Dec 26 (Vietnam time).</p>
       <div class="adm-actions adm-actions--col">
-        <a class="adm-btn adm-btn--gold" href="../admin-cb5d9a.html" target="_blank" rel="noopener">Live Room Manager &amp; High Scores ↗</a>
-        <a class="adm-btn" href="../host.html" target="_blank" rel="noopener">Host Screen — New Room (Projector) ↗</a>
-        <a class="adm-btn" href="../host.html?room=TEST" target="_blank" rel="noopener">Practice Host Screen (TEST Room) ↗</a>
-        <a class="adm-btn" href="../game.html?room=TEST" target="_blank" rel="noopener">Guest Game Show (TEST Room) ↗</a>
+        <a class="adm-btn" href="../index.html" target="_blank" rel="noopener">minhthywedding.com ↗</a>
+        <a class="adm-btn" href="../index.html?showgames=1" target="_blank" rel="noopener">Site with the Games tab unlocked ↗</a>
       </div>
-      <p class="hub-sublinks">
-        Quick links:
-        <a href="../game.html?room=TEST&amp;fast=1" target="_blank" rel="noopener">Quick run (4s timers) ↗</a> ·
-        <a href="../game.html?room=TEST&amp;lang=vi" target="_blank" rel="noopener">Tiếng Việt ↗</a>
-      </p>
     </section>
 
-    <!-- APPS & TOOLS -->
-    <section class="adm-card">
-      <h2>🛠️ Apps &amp; Tools</h2>
-      <p class="adm-hint">Standalone web apps: music, dance practice and trip planning.</p>
-      <div class="hub-cards">
-        <a class="hub-tile hub-tile--featured" href="https://seannershoang.github.io/tempo-shift/" target="_blank" rel="noopener">
-          <div class="hub-tile-head"><span>TempoShift</span><span class="hub-tile-emoji">🎚️</span></div>
-          <p class="hub-tile-desc">Slow down or speed up songs (0.1×–3×), preserve pitch, trim Start/End, add reverb, and export MP3 or WAV.</p>
-          <span class="hub-tile-tag">Open App ↗</span>
-        </a>
+    <!-- ================= PART 2: OTHER PROJECTS ================= -->
+    <h2 class="hub-part" id="projects">🧰 My other projects</h2>
 
-        <a class="hub-tile" href="../shamelesswilliams/" target="_blank" rel="noopener">
-          <div class="hub-tile-head"><span>ShamelessWilliams</span><span class="hub-tile-emoji">💃</span></div>
+    <section class="adm-card adm-card--wide">
+      <h2>🛠️ Apps</h2>
+      <p class="adm-hint">Standalone web apps for dance practice, trips and music.</p>
+      <div class="hub-cards">
+        <div class="hub-tile hub-tile--featured">
+          <div class="hub-tile-head"><a class="hub-tile-main" href="../shamelesswilliams/" target="_blank" rel="noopener">ShamelessWilliams</a><span class="hub-tile-emoji">💃</span></div>
           <p class="hub-tile-desc">Learn a dance one move at a time: it splits a video into moves on the beat and tracks the couple.</p>
-          <span class="hub-tile-tag">Open App ↗</span>
-        </a>
-
-        <a class="hub-tile" href="../trips/" target="_blank" rel="noopener">
-          <div class="hub-tile-head"><span>WalkingWilliams</span><span class="hub-tile-emoji">✈️</span></div>
+          <span class="hub-tile-tag"><a href="../shamelesswilliams/" target="_blank" rel="noopener">Open ↗</a> · <a href="https://github.com/SeanNersHoang/ShamelessWilliams" target="_blank" rel="noopener">Code ↗</a></span>
+        </div>
+        <div class="hub-tile hub-tile--featured">
+          <div class="hub-tile-head"><a class="hub-tile-main" href="../trips/" target="_blank" rel="noopener">WalkingWilliams</a><span class="hub-tile-emoji">✈️</span></div>
           <p class="hub-tile-desc">Minh &amp; Thy’s flights and stays, synced from the shared Drive folder and Gmail (Google sign-in).</p>
-          <span class="hub-tile-tag">Open App ↗</span>
-        </a>
+          <span class="hub-tile-tag"><a href="../trips/" target="_blank" rel="noopener">Open ↗</a> · <a href="https://github.com/SeanNersHoang/trips" target="_blank" rel="noopener">Code ↗</a></span>
+        </div>
+        <div class="hub-tile hub-tile--featured">
+          <div class="hub-tile-head"><a class="hub-tile-main" href="https://seannershoang.github.io/tempo-shift/" target="_blank" rel="noopener">TempoShift</a><span class="hub-tile-emoji">🎚️</span></div>
+          <p class="hub-tile-desc">Slow down or speed up songs (0.1×–3×) without changing pitch, trim, add reverb, export MP3 or WAV.</p>
+          <span class="hub-tile-tag"><a href="https://seannershoang.github.io/tempo-shift/" target="_blank" rel="noopener">Open ↗</a> · <a href="https://github.com/SeanNersHoang/tempo-shift" target="_blank" rel="noopener">Code ↗</a></span>
+        </div>
       </div>
-      <p class="hub-sublinks">
-        Source code:
-        <a href="https://github.com/SeanNersHoang/tempo-shift" target="_blank" rel="noopener">GitHub · tempo-shift ↗</a> ·
-        <a href="https://github.com/SeanNersHoang/ShamelessWilliams" target="_blank" rel="noopener">GitHub · ShamelessWilliams ↗</a> ·
-        <a href="https://github.com/SeanNersHoang/trips" target="_blank" rel="noopener">GitHub · trips ↗</a>
-      </p>
     </section>
 
-    <!-- WEBSITE & REPOS -->
-    <section class="adm-card">
-      <h2>🌐 Wedding Website &amp; Repos</h2>
-      <p class="adm-hint">Public site links, preview modes, and developer dashboards.</p>
-      <div class="adm-actions adm-actions--col">
-        <a class="adm-btn" href="../index.html" target="_blank" rel="noopener">Wedding Website (minhthywedding.com) ↗</a>
-        <a class="adm-btn" href="../index.html?showgames=1" target="_blank" rel="noopener">Wedding Site with Games Tab Unlocked ↗</a>
-        <a class="adm-btn" href="https://github.com/SeanNersHoang?tab=repositories" target="_blank" rel="noopener">All GitHub Repositories ↗</a>
+    <!-- ================= PART 3: BEHIND THE SCENES ================= -->
+    <h2 class="hub-part">🔧 Behind the scenes</h2>
+
+    <section class="adm-card adm-card--wide adm-card--quiet">
+      <div class="adm-actions">
+        <a class="adm-btn" href="https://github.com/SeanNersHoang/minh-thy-wedding" target="_blank" rel="noopener">Wedding repo ↗</a>
+        <a class="adm-btn" href="https://github.com/SeanNersHoang?tab=repositories" target="_blank" rel="noopener">All GitHub repos ↗</a>
+        <a class="adm-btn" href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase console ↗</a>
+        <a class="adm-btn" href="../playtest.html?game=woodChop3dLegacy" target="_blank" rel="noopener">🗄️ Timber! (legacy, single tree) ↗</a>
       </div>
-      <p class="hub-sublinks">
-        <a href="https://github.com/SeanNersHoang/minh-thy-wedding" target="_blank" rel="noopener">Wedding Repo ↗</a> ·
-        <a href="https://github.com/SeanNersHoang/minh-thy-wedding/blob/main/FIREBASE_SETUP.md" target="_blank" rel="noopener">Game Day Guide ↗</a> ·
-        <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console ↗</a>
-      </p>
     </section>
   </main>
 
