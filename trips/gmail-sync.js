@@ -281,7 +281,26 @@
     return `(category:reservations OR subject:(confirmation OR confirmed OR itinerary OR reservation OR booking OR booked OR "e-ticket")) -category:promotions ${when}`;
   }
   const NOT_A_BOOKING = /check[- ]?in (now|is open|service)|time to check in|boarding pass|departing soon|gate change|approaching|reminder|survey|how was|tell us|review your|offer|sale|deal|points|miles|newsletter|welcome|password|verify|receipt for your ride|request sent|is almost here|what you'?ll need|get ready/i;
-  const LOOKS_LIKE_BOOKING = /confirm|itinerary|e-?ticket|ticket number|booking|booked|reservation|trip id|you'?re going|you'?re all set/i;
+  // Words that only travel emails use, and senders/subjects that are never travel bookings.
+  const TRAVEL = /flight|airline|airways|\bair\b|itinerary|e-?ticket|\btickets?\b|boarding|hotel|resort|check-?in|check-?out|reservation|airbnb|booking\.com|lodging|depart|arriv|\bpnr\b|\bnights?\b|\bvilla\b|\bhostel\b|\bseat\b/i;
+  const NOT_TRAVEL_SENDER = /github\.com|anthropic\.com|claude\.ai|google\.com|apple\.com|stripe\.com|paypal\.com|venmo\.com|amazon\.|linkedin\.com|slack\.com|notion\.so|figma\.com|vercel\.com|uber\.com|lyft\.com|doordash\.com|opentable\.com|resy\.com/i;
+  const NOT_TRAVEL_SUBJECT = /^\s*re:|subscription|membership|invoice|payment|your order|order #|account|security|sign[- ]?in|verify|password|newsletter|pull request|\bPR #\d+/i;
+  const travelSender = (from) => SENDERS.some((d) => String(from).toLowerCase().includes(d));
+  // Worth opening at all?
+  function maybeBooking(subject, from) {
+    if (NOT_A_BOOKING.test(subject)) return false;
+    if (NOT_TRAVEL_SENDER.test(from) && !travelSender(from)) return false;
+    if (NOT_TRAVEL_SUBJECT.test(subject) && !(travelSender(from) && /itinerary|reservation|e-?ticket|confirm/i.test(subject))) return false;
+    return travelSender(from) || TRAVEL.test(subject) || LOOKS_LIKE_BOOKING.test(subject);
+  }
+  // Couldn't read it automatically: is it travel enough to ask a person?
+  function worthReview(subject, from, body) {
+    if (!maybeBooking(subject, from)) return false;
+    if (travelSender(from) || TRAVEL.test(subject)) return true;
+    const hits = new Set((String(body).match(new RegExp(TRAVEL.source, "gi")) || []).map((w) => w.toLowerCase()));
+    return hits.size >= 3; // e.g. a forwarded hotel confirmation from a small booking site
+  }
+  const LOOKS_LIKE_BOOKING = /confirm|itinerary|e-?ticket|ticket number|booking|booked|reservation|trip id|you(?:'|’| a)re going|you'?re all set/i;
 
   const VIA = { "airbnb.com": "Airbnb", "booking.com": "Booking.com", "marriott.com": "Marriott", "hilton.com": "Hilton", "hyatt.com": "Hyatt",
     "ihg.com": "IHG", "expedia.com": "Expedia", "hotels.com": "Hotels.com", "agoda.com": "Agoda", "chasetravel.com": "Chase Travel" };
@@ -470,7 +489,7 @@
         const meta = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`, {}, wait)).json();
         const hdr = (n) => (meta.payload?.headers || []).find((h) => h.name.toLowerCase() === n)?.value || "";
         const subject = hdr("subject"), from = hdr("from"), date = hdr("date");
-        if (NOT_A_BOOKING.test(subject)) { results.push({ id, skip: true }); tell({ subject, from, kind: "skip", text: "Not a booking" }); continue; }
+        if (!maybeBooking(subject, from)) { results.push({ id, skip: true }); tell({ subject, from, kind: "skip", text: "Not a booking" }); continue; }
         const msg = await (await api(io.token, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`, {}, wait)).json();
         const bodies = await getBodies(io.token, msg);
         const out = readEmail({ subject, html: bodies.html, text: bodies.text });
@@ -483,14 +502,15 @@
           else if (fresh.length) tell({ subject, from, kind: "new", text: "Added " + fresh.map(label).join(" · ") });
           else tell({ subject, from, kind: "known", text: "Already in your trips" });
         }
-        else if (LOOKS_LIKE_BOOKING.test(subject) && ![...knownConfs].some((c) => `${subject}\n${bodies.text}`.includes(c))) {
+        else if (worthReview(subject, from, bodies.text) && ![...knownConfs].some((c) => `${subject}\n${bodies.text}`.includes(c))) {
           results.push({ id });
           review.push({ id, account: io.email, subject, from: from.replace(/\s*<.*>$/, "").replace(/"/g, ""), date: new Date(date || Date.now()).toISOString().slice(0, 10),
             link: `https://mail.google.com/mail/?authuser=${encodeURIComponent(io.email)}#all/${id}` });
           tell({ subject, from, kind: "check", text: "Couldn't read it: added to To check" });
         } else {
           results.push({ id, skip: true });
-          tell({ subject, from, kind: LOOKS_LIKE_BOOKING.test(subject) ? "known" : "skip", text: LOOKS_LIKE_BOOKING.test(subject) ? "Already in your trips" : "Not a booking" });
+          const known = [...knownConfs].some((c) => `${subject}\n${bodies.text}`.includes(c));
+          tell({ subject, from, kind: known ? "known" : "skip", text: known ? "Already in your trips" : "Not a travel booking" });
         }
       } catch (e) {
         if (e.rateLimited) { stopped = "rate"; break; } // keep what we have; the next tap continues
@@ -506,6 +526,7 @@
     const firstStart = (r) => r.out.items.map(startOf).sort()[0] || "9999";
     for (const r of results.filter((x) => x.out).sort((a, b) => firstStart(a).localeCompare(firstStart(b)))) changes.push(...merge(data, r.out, today));
     consolidate(data);
+    data.review = (data.review || []).filter((r) => worthReview(r.subject, r.from, "")); // drop earlier false alarms
     const known = new Set((data.review || []).map((x) => x.id));
     data.review = [...(data.review || []), ...review.filter((x) => !known.has(x.id))];
     m2.processed = [...new Set([...m2.processed, ...results.map((r) => r.id)])].slice(-3000);
@@ -518,7 +539,7 @@
     return { data, changes, review: review.length, scanned: results.length, remaining: Math.max(0, remaining) };
   }
 
-  const api_ = { isRateLimit, htmlToText, readEmail, merge, consolidate, gmailQuery, run, parseDate, parseTime };
+  const api_ = { maybeBooking, worthReview, isRateLimit, htmlToText, readEmail, merge, consolidate, gmailQuery, run, parseDate, parseTime };
   if (typeof module !== "undefined") module.exports = api_;
   root.WWSync = api_;
 })(typeof window !== "undefined" ? window : globalThis);
