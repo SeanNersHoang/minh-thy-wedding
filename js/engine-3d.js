@@ -504,6 +504,17 @@ function makeSoundKit() {
     clap() {
       for (let i = 0; i < 3; i++) noise(0.05, 0.3, i * 0.012, { freq: 1600, q: 0.9 });
     },
+    giggle() {
+      // a manic "hee-hee-hee-hee-HAH!": fast, high and climbing
+      for (let i = 0; i < 7; i++) {
+        const f = 520 + i * 35 + (i % 2) * 40;
+        tone(f, 0.07, 'triangle', 0.05, i * 0.09, f * 1.15);
+        tone(f * 2, 0.07, 'sine', 0.02, i * 0.09, f * 2.2);
+        noise(0.05, 0.04, i * 0.09, { freq: 2400, q: 2 });
+      }
+      tone(760, 0.22, 'triangle', 0.06, 0.66, 980);
+      noise(0.18, 0.05, 0.66, { freq: 2000, q: 1.5 });
+    },
     cackle() {
       // a cartoon villain's "mwa-ha-ha-ha!": a low "mwa", then laughs that climb and fall
       tone(150, 0.28, 'sawtooth', 0.05, 0, 190);

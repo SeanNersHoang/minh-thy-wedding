@@ -18,7 +18,7 @@ import {
   isCozy,
   makeChibi,
   makeDizzyStars
-} from './engine-3d.js?v=22';
+} from './engine-3d.js?v=23';
 
 
 // ----------------------------------------------------------------------------
@@ -112,7 +112,7 @@ function makeAxeSwing(lumber, axePivot, body) {
       }
       axePivot.rotation.z = ang;
       if (body) {
-        body.rotation.z = -lean;
+        body.rotation.z = -lean + (body.userData.twitch || 0);
         body.rotation.y = bodyBase.ry + twist;
         body.position.y = bodyBase.y - crouch * 0.6;
         const bs = (body.userData.baseScale || bodyBase.s) * (body.userData.pop || 1);
@@ -136,10 +136,16 @@ function makeAxeSwing(lumber, axePivot, body) {
 //   darklord — Dark Lord of the Woods: hooded purple-black cloak, ghostly skin, green eyes, purple aura and wisps, a reaper blade
 //   chainsaw — Chainsaw Maniac: wild hair, red goggles, red flannel, a rattling chainsaw instead of the axe, exhaust smoke
 //   vampire  — Count Minh: pale skin, widow's peak, cape (black outside, red inside) with a tall collar, red eyes, bats circling
+// and the manic ones (owner: "manic is the right word"): still Minh, just way too happy
+//   frenzy   — wide eyes with pinprick pupils, raised brows, ear-to-ear grin, hair standing up, sweat, ghost axes
+//   spiral   — spinning spiral eyes, tongue out, a whirlwind of sawdust and chips, ghost axes
+//   unhinged — one huge eye and one squint, crooked brows, the grin, twitching, sweat
+//   berserk  — glowing white eyes, angry brows, red flush, steam from his ears and head, twitching, a hot aura
 // ----------------------------------------------------------------------------
 const TRANSFORM_AT = 30;
-const TF_KINDS = ['demon', 'darklord', 'chainsaw', 'vampire', 'golden', 'bunyan', 'forest', 'groom'];
+const TF_KINDS = ['frenzy', 'spiral', 'unhinged', 'berserk', 'demon', 'darklord', 'chainsaw', 'vampire', 'golden', 'bunyan', 'forest', 'groom'];
 const EVIL_KINDS = ['demon', 'darklord', 'chainsaw', 'vampire'];
+const MANIC_KINDS = ['frenzy', 'spiral', 'unhinged', 'berserk'];
 
 function makeGlowTexture(kind) {
   const c = document.createElement('canvas');
@@ -215,7 +221,7 @@ function makeMinhMood(chibi, axe, opts = {}) {
       level = l;
       if (!ouch) face(l);
     }
-    if (n >= TRANSFORM_AT && !api.transformed) api.transform(opts.kind || 'demon');
+    if (n >= TRANSFORM_AT && !api.transformed) api.transform(opts.kind || 'frenzy');
   };
   api.ouch = () => {
     if (evil) return;
@@ -338,7 +344,221 @@ function makeMinhMood(chibi, axe, opts = {}) {
     });
   }
 
+  // ---- manic helpers (owner: "manic is the right word") ---------------------
+  let manic = false;
+  let twitchy = false;
+  let twitchT = 0;
+  const markD = (m) => {
+    m.userData.cozyDone = true;
+    return m;
+  };
+  const flatM = (c, extra) => new THREE.MeshBasicMaterial(Object.assign({ color: c }, extra || {}));
+  const spiralTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fffdf6';
+    g.beginPath();
+    g.arc(64, 64, 62, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#1a120e';
+    g.lineWidth = 9;
+    g.beginPath();
+    for (let a = 0; a < Math.PI * 7; a += 0.05) {
+      const r = 3 + a * 2.6;
+      const x = 64 + Math.cos(a) * r;
+      const y = 64 + Math.sin(a) * r;
+      if (a === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.stroke();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  function manicFace(o) {
+    manic = true;
+    // hide the happy closed eyes and the normal mouth
+    chibi.traverse((m) => {
+      if (m.isMesh && m.geometry && m.geometry.type === 'TorusGeometry' && Math.abs(m.position.y - (headY + 0.02)) < 0.015) m.visible = false;
+    });
+    if (mouth) mouth.visible = teeth.visible = false;
+    small.visible = false;
+    evil = true; // keeps face() from putting the happy mouth back
+    [-1, 1].forEach((sd) => {
+      const ex = sd * 0.15;
+      const ey = headY + 0.03;
+      if (o.eyes === 'spiral') {
+        const e = add(markD(new THREE.Mesh(new THREE.CircleGeometry(0.085, 24), flatM(0xffffff, { map: spiralTex }))));
+        e.position.set(ex, ey, 0.392);
+        e.rotation.y = sd * 0.35;
+        extras.push((dt) => (e.rotation.z -= dt * 9 * sd));
+      } else if (o.eyes === 'glow') {
+        const e = add(markD(new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), flatM(0xfffbe8))));
+        e.scale.set(1.3, 0.5, 0.3);
+        e.position.set(ex, ey, 0.394);
+        e.rotation.z = sd * 0.35;
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xfff1b0, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
+        glow.scale.setScalar(0.3);
+        glow.position.set(ex, ey, 0.43);
+        chibi.add(glow);
+      } else {
+        // wide-open eyes with tiny pinprick pupils; 'uneven' = one huge, one squinting
+        const big = o.eyes === 'uneven' ? (sd > 0 ? 1.45 : 0.75) : 1;
+        const white = add(markD(new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), flatM(0xffffff))));
+        white.scale.set(big, big * (o.eyes === 'uneven' && sd < 0 ? 0.55 : 1), 0.35);
+        white.position.set(ex, ey + (big > 1 ? 0.02 : 0), 0.385);
+        const pupil = add(markD(new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), flatM(0x120b08))));
+        pupil.position.set(ex + sd * 0.008, ey + (big > 1 ? 0.02 : 0), 0.418);
+        pupil.scale.setScalar(big > 1 ? 0.8 : 1);
+        extras.push((dt, t) => {
+          // the pupils jitter around
+          pupil.position.x = ex + sd * 0.008 + Math.sin(t * 37 + sd) * 0.006;
+          pupil.position.y = ey + (big > 1 ? 0.02 : 0) + Math.cos(t * 29) * 0.005;
+        });
+      }
+      // eyebrows
+      const brow = add(markD(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.02), flatM(0x1a0f0c))));
+      if (o.brows === 'down') {
+        brow.position.set(sd * 0.14, headY + 0.11, 0.388);
+        brow.rotation.z = sd * 0.5;
+      } else if (o.brows === 'uneven') {
+        brow.position.set(sd * 0.15, headY + (sd > 0 ? 0.2 : 0.1), 0.38);
+        brow.rotation.z = sd > 0 ? -0.25 : 0.35;
+      } else {
+        brow.position.set(sd * 0.15, headY + 0.17, 0.382);
+        brow.rotation.z = -sd * 0.2;
+      }
+    });
+    // an ear-to-ear grin with two rows of teeth
+    const grin = add(markD(new THREE.Mesh(new THREE.CircleGeometry(0.14, 28, Math.PI * 1.02, Math.PI * 0.96), flatM(0x3a0d0b))));
+    grin.position.set(0, headY - 0.075, 0.402);
+    grin.scale.set(1.25, 0.95, 1);
+    const top = add(markD(new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.04), flatM(0xffffff))));
+    top.position.set(0, headY - 0.095, 0.406);
+    const bottom = add(markD(new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.03), flatM(0xffffff))));
+    bottom.position.set(0, headY - 0.19, 0.404);
+    for (let i = -4; i <= 4; i++) {
+      const gap = add(markD(new THREE.Mesh(new THREE.PlaneGeometry(0.005, 0.04), flatM(0xcfc6be))));
+      gap.position.set(i * 0.033, headY - 0.095, 0.407);
+    }
+    if (o.tongue) {
+      const tongue = add(markD(new THREE.Mesh(new THREE.CircleGeometry(0.05, 16), flatM(0xe05a6a))));
+      tongue.scale.set(1, 1.3, 1);
+      tongue.position.set(0.05, headY - 0.2, 0.41);
+    }
+    if (o.flush) {
+      [-1, 1].forEach((sd) => {
+        const f = add(markD(new THREE.Mesh(new THREE.CircleGeometry(0.11, 16), flatM(0xff3b2a, { transparent: true, opacity: 0.55 }))));
+        f.position.set(sd * 0.22, headY - 0.06, 0.37);
+        f.rotation.y = sd * 0.45;
+      });
+    }
+  }
+  // hair standing straight up in every direction
+  function frazzle(color, smoking) {
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + Math.random() * 0.3;
+      const n = new THREE.Vector3(Math.cos(a) * (0.5 + Math.random() * 0.4), 0.5 + Math.random() * 0.5, Math.sin(a) * 0.7 - 0.25).normalize();
+      const hm = hairMeshes()[0];
+      const c = add(new THREE.Mesh(new THREE.ConeGeometry(0.055 + Math.random() * 0.03, 0.22 + Math.random() * 0.22, 5), hm ? hm.material : std(color)));
+      c.position.set(0, headY, 0).addScaledVector(n, 0.46);
+      c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+      c.rotateZ((Math.random() - 0.5) * 0.5);
+    }
+    if (smoking) steam(true);
+  }
+  // sweat drops flying off his head
+  function sweat() {
+    const drops = [];
+    for (let i = 0; i < 6; i++) {
+      const d = add(markD(new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), flatM(0x8fd3ff))));
+      d.scale.set(0.8, 1.3, 0.8);
+      drops.push({ d, t: Math.random(), sd: i % 2 ? 1 : -1 });
+    }
+    extras.push((dt) =>
+      drops.forEach((p) => {
+        p.t += dt * 1.6;
+        const k = p.t % 1;
+        p.d.position.set(p.sd * (0.3 + k * 0.35), headY + 0.25 + Math.sin(k * Math.PI) * 0.25 - k * 0.3, 0.1);
+        p.d.visible = k < 0.85;
+      })
+    );
+  }
+  // steam whistling out of his ears and head
+  function steam(top) {
+    const puffs = [];
+    for (let i = 0; i < 8; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+      chibi.add(sp);
+      puffs.push({ sp, t: i / 8, sd: i % 3 === 0 ? 0 : i % 3 === 1 ? -1 : 1 });
+    }
+    extras.push((dt) =>
+      puffs.forEach((p) => {
+        p.t += dt * 1.3;
+        const k = p.t % 1;
+        const x0 = p.sd * 0.44;
+        const y0 = p.sd === 0 ? headY + 0.5 : headY;
+        p.sp.position.set(x0 + p.sd * k * 0.35, y0 + k * 0.6, 0);
+        p.sp.scale.setScalar(0.18 + k * 0.4);
+        p.sp.material.opacity = Math.sin(k * Math.PI) * 0.8;
+      })
+    );
+  }
+  // ghost copies of the axe trail behind it, like it's moving too fast to see
+  function afterimages() {
+    const pivot = axe.pivot;
+    const hist = [];
+    const ghosts = [];
+    [0.35, 0.18].forEach((op, i) => {
+      const gp = new THREE.Group();
+      gp.position.copy(pivot.position);
+      [axe.handle, axe.blade].forEach((src) => {
+        const m = new THREE.Mesh(src.geometry, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: op, depthWrite: false }));
+        m.position.copy(src.position);
+        m.userData.cozyDone = true;
+        gp.add(m);
+      });
+      pivot.parent.add(gp);
+      ghosts.push({ gp, lag: (i + 1) * 2 });
+    });
+    extras.push(() => {
+      hist.unshift(pivot.rotation.z);
+      if (hist.length > 8) hist.pop();
+      ghosts.forEach((g) => (g.gp.rotation.z = hist[Math.min(g.lag, hist.length - 1)]));
+    });
+  }
+
   const LOOKS = {
+    frenzy() {
+      manicFace({ eyes: 'wide', brows: 'high' });
+      frazzle(0x1c1512);
+      sweat();
+      afterimages();
+    },
+    spiral() {
+      manicFace({ eyes: 'spiral', brows: 'high', tongue: true });
+      frazzle(0x1c1512);
+      afterimages();
+      // a whirlwind of sawdust and wood chips around him
+      orbiters((i) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.025, 0.05), std(i % 3 ? 0xe3b882 : 0xc89560));
+        return m;
+      }, 16, 0.62, 0.15, 5.5);
+    },
+    unhinged() {
+      manicFace({ eyes: 'uneven', brows: 'uneven' });
+      frazzle(0x1c1512);
+      sweat();
+      twitchy = true;
+    },
+    berserk() {
+      manicFace({ eyes: 'glow', brows: 'down', flush: true });
+      frazzle(0x1c1512, true);
+      steam();
+      twitchy = true;
+      aura(0xff5a3a, 6, 2.3);
+    },
     demon() {
       evilFace(0xff2a1a);
       skinTint(0xe9897a);
@@ -623,8 +843,10 @@ function makeMinhMood(chibi, axe, opts = {}) {
     if (api.transformed) return;
     api.transformed = true;
     api.axeLocked = true;
-    kind = TF_KINDS.includes(k) ? k : 'demon';
+    kind = TF_KINDS.includes(k) ? k : 'frenzy';
     api.evil = EVIL_KINDS.includes(kind);
+    api.manic = MANIC_KINDS.includes(kind);
+    api.kind = kind;
     LOOKS[kind]();
     tfT = 0;
     face(4);
@@ -657,6 +879,12 @@ function makeMinhMood(chibi, axe, opts = {}) {
       chibi.userData.pop = pop;
     }
     extras.forEach((f) => f(dt, t));
+    if (twitchy) {
+      // every so often his head jerks
+      twitchT -= dt;
+      if (twitchT < -0.12) twitchT = 0.4 + Math.random() * 1.1;
+      chibi.userData.twitch = twitchT < 0 ? Math.sin(t * 90) * 0.09 : 0;
+    }
   };
   api.setChops(0);
   return api;
@@ -812,7 +1040,7 @@ export function runWoodChop3D(stage, ctx) {
   scene.add(lumber);
   const swing = makeAxeSwing(lumber, axePivot, minhBody);
   let trunkJolt = 0;
-  const TF = new URLSearchParams(window.location.search).get('tf') || 'demon';
+  const TF = new URLSearchParams(window.location.search).get('tf') || 'frenzy';
   const mood = makeMinhMood(minhBody, { blade: axeBlade, handle: axeHandle, pivot: axePivot }, {
     kind: TF,
     oxParent: scene,
@@ -974,6 +1202,25 @@ export function runWoodChop3D(stage, ctx) {
 
   // the transformation moment: a flash of light, a burst, a shake and a fanfare
   function celebrateTransform(at) {
+    if (mood.manic) {
+      // manic: a bright flash, a jolt, a burst of chips, and a giggle that won't stop
+      shell.fx.flash('rgba(255,255,255,0.8)', 380);
+      shake = 0.45;
+      shell.fx.sound.chime(3);
+      setTimeout(() => shell.fx.sound.giggle(), 150);
+      [0xe3b882, 0xffffff, 0xf5d27a].forEach((c) => particles.burst(new THREE.Vector3(at.x, 1.6, at.z + 0.3), c, 18));
+      if (mood.kind === 'unhinged') {
+        // a red pulse at the edge of the screen, like a racing heartbeat
+        let on = false;
+        const id = setInterval(() => {
+          if (!alive) return clearInterval(id);
+          on = !on;
+          shell.fx.tint(on ? 'rgba(200,0,0,0.14)' : null);
+        }, 420);
+      }
+      if (mood.kind === 'berserk') shell.fx.tint('rgba(255,80,0,0.12)');
+      return;
+    }
     if (mood.evil) {
       // evil: a dark red flash, thunder, a cackle, and the whole forest goes gloomy
       shell.fx.flash('rgba(120,0,10,0.7)', 700);
@@ -1227,7 +1474,7 @@ export function runWoodChop3DV2(stage, ctx) {
   scene.add(lumber);
   const swing = makeAxeSwing(lumber, axePivot, chibiMinh);
   let jolt = 0;
-  const TF = new URLSearchParams(window.location.search).get('tf') || 'demon';
+  const TF = new URLSearchParams(window.location.search).get('tf') || 'frenzy';
   const mood = makeMinhMood(chibiMinh, { blade: axeBlade, handle: axeHandle, pivot: axePivot }, {
     kind: TF,
     oxParent: scene,
@@ -1460,6 +1707,25 @@ export function runWoodChop3DV2(stage, ctx) {
 
   // the transformation moment: a flash of light, a burst, a shake and a fanfare
   function celebrateTransform(at) {
+    if (mood.manic) {
+      // manic: a bright flash, a jolt, a burst of chips, and a giggle that won't stop
+      shell.fx.flash('rgba(255,255,255,0.8)', 380);
+      shake = 0.45;
+      shell.fx.sound.chime(3);
+      setTimeout(() => shell.fx.sound.giggle(), 150);
+      [0xe3b882, 0xffffff, 0xf5d27a].forEach((c) => particles.burst(new THREE.Vector3(at.x, 1.6, at.z + 0.3), c, 18));
+      if (mood.kind === 'unhinged') {
+        // a red pulse at the edge of the screen, like a racing heartbeat
+        let on = false;
+        const id = setInterval(() => {
+          if (!alive) return clearInterval(id);
+          on = !on;
+          shell.fx.tint(on ? 'rgba(200,0,0,0.14)' : null);
+        }, 420);
+      }
+      if (mood.kind === 'berserk') shell.fx.tint('rgba(255,80,0,0.12)');
+      return;
+    }
     if (mood.evil) {
       // evil: a dark red flash, thunder, a cackle, and the whole forest goes gloomy
       shell.fx.flash('rgba(120,0,10,0.7)', 700);
