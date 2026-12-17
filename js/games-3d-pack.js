@@ -1185,8 +1185,10 @@ function runCrossStreet3D(stage, ctx) {
   const LANE_END = ALLEY.WALL_X + 5.5; // vehicles come and go through the passages
   const makeVehicle = makeAlleyVehicle;
 
-  // Progressive difficulty: every lane starts calm and slow; as time passes (and with
-  // each crossing) traffic speeds up and extra bikes/cars join from off-screen.
+  // Progressive difficulty: every lane starts calm and slow; as the guest gets further
+  // (furthest row this pass + each crossing) traffic speeds up and extra bikes/cars join
+  // from off-screen. Not tied to the clock: getting hit never makes it harder
+  // (owner: "even when I die, the game got harder … it should remain the same").
   ROAD_ROWS.forEach((row, idx) => {
     const dir = idx % 2 === 0 ? 1 : -1;
     const speed = 3.8 + (idx % 3) * 1.15;
@@ -1204,6 +1206,7 @@ function runCrossStreet3D(stage, ctx) {
     }
   });
   let difficulty = 0; // 0 = calm start, 1 = peak rush hour
+  const DIFF_PER_CROSSING = 0.3; // peak rush hour after ~3⅓ crossings
   let shownBusier = false;
   let shownPeak = false;
   function updateTraffic() {
@@ -1379,7 +1382,7 @@ function runCrossStreet3D(stage, ctx) {
   if (new URLSearchParams(window.location.search).get('debug') === '1') {
     window.__cross = {
       hit: (dir = 1) => { if (knockT <= 0) hitBy(dir); },
-      state: () => ({ visible: guest.visible, invuln, knockT, row, x: guest.position.x, y: guest.position.y, z: guest.position.z, spills: spills.length })
+      state: () => ({ difficulty, crossings, maxRowThisPass, visible: guest.visible, invuln, knockT, row, x: guest.position.x, y: guest.position.y, z: guest.position.z, spills: spills.length })
     };
   }
 
@@ -1391,8 +1394,10 @@ function runCrossStreet3D(stage, ctx) {
 
     // Traffic always flows even behind Start Card!
     if (phase === 'playing') {
-      const t = Math.min(1, (performance.now() - startTime) / 1000 / DURATION);
-      difficulty = Math.min(1, t * 0.8 + crossings * 0.15);
+      // progress only goes up: crossings plus the furthest row reached this pass
+      // (a hit sends the guest back but keeps maxRowThisPass), so dying keeps it as is
+      const progress = crossings + (celebrateT > 0 ? 0 : maxRowThisPass / 8); // no double count while celebrating
+      difficulty = Math.min(1, progress * DIFF_PER_CROSSING);
       // traffic getting busier: a few horns and the traffic lights change
       if (!shownBusier && difficulty >= 0.4) {
         shownBusier = true;
