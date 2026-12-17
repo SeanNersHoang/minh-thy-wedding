@@ -11,8 +11,10 @@ import {
   shadowize,
   makeLantern,
   makeStringLights,
-  makePerson
-} from './engine-3d.js?v=25';
+  makePerson,
+  makeGestureHint,
+  HINT_STEP_MS
+} from './engine-3d.js?v=26';
 
 // ----------------------------------------------------------------------------
 // San Francisco backdrop: grassy headland, the bay, the Golden Gate Bridge,
@@ -876,11 +878,61 @@ export function runValentineSort3D(stage, ctx) {
     }
   }
 
-  shell.onStart(() => {
-    phase = 'playing';
-    startTime = performance.now();
-    shell.fx.loop('waves', 1);
-  });
+  // ---- Gesture hints during the 3-2-1 (owner: "just do it for His & Hers. Timber as well") ----
+  // 3 = roses on the table, a finger swipes left and they fly to Thy (she cheers);
+  // 2 = bread, swipe right, it flies to Minh; 1 = sunflowers, Thy's half tints pink and
+  // Minh's blue, a finger taps Thy's half (a tap works too). Demo only: no points.
+  const hint = makeGestureHint(root);
+  function demoGift(shape) {
+    const tpl = GIFTS.find((g) => g.shape === shape);
+    if (currentMesh) scene.remove(currentMesh);
+    currentTpl = tpl;
+    currentMesh = buildGiftMesh(tpl);
+    currentMesh.position.set(0, table.scale.y < 1 ? 0.7 : 1.1, 2.4);
+    currentMesh.scale.setScalar(0.01);
+    shadowize(currentMesh, true, false);
+    scene.add(currentMesh);
+    flyVelX = 0;
+    flyT = 0;
+  }
+  function demoSend(side, delay) {
+    setTimeout(() => {
+      if (!alive || !currentMesh || flyVelX !== 0) return;
+      flySide = side;
+      flyVelX = side === 'thy' ? -1 : 1;
+      flyT = 0;
+      pendingReaction = { side, type: 'happy' };
+      shell.fx.sound.swish();
+      setTimeout(() => shell.fx.sound.heart(), 160);
+    }, delay);
+  }
+  function showHint(n) {
+    if (n === 3) {
+      demoGift('roses');
+      hint.show('swipe-left');
+      demoSend('thy', 620);
+    } else if (n === 2) {
+      demoGift('bread');
+      hint.show('swipe-right');
+      demoSend('minh', 620);
+    } else if (n === 1) {
+      demoGift('sunflower');
+      hint.show('tap-left', { tint: { left: 'rgba(244,114,182,0.2)', right: 'rgba(56,189,248,0.16)' } });
+      demoSend('thy', 520);
+    } else {
+      hint.remove();
+      if (flyVelX === 0) spawnGift(); // a fresh random gift to start
+    }
+  }
+
+  shell.onStart(
+    () => {
+      phase = 'playing';
+      startTime = performance.now();
+      shell.fx.loop('waves', 1);
+    },
+    { stepMs: HINT_STEP_MS, onCount: showHint }
+  );
 
   root.querySelector('#vs-thy').addEventListener('pointerdown', (e) => { e.preventDefault(); choose('thy'); });
   root.querySelector('#vs-minh').addEventListener('pointerdown', (e) => { e.preventDefault(); choose('minh'); });

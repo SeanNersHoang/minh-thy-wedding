@@ -174,6 +174,37 @@ export function createParticlePool(scene) {
 // 3-2-1 before every game: one number per step (also used by games-3d-pack.js's shell)
 export const COUNTDOWN_FROM = 3;
 export const COUNTDOWN_STEP_MS = 750;
+// Games that teach their moves during the 3-2-1 (one gesture hint per number) count slower.
+export const HINT_STEP_MS = 1150;
+
+// Wordless gesture hints shown during the 3-2-1 (owner: show, don't tell): a finger taps
+// or swipes, and the half of the screen it acts on can light up. kinds: 'tap-left',
+// 'tap-right', 'swipe-left', 'swipe-right'; opts.tint = { left, right } CSS colours.
+// Styles: .g-hint in css/game.css.
+export function makeGestureHint(root) {
+  const el = document.createElement('div');
+  el.className = 'g-hint';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML =
+    '<div class="g-hint-half g-hint-half--l"></div><div class="g-hint-half g-hint-half--r"></div>' +
+    '<div class="g-hint-trail"></div><div class="g-hint-ripple"></div><div class="g-hint-ripple g-hint-ripple--2"></div>' +
+    '<div class="g-hint-finger">👆</div>';
+  root.appendChild(el);
+  const [halfL, halfR] = el.querySelectorAll('.g-hint-half');
+  return {
+    show(kind, opts = {}) {
+      el.className = 'g-hint';
+      void el.offsetWidth; // restart the animations
+      el.className = `g-hint is-${kind}`;
+      const tint = opts.tint || {};
+      halfL.style.background = tint.left || '';
+      halfR.style.background = tint.right || '';
+    },
+    remove() {
+      el.remove();
+    }
+  };
+}
 
 export function createFullScreen3D(stage, ctx, opts) {
   const {
@@ -327,8 +358,11 @@ export function createFullScreen3D(stage, ctx, opts) {
     dispose,
     fx,
     // No start screen: a quick 3-2-1 over the scene (owner's ask), then play.
-    onStart(cb) {
+    // opts.stepMs: a slower count for games that show a gesture hint on each number;
+    // opts.onCount(n): called with 3, 2, 1 and then 0 at "go".
+    onStart(cb, opts = {}) {
       const cd = root.querySelector('#fs3d-countdown');
+      const stepMs = opts.stepMs || COUNTDOWN_STEP_MS;
       let n = COUNTDOWN_FROM;
       const tick = () => {
         if (!root.isConnected) return;
@@ -336,10 +370,12 @@ export function createFullScreen3D(stage, ctx, opts) {
           cd.hidden = false;
           cd.innerHTML = `<span>${n}</span>`;
           fx.sound.count();
+          if (opts.onCount) opts.onCount(n);
           n--;
-          countdownTimer = setTimeout(tick, COUNTDOWN_STEP_MS);
+          countdownTimer = setTimeout(tick, stepMs);
           return;
         }
+        if (opts.onCount) opts.onCount(0);
         cd.innerHTML = '';
         cd.hidden = true;
         root.querySelector('#fs3d-controls').hidden = false;
