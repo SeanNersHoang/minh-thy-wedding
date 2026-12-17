@@ -11,11 +11,11 @@ The owner does not want to click anything. For every change, without asking firs
 3. Merge the pull request yourself right away (squash merge via
    `gh api -X PUT repos/SeanNersHoang/minh-thy-wedding/pulls/<n>/merge -f merge_method=squash`).
    If merging is blocked, tell the owner immediately.
-4. In your reply, give both:
-   - the pull request link, and
-   - a preview link for the merged commit:
-     `https://raw.githack.com/SeanNersHoang/minh-thy-wedding/<full commit sha>/index.html`
-     (add `#schedule` etc. to jump to the section that changed).
+4. In your reply, don't link the pull request (owner, Dec 16: "Don't link the pull request here. Just merge."). A preview link for the merged commit is fine when it helps:
+   `https://raw.githack.com/SeanNersHoang/minh-thy-wedding/<full commit sha>/index.html`
+   (add `#schedule` etc. to jump to the section that changed).
+
+Exception: when the owner asks for **designs or mocks**, show them (images/mock sheets) and don't change or merge anything yet; build it only after they pick. Most of the time, just merge.
 
 No workflow comments on PRs: the owner doesn't want any emails when PRs are opened or merged (the old `pr-preview.yml` bot comment triggered GitHub emails, so it was removed). Don't add PR comments, reviews, @mentions or workflows that post on PRs.
 
