@@ -4,7 +4,7 @@
  * localT is seconds since the camera arrived (negative while it is still flying in).
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makeChibi } from './engine-3d.js?v=26';
+import { makeChibi } from './engine-3d.js?v=27';
 
 // ------------------------------------------------------------------ small kit
 const M = (color, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.8, flatShading: true }, extra));
