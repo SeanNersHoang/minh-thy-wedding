@@ -1116,12 +1116,30 @@ body.is-playing-3d {
   pointer-events: none;
 }
 
-/* Phones and tablets play by tapping or swiping the scene itself, so the
-   bottom buttons only show on computers (owner: "on phones, we don't need them"). */
+/* Phones and tablets: the scene itself is the main control (tap / swipe), but the
+   bottom buttons stay as a quiet backup (owner: "removing the buttons may not be the
+   best idea … don't make them as obvious, make them fade in more"). They fade in slowly
+   after the countdown, sit half see-through, and light up only while pressed. */
 @media (hover: none) and (pointer: coarse) {
-  .fs3d-controls {
-    display: none !important;
+  .fs3d-controls:not([hidden]) {
+    animation: fs3d-ctrl-fade 2.6s ease-out both;
   }
+  .fs3d-ctrl {
+    height: 54px;
+    opacity: 0.4;
+    box-shadow: none;
+    backdrop-filter: blur(4px);
+    border-color: rgba(252, 248, 245, 0.3);
+    transition: transform 70ms ease, opacity 160ms ease;
+  }
+  .fs3d-ctrl:active,
+  .fs3d-ctrl.is-hit {
+    opacity: 0.92;
+  }
+}
+@keyframes fs3d-ctrl-fade {
+  0%, 35% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: none; }
 }
 
 .fs3d-ctrl {
