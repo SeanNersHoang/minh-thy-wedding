@@ -1346,13 +1346,15 @@ function runCrossStreet3D(stage, ctx) {
   }
 
   // ---- Gesture hints during the 3-2-1 (owner picked mock A) ----
-  // 3 = tap to hop forward, 2 = swipe left, 1 = swipe right. Wordless: a finger shows the
+  // 3 = swipe up to hop forward (owner: "more intuitive than clicking"; a tap still works too),
+  // 2 = swipe left, 1 = swipe right. Wordless: a finger shows the
   // move on screen and a dotted ring on the street shows where the guest would go.
   const hint = document.createElement('div');
   hint.className = 'cs-hint';
   hint.setAttribute('aria-hidden', 'true');
-  hint.innerHTML = '<div class="cs-hint-trail"></div><div class="cs-hint-ripple"></div><div class="cs-hint-ripple cs-hint-ripple--2"></div><div class="cs-hint-finger">👆</div>';
+  hint.innerHTML = '<div class="cs-hint-trail"></div><div class="cs-hint-finger">👆</div>';
   root.appendChild(hint);
+  root.classList.add('has-cs-hint'); // lifts the 3-2-1 so the ring on the street shows
   const ringTex = (() => {
     const c = document.createElement('canvas');
     c.width = c.height = 128;
@@ -1375,13 +1377,15 @@ function runCrossStreet3D(stage, ctx) {
   hintRing.rotation.x = -Math.PI / 2;
   hintRing.visible = false;
   scene.add(hintRing);
-  const HINT_SPOT = { 3: [0, -ROW_SIZE], 2: [-1.8, 0], 1: [1.8, 0] };
+  // (the 'forward' ring sits a bit further than one row so it shows above the guest's tray)
+  const HINT_SPOT = { 3: [0, -ROW_SIZE * 2.1], 2: [-1.8, 0], 1: [1.8, 0] };
   function showHint(n) {
-    hint.className = 'cs-hint' + (n === 3 ? ' is-tap' : n === 2 ? ' is-left' : n === 1 ? ' is-right' : '');
+    hint.className = 'cs-hint' + (n === 3 ? ' is-up' : n === 2 ? ' is-left' : n === 1 ? ' is-right' : '');
     const spot = HINT_SPOT[n];
     hintRing.visible = !!spot;
     if (spot) hintRing.position.set(spot[0], 0.04, spot[1]);
     if (!n) {
+      root.classList.remove('has-cs-hint');
       hint.remove();
       scene.remove(hintRing);
       ringTex.dispose();
