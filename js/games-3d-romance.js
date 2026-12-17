@@ -880,8 +880,8 @@ export function runValentineSort3D(stage, ctx) {
 
   // ---- Gesture hints during the 3-2-1 (owner: "just do it for His & Hers. Timber as well") ----
   // 3 = roses on the table, a finger swipes left and they fly to Thy (she cheers);
-  // 2 = bread, swipe right, it flies to Minh; 1 = sunflowers, Thy's half tints pink and
-  // Minh's blue, a finger taps Thy's half (a tap works too). Demo only: no points.
+  // 2 = bread, swipe right, it flies to Minh; 1 = no hint (owner: "the tap tutorial is
+  // not needed"), just the last count. Demo only: no points.
   const hint = makeGestureHint(root);
   function demoGift(shape) {
     const tpl = GIFTS.find((g) => g.shape === shape);
@@ -916,9 +916,7 @@ export function runValentineSort3D(stage, ctx) {
       hint.show('swipe-right');
       demoSend('minh', 620);
     } else if (n === 1) {
-      demoGift('sunflower');
-      hint.show('tap-left', { tint: { left: 'rgba(244,114,182,0.2)', right: 'rgba(56,189,248,0.16)' } });
-      demoSend('thy', 520);
+      hint.remove(); // no hint on the last count
     } else {
       hint.remove();
       if (flyVelX === 0) spawnGift(); // a fresh random gift to start
