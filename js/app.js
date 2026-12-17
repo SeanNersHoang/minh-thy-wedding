@@ -678,6 +678,18 @@
   // --------------------------------------------------------------------------
   // FAQs
   // --------------------------------------------------------------------------
+  function renderFaqParagraph(p) {
+    if (typeof p === 'string') return `<p>${escapeHtml(p)}</p>`;
+    const lead = p.lead ? `<strong>${escapeHtml(p.lead)}</strong> ` : '';
+    const text = p.text ? escapeHtml(p.text) : '';
+    const link =
+      p.link && /^https:\/\//.test(p.link.url)
+        ? `<a href="${escapeHtml(p.link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.link.text)}</a>`
+        : '';
+    const after = p.after ? escapeHtml(p.after) : '';
+    return `<p>${lead}${text}${link}${after}</p>`;
+  }
+
   function renderFaqs() {
     const faqs = t().faqs;
     $('#faqs-eyebrow').textContent = faqs.eyebrow;
@@ -693,7 +705,8 @@
           </div>
           <div class="split-divider" aria-hidden="true"></div>
           <div class="split-right">
-            ${item.a.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
+            ${item.a.map(renderFaqParagraph).join('')}
+            ${item.callout ? `<div class="travel-callout">${escapeHtml(item.callout)}</div>` : ''}
           </div>
         </article>
       `

@@ -553,54 +553,7 @@ window.WEDDING_DATA = {
         mapTitle: 'Interactive Saigon Guide',
         mapSubtitle: 'Select GEM Center, the airport, or a neighborhood below to explore on the map.',
         openInMaps: 'Open in Google Maps',
-        sections: [
-          {
-            category: 'Travel Note',
-            heading: 'Visa to Vietnam',
-            icon: 'passport',
-            paragraphs: [
-              'Most travelers will need an e-Visa, including Americans. You can apply through the official government portal at <a href="https://evisa.gov.vn" target="_blank" rel="noopener noreferrer">evisa.gov.vn</a>, and the process is quite straightforward, typically taking 3 to 5 business days. If the application is confusing, please let us know—we can connect you with friends who have already gone through the process to help guide you.'
-            ]
-          },
-          {
-            category: 'Flight',
-            heading: 'Getting to Vietnam',
-            icon: 'plane',
-            paragraphs: [
-              '<strong>Arrival Airport:</strong> Please fly into Tan Son Nhat International Airport (SGN) in Saigon.'
-            ],
-            callout: 'Travel heads-up: Clearing security and immigration at international terminals in Vietnam can take 1–2 hours for both inbound and outbound flights, so please plan to arrive early and allow extra time.'
-          },
-          {
-            category: 'Getting Around',
-            heading: 'Local Transportation',
-            icon: 'car',
-            paragraphs: [
-              'We highly recommend downloading the <strong>Grab</strong> app before you arrive. It is the most reliable and affordable way to get around the city, with rides usually costing between $3–$5 for cars and $1–$3 for motorcycles. If you do not have a local SIM, you can register using your WhatsApp number.',
-              'Traditional taxi brands are also widely available—reliable national brands include <strong>Vinasun</strong>, <strong>Xanh SM</strong>, and <strong>Mai Linh</strong>.'
-            ]
-          },
-          {
-            category: 'Where to Stay',
-            heading: 'Neighborhoods in Saigon',
-            icon: 'stay',
-            paragraphs: [
-              '<strong>District 1 — For first-timers & short stays:</strong> The heart of the action, where you’ll find most tourist attractions, upscale hotels, diverse international restaurants, and vibrant nightlife. Highly convenient, walkable, and closest to GEM Center.',
-              '<strong>District 3 — For a quiet, local stay:</strong> Similar to District 1 in terms of eateries, but quieter with less traffic and more greenery. Perfect for exploring local coffee culture and the boutique fashion scene.',
-              '<strong>District 2 (Thảo Điền) — For families:</strong> Popular among expats, this is one of the trendiest and fastest-developing areas, with higher-end Western cuisine, calm residential streets, and parks.',
-              '<strong>District 7 — For an extended stay:</strong> Another expat-friendly area that is slower-paced than District 2. Self-contained and great for experiencing a modern local lifestyle during a longer visit.'
-            ]
-          },
-          {
-            category: 'Travel Note',
-            heading: 'Weather & Packing Tips',
-            icon: 'sun',
-            paragraphs: [
-              'Expect tropical, warm weather between <strong>25°C and 31°C (77°F to 88°F)</strong>. Light, breathable clothing is best for daytime exploring.',
-              '<strong>Pro-tip:</strong> Bring a portable fan (e.g. Jisulife), sunglasses, a hat, and sunscreen—you will cruise right through Saigon weather!'
-            ]
-          }
-        ]
+        sections: []
       },
       registry: {
         eyebrow: 'Wedding Gifts',
@@ -642,19 +595,6 @@ window.WEDDING_DATA = {
             ]
           },
           {
-            q: 'Is there parking near the venue?',
-            a: [
-              'Yes, parking is available. However, we highly recommend using a ride-share app like Grab for the most stress-free experience. Each ride typically costs between $3 and $5, making it an easy way to avoid city traffic.',
-              "If you don't have a local SIM card, you can sign up for Grab using your WhatsApp number. Please download the app and complete identity verification before arriving in Vietnam so you're ready to go!"
-            ]
-          },
-          {
-            q: "What's the weather like in Vietnam in December?",
-            a: [
-              'December is one of the best times to visit, though weather varies by region. In Saigon, expect tropical, dry, and warm weather with temperatures between 25°C and 31°C (77°F to 88°F).'
-            ]
-          },
-          {
             q: 'Will the reception be indoors or outdoors?',
             a: [
               "The reception will be held indoors in climate-controlled rooms, so you don't need to worry about humidity or rain during the celebration."
@@ -670,6 +610,77 @@ window.WEDDING_DATA = {
             q: 'What should I do if I have dietary restrictions?',
             a: [
               'Good news: the venue can accommodate dietary restrictions and allergies. Just add them in the “Dietary Notes or Allergies” field when you RSVP, and we’ll make sure the venue has them.'
+            ]
+          },
+          {
+            q: 'Do I need a visa to visit Vietnam?',
+            a: [
+              {
+                text: 'Most travelers will need an e-Visa, including Americans. You can apply through the official government portal at ',
+                link: { text: 'evisa.gov.vn', url: 'https://evisa.gov.vn' },
+                after: ', and the process is quite straightforward, typically taking 3 to 5 business days. If the application is confusing, please let us know—we can connect you with friends who have already gone through the process to help guide you.'
+              }
+            ]
+          },
+          {
+            q: 'Which airport should I fly into, and how early should I arrive?',
+            a: [
+              {
+                lead: 'Arrival Airport:',
+                text: 'Please fly into Tan Son Nhat International Airport (SGN) in Saigon.'
+              }
+            ],
+            callout: 'Travel heads-up: Clearing security and immigration at international terminals in Vietnam can take 1–2 hours for both inbound and outbound flights, so please plan to arrive early and allow extra time.'
+          },
+          {
+            q: 'How should I get around Saigon, and is there parking?',
+            a: [
+              'We highly recommend downloading the Grab app before you arrive. It is the most reliable and affordable way to get around the city, with rides usually costing between $3–$5 for cars and $1–$3 for motorcycles. If you do not have a local SIM card, you can sign up using your WhatsApp number—please download the app and complete identity verification before arriving in Vietnam so you’re ready to go!',
+              'Traditional taxi brands are also widely available—reliable national brands include Vinasun, Xanh SM, and Mai Linh.',
+              'Parking is available at GEM Center if you are driving, though Grab is the easiest way to avoid Christmas night traffic.'
+            ]
+          },
+          {
+            q: 'Where should I stay in Saigon?',
+            a: [
+              {
+                lead: 'District 1 — For first-timers & short stays:',
+                text: 'The heart of the action, where you’ll find most tourist attractions, upscale hotels, diverse international restaurants, and vibrant nightlife. Highly convenient, walkable, and closest to GEM Center.'
+              },
+              {
+                lead: 'District 3 — For a quiet, local stay:',
+                text: 'Similar to District 1 in terms of eateries, but quieter with less traffic and more greenery. Perfect for exploring local coffee culture and the boutique fashion scene.'
+              },
+              {
+                lead: 'District 2 (Thảo Điền) — For families:',
+                text: 'Popular among expats, this is one of the trendiest and fastest-developing areas, with higher-end Western cuisine, calm residential streets, and parks.'
+              },
+              {
+                lead: 'District 7 — For an extended stay:',
+                text: 'Another expat-friendly area that is slower-paced than District 2. Self-contained and great for experiencing a modern local lifestyle during a longer visit.'
+              }
+            ]
+          },
+          {
+            q: "What's the weather like in Vietnam in December, and what should I pack?",
+            a: [
+              'December is one of the best times to visit, though weather varies by region:',
+              {
+                lead: 'Sài Gòn:',
+                text: 'Tropical, dry, and warm — around 25°C to 31°C (77°F to 88°F). Light, breathable clothing is best for daytime exploring.'
+              },
+              {
+                lead: 'Hội An:',
+                text: 'Mild and breezy — around 19°C to 24°C (66°F to 75°F), with occasional light rain showers. Bring a light layer or compact umbrella.'
+              },
+              {
+                lead: 'Hà Nội:',
+                text: 'Crisp winter weather — around 14°C to 21°C (57°F to 70°F). Pack a light jacket or sweater for cool mornings and evenings.'
+              },
+              {
+                lead: 'Pro-tip:',
+                text: 'Bring a portable fan (e.g. Jisulife), sunglasses, a hat, and sunscreen—you will cruise right through Saigon weather!'
+              }
             ]
           }
         ]
@@ -893,54 +904,7 @@ window.WEDDING_DATA = {
         mapTitle: 'Bản Đồ Sài Gòn Tương Tác',
         mapSubtitle: 'Chọn GEM Center, sân bay hoặc khu vực lưu trú bên dưới để xem vị trí trên bản đồ.',
         openInMaps: 'Mở trên Google Maps',
-        sections: [
-          {
-            category: 'Lưu ý Visa',
-            heading: 'Thị thực (e-Visa) Việt Nam',
-            icon: 'passport',
-            paragraphs: [
-              'Hầu hết khách quốc tế (bao gồm công dân Mỹ) sẽ cần e-Visa. Bạn có thể đăng ký trực tiếp tại cổng thông tin chính thức <a href="https://evisa.gov.vn" target="_blank" rel="noopener noreferrer">evisa.gov.vn</a>, thời gian xử lý thường từ 3 đến 5 ngày làm việc. Nếu gặp khó khăn khi điền đơn, hãy nhắn cho tụi mình để được hướng dẫn nhé!'
-            ]
-          },
-          {
-            category: 'Chuyến bay',
-            heading: 'Bay Đến Việt Nam',
-            icon: 'plane',
-            paragraphs: [
-              '<strong>Sân bay đến:</strong> Sân bay Quốc tế Tân Sơn Nhất (SGN), TP. Hồ Chí Minh.'
-            ],
-            callout: 'Lưu ý quan trọng: Thủ tục nhập cảnh, xuất cảnh và soi chiếu an ninh tại ga quốc tế có thể mất từ 1–2 tiếng. Quý khách vui lòng sắp xếp thời gian đến sân bay sớm nhé!'
-          },
-          {
-            category: 'Đi lại',
-            heading: 'Di Chuyển Trong Thành Phố',
-            icon: 'car',
-            paragraphs: [
-              'Tụi mình khuyên bạn tải sẵn ứng dụng <strong>Grab</strong> trước khi đến Việt Nam. Đây là cách di chuyển tiện lợi và tiết kiệm nhất (khoảng $3–$5 cho ô tô, $1–$3 cho xe máy). Nếu chưa có SIM Việt Nam, bạn có thể đăng ký bằng số WhatsApp.',
-              'Ngoài ra, các hãng taxi uy tín tại Việt Nam gồm <strong>Vinasun</strong>, <strong>Xanh SM</strong> và <strong>Mai Linh</strong>.'
-            ]
-          },
-          {
-            category: 'Lưu trú',
-            heading: 'Nên Ở Khu Vực Nào Tại Sài Gòn',
-            icon: 'stay',
-            paragraphs: [
-              '<strong>Quận 1 — Phù hợp khách lần đầu & lưu trú ngắn ngày:</strong> Trung tâm sôi động nhất thành phố với nhiều khách sạn, nhà hàng quốc tế, điểm tham quan và gần GEM Center nhất.',
-              '<strong>Quận 3 — Yên tĩnh & đậm chất địa phương:</strong> Nhiều quán ăn ngon tương tự Quận 1 nhưng rợp bóng cây xanh và ít kẹt xe hơn. Lý tưởng để khám phá cà phê và thời trang Sài Gòn.',
-              '<strong>Quận 2 (Thảo Điền) — Phù hợp gia đình:</strong> Khu dân cư hiện đại được nhiều khách nước ngoài yêu thích, nhiều nhà hàng Âu, không gian an toàn và có công viên.',
-              '<strong>Quận 7 — Phù hợp lưu trú dài ngày:</strong> Nhịp sống chậm rãi, quy hoạch hiện đại và đầy đủ tiện ích cho chuyến đi dài ngày.'
-            ]
-          },
-          {
-            category: 'Thời tiết',
-            heading: 'Thời Tiết & Hành Lý',
-            icon: 'sun',
-            paragraphs: [
-              'Sài Gòn tháng 12 có thời tiết nhiệt đới khô ráo, ấm áp khoảng <strong>25°C – 31°C (77°F – 88°F)</strong>. Trang phục mỏng nhẹ, thoáng mát rất phù hợp khi dạo phố ban ngày.',
-              '<strong>Mẹo nhỏ:</strong> Mang theo quạt cầm tay mini (như Jisulife), kính râm, mũ và kem chống nắng để thoải mái khám phá Sài Gòn!'
-            ]
-          }
-        ]
+        sections: []
       },
       registry: {
         eyebrow: 'Quà Mừng Cưới',
@@ -982,19 +946,6 @@ window.WEDDING_DATA = {
             ]
           },
           {
-            q: 'Gần địa điểm tiệc có chỗ đậu xe không?',
-            a: [
-              'Có chỗ đậu xe tại GEM Center. Tuy nhiên, tụi mình khuyến khích đặt xe qua ứng dụng Grab cho thoải mái và tránh kẹt xe (chỉ khoảng $3–$5 mỗi chuyến).',
-              'Nếu không có SIM nội địa, bạn có thể đăng ký Grab bằng số WhatsApp—hãy cài đặt và xác minh tài khoản trước khi bay nhé!'
-            ]
-          },
-          {
-            q: 'Thời tiết Việt Nam tháng 12 như thế nào?',
-            a: [
-              'Tháng 12 là một trong những thời điểm đẹp nhất để đến Việt Nam. Tại Sài Gòn, trời nắng ấm và khô ráo, nhiệt độ dao động từ 25°C đến 31°C.'
-            ]
-          },
-          {
             q: 'Tiệc cưới tổ chức trong nhà hay ngoài trời?',
             a: [
               'Tiệc tối diễn ra hoàn toàn trong không gian trong nhà có điều hòa nên bạn không cần lo lắng về thời tiết hay độ ẩm.'
@@ -1010,6 +961,77 @@ window.WEDDING_DATA = {
             q: 'Nếu mình có dị ứng hoặc ăn kiêng thì sao?',
             a: [
               'Tin vui: nhà hàng có thể điều chỉnh món ăn cho khách ăn kiêng hoặc bị dị ứng. Bạn chỉ cần ghi chú trong mục “Ghi chú dị ứng / ăn kiêng” khi gửi RSVP, tụi mình sẽ báo lại với nhà hàng.'
+            ]
+          },
+          {
+            q: 'Mình có cần thị thực (e-Visa) để đến Việt Nam không?',
+            a: [
+              {
+                text: 'Hầu hết khách quốc tế (bao gồm công dân Mỹ) sẽ cần e-Visa. Bạn có thể đăng ký trực tiếp tại cổng thông tin chính thức ',
+                link: { text: 'evisa.gov.vn', url: 'https://evisa.gov.vn' },
+                after: ', thời gian xử lý thường từ 3 đến 5 ngày làm việc. Nếu gặp khó khăn khi điền đơn, hãy nhắn cho tụi mình để được hướng dẫn nhé!'
+              }
+            ]
+          },
+          {
+            q: 'Nên bay đến sân bay nào và cần đến sớm bao lâu?',
+            a: [
+              {
+                lead: 'Sân bay đến:',
+                text: 'Sân bay Quốc tế Tân Sơn Nhất (SGN), TP. Hồ Chí Minh.'
+              }
+            ],
+            callout: 'Lưu ý quan trọng: Thủ tục nhập cảnh, xuất cảnh và soi chiếu an ninh tại ga quốc tế có thể mất từ 1–2 tiếng. Quý khách vui lòng sắp xếp thời gian đến sân bay sớm nhé!'
+          },
+          {
+            q: 'Di chuyển tại Sài Gòn như thế nào và gần địa điểm tiệc có chỗ đậu xe không?',
+            a: [
+              'Tụi mình khuyên bạn tải sẵn ứng dụng Grab trước khi đến Việt Nam. Đây là cách di chuyển tiện lợi và tiết kiệm nhất (khoảng $3–$5 cho ô tô, $1–$3 cho xe máy). Nếu chưa có SIM Việt Nam, bạn có thể đăng ký bằng số WhatsApp—hãy cài đặt và xác minh tài khoản trước khi bay nhé!',
+              'Ngoài ra, các hãng taxi uy tín tại Việt Nam gồm Vinasun, Xanh SM và Mai Linh.',
+              'GEM Center vẫn có chỗ đậu xe nếu bạn tự lái, nhưng đi Grab sẽ thoải mái và tránh kẹt xe đêm Giáng sinh hơn.'
+            ]
+          },
+          {
+            q: 'Nên ở khu vực nào tại Sài Gòn?',
+            a: [
+              {
+                lead: 'Quận 1 — Phù hợp khách lần đầu & lưu trú ngắn ngày:',
+                text: 'Trung tâm sôi động nhất thành phố với nhiều khách sạn, nhà hàng quốc tế, điểm tham quan và gần GEM Center nhất.'
+              },
+              {
+                lead: 'Quận 3 — Yên tĩnh & đậm chất địa phương:',
+                text: 'Nhiều quán ăn ngon tương tự Quận 1 nhưng rợp bóng cây xanh và ít kẹt xe hơn. Lý tưởng để khám phá cà phê và thời trang Sài Gòn.'
+              },
+              {
+                lead: 'Quận 2 (Thảo Điền) — Phù hợp gia đình:',
+                text: 'Khu dân cư hiện đại được nhiều khách nước ngoài yêu thích, nhiều nhà hàng Âu, không gian an toàn và có công viên.'
+              },
+              {
+                lead: 'Quận 7 — Phù hợp lưu trú dài ngày:',
+                text: 'Nhịp sống chậm rãi, quy hoạch hiện đại và đầy đủ tiện ích cho chuyến đi dài ngày.'
+              }
+            ]
+          },
+          {
+            q: 'Thời tiết Việt Nam tháng 12 như thế nào và nên mang theo gì?',
+            a: [
+              'Tháng 12 là một trong những thời điểm đẹp nhất để đến Việt Nam, dù thời tiết có sự khác biệt theo từng miền:',
+              {
+                lead: 'Sài Gòn:',
+                text: 'Nắng ấm và khô ráo — khoảng 25°C – 31°C (77°F – 88°F). Trang phục mỏng nhẹ, thoáng mát rất phù hợp khi dạo phố ban ngày.'
+              },
+              {
+                lead: 'Hội An:',
+                text: 'Mát mẻ, dễ chịu — khoảng 19°C – 24°C (66°F – 75°F), đôi khi có mưa nhẹ. Nên mang theo áo khoác mỏng hoặc ô gấp gọn.'
+              },
+              {
+                lead: 'Hà Nội:',
+                text: 'Se lạnh mùa đông — khoảng 14°C – 21°C (57°F – 70°F). Hãy chuẩn bị áo khoác nhẹ hoặc áo len cho sáng sớm và buổi tối.'
+              },
+              {
+                lead: 'Mẹo nhỏ:',
+                text: 'Mang theo quạt cầm tay mini (như Jisulife), kính râm, mũ và kem chống nắng để thoải mái khám phá Sài Gòn!'
+              }
             ]
           }
         ]
