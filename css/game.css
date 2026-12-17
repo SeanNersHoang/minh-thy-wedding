@@ -1823,3 +1823,46 @@ body.is-film { overflow: hidden; }
 @keyframes cs-trail { 0%, 20% { opacity: 0; } 55% { opacity: 1; } 100% { opacity: 0; } }
 /* the countdown number sits higher while the hints show, so it doesn't cover the ring */
 .fs3d-root.has-cs-hint .fs3d-countdown { place-items: start center; padding-top: 14vh; }
+
+/* Gesture hints during the 3-2-1 for His & Hers and Timber! (makeGestureHint in engine-3d.js) */
+.g-hint { position: absolute; inset: 0; z-index: 13; pointer-events: none; display: none; }
+.g-hint[class*='is-'] { display: block; }
+.g-hint-half { position: absolute; top: 0; bottom: 0; width: 50%; transition: background 0.25s ease; }
+.g-hint-half--l { left: 0; }
+.g-hint-half--r { right: 0; }
+.g-hint-finger {
+  position: absolute; left: 50%; top: 74%; font-size: 58px; line-height: 1;
+  transform: translate(-30%, 0); filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+}
+.g-hint-ripple {
+  position: absolute; top: 74%; width: 54px; height: 54px; margin: -12px 0 0 -24px;
+  border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.95); opacity: 0; display: none;
+}
+.g-hint-trail {
+  position: absolute; top: calc(74% + 18px); left: 50%; width: 170px; height: 14px; margin-left: -85px;
+  border-radius: 8px; opacity: 0; display: none;
+}
+.g-hint.is-tap-left .g-hint-finger, .g-hint.is-tap-left .g-hint-ripple { left: 25%; }
+.g-hint.is-tap-right .g-hint-finger, .g-hint.is-tap-right .g-hint-ripple { left: 75%; }
+.g-hint.is-tap-left .g-hint-ripple, .g-hint.is-tap-right .g-hint-ripple { display: block; animation: g-ripple 1.15s ease-out infinite; }
+.g-hint .g-hint-ripple--2 { animation-delay: 0.3s !important; }
+.g-hint.is-tap-left .g-hint-finger, .g-hint.is-tap-right .g-hint-finger { animation: g-tap 1.15s ease-in-out infinite; }
+.g-hint.is-swipe-left .g-hint-finger { animation: g-swipe-left 1.15s ease-in-out both; }
+.g-hint.is-swipe-right .g-hint-finger { animation: g-swipe-right 1.15s ease-in-out both; }
+.g-hint.is-swipe-left .g-hint-trail { display: block; animation: g-trail 1.15s ease-in-out both; background: linear-gradient(90deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)); }
+.g-hint.is-swipe-right .g-hint-trail { display: block; animation: g-trail 1.15s ease-in-out both; background: linear-gradient(270deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)); }
+@keyframes g-tap { 0%, 100% { transform: translate(-30%, 0) scale(1); } 30% { transform: translate(-30%, 8px) scale(0.92); } }
+@keyframes g-ripple { 0% { transform: scale(0.4); opacity: 0.95; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes g-swipe-left {
+  0% { transform: translate(60px, 0) rotate(-12deg); opacity: 0; }
+  15% { opacity: 1; }
+  75% { transform: translate(-110px, 0) rotate(-22deg); opacity: 1; }
+  100% { transform: translate(-120px, 0) rotate(-22deg); opacity: 0; }
+}
+@keyframes g-swipe-right {
+  0% { transform: translate(-90px, 0) rotate(12deg); opacity: 0; }
+  15% { opacity: 1; }
+  75% { transform: translate(80px, 0) rotate(22deg); opacity: 1; }
+  100% { transform: translate(90px, 0) rotate(22deg); opacity: 0; }
+}
+@keyframes g-trail { 0%, 20% { opacity: 0; } 55% { opacity: 1; } 100% { opacity: 0; } }

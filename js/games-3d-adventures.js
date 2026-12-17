@@ -17,8 +17,10 @@ import {
   makeStringLights,
   isCozy,
   makeChibi,
-  makeDizzyStars
-} from './engine-3d.js?v=25';
+  makeDizzyStars,
+  makeGestureHint,
+  HINT_STEP_MS
+} from './engine-3d.js?v=26';
 
 
 
@@ -2760,6 +2762,10 @@ export function runWoodChop3DV2(stage, ctx) {
         if (prev !== 0) b = Math.random() < pRepeat ? prev : 0;
         else b = Math.random() < pBranch ? (Math.random() < 0.5 ? -1 : 1) : 0;
       }
+      // the very first tree always has a branch on the right at log 2: the countdown's
+      // last hint points at it (it glows red, so you chop from the left)
+      if (i === 0 && s === 2) b = 1;
+      if (i === 0 && s === 3 && b === -1) b = 0;
       const knot = s >= 1 && Math.random() < pKnot;
       const mesh = makeSegment(T, b, knot, s);
       T.group.add(mesh);
@@ -2985,11 +2991,57 @@ export function runWoodChop3DV2(stage, ctx) {
     lumber.scale.x = 1.45;
   }
 
-  shell.onStart(() => {
-    phase = 'playing';
-    startTime = performance.now();
-    shell.fx.loop('birds', 0.9);
-  });
+  // ---- Gesture hints during the 3-2-1 (owner: "just do it for His & Hers. Timber as well") ----
+  // 3 = tap the left half: Minh swings from the left; 2 = tap the right half: he hops over
+  // and swings from the right; 1 = the low branch on the right glows red → tap the left
+  // half: he hops back to the safe side. Demo swings only (no logs are cut).
+  const hint = makeGestureHint(root);
+  const warnGlow = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: makeGlowTexture('dot'), color: 0xff2a1a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })
+  );
+  warnGlow.userData.cozyDone = true;
+  warnGlow.scale.set(4.2, 2.4, 1);
+  let warnOn = false;
+  function demoSwing(s) {
+    side = s;
+    placeLumber();
+    swing.start(() => {
+      jolt = 0.6;
+      shell.fx.sound.chop();
+    });
+  }
+  function showHint(n) {
+    const T = trees[cur];
+    if (n === 3) {
+      hint.show('tap-left', { tint: { left: 'rgba(255,255,255,0.16)' } });
+      setTimeout(() => alive && demoSwing(-1), 420);
+    } else if (n === 2) {
+      hint.show('tap-right', { tint: { right: 'rgba(255,255,255,0.16)' } });
+      setTimeout(() => alive && demoSwing(1), 420);
+    } else if (n === 1) {
+      hint.show('tap-left', { tint: { right: 'rgba(239,68,68,0.16)', left: 'rgba(255,255,255,0.16)' } });
+      const seg = T && T.segs.find((e) => e.branch !== 0);
+      if (seg) {
+        warnGlow.position.set(seg.branch * (seg.r + 1.1), 0.25, 0.4);
+        seg.mesh.add(warnGlow);
+        warnOn = true;
+      }
+      setTimeout(() => alive && demoSwing(-1), 420);
+    } else {
+      hint.remove();
+      warnOn = false;
+      if (warnGlow.parent) warnGlow.parent.remove(warnGlow);
+    }
+  }
+
+  shell.onStart(
+    () => {
+      phase = 'playing';
+      startTime = performance.now();
+      shell.fx.loop('birds', 0.9);
+    },
+    { stepMs: HINT_STEP_MS, onCount: showHint }
+  );
   root.querySelector('#wc-left').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     chop(-1);
@@ -3021,6 +3073,7 @@ export function runWoodChop3DV2(stage, ctx) {
     const dt = Math.min(0.05, clock.getDelta());
     const t = clock.elapsedTime;
 
+    if (warnOn) warnGlow.material.opacity = 0.8 + Math.sin(t * 14) * 0.2;
     trees.forEach((T) => {
       if (!T) return;
       T.drop *= Math.pow(0.001, dt);
