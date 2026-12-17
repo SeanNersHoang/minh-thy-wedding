@@ -1024,74 +1024,63 @@ function makeAlleyVehicle(isCar, dir) {
 // smog drifting along the street. Soft see-through sprites (the contact-shading
 // pass skips them), so they never darken anything.
 function makeStreetSmoke(scene) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  // a soft lumpy puff: a few overlapping radial blobs
-  [[32, 32, 30], [22, 36, 18], [42, 28, 18], [34, 22, 14]].forEach(([x, y, r]) => {
-    const grd = g.createRadialGradient(x, y, 0, x, y, r);
-    grd.addColorStop(0, 'rgba(255,255,255,0.55)');
-    grd.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grd;
-    g.fillRect(0, 0, 64, 64);
-  });
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-
+  // Cartoon exhaust (owner: "I don't like this smoke texture"): no soft see-through
+  // sprites any more (they turned speckly on phones). Each puff is a little cluster of
+  // solid, flat-shaded balls that pops out of the tailpipe, drifts up and back, swells
+  // and then shrinks away, like smoke in a picture book. No smog banks.
+  const geo = new THREE.IcosahedronGeometry(0.5, 1);
+  const mats = [0xf1ede6, 0xe4ded4, 0xd8d2c8].map(
+    (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true })
+  );
   const puffs = [];
-  for (let i = 0; i < 150; i++) {
-    const m = new THREE.SpriteMaterial({ map: tex, color: 0xa39d92, transparent: true, opacity: 0, depthWrite: false });
-    const sp = new THREE.Sprite(m);
-    sp.visible = false;
-    scene.add(sp);
-    puffs.push({ sp, life: 0, max: 1, vx: 0, vy: 0, s0: 0.3, s1: 1.5, a: 0.4 });
+  for (let i = 0; i < 60; i++) {
+    const g = new THREE.Group();
+    g.userData.cozyDone = true; // no outlines on the puffs
+    [[0, 0, 0, 1], [0.32, 0.12, 0.05, 0.72], [-0.28, 0.16, -0.06, 0.66]].forEach(([x, y, z, k], j) => {
+      const m = new THREE.Mesh(geo, mats[j % mats.length]);
+      m.userData.cozyDone = true;
+      m.position.set(x, y, z);
+      m.scale.setScalar(k);
+      g.add(m);
+    });
+    g.visible = false;
+    scene.add(g);
+    puffs.push({ g, life: 0, max: 1, vx: 0, vy: 0, s0: 0.1, s1: 0.5, spin: 0 });
   }
   let next = 0;
-  const banks = [];
-  // Light haze (owner picked it, Dec 16: "the pollution is a bit too much"): 5 faint banks (was 18)
-  for (let i = 0; i < 5; i++) {
-    const m = new THREE.SpriteMaterial({ map: tex, color: 0xd2cabd, transparent: true, opacity: (0.2 + Math.random() * 0.1) * 0.5, depthWrite: false });
-    const sp = new THREE.Sprite(m);
-    const w = 9 + Math.random() * 7;
-    sp.scale.set(w, w * 0.4, 1);
-    sp.position.set((Math.random() - 0.5) * 34, 0.8 + Math.random() * 1.8, 1 - Math.random() * 20);
-    scene.add(sp);
-    banks.push({ sp, v: 0.25 + Math.random() * 0.35 });
-  }
   return {
     // a puff at the tailpipe of a vehicle driving in direction `dir`
     emit(x, y, z, dir, big) {
       const p = puffs[next];
       next = (next + 1) % puffs.length;
-      p.sp.visible = true;
-      p.sp.position.set(x, y, z);
+      p.g.visible = true;
+      p.g.position.set(x, y + 0.05, z);
+      p.g.rotation.set(0, Math.random() * Math.PI * 2, 0);
       p.life = 0;
-      p.max = 1.4 + Math.random() * 1.0;
-      p.vx = -dir * (0.4 + Math.random() * 0.5);
-      p.vy = 0.35 + Math.random() * 0.3;
-      p.s0 = big ? 0.55 : 0.4;
-      p.s1 = (big ? 3.0 : 2.3) + Math.random() * 0.8;
-      p.a = (big ? 0.75 : 0.62) * 0.55; // lighter exhaust
+      p.max = 0.9 + Math.random() * 0.5;
+      p.vx = -dir * (0.5 + Math.random() * 0.5);
+      p.vy = 0.45 + Math.random() * 0.3;
+      p.s0 = big ? 0.16 : 0.12;
+      p.s1 = (big ? 0.62 : 0.46) + Math.random() * 0.12;
+      p.spin = (Math.random() - 0.5) * 2;
     },
     update(dt) {
       puffs.forEach((p) => {
-        if (!p.sp.visible) return;
+        if (!p.g.visible) return;
         p.life += dt;
         const t = p.life / p.max;
         if (t >= 1) {
-          p.sp.visible = false;
+          p.g.visible = false;
           return;
         }
-        p.sp.position.x += p.vx * dt;
-        p.sp.position.y += p.vy * dt;
-        p.vx *= 1 - dt * 0.8;
-        const s = p.s0 + (p.s1 - p.s0) * Math.sqrt(t);
-        p.sp.scale.set(s, s, 1);
-        p.sp.material.opacity = p.a * Math.min(1, t * 6) * (1 - t);
-      });
-      banks.forEach((b) => {
-        b.sp.position.x += b.v * dt;
-        if (b.sp.position.x > 20) b.sp.position.x = -20;
+        p.g.position.x += p.vx * dt;
+        p.g.position.y += p.vy * dt;
+        p.vx *= 1 - dt * 1.2;
+        p.g.rotation.y += p.spin * dt;
+        // pop out, swell, then shrink away (no fading, so no see-through speckle)
+        const grow = p.s0 + (p.s1 - p.s0) * Math.sqrt(Math.min(1, t * 1.6));
+        const s = grow * (t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4);
+        p.g.scale.setScalar(Math.max(0.001, s));
       });
     }
   };
@@ -1497,7 +1486,7 @@ function runCrossStreet3D(stage, ctx) {
       v.puffT = (v.puffT || Math.random() * 0.3) - dt * pace;
       if (v.puffT <= 0 && Math.abs(v.mesh.position.x) < LANE_END - 4) {
         const big = v.halfW > 1;
-        v.puffT = (big ? 0.16 : 0.24) + Math.random() * 0.12;
+        v.puffT = (big ? 0.45 : 0.6) + Math.random() * 0.3; // cartoon puffs, a few at a time
         smoke.emit(v.mesh.position.x - v.dir * (big ? 1.35 : 0.75), 0.32, v.mesh.position.z + 0.12, v.dir, big);
       }
 
