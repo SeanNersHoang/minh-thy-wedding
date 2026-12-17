@@ -61,7 +61,7 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 
 ## Touch controls on phones
 
-- Owner: "on phones, we don't need [the bottom buttons] because the game should be intuitive enough". On touch screens (`@media (hover: none) and (pointer: coarse)` in css/game.css) `.fs3d-controls` is hidden; computers keep the buttons. Every game must stay playable by touching the scene: Timber! taps the left/right half to chop that side; His & Hers swipes or taps the left half (Thy) / right half (Minh); Rush Hour Crossing taps anywhere to hop forward and swipes left/right to sidestep; Swing Into It taps the left/middle/right third for that ring; Garden taps the squirrels (it never had buttons).
+- Owner first hid the bottom buttons on phones ("the game should be intuitive enough"), then (Dec 16): "removing the buttons may not be the best idea … add them back, but don't make them as obvious. Make them fade in more." So on touch screens (`@media (hover: none) and (pointer: coarse)` in css/game.css) `.fs3d-controls` shows again but quiet: a slow 2.6 s fade-in after the countdown (`fs3d-ctrl-fade`), buttons at 40% opacity, no shadow, a bit shorter (54 px); a pressed button lights up to 92%. Computers keep the normal buttons. Every game must stay playable by touching the scene: Timber! taps the left/right half to chop that side; His & Hers swipes or taps the left half (Thy) / right half (Minh); Rush Hour Crossing taps anywhere to hop forward and swipes left/right to sidestep; Swing Into It taps the left/middle/right third for that ring; Garden taps the squirrels (it never had buttons).
 
 ## Timber! axe swing (both versions)
 
