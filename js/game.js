@@ -314,7 +314,7 @@
       nextGameDesc: (sec) => `${sec}-second mini-game`,
       nextQuizDesc: (n) => `${n} question${n === 1 ? '' : 's'} · ${QUESTION_SEC}s ${n === 1 ? '' : 'each'}`.trim(),
       allRight: 'Trick question: every answer is right! 😄',
-      credits: '🎬 Watch the thank-you film again',
+      credits: '🎬 Watch our thank-you film',
       miniAgain: '🎮 Play the mini-games again',
       miniBadge: 'Just for fun',
       miniTitle: 'Mini-games',
@@ -402,7 +402,7 @@
       nextGameDesc: (sec) => `Trò chơi nhỏ ${sec} giây`,
       nextQuizDesc: (n) => (n === 1 ? `1 câu hỏi · ${QUESTION_SEC} giây` : `${n} câu hỏi · mỗi câu ${QUESTION_SEC} giây`),
       allRight: 'Câu đố mẹo: đáp án nào cũng đúng! 😄',
-      credits: '🎬 Xem lại phim cảm ơn',
+      credits: '🎬 Xem phim cảm ơn của tụi mình',
       miniAgain: '🎮 Chơi lại các trò chơi nhỏ',
       miniBadge: 'Chơi cho vui',
       miniTitle: 'Trò chơi nhỏ',
@@ -1086,12 +1086,9 @@
     syncRun();
 
     if (run.done) {
-      // the thank-you film first (once), then the results
-      if (!run.filmShown) {
-        run.filmShown = true;
-        saveRun();
-        playFilm(showResults);
-      } else showResults();
+      // straight to the results; the thank-you film is optional, from a button there
+      // (owner: "the film is optional now. Only if people click on it from the high score screen")
+      showResults();
       return;
     }
 
