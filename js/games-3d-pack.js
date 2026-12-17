@@ -1876,11 +1876,9 @@ function runRhythm3D(stage, ctx) {
     startBtnLabel: L.start,
     statEmoji: '🔥',
     duration: DURATION,
-    controlsHtml: `
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--cyan" data-lane="0" aria-label="${L.lanes[0]}" style="font-size:24px;">⭐</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" data-lane="1" aria-label="${L.lanes[1]}" style="font-size:24px;">⭐</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--pink" data-lane="2" aria-label="${L.lanes[2]}" style="font-size:24px;">⭐</button>
-    `,
+    // No bottom buttons (owner: "remove the buttons for the music tap game"): tap the
+    // left / middle / right third of the screen for that ring; keyboard A S D or arrows.
+    controlsHtml: '',
     bgHex: 0x24122a,
     fogDensity: 0.03,
     baseFov: 56,
