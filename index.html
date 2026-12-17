@@ -28,7 +28,7 @@
   <!-- Leaflet for Interactive Saigon Map -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
-  <link rel="stylesheet" href="css/styles.css?v=19" />
+  <link rel="stylesheet" href="css/styles.css?v=20" />
 </head>
 <body>
   <!-- Site Header & Navigation -->
@@ -112,35 +112,45 @@
     </section>
 
     <!-- ================================================================
-         TRAVEL & INTERACTIVE SAIGON MAP PAGE
+         TRAVEL & 3-CITY INTERACTIVE VIETNAM MAP PAGE
          ================================================================ -->
     <section id="travel" class="section page-view">
       <div class="section-header">
-        <p class="section-eyebrow" id="travel-eyebrow">Visiting Ho Chi Minh City</p>
-        <h2 class="section-title" id="travel-heading">Travel &amp; Stay</h2>
+        <p class="section-eyebrow" id="travel-eyebrow">South · Central · North</p>
+        <h2 class="section-title" id="travel-heading">Explore Vietnam</h2>
+        <p class="section-intro" id="travel-intro"></p>
       </div>
 
-      <!-- Interactive Saigon District & GEM Center Map -->
+      <!-- 3-City Journey Selector (Sài Gòn · Hội An · Hà Nội) -->
+      <div class="travel-city-tabs" id="travel-city-tabs" role="tablist" aria-label="Choose a city in Vietnam"></div>
+
+      <!-- Interactive Leaflet City Guide Map -->
       <div class="map-card">
         <div class="map-card-header">
-          <div>
-            <h3 class="map-card-title" id="map-title">Interactive Saigon Guide</h3>
-            <p class="map-card-subtitle" id="map-subtitle">Select GEM Center, the airport, or a neighborhood below to explore on the map.</p>
+          <div class="map-card-heading-wrap">
+            <div class="map-title-row">
+              <h3 class="map-card-title" id="map-title">Sài Gòn</h3>
+              <span class="travel-weather-pill" id="map-weather-badge"></span>
+            </div>
+            <p class="map-card-subtitle" id="map-subtitle"></p>
           </div>
-          <div class="map-legend">
-            <span class="legend-item"><span class="legend-dot legend-dot--venue"></span> GEM Center</span>
-            <span class="legend-item"><span class="legend-dot legend-dot--airport"></span> SGN</span>
-            <span class="legend-item"><span class="legend-dot legend-dot--stay"></span> Stay</span>
-          </div>
+          <div class="map-legend" id="map-legend"></div>
         </div>
-        <div class="map-pills" id="map-pills" role="tablist" aria-label="Saigon map locations"></div>
+
+        <div class="travel-toolbar">
+          <div class="travel-cat-pills" id="travel-cat-filters" role="tablist" aria-label="Filter places by category"></div>
+          <p class="travel-stay-tip" id="travel-stay-tip"></p>
+        </div>
+
+        <div class="map-pills" id="map-pills" role="tablist" aria-label="Map locations"></div>
+
         <div class="map-stage">
-          <div id="saigon-map" class="saigon-map" aria-label="Interactive map of Ho Chi Minh City wedding venue and districts"></div>
+          <div id="saigon-map" class="saigon-map" aria-label="Interactive map of Vietnam travel spots"></div>
         </div>
       </div>
 
-      <!-- Travel Split Cards (Zola 2-column vertical-line style) -->
-      <div class="split-card-list" id="travel-list"></div>
+      <!-- Synced 2-Column Editorial Place Cards -->
+      <div class="travel-places-grid" id="travel-places-grid"></div>
     </section>
 
     <!-- ================================================================
@@ -279,7 +289,7 @@
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- Wedding Data & App Logic -->
-  <script src="js/data.js?v=28"></script>
-  <script src="js/app.js?v=25"></script>
+  <script src="js/data.js?v=29"></script>
+  <script src="js/app.js?v=26"></script>
 </body>
 </html>

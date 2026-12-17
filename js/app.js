@@ -19,8 +19,11 @@
     activeFundId: null,
     giftAmount: 100,
     map: null,
+    mapLayerGroup: null,
     mapMarkers: {},
-    activePinId: 'gem-center'
+    travelCity: 'saigon',
+    travelCategory: 'all',
+    activePinId: 'sg-gem-center'
   };
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -329,34 +332,57 @@
   }
 
   // --------------------------------------------------------------------------
-  // TRAVEL & INTERACTIVE SAIGON MAP
+  // TRAVEL & 3-CITY INTERACTIVE VIETNAM MAP (SÀI GÒN · HỘI AN · HÀ NỘI)
   // --------------------------------------------------------------------------
+  function getActiveTravelCity() {
+    const cities = DATA.travelCities || [];
+    return cities.find((c) => c.id === state.travelCity) || cities[0];
+  }
+
+  function getFilteredTravelPlaces(city) {
+    if (!city) return [];
+    if (state.travelCategory === 'all') return city.places;
+    return city.places.filter((p) => p.cat === state.travelCategory);
+  }
+
+  function locText(field) {
+    if (!field) return '';
+    if (typeof field === 'string') return field;
+    return field[state.lang] || field.en || '';
+  }
+
   function buildPopupHtml(pin) {
-    const openLabel = t().travel.openInMaps;
+    const travel = t().travel;
+    const tipText = locText(pin.tip);
     return `
       <div class="map-popup">
-        <span class="map-popup-tag">${escapeHtml(pin.tag[state.lang] || pin.tag.en)}</span>
-        <h4>${escapeHtml(pin.label[state.lang] || pin.label.en)}</h4>
-        <p class="map-popup-address">${escapeHtml(pin.address)}</p>
-        <p>${escapeHtml(pin.note[state.lang] || pin.note.en)}</p>
-        <a class="map-popup-link" href="${escapeHtml(pin.mapsUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(openLabel)} →</a>
+        <span class="map-popup-tag">${escapeHtml(locText(pin.tag))}</span>
+        <h4>${escapeHtml(locText(pin.title))}</h4>
+        <p class="map-popup-address">${escapeHtml(locText(pin.area))} · ${escapeHtml(locText(pin.duration))}</p>
+        <p>${escapeHtml(locText(pin.desc))}</p>
+        ${tipText ? `<p class="map-popup-tip"><strong>${escapeHtml(travel.tipPrefix)}</strong> ${escapeHtml(tipText)}</p>` : ''}
+        <a class="map-popup-link" href="${escapeHtml(pin.mapsUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(travel.openInMaps)} →</a>
       </div>
     `;
   }
 
-  function initSaigonMap() {
+  function syncTravelMap(options = {}) {
+    const { fit = false, animate = false, openActivePopup = false } = options;
     const mapContainer = $('#saigon-map');
-    if (!mapContainer) return;
+    const city = getActiveTravelCity();
+    if (!mapContainer || !city) return;
+
+    const places = getFilteredTravelPlaces(city);
 
     if (typeof window.L === 'undefined') {
       // Graceful offline fallback if CDN isn't reachable
       mapContainer.style.height = 'auto';
       mapContainer.style.padding = '20px';
-      mapContainer.innerHTML = DATA.mapPins
+      mapContainer.innerHTML = places
         .map(
           (pin) => `
           <p style="margin:8px 0;">
-            <strong>${escapeHtml(pin.label[state.lang])}</strong> — ${escapeHtml(pin.address)}
+            <strong>${escapeHtml(locText(pin.title))}</strong> — ${escapeHtml(pin.address)}
             (<a href="${escapeHtml(pin.mapsUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t().travel.openInMaps)}</a>)
           </p>
         `
@@ -367,8 +393,8 @@
 
     if (!state.map) {
       state.map = window.L.map('saigon-map', {
-        center: [10.804, 106.7007],
-        zoom: 12,
+        center: city.center,
+        zoom: city.zoom,
         scrollWheelZoom: false
       });
 
@@ -377,114 +403,239 @@
         maxZoom: 19
       }).addTo(state.map);
 
-      DATA.mapPins.forEach((pin) => {
-        const iconSymbol = pin.type === 'venue' ? '★' : pin.type === 'airport' ? '✈' : '●';
-        const iconSize = pin.type === 'venue' ? 34 : 28;
-        const icon = window.L.divIcon({
-          className: '',
-          html: `<div class="custom-pin custom-pin--${pin.type}" style="width:${iconSize}px;height:${iconSize}px;">${iconSymbol}</div>`,
-          iconSize: [iconSize, iconSize],
-          iconAnchor: [iconSize / 2, iconSize / 2],
-          popupAnchor: [0, -iconSize / 2]
-        });
+      state.mapLayerGroup = window.L.layerGroup().addTo(state.map);
+    }
 
-        const marker = window.L.marker([pin.lat, pin.lng], { icon }).addTo(state.map);
-        marker.bindPopup(buildPopupHtml(pin), {
-          maxWidth: 280,
-          autoPan: true,
-          autoPanPaddingTopLeft: [24, 36],
-          autoPanPaddingBottomRight: [24, 24]
-        });
-        marker.on('click', () => {
-          state.activePinId = pin.id;
-          highlightActiveMapPill();
-        });
-        state.mapMarkers[pin.id] = marker;
+    state.mapLayerGroup.clearLayers();
+    state.mapMarkers = {};
+
+    const bounds = [];
+
+    places.forEach((pin) => {
+      const iconSymbol = pin.type === 'venue' ? '★' : String(pin.num);
+      const iconSize = pin.type === 'venue' ? 34 : 30;
+      const icon = window.L.divIcon({
+        className: '',
+        html: `<div class="custom-pin custom-pin--${escapeHtml(pin.type)}" style="width:${iconSize}px;height:${iconSize}px;">${escapeHtml(iconSymbol)}</div>`,
+        iconSize: [iconSize, iconSize],
+        iconAnchor: [iconSize / 2, iconSize / 2],
+        popupAnchor: [0, -iconSize / 2]
       });
 
-      // Open GEM Center popup on initial load with comfortable top margin
-      if (state.mapMarkers['gem-center']) {
-        state.mapMarkers['gem-center'].openPopup();
+      const marker = window.L.marker([pin.lat, pin.lng], { icon }).addTo(state.mapLayerGroup);
+      marker.bindPopup(buildPopupHtml(pin), {
+        maxWidth: 290,
+        autoPan: true,
+        autoPanPaddingTopLeft: [24, 36],
+        autoPanPaddingBottomRight: [24, 24]
+      });
+      marker.on('click', () => {
+        state.activePinId = pin.id;
+        highlightActiveTravelPlace();
+      });
+      state.mapMarkers[pin.id] = marker;
+      bounds.push([pin.lat, pin.lng]);
+    });
+
+    if (fit) {
+      if (bounds.length > 1) {
+        state.map.fitBounds(bounds, {
+          paddingTopLeft: [48, 72],
+          paddingBottomRight: [48, 36],
+          maxZoom: 14,
+          animate
+        });
+      } else if (bounds.length === 1) {
+        state.map.setView(bounds[0], 14, { animate });
+      } else {
+        state.map.setView(city.center, city.zoom, { animate });
       }
-    } else {
-      // Refresh popup content on language switch
-      DATA.mapPins.forEach((pin) => {
-        const marker = state.mapMarkers[pin.id];
-        if (marker) {
-          marker.setPopupContent(buildPopupHtml(pin));
-        }
-      });
+    }
+
+    if (openActivePopup && state.activePinId && state.mapMarkers[state.activePinId]) {
+      state.mapMarkers[state.activePinId].openPopup();
     }
   }
 
-  function highlightActiveMapPill() {
-    $$('.map-pill').forEach((btn) => {
+  function highlightActiveTravelPlace() {
+    $$('#map-pills .map-pill').forEach((btn) => {
       const active = btn.dataset.pinId === state.activePinId;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-selected', String(active));
     });
+
+    $$('#travel-places-grid .travel-place-card').forEach((card) => {
+      const active = card.dataset.pinId === state.activePinId;
+      card.classList.toggle('is-active', active);
+    });
   }
 
-  function renderTravel() {
+  function focusTravelPlace(pinId, options = {}) {
+    const { scrollToMap = false } = options;
+    const city = getActiveTravelCity();
+    if (!city) return;
+    const pin = city.places.find((p) => p.id === pinId);
+    if (!pin) return;
+
+    state.activePinId = pin.id;
+    highlightActiveTravelPlace();
+
+    if (scrollToMap) {
+      const mapCard = $('#travel .map-card');
+      if (mapCard) {
+        mapCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    if (state.map && state.mapMarkers[pin.id]) {
+      const targetZoom = state.travelCity === 'hoian' ? 14 : 14;
+      const latOffset = 0.0055;
+      state.map.flyTo([pin.lat + latOffset, pin.lng], targetZoom, { duration: 0.65 });
+      state.mapMarkers[pin.id].openPopup();
+    }
+  }
+
+  function renderTravel(mapOptions = null) {
     const travel = t().travel;
+    const cities = DATA.travelCities || [];
+    const city = getActiveTravelCity();
+    if (!city) return;
+
     $('#travel-eyebrow').textContent = travel.eyebrow;
     $('#travel-heading').textContent = travel.heading;
-    $('#map-title').textContent = travel.mapTitle;
-    $('#map-subtitle').textContent = travel.mapSubtitle;
+    $('#travel-intro').innerHTML = `${escapeHtml(travel.introBefore)}<a href="#faqs">${escapeHtml(travel.introLink)}</a>${escapeHtml(travel.introAfter)}`;
 
-    const pillsEl = $('#map-pills');
-    pillsEl.innerHTML = DATA.mapPins
-      .map(
-        (pin) => `
-        <button type="button" class="map-pill ${pin.id === state.activePinId ? 'is-active' : ''}" data-pin-id="${escapeHtml(pin.id)}" role="tab" aria-selected="${pin.id === state.activePinId}">
-          ${escapeHtml(pin.label[state.lang] || pin.label.en)}
-        </button>
-      `
-      )
+    // 1. 3-City Selector Tabs
+    const tabsEl = $('#travel-city-tabs');
+    tabsEl.innerHTML = cities
+      .map((c) => {
+        const active = c.id === city.id;
+        return `
+          <button type="button" class="travel-city-tab ${active ? 'is-active' : ''}" data-city-id="${escapeHtml(c.id)}" role="tab" aria-selected="${active}">
+            <span class="travel-city-num">${escapeHtml(c.num)}</span>
+            <span class="travel-city-name">${escapeHtml(locText(c.name))}</span>
+            <span class="travel-city-dates">${escapeHtml(locText(c.dates))}</span>
+          </button>
+        `;
+      })
       .join('');
 
-    $$('.map-pill', pillsEl).forEach((btn) => {
+    $$('.travel-city-tab', tabsEl).forEach((btn) => {
       btn.addEventListener('click', () => {
-        const pin = DATA.mapPins.find((p) => p.id === btn.dataset.pinId);
-        if (!pin) return;
-        state.activePinId = pin.id;
-        highlightActiveMapPill();
-        if (state.map && state.mapMarkers[pin.id]) {
-          const targetZoom = pin.type === 'venue' ? 14 : 13;
-          const latOffset = pin.type === 'venue' ? 0.0055 : 0.011;
-          state.map.flyTo([pin.lat + latOffset, pin.lng], targetZoom, { duration: 0.65 });
-          state.mapMarkers[pin.id].openPopup();
-        }
+        const nextCityId = btn.dataset.cityId;
+        if (nextCityId === state.travelCity) return;
+        state.travelCity = nextCityId;
+        state.travelCategory = 'all';
+        const nextCity = getActiveTravelCity();
+        state.activePinId = nextCity && nextCity.places[0] ? nextCity.places[0].id : null;
+        renderTravel({ fit: true, animate: true, openActivePopup: true });
       });
     });
 
-    if (state.activePage === 'travel') {
-      initSaigonMap();
-    } else if (state.map) {
-      // Refresh already-initialized popups on language switch
-      DATA.mapPins.forEach((pin) => {
-        const marker = state.mapMarkers[pin.id];
-        if (marker) marker.setPopupContent(buildPopupHtml(pin));
+    // 2. City Header, Weather Badge, Legend & Stay Tip
+    $('#map-title').textContent = locText(city.name);
+    $('#map-weather-badge').textContent = locText(city.weather);
+    $('#map-subtitle').textContent = locText(city.tagline);
+    $('#travel-stay-tip').textContent = locText(city.stayTip);
+
+    $('#map-legend').innerHTML = `
+      <span class="legend-item"><span class="legend-dot legend-dot--venue"></span> ${escapeHtml(travel.legend.venue)}</span>
+      <span class="legend-item"><span class="legend-dot legend-dot--sight"></span> ${escapeHtml(travel.legend.sight)}</span>
+      <span class="legend-item"><span class="legend-dot legend-dot--food"></span> ${escapeHtml(travel.legend.food)}</span>
+      <span class="legend-item"><span class="legend-dot legend-dot--activity"></span> ${escapeHtml(travel.legend.activity)}</span>
+    `;
+
+    // 3. Category Filter Pills
+    const catKeys = ['all', 'sights', 'food', 'experiences'];
+    const catEl = $('#travel-cat-filters');
+    catEl.innerHTML = catKeys
+      .map((key) => {
+        const active = key === state.travelCategory;
+        return `
+          <button type="button" class="filter-pill ${active ? 'is-active' : ''}" data-cat="${escapeHtml(key)}" role="tab" aria-selected="${active}">
+            ${escapeHtml(travel.categories[key])}
+          </button>
+        `;
+      })
+      .join('');
+
+    $$('.filter-pill', catEl).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextCat = btn.dataset.cat;
+        if (nextCat === state.travelCategory) return;
+        state.travelCategory = nextCat;
+        const filteredNow = getFilteredTravelPlaces(city);
+        if (filteredNow.length && !filteredNow.some((p) => p.id === state.activePinId)) {
+          state.activePinId = filteredNow[0].id;
+        }
+        renderTravel({ fit: true, animate: true, openActivePopup: false });
       });
+    });
+
+    // Ensure activePinId belongs to the currently filtered places
+    const places = getFilteredTravelPlaces(city);
+    if (places.length && !places.some((p) => p.id === state.activePinId)) {
+      state.activePinId = places[0].id;
     }
 
-    $('#travel-list').innerHTML = travel.sections
-      .map(
-        (sec) => `
-        <article class="split-card">
-          <div class="split-left">
-            <span class="split-category">${escapeHtml(sec.category)}</span>
-            <h3 class="split-heading">${escapeHtml(sec.heading)}</h3>
-          </div>
-          <div class="split-divider" aria-hidden="true"></div>
-          <div class="split-right">
-            ${sec.paragraphs.map((p) => `<p>${p}</p>`).join('')}
-            ${sec.callout ? `<div class="travel-callout">${escapeHtml(sec.callout)}</div>` : ''}
-          </div>
-        </article>
-      `
-      )
+    // 4. Quick Location Pills above the Leaflet Map
+    const pillsEl = $('#map-pills');
+    pillsEl.innerHTML = places
+      .map((pin) => {
+        const prefix = pin.type === 'venue' ? '★' : `${pin.num}.`;
+        return `
+          <button type="button" class="map-pill ${pin.id === state.activePinId ? 'is-active' : ''}" data-pin-id="${escapeHtml(pin.id)}" role="tab" aria-selected="${pin.id === state.activePinId}">
+            ${escapeHtml(prefix)} ${escapeHtml(locText(pin.title))}
+          </button>
+        `;
+      })
       .join('');
+
+    $$('.map-pill', pillsEl).forEach((btn) => {
+      btn.addEventListener('click', () => focusTravelPlace(btn.dataset.pinId, { scrollToMap: false }));
+    });
+
+    // 5. Synced 2-Column Editorial Place Cards below the Map
+    const gridEl = $('#travel-places-grid');
+    gridEl.innerHTML = places
+      .map((pin) => {
+        const active = pin.id === state.activePinId;
+        const iconSymbol = pin.type === 'venue' ? '★' : String(pin.num);
+        const tipText = locText(pin.tip);
+        return `
+          <article class="travel-place-card ${active ? 'is-active' : ''}" data-pin-id="${escapeHtml(pin.id)}">
+            <div class="travel-place-pin custom-pin custom-pin--${escapeHtml(pin.type)}" aria-hidden="true">${escapeHtml(iconSymbol)}</div>
+            <div class="travel-place-body">
+              <div class="travel-place-meta">
+                <span class="travel-place-cat">${escapeHtml(locText(pin.tag))} · ${escapeHtml(locText(pin.area))}</span>
+                ${pin.pick ? `<span class="travel-pick-badge">${escapeHtml(travel.pickBadge)}</span>` : ''}
+              </div>
+              <h4 class="travel-place-title">${escapeHtml(locText(pin.title))}</h4>
+              <p class="travel-place-desc">${escapeHtml(locText(pin.desc))}</p>
+              ${tipText ? `<p class="travel-place-tip"><strong>${escapeHtml(travel.tipPrefix)}</strong> ${escapeHtml(tipText)}</p>` : ''}
+              <div class="travel-place-footer">
+                <span class="travel-place-duration">${escapeHtml(locText(pin.duration))}</span>
+                <a class="travel-place-map-link" href="${escapeHtml(pin.mapsUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(travel.openInMaps)} →</a>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+
+    $$('.travel-place-card', gridEl).forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('a')) return;
+        focusTravelPlace(card.dataset.pinId, { scrollToMap: true });
+      });
+    });
+
+    // 6. Sync Leaflet Map
+    if (state.activePage === 'travel') {
+      syncTravelMap(mapOptions || { fit: false, animate: false, openActivePopup: false });
+    } else if (state.map) {
+      syncTravelMap({ fit: false, animate: false, openActivePopup: false });
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -648,7 +799,7 @@
     $$('.filter-pill', $('#registry-filters')).forEach((btn) => {
       btn.addEventListener('click', () => {
         state.registryFilter = btn.dataset.filter;
-        $$('.filter-pill').forEach((b) => b.classList.toggle('is-active', b === btn));
+        $$('.filter-pill', $('#registry-filters')).forEach((b) => b.classList.toggle('is-active', b === btn));
         renderRegistry();
       });
     });
@@ -964,14 +1115,15 @@
 
     if (targetPage === 'travel') {
       window.requestAnimationFrame(() => {
-        initSaigonMap();
+        syncTravelMap({ fit: true, animate: false, openActivePopup: true });
         if (state.map) {
           state.map.invalidateSize();
-          const activePin = DATA.mapPins.find((p) => p.id === state.activePinId) || DATA.mapPins[0];
-          if (activePin && state.mapMarkers[activePin.id]) {
-            state.map.setView([activePin.lat + 0.012, activePin.lng], 12, { animate: false });
-            state.mapMarkers[activePin.id].openPopup();
-          }
+          window.setTimeout(() => {
+            if (state.map) {
+              state.map.invalidateSize();
+              syncTravelMap({ fit: true, animate: false, openActivePopup: true });
+            }
+          }, 80);
         }
       });
     }

@@ -912,15 +912,81 @@ main {
 }
 
 /* ============================================================================
-   INTERACTIVE SAIGON MAP
+   3-CITY VIETNAM TRAVEL GUIDE & INTERACTIVE LEAFLET MAP
    ============================================================================ */
+
+.travel-city-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 820px;
+  margin: 0 auto 30px;
+}
+
+.travel-city-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--forest-border);
+  background: var(--white);
+  color: var(--forest);
+  cursor: pointer;
+  transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+
+.travel-city-tab:hover {
+  border-color: var(--forest);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(10, 61, 31, 0.07);
+}
+
+.travel-city-tab.is-active {
+  background: var(--forest);
+  color: var(--text-light);
+  border-color: var(--forest);
+  box-shadow: 0 12px 28px rgba(10, 61, 31, 0.16);
+}
+
+.travel-city-num {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--forest-muted);
+  margin-bottom: 4px;
+}
+
+.travel-city-tab.is-active .travel-city-num {
+  color: rgba(252, 248, 245, 0.72);
+}
+
+.travel-city-name {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.5vw, 28px);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+}
+
+.travel-city-dates {
+  font-size: 12px;
+  color: var(--forest-muted);
+  margin-top: 4px;
+}
+
+.travel-city-tab.is-active .travel-city-dates {
+  color: #e4c780;
+}
 
 .map-card {
   background: var(--white);
   border: 1px solid var(--forest-border);
   border-radius: var(--radius-lg);
-  padding: 24px;
-  margin-bottom: 52px;
+  padding: 26px;
+  margin-bottom: 36px;
   box-shadow: var(--shadow-soft);
 }
 
@@ -929,29 +995,56 @@ main {
   justify-content: space-between;
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 14px;
+  padding-bottom: 18px;
   margin-bottom: 16px;
+  border-bottom: 1px solid var(--forest-border);
+}
+
+.map-card-heading-wrap {
+  max-width: 640px;
+}
+
+.map-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
 }
 
 .map-card-title {
-  margin: 0 0 4px;
+  margin: 0;
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  line-height: 1.15;
+}
+
+.travel-weather-pill {
+  display: inline-block;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--forest-muted);
+  background: var(--bg-sage-tint);
+  border: 1px solid var(--forest-border);
 }
 
 .map-card-subtitle {
   margin: 0;
   font-size: 14px;
   color: var(--forest-muted);
+  line-height: 1.6;
 }
 
 .map-legend {
   display: flex;
-  gap: 16px;
-  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
   color: var(--forest-muted);
 }
 
@@ -973,12 +1066,46 @@ main {
   box-shadow: 0 0 0 2px var(--forest);
 }
 
+.legend-dot--sight {
+  background: var(--forest);
+}
+
+.legend-dot--food {
+  background: #2e6b47;
+}
+
+.legend-dot--activity {
+  background: #8e6a1f;
+}
+
 .legend-dot--airport {
   background: #2b6cb0;
 }
 
 .legend-dot--stay {
   background: var(--forest);
+}
+
+.travel-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  margin-bottom: 14px;
+}
+
+.travel-cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.travel-stay-tip {
+  margin: 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--forest-muted);
 }
 
 .map-pills {
@@ -989,12 +1116,12 @@ main {
 }
 
 .map-pill {
-  padding: 8px 14px;
+  padding: 7px 13px;
   border-radius: 999px;
   border: 1px solid var(--forest-border);
   background: var(--bg-cream);
   color: var(--forest);
-  font-size: 13px;
+  font-size: 12.5px;
   cursor: pointer;
   transition: background-color var(--transition), color var(--transition), border-color var(--transition);
 }
@@ -1018,7 +1145,7 @@ main {
 
 .saigon-map {
   width: 100%;
-  height: 430px;
+  height: 440px;
   z-index: 1;
 }
 
@@ -1031,7 +1158,7 @@ main {
   place-items: center;
   border-radius: 50%;
   color: var(--white);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   border: 2.5px solid var(--white);
   box-shadow: 0 4px 12px rgba(10, 61, 31, 0.35);
@@ -1041,6 +1168,18 @@ main {
   background: var(--gold-accent);
   border-color: var(--forest);
   color: var(--forest);
+}
+
+.custom-pin--sight {
+  background: var(--forest);
+}
+
+.custom-pin--food {
+  background: #2e6b47;
+}
+
+.custom-pin--activity {
+  background: #8e6a1f;
 }
 
 .custom-pin--airport {
@@ -1060,7 +1199,7 @@ main {
 .map-popup h4 {
   margin: 0 0 4px;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 19px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -1087,12 +1226,174 @@ main {
   font-size: 12px !important;
 }
 
+.map-popup-tip {
+  font-size: 12px !important;
+  color: var(--forest-muted);
+  font-style: italic;
+}
+
 .map-popup-link {
   display: inline-block;
   margin-top: 6px;
   font-size: 13px;
   font-weight: 700;
   color: var(--forest);
+}
+
+/* Synced 2-Column Editorial Place Cards */
+.travel-places-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.travel-place-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  background: var(--white);
+  border: 1px solid var(--forest-border);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  cursor: pointer;
+  transition: border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+
+.travel-place-card:hover {
+  border-color: rgba(10, 61, 31, 0.42);
+  box-shadow: 0 10px 24px rgba(10, 61, 31, 0.08);
+  transform: translateY(-1px);
+}
+
+.travel-place-card.is-active {
+  border-color: var(--forest);
+  box-shadow: 0 12px 28px rgba(10, 61, 31, 0.11), 0 0 0 1px var(--forest);
+}
+
+.travel-place-pin {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  margin-top: 2px;
+  box-shadow: 0 3px 8px rgba(10, 61, 31, 0.22);
+}
+
+.travel-place-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.travel-place-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-bottom: 6px;
+}
+
+.travel-place-cat {
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--forest-muted);
+}
+
+.travel-pick-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgba(197, 155, 69, 0.16);
+  color: #7c5b16;
+  border: 1px solid rgba(197, 155, 69, 0.45);
+}
+
+.travel-place-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(19px, 1.8vw, 22px);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+}
+
+.travel-place-desc {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--forest);
+}
+
+.travel-place-tip {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--forest-muted);
+  line-height: 1.5;
+}
+
+.travel-place-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--forest-border);
+  font-size: 12.5px;
+}
+
+.travel-place-duration {
+  color: var(--forest-muted);
+}
+
+.travel-place-map-link {
+  font-weight: 700;
+  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 820px) {
+  .travel-city-tabs {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .travel-city-tab {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 16px;
+  }
+
+  .travel-city-num {
+    margin-bottom: 0;
+  }
+
+  .travel-city-name {
+    flex: 1;
+    font-size: 21px;
+  }
+
+  .travel-city-dates {
+    margin-top: 0;
+  }
+
+  .travel-places-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .map-card {
+    padding: 18px;
+  }
+
+  .saigon-map {
+    height: 360px;
+  }
 }
 
 /* ============================================================================
