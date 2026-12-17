@@ -892,6 +892,8 @@ export function runValentineSort3D(stage, ctx) {
     const dx = e.clientX - swipeX;
     swipeX = null;
     if (Math.abs(dx) >= 30) choose(dx < 0 ? 'thy' : 'minh');
+    // A plain tap picks by side: Thy sits on the left, Minh on the right.
+    else if (phase === 'playing') choose(e.clientX < window.innerWidth / 2 ? 'thy' : 'minh');
   });
 
   const onKey = (e) => {

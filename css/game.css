@@ -1116,6 +1116,14 @@ body.is-playing-3d {
   pointer-events: none;
 }
 
+/* Phones and tablets play by tapping or swiping the scene itself, so the
+   bottom buttons only show on computers (owner: "on phones, we don't need them"). */
+@media (hover: none) and (pointer: coarse) {
+  .fs3d-controls {
+    display: none !important;
+  }
+}
+
 .fs3d-ctrl {
   pointer-events: auto;
   flex: 1 1 0;
