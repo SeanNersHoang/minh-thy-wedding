@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars } from './engine-3d.js?v=24';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=25';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -316,16 +316,28 @@ function createFullScreen3D(stage, ctx, opts) {
     complete,
     dispose,
     fx,
-    // No start screen or countdown: straight into play once the scene is up.
+    // No start screen: a quick 3-2-1 over the scene (owner's ask), then play.
     onStart(cb) {
-      root.querySelector('#fs3d-countdown').hidden = true;
-      countdownTimer = setTimeout(() => {
+      const cd = root.querySelector('#fs3d-countdown');
+      let n = COUNTDOWN_FROM;
+      const tick = () => {
         if (!root.isConnected) return;
+        if (n > 0) {
+          cd.hidden = false;
+          cd.innerHTML = `<span>${n}</span>`;
+          fx.sound.count();
+          n--;
+          countdownTimer = setTimeout(tick, COUNTDOWN_STEP_MS);
+          return;
+        }
+        cd.innerHTML = '';
+        cd.hidden = true;
         root.querySelector('#fs3d-controls').hidden = false;
         root.querySelector('#fs3d-progress').hidden = false;
         fx.sound.go();
         cb();
-      }, 350);
+      };
+      countdownTimer = setTimeout(tick, 350);
     }
   };
 }
@@ -1080,7 +1092,7 @@ function makeStreetSmoke(scene) {
 }
 
 function runCrossStreet3D(stage, ctx) {
-  const DURATION = ctx.duration || 20;
+  const DURATION = ctx.duration || 30;
   const L = pickLang(ctx, {
     en: {
       title: 'Rush Hour<br />Crossing',

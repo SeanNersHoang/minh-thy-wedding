@@ -18,7 +18,7 @@ import {
   isCozy,
   makeChibi,
   makeDizzyStars
-} from './engine-3d.js?v=24';
+} from './engine-3d.js?v=25';
 
 
 
@@ -2205,7 +2205,7 @@ function makeHam() {
 }
 
 export function runWoodChop3DV2(stage, ctx) {
-  const DURATION = ctx.duration || 22;
+  const DURATION = ctx.duration || 30;
   const shell = createFullScreen3D(stage, ctx, {
     badge: '3D WebGL · Minh’s Woodworking',
     title: 'Timber!',
@@ -3174,7 +3174,7 @@ export function runWoodChop3DV2(stage, ctx) {
 // 5. THY'S GARDEN DEFENSE — BACKYARD GARDEN VS. SQUIRRELS (Raised Beds + Sneaky Squirrels!)
 // ============================================================================
 export function runGardenBloom3D(stage, ctx) {
-  const DURATION = ctx.duration || 36; // longer round so the pressure can build
+  const DURATION = ctx.duration || 45; // longer round so the pressure can build
 
   const shell = createFullScreen3D(stage, ctx, {
     badge: '3D WebGL · Thy’s Backyard Garden',
@@ -4115,8 +4115,11 @@ export function runGardenBloom3D(stage, ctx) {
   let scratchAcc = 0;
   let armyDust = 0;
   let cheerAcc = 0;
-  const ARMOR_FROM = 13; // first armored scout (s into the round)
-  const ARMY_FROM = 24; // the army starts pouring in
+  // The waves are paced as a share of the round, so a longer round keeps the same
+  // story (tuned at 36 s: scout at 13 s, army at 24 s): at 45 s that's the scout at
+  // ~16 s, the army at 30 s and the tank (TANK_AT, 11 s left) at 34 s, right at the end.
+  const ARMOR_FROM = DURATION * (13 / 36); // first armored scout (s into the round)
+  const ARMY_FROM = DURATION * (24 / 36); // the army starts pouring in
   let startTime = 0;
   let rafId = 0;
   let alive = true;
