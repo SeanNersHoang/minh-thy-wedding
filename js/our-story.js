@@ -8,8 +8,8 @@
  * Debug / tests: ?still=1 stops the clock; window.__story.seek(seconds) renders one frame.
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { installPostFX, toonify } from './engine-3d.js?v=26';
-import { CHAPTERS } from './our-story-chapters.js?v=13';
+import { installPostFX, toonify } from './engine-3d.js?v=27';
+import { CHAPTERS } from './our-story-chapters.js?v=14';
 import { SCRIPT, forVoice } from './our-story-script.js?v=1';
 
 const $ = (sel) => document.querySelector(sel);

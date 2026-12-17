@@ -1495,15 +1495,22 @@ export function installPostFX(scene, renderer, root) {
     const { EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, CopyShader, GTAOPass } = mods;
     patchDisplayChunks();
     const size = renderer.getSize(new THREE.Vector2());
-    composer = new EffectComposer(renderer);
+    // Smooth edges: the effects pipeline draws into its own buffer, which skips the
+    // canvas antialiasing, so give that buffer 4x multisampling (WebGL2: every current phone).
+    const pr = renderer.getPixelRatio();
+    const msaa = renderer.capabilities.isWebGL2 ? 4 : 0;
+    const rt = new THREE.WebGLRenderTarget(Math.max(1, size.x * pr), Math.max(1, size.y * pr), { type: THREE.HalfFloatType, samples: msaa });
+    composer = new EffectComposer(renderer, rt);
     composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(size.x, size.y);
     renderPass = new RenderPass(scene, camera);
     composer.addPass(renderPass);
-    if (!mobile && GTAOPass && !skip.has('noao')) {
+    // Contact shading: computers always; phones only where a game asks (scene.userData.mobileAO),
+    // with fewer samples to stay smooth.
+    if ((!mobile || scene.userData.mobileAO) && GTAOPass && !skip.has('noao')) {
       aoPass = new GTAOPass(scene, camera, size.x, size.y);
       aoPass.blendIntensity = cozy ? 0.72 : 0.75;
-      aoPass.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1, scale: 1 });
+      aoPass.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1, scale: 1, samples: mobile ? 8 : 16 });
       // The shading pass draws the scene as solid surfaces, so see-through pictures
       // (emoji sprites, labels, sparkles, glow cards) would shade a dark box around
       // themselves. Hide them while it measures depth; they were already drawn.

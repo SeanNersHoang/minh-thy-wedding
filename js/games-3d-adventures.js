@@ -20,7 +20,7 @@ import {
   makeDizzyStars,
   makeGestureHint,
   HINT_STEP_MS
-} from './engine-3d.js?v=26';
+} from './engine-3d.js?v=27';
 
 
 
