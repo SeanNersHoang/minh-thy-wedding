@@ -1048,8 +1048,9 @@ function makeStreetSmoke(scene) {
   }
   let next = 0;
   const banks = [];
-  for (let i = 0; i < 18; i++) {
-    const m = new THREE.SpriteMaterial({ map: tex, color: 0xd2cabd, transparent: true, opacity: 0.2 + Math.random() * 0.1, depthWrite: false });
+  // Light haze (owner picked it, Dec 16: "the pollution is a bit too much"): 5 faint banks (was 18)
+  for (let i = 0; i < 5; i++) {
+    const m = new THREE.SpriteMaterial({ map: tex, color: 0xd2cabd, transparent: true, opacity: (0.2 + Math.random() * 0.1) * 0.5, depthWrite: false });
     const sp = new THREE.Sprite(m);
     const w = 9 + Math.random() * 7;
     sp.scale.set(w, w * 0.4, 1);
@@ -1070,7 +1071,7 @@ function makeStreetSmoke(scene) {
       p.vy = 0.35 + Math.random() * 0.3;
       p.s0 = big ? 0.55 : 0.4;
       p.s1 = (big ? 3.0 : 2.3) + Math.random() * 0.8;
-      p.a = big ? 0.75 : 0.62;
+      p.a = (big ? 0.75 : 0.62) * 0.55; // lighter exhaust
     },
     update(dt) {
       puffs.forEach((p) => {
@@ -1146,8 +1147,8 @@ function runCrossStreet3D(stage, ctx) {
       <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="cs-up" aria-label="${L.hop}" style="font-size:26px;">⬆️</button>
       <button type="button" class="fs3d-ctrl" id="cs-right" aria-label="Right" style="font-size:26px;">➡️</button>
     `,
-    bgHex: 0xd9d2c4,
-    fogDensity: 0.032,
+    bgHex: 0xe9e4da,
+    fogDensity: 0.0165, // light haze: ~0.014 after the storybook pass (was 0.032)
     baseFov: 56,
     minAspect: 1.12
   });
@@ -1298,7 +1299,8 @@ function runCrossStreet3D(stage, ctx) {
 
   const particles = createParticlePool(scene);
   const smoke = makeStreetSmoke(scene);
-  scene.userData.cozyFog = 0xd9d2c4; // smoggy warm grey instead of the usual storybook mint
+  let grainSoft = false;
+  scene.userData.cozyFog = 0xe9e4da; // a light warm haze instead of the usual storybook mint
 
   let phase = 'ready';
   let row = 0;
@@ -1588,6 +1590,14 @@ function runCrossStreet3D(stage, ctx) {
     sun.target.position.set(guest.position.x, 0, guest.position.z - 3);
 
     district.update(dt);
+    if (!grainSoft) {
+      // softer paper grain in this game (the haze plus full grain looked speckly on phones)
+      const g = root.querySelector('.cozy-grain');
+      if (g) {
+        g.style.opacity = '0.18';
+        grainSoft = true;
+      }
+    }
     smoke.update(dt);
     particles.update(dt);
     renderer.render(scene, camera);
