@@ -1780,3 +1780,41 @@ body.is-film { overflow: hidden; }
     font-size: 16px;
   }
 }
+
+/* Rush Hour Crossing: gesture hints during the 3-2-1 (tap = hop, swipe left / right = step) */
+.cs-hint { position: absolute; inset: 0; z-index: 13; pointer-events: none; display: none; }
+.cs-hint.is-tap, .cs-hint.is-left, .cs-hint.is-right { display: block; }
+.cs-hint-finger {
+  position: absolute; left: 50%; top: 72%; font-size: 58px; line-height: 1;
+  transform: translate(-30%, 0); filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+}
+.cs-hint-ripple {
+  position: absolute; left: 50%; top: 72%; width: 54px; height: 54px; margin: -12px 0 0 -24px;
+  border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.95); opacity: 0; display: none;
+}
+.cs-hint-trail {
+  position: absolute; top: calc(72% + 18px); left: 50%; width: 170px; height: 14px; margin-left: -85px;
+  border-radius: 8px; opacity: 0; display: none;
+}
+.cs-hint.is-tap .cs-hint-ripple { display: block; animation: cs-ripple 1.15s ease-out infinite; }
+.cs-hint.is-tap .cs-hint-ripple--2 { animation-delay: 0.3s; }
+.cs-hint.is-tap .cs-hint-finger { animation: cs-tap 1.15s ease-in-out infinite; }
+.cs-hint.is-left .cs-hint-finger { animation: cs-swipe-left 1.15s ease-in-out both; }
+.cs-hint.is-right .cs-hint-finger { animation: cs-swipe-right 1.15s ease-in-out both; }
+.cs-hint.is-left .cs-hint-trail { display: block; animation: cs-trail 1.15s ease-in-out both; background: linear-gradient(90deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)); }
+.cs-hint.is-right .cs-hint-trail { display: block; animation: cs-trail 1.15s ease-in-out both; background: linear-gradient(270deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)); }
+@keyframes cs-tap { 0%, 100% { transform: translate(-30%, 0) scale(1); } 30% { transform: translate(-30%, 8px) scale(0.92); } }
+@keyframes cs-ripple { 0% { transform: scale(0.4); opacity: 0.95; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes cs-swipe-left {
+  0% { transform: translate(60px, 0) rotate(-12deg); opacity: 0; }
+  15% { opacity: 1; }
+  75% { transform: translate(-110px, 0) rotate(-22deg); opacity: 1; }
+  100% { transform: translate(-120px, 0) rotate(-22deg); opacity: 0; }
+}
+@keyframes cs-swipe-right {
+  0% { transform: translate(-90px, 0) rotate(12deg); opacity: 0; }
+  15% { opacity: 1; }
+  75% { transform: translate(80px, 0) rotate(22deg); opacity: 1; }
+  100% { transform: translate(90px, 0) rotate(22deg); opacity: 0; }
+}
+@keyframes cs-trail { 0%, 20% { opacity: 0; } 55% { opacity: 1; } 100% { opacity: 0; } }

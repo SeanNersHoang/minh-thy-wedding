@@ -317,8 +317,11 @@ function createFullScreen3D(stage, ctx, opts) {
     dispose,
     fx,
     // No start screen: a quick 3-2-1 over the scene (owner's ask), then play.
-    onStart(cb) {
+    // opts.stepMs: a slower count (the crossing game shows a gesture hint on each number);
+    // opts.onCount(n): called with 3, 2, 1 and then 0 at "go".
+    onStart(cb, opts = {}) {
       const cd = root.querySelector('#fs3d-countdown');
+      const stepMs = opts.stepMs || COUNTDOWN_STEP_MS;
       let n = COUNTDOWN_FROM;
       const tick = () => {
         if (!root.isConnected) return;
@@ -326,10 +329,12 @@ function createFullScreen3D(stage, ctx, opts) {
           cd.hidden = false;
           cd.innerHTML = `<span>${n}</span>`;
           fx.sound.count();
+          if (opts.onCount) opts.onCount(n);
           n--;
-          countdownTimer = setTimeout(tick, COUNTDOWN_STEP_MS);
+          countdownTimer = setTimeout(tick, stepMs);
           return;
         }
+        if (opts.onCount) opts.onCount(0);
         cd.innerHTML = '';
         cd.hidden = true;
         root.querySelector('#fs3d-controls').hidden = false;
@@ -1340,11 +1345,57 @@ function runCrossStreet3D(stage, ctx) {
     }
   }
 
-  shell.onStart(() => {
-    phase = 'playing';
-    startTime = performance.now();
-    shell.fx.loop('traffic', 1);
-  });
+  // ---- Gesture hints during the 3-2-1 (owner picked mock A) ----
+  // 3 = tap to hop forward, 2 = swipe left, 1 = swipe right. Wordless: a finger shows the
+  // move on screen and a dotted ring on the street shows where the guest would go.
+  const hint = document.createElement('div');
+  hint.className = 'cs-hint';
+  hint.setAttribute('aria-hidden', 'true');
+  hint.innerHTML = '<div class="cs-hint-trail"></div><div class="cs-hint-ripple"></div><div class="cs-hint-ripple cs-hint-ripple--2"></div><div class="cs-hint-finger">👆</div>';
+  root.appendChild(hint);
+  const ringTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.strokeStyle = 'rgba(255,244,214,0.95)';
+    g.fillStyle = 'rgba(255,244,214,0.18)';
+    g.lineWidth = 9;
+    g.setLineDash([16, 12]);
+    g.beginPath();
+    g.arc(64, 64, 52, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    return new THREE.CanvasTexture(c);
+  })();
+  const hintRing = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.5, 1.5),
+    new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, depthWrite: false })
+  );
+  hintRing.userData.cozyDone = true;
+  hintRing.rotation.x = -Math.PI / 2;
+  hintRing.visible = false;
+  scene.add(hintRing);
+  const HINT_SPOT = { 3: [0, -ROW_SIZE], 2: [-1.8, 0], 1: [1.8, 0] };
+  function showHint(n) {
+    hint.className = 'cs-hint' + (n === 3 ? ' is-tap' : n === 2 ? ' is-left' : n === 1 ? ' is-right' : '');
+    const spot = HINT_SPOT[n];
+    hintRing.visible = !!spot;
+    if (spot) hintRing.position.set(spot[0], 0.04, spot[1]);
+    if (!n) {
+      hint.remove();
+      scene.remove(hintRing);
+      ringTex.dispose();
+    }
+  }
+
+  shell.onStart(
+    () => {
+      phase = 'playing';
+      startTime = performance.now();
+      shell.fx.loop('traffic', 1);
+    },
+    { stepMs: 1150, onCount: showHint }
+  );
 
   root.querySelector('#cs-up').addEventListener('pointerdown', (e) => { e.preventDefault(); stepMove(1, 0); });
   root.querySelector('#cs-left').addEventListener('pointerdown', (e) => { e.preventDefault(); stepMove(0, -1); });
@@ -1480,6 +1531,10 @@ function runCrossStreet3D(stage, ctx) {
       dizzyT -= dt;
       dizzyStars.position.set(guest.position.x, 2.45, guest.position.z);
       dizzyStars.rotation.y += dt * 7;
+    }
+    if (hintRing.visible) {
+      const k = 1 + Math.sin(performance.now() / 160) * 0.08;
+      hintRing.scale.set(k, k, k);
     }
     guest.position.x += (col * 1.8 - guest.position.x) * Math.min(1, dt * 18);
     guest.position.z += (-row * ROW_SIZE - guest.position.z) * Math.min(1, dt * 18);
