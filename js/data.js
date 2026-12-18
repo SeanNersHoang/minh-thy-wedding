@@ -428,12 +428,12 @@ window.WEDDING_DATA = {
           type: 'gaming',
           cat: 'gaming',
           pick: false,
-          lat: 10.79985,
-          lng: 106.68875,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=DEE+Gaming+114+Hoa+Cuc+Phu+Nhuan+Ho+Chi+Minh+City',
+          lat: 10.79805,
+          lng: 106.69003,
+          mapsUrl: 'https://www.google.com/maps/place/TI%E1%BB%86M+NET+DEE/@10.7980506,106.6874552,17z/data=!4m6!3m5!1s0x317529377061abd3:0x70d7b5476ef90696!8m2!3d10.7980506!4d106.6900301!16s%2Fg%2F11fwhshmt_',
           title: {
-            en: 'DEE Gaming',
-            vi: 'DEE Gaming'
+            en: 'TIỆM NET DEE (DEE Gaming)',
+            vi: 'TIỆM NET DEE'
           },
           tag: {
             en: 'Internet Café',
@@ -444,13 +444,13 @@ window.WEDDING_DATA = {
             vi: '114 Hoa Cúc, Phú Nhuận (~10 phút từ GEM)'
           },
           duration: {
-            en: 'PC Gaming Lounge',
-            vi: 'Cyber Game / Quán Net'
+            en: 'Open 24 Hours · PC Gaming',
+            vi: 'Mở cửa 24/7 · Quán Net'
           },
-          address: '114 Hoa Cúc, Phường 7, Phú Nhuận, TP. Hồ Chí Minh',
+          address: '114 Đ. Hoa Cúc, Cầu Kiệu, Phú Nhuận, TP. Hồ Chí Minh',
           desc: {
-            en: 'Clean, modern PC gaming lounge close to District 1 with strong rigs, good AC, and a solid drink menu.',
-            vi: 'Phòng máy sạch đẹp, cấu hình mạnh, máy lạnh mát và nhiều đồ uống ngon, rất gần Quận 1.'
+            en: 'Clean, modern 24/7 PC gaming lounge close to District 1 with strong rigs, good AC, and a solid drink menu.',
+            vi: 'Phòng máy 24/7 sạch đẹp, cấu hình mạnh, máy lạnh mát và nhiều đồ uống ngon, rất gần Quận 1.'
           },
           tip: {
             en: 'Top up an account at the front counter (~$1–$3/hr); order food & iced coffee right from your PC.',
@@ -463,12 +463,12 @@ window.WEDDING_DATA = {
           type: 'gaming',
           cat: 'gaming',
           pick: false,
-          lat: 10.78195,
-          lng: 106.66445,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Win.D+Gaming+64+Dong+Nai+District+10+Ho+Chi+Minh+City',
+          lat: 10.77864,
+          lng: 106.66317,
+          mapsUrl: 'https://www.google.com/maps/place/Win.D+Gaming+Qu%E1%BA%ADn+10/@10.7786372,106.6631694,17z/data=!3m1!4b1!4m6!3m5!1s0x31752f500f3f31db:0x98f90b158c4a1812!8m2!3d10.7786372!4d106.6631694!16s%2Fg%2F11t9b55xf_',
           title: {
-            en: 'Win.D Gaming',
-            vi: 'Win.D Gaming'
+            en: 'Win.D Gaming Quận 10',
+            vi: 'Win.D Gaming Quận 10'
           },
           tag: {
             en: 'Internet Café',
@@ -479,17 +479,17 @@ window.WEDDING_DATA = {
             vi: '64 Đồng Nai, Quận 10 (~15 phút Grab)'
           },
           duration: {
-            en: 'PC Gaming Lounge',
-            vi: 'Cyber Game / Quán Net'
+            en: 'PC Gaming Lounge (Closes ~10 PM)',
+            vi: 'Cyber Game (Đóng khoảng 22:00)'
           },
-          address: '64 Đồng Nai, Phường 15, Quận 10, TP. Hồ Chí Minh',
+          address: '64 Đ. Đồng Nai, Cư xá Bắc Hải, Quận 10, TP. Hồ Chí Minh',
           desc: {
-            en: 'Flagship Saigon cyber café with 2K 240Hz–360Hz monitors, VIP and streaming rooms, and full food service.',
-            vi: 'Cyber game hiện đại với màn hình 2K 240Hz–360Hz, phòng VIP/stream và thực đơn đồ ăn phong phú.'
+            en: 'Popular high-rated Saigon cyber café (4.5★, 2,000+ reviews) with 2K 240Hz–360Hz monitors, VIP zones, and full food service.',
+            vi: 'Cyber game nổi tiếng ở Sài Gòn (4.5★) với màn hình 2K 240Hz–360Hz, khu VIP và thực đơn đồ ăn phong phú.'
           },
           tip: {
-            en: 'Ask for the VIP or FPS zone if you want 240Hz+ monitors.',
-            vi: 'Chọn khu VIP hoặc FPS nếu muốn chơi màn hình 240Hz+.'
+            en: 'Recent visitors note it wraps up around 10 PM even though Google lists 24h.',
+            vi: 'Nên đi trước 22:00 vì khách gần đây chia sẻ quán thường đóng cửa khoảng 22:00.'
           }
         }
       ]
@@ -801,73 +801,73 @@ window.WEDDING_DATA = {
           }
         },
         {
-          id: 'ha-titan-cyber',
+          id: 'ha-cao-toc-net',
           num: 9,
           type: 'gaming',
           cat: 'gaming',
           pick: false,
-          lat: 15.88560,
-          lng: 108.32745,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Titan+Cyber+Game+4+Nguyen+Tuan+Hoi+An',
+          lat: 15.88849,
+          lng: 108.32604,
+          mapsUrl: 'https://www.google.com/maps/place/Game+Cao+T%E1%BB%91c+Net+2/@15.8884938,108.3260366,17z/data=!3m1!4b1!4m6!3m5!1s0x31420fb9f3b1bc87:0xbd8235b83f299710!8m2!3d15.8884938!4d108.3260366!16s%2Fg%2F11j5d06jr0',
           title: {
-            en: 'Titan Cyber Game',
-            vi: 'Titan Cyber Game'
+            en: 'Game Cao Tốc Net 2',
+            vi: 'Game Cao Tốc Net 2'
           },
           tag: {
             en: 'Internet Café',
             vi: 'Quán Net'
           },
           area: {
-            en: '4 Nguyễn Tuân, Tân An (5 mins from Old Town)',
-            vi: '4 Nguyễn Tuân, Tân An (5 phút từ Phố Cổ)'
+            en: '2 Chu Văn An (5 mins from Old Town)',
+            vi: '2 Chu Văn An (5 phút từ Phố Cổ)'
           },
           duration: {
-            en: 'Local PC Gaming',
-            vi: 'Phòng Máy / Quán Net'
+            en: 'Local PC Gaming · Closes 10 PM',
+            vi: 'Quán Net · Đóng cửa 22:00'
           },
-          address: '4 Nguyễn Tuân, Tân An, Hội An',
+          address: '2 Chu Văn An, Hội An',
           desc: {
-            en: 'Dedicated local PC gaming café close to central Hội An for a casual session with friends.',
+            en: 'Active local PC gaming café right near central Hội An for a casual game session.',
             vi: 'Quán net địa phương ngay gần trung tâm Hội An, tiện ghé chơi vài trận cùng bạn bè.'
           },
           tip: {
-            en: 'Hội An’s shops are modest compared to Saigon/Hanoi; for big 240Hz setups, Bang Gaming in Đà Nẵng is ~30 mins north.',
-            vi: 'Quán ở Hội An nhỏ hơn Sài Gòn/Hà Nội; muốn phòng máy lớn 240Hz có thể ghé Bang Gaming ở Đà Nẵng (~30 phút).'
+            en: 'Hội An’s shops are modest compared to Saigon/Hanoi — closes at 10 PM.',
+            vi: 'Quán ở Hội An nhỏ hơn Sài Gòn/Hà Nội — đóng cửa lúc 22:00.'
           }
         },
         {
-          id: 'ha-rog-gaming',
+          id: 'ha-game-net-vip',
           num: 10,
           type: 'gaming',
           cat: 'gaming',
           pick: false,
-          lat: 15.88420,
-          lng: 108.32920,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Rog+Gaming+Club+2+Chu+Van+An+Hoi+An',
+          lat: 15.89000,
+          lng: 108.32270,
+          mapsUrl: 'https://www.google.com/maps/place/Game+Ne%CC%81t+Vi%CC%81p/@15.8900047,108.3227046,17z/data=!3m1!4b1!4m6!3m5!1s0x31420e71c8436c81:0x637c7a5f92b9afcf!8m2!3d15.8900047!4d108.3227046!16s%2Fg%2F11f5dhkcm6',
           title: {
-            en: 'ROG Gaming Club',
-            vi: 'ROG Gaming Club'
+            en: 'Game Nét Víp',
+            vi: 'Game Nét Víp'
           },
           tag: {
             en: 'Internet Café',
             vi: 'Quán Net'
           },
           area: {
-            en: '2 Chu Văn An, Tân An (5 mins from Old Town)',
-            vi: '2 Chu Văn An, Tân An (5 phút từ Phố Cổ)'
+            en: '13 Chế Lan Viên (5 mins from Old Town)',
+            vi: '13 Chế Lan Viên (5 phút từ Phố Cổ)'
           },
           duration: {
             en: 'Local PC Gaming',
-            vi: 'Phòng Máy / Quán Net'
+            vi: 'Quán Net Địa Phương'
           },
-          address: '2 Chu Văn An, Tân An, Hội An',
+          address: '13 Chế Lan Viên, Hội An',
           desc: {
-            en: 'Local gaming lounge near Old Town with mechanical keyboards and standard/themed PC setups.',
-            vi: 'Phòng game địa phương gần Phố Cổ với bàn phím cơ và các khu máy tiêu chuẩn.'
+            en: 'Bustling neighborhood PC gaming café a short ride north of Ancient Town.',
+            vi: 'Quán net địa phương đông vui, cách Phố Cổ chỉ vài phút đi xe.'
           },
           tip: {
-            en: 'Easy quick Grab or short ride from Old Town.',
-            vi: 'Rất gần trung tâm, đi Grab vài phút là tới.'
+            en: 'Easy 5-minute Grab from Old Town or the resort.',
+            vi: 'Đi Grab từ Phố Cổ hoặc resort sang chỉ khoảng 5 phút.'
           }
         }
       ]
@@ -1249,73 +1249,73 @@ window.WEDDING_DATA = {
           }
         },
         {
-          id: 'hn-vikings-gaming',
+          id: 'hn-ocean-gaming',
           num: 11,
           type: 'gaming',
           cat: 'gaming',
           pick: false,
-          lat: 21.01175,
-          lng: 105.84980,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Vikings+Gaming+Hanoi',
+          lat: 21.02505,
+          lng: 105.81877,
+          mapsUrl: 'https://www.google.com/maps/place/Ocean+Gaming+Center/@21.025047,105.8187737,17z/data=!4m7!3m6!1s0x3135abb75a077ca5:0x7620245cab519c9!8m2!3d21.025047!4d105.8187737!16s%2Fg%2F11khrh1wf8',
           title: {
-            en: 'Vikings Gaming',
-            vi: 'Vikings Gaming'
+            en: 'Ocean Gaming Center',
+            vi: 'Ocean Gaming Center'
           },
           tag: {
             en: 'Internet Café',
             vi: 'Quán Net'
           },
           area: {
-            en: 'Hai Bà Trưng / Cầu Giấy',
-            vi: 'Hai Bà Trưng / Cầu Giấy'
+            en: '3rd Floor, 168 Ngọc Khánh, Ba Đình',
+            vi: 'Tầng 3, 168 Ngọc Khánh, Ba Đình'
           },
           duration: {
-            en: 'Esports Cyber Café',
-            vi: 'Cyber Game / Quán Net'
+            en: 'Open 24 Hours · 4.7★ Cyber Café',
+            vi: 'Mở cửa 24/7 · 4.7★ Cyber Game'
           },
-          address: '15 Đoàn Trần Nghiệp (Hai Bà Trưng) & 28 Thành Thái (Cầu Giấy), Hà Nội',
+          address: 'Tầng 3, 168 P. Ngọc Khánh, Giảng Võ, Ba Đình, Hà Nội',
           desc: {
-            en: 'Northern Vietnam’s flagship esports cyber chain with 144Hz–240Hz monitors, FPS/VIP zones, and full in-seat food ordering.',
-            vi: 'Hệ thống cyber game nổi tiếng hàng đầu miền Bắc với màn hình 144Hz–240Hz, khu FPS/VIP và gọi đồ ăn tại chỗ.'
+            en: 'Top-rated 24/7 Hanoi gaming center (4.7★, 560+ reviews) with strong rigs, clean space, and in-seat food and drink ordering.',
+            vi: 'Phòng máy 24/7 được đánh giá rất cao (4.7★) với dàn máy mạnh, không gian sạch đẹp và gọi đồ ăn nước uống tại chỗ.'
           },
           tip: {
-            en: 'Check Google Maps hours before going late at night.',
-            vi: 'Nhớ xem giờ mở cửa trên Google Maps trước khi đi muộn.'
+            en: 'About 10–15 minutes by Grab from Hoàn Kiếm Lake.',
+            vi: 'Cách Hồ Hoàn Kiếm khoảng 10–15 phút đi Grab.'
           }
         },
         {
-          id: 'hn-gaming-x',
+          id: 'hn-leo-gaming',
           num: 12,
           type: 'gaming',
           cat: 'gaming',
           pick: false,
-          lat: 21.02180,
-          lng: 105.81460,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Gaming+X+Thanh+Cong+Hanoi',
+          lat: 21.00853,
+          lng: 105.83444,
+          mapsUrl: 'https://www.google.com/maps/place/LEO+GAMING+CENTER+CS4/@21.0085263,105.8344407,17z/data=!4m8!3m7!1s0x3135ad0015309a57:0xceef2429431ebd7f!8m2!3d21.0085263!4d105.8344407!9m1!1b1!16s%2Fg%2F11mz7z36xj',
           title: {
-            en: 'Gaming X',
-            vi: 'Gaming X'
+            en: 'LEO Gaming Center (Phạm Ngọc Thạch)',
+            vi: 'LEO Gaming Center (Phạm Ngọc Thạch)'
           },
           tag: {
             en: 'Internet Café',
             vi: 'Quán Net'
           },
           area: {
-            en: 'Thành Công (Ba Đình) / Nguyễn Ngọc Vũ',
-            vi: 'Thành Công (Ba Đình) / Nguyễn Ngọc Vũ'
+            en: 'B14 Phạm Ngọc Thạch, Đống Đa',
+            vi: 'B14 Phạm Ngọc Thạch, Đống Đa'
           },
           duration: {
-            en: 'Esports Cyber Café',
-            vi: 'Cyber Game / Quán Net'
+            en: 'Open 24 Hours · 4.8★ Cyber Café',
+            vi: 'Mở cửa 24/7 · 4.8★ Cyber Game'
           },
-          address: 'A6A Thành Công (Ba Đình) & 123 Nguyễn Ngọc Vũ (Cầu Giấy), Hà Nội',
+          address: 'B14 Phạm Ngọc Thạch, Kim Liên, Đống Đa, Hà Nội',
           desc: {
-            en: 'Upscale modern cyber complex with high-spec VIP setups, pro peripherals, and a solid food and drink menu.',
-            vi: 'Tổ hợp cyber hiện đại với dàn máy VIP cấu hình cao, gear xịn và thực đơn đồ ăn nước uống đa dạng.'
+            en: 'High-rated 24/7 modern cyber café (4.8★) in central Đống Đa with crisp monitors, pro peripherals, and a full snack/drink menu.',
+            vi: 'Cyber game hiện đại mở 24/7 (4.8★) tại Đống Đa với màn hình đẹp, gear xịn và đầy đủ đồ ăn nước uống.'
           },
           tip: {
-            en: 'Top up at the counter and order noodles or drinks right from the screen.',
-            vi: 'Nạp tiền tại quầy và gọi mì, nước uống ngay trên màn hình.'
+            en: 'Top up at the counter and order noodles or drinks right from the PC.',
+            vi: 'Nạp tài khoản tại quầy và gọi mì, nước uống ngay trên máy.'
           }
         }
       ]
