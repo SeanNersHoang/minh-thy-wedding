@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Little Lotus Village · Minh &amp; Thy</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#7cc25c" />
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/village.css?v=1" />
+</head>
+<body>
+  <div id="vg-root" class="fs3d-root">
+    <div id="vg-viewport" class="fs3d-viewport"></div>
+
+    <!-- HUD -->
+    <div id="vg-hud" hidden>
+      <div class="vg-top">
+        <div class="vg-card vg-clock">
+          <div id="vg-date"></div>
+          <div class="vg-row2"><span id="vg-time"></span><span id="vg-coins"></span></div>
+          <div id="vg-energy" aria-label="Energy"><div id="vg-energy-fill"></div><span>⚡</span></div>
+        </div>
+        <div class="vg-top-btns">
+          <button type="button" class="vg-round" id="vg-btn-bag" aria-label="Bag">🎒</button>
+          <button type="button" class="vg-round" id="vg-btn-journal" aria-label="Journal">📖<span id="vg-mail-dot" class="vg-dot" hidden></span></button>
+          <button type="button" class="vg-round" id="vg-btn-settings" aria-label="Settings">⚙️</button>
+          <a class="vg-round" href="index.html" aria-label="Wedding site">🏠</a>
+        </div>
+      </div>
+      <div id="vg-toasts" aria-live="polite"></div>
+      <div class="vg-bottom">
+        <div id="vg-hotbar"></div>
+      </div>
+      <button type="button" id="vg-action" class="idle" aria-label="Action">
+        <span id="vg-action-emoji">✋</span>
+        <span id="vg-action-label"></span>
+      </button>
+      <div id="vg-joy"><div id="vg-joy-knob"></div></div>
+    </div>
+
+    <!-- Dialog -->
+    <div id="vg-dialog" hidden>
+      <div class="vg-dialog-box">
+        <div id="vg-dialog-name"></div>
+        <div id="vg-dialog-text"></div>
+        <div id="vg-dialog-opts"></div>
+        <div id="vg-dialog-more" aria-hidden="true">▼</div>
+      </div>
+    </div>
+
+    <!-- Panels -->
+    <div id="vg-panel" hidden>
+      <div class="vg-panel-box" role="dialog" aria-modal="true">
+        <div class="vg-panel-head">
+          <h2 id="vg-panel-title"></h2>
+          <button type="button" id="vg-panel-close" class="vg-round sm" aria-label="Close">✕</button>
+        </div>
+        <div id="vg-panel-tabs"></div>
+        <div id="vg-panel-body"></div>
+      </div>
+    </div>
+
+    <!-- Sleep / new day -->
+    <div id="vg-sleep" hidden><div id="vg-sleep-text"></div></div>
+
+    <!-- Start screen -->
+    <div id="vg-start">
+      <div class="vg-start-card">
+        <div class="vg-start-lang">
+          <button type="button" data-lang="en">EN</button> · <button type="button" data-lang="vi">VI</button>
+        </div>
+        <div class="vg-logo">🪷</div>
+        <h1 data-t="title">Little Lotus Village</h1>
+        <p class="vg-tag" data-t="tagline"></p>
+        <button type="button" id="vg-continue" class="vg-big" hidden data-t="continue">Continue</button>
+        <p class="vg-who-label" data-t="playAs"></p>
+        <div class="vg-who">
+          <button type="button" data-who="minh"><span>🧑🏻</span>Minh</button>
+          <button type="button" data-who="thy"><span>👩🏻</span>Thy</button>
+        </div>
+        <p class="vg-small" data-t="controls"></p>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/village.js?v=1"></script>
+</body>
+</html>
