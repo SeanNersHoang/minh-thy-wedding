@@ -574,18 +574,11 @@
       });
     });
 
-    // 2. City Header, Weather Badge, Legend & Stay Tip
+    // 2. City Header, Weather Badge & Stay Tip
     $('#map-title').textContent = locText(city.name);
     $('#map-weather-badge').textContent = locText(city.weather);
     $('#map-subtitle').textContent = locText(city.tagline);
     $('#travel-stay-tip').textContent = locText(city.stayTip);
-
-    $('#map-legend').innerHTML = `
-      <span class="legend-item"><span class="legend-dot legend-dot--venue"></span> ${escapeHtml(travel.legend.venue)}</span>
-      <span class="legend-item"><span class="legend-dot legend-dot--sight"></span> ${escapeHtml(travel.legend.sight)}</span>
-      <span class="legend-item"><span class="legend-dot legend-dot--food"></span> ${escapeHtml(travel.legend.food)}</span>
-      <span class="legend-item"><span class="legend-dot legend-dot--activity"></span> ${escapeHtml(travel.legend.activity)}</span>
-    `;
 
     // 3. Category Filter Pills
     const catKeys = ['all', 'sights', 'food', 'experiences'];
