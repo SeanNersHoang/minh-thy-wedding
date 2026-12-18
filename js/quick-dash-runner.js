@@ -25,12 +25,10 @@
 
     const trackH = Math.round(drawH + 34);
     container.style.position = "relative";
-    container.style.left = "50%";
-    container.style.transform = "translateX(-50%)";
-    container.style.width = `${document.documentElement.clientWidth || window.innerWidth}px`;
-    container.style.maxWidth = "none";
+    container.style.width = "100%";
     container.style.height = `${trackH}px`;
-    container.style.marginTop = "28px";
+    container.style.marginTop = "-16px";
+    container.style.marginBottom = "12px";
     container.style.overflow = "hidden";
     container.style.userSelect = "none";
     container.style.webkitUserSelect = "none";
@@ -74,11 +72,10 @@
     };
 
     function resize() {
-      if (container.offsetParent === null) return; // hidden section (display: none)
-      const vpW = document.documentElement.clientWidth || window.innerWidth;
-      if (vpW < 10) return;
-      container.style.width = `${vpW}px`;
-      W = Math.round(vpW);
+      if (container.hidden || container.offsetParent === null) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width < 10) return;
+      W = Math.round(rect.width);
       H = trackH;
       DPR = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(W * DPR);
@@ -288,7 +285,7 @@
     let fxCd = 0;
 
     function tick(ts) {
-      if (!isVisible || document.hidden) {
+      if (container.hidden || !isVisible || document.hidden) {
         rafId = null;
         lastTs = 0;
         return;
@@ -397,10 +394,37 @@
     }
 
     function maybeStartLoop() {
-      if (spritesReady && isVisible && !document.hidden && !rafId) {
+      if (!container.hidden && spritesReady && isVisible && !document.hidden && !rafId) {
         resize();
         rafId = requestAnimationFrame(tick);
       }
+    }
+
+    let lastActivePage = "";
+    function syncPageVisibility() {
+      const homeSec = document.getElementById("home");
+      const activeSec = document.querySelector("main > section.page-view.is-active");
+      const onHome = homeSec ? homeSec.classList.contains("is-active") : false;
+      const activeId = activeSec ? activeSec.id : (onHome ? "home" : "");
+
+      container.hidden = onHome;
+      if (onHome) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+          lastTs = 0;
+        }
+        return;
+      }
+
+      if (activeId && activeId !== lastActivePage) {
+        lastActivePage = activeId;
+        if (phase === "waiting") {
+          waitLeft = Math.min(waitLeft, initialDelay);
+        }
+      }
+      resize();
+      maybeStartLoop();
     }
 
     canvas.addEventListener("click", (e) => {
@@ -430,11 +454,20 @@
     );
     io.observe(container);
 
+    // Watch #home and page-view class changes (app.js toggles .is-active on tab switch)
+    const sections = document.querySelectorAll("main > section.page-view");
+    if (typeof MutationObserver !== "undefined" && sections.length) {
+      const mo = new MutationObserver(syncPageVisibility);
+      sections.forEach((sec) => mo.observe(sec, { attributes: true, attributeFilter: ["class"] }));
+    }
+    window.addEventListener("hashchange", syncPageVisibility);
+
     if (typeof ResizeObserver !== "undefined") {
       new ResizeObserver(resize).observe(container);
     }
     document.addEventListener("visibilitychange", maybeStartLoop);
     window.addEventListener("resize", resize);
+    syncPageVisibility();
 
     let loaded = 0;
     const onLoad = () => {
