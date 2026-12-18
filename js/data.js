@@ -423,38 +423,38 @@ window.WEDDING_DATA = {
           }
         },
         {
-          id: 'sg-dee-gaming',
+          id: 'sg-qarena-esport',
           num: 9,
           type: 'gaming',
           cat: 'gaming',
           pick: false,
-          lat: 10.79805,
-          lng: 106.69003,
-          mapsUrl: 'https://www.google.com/maps/place/TI%E1%BB%86M+NET+DEE/@10.7980506,106.6874552,17z/data=!4m6!3m5!1s0x317529377061abd3:0x70d7b5476ef90696!8m2!3d10.7980506!4d106.6900301!16s%2Fg%2F11fwhshmt_',
+          lat: 10.80293,
+          lng: 106.71309,
+          mapsUrl: 'https://www.google.com/maps/place/Qarena+Esport/@10.802932,106.7130949,16z/data=!4m10!1m2!2m1!1sQarena+Esport!3m6!1s0x317529000dfe2a41:0x84999472f30e085b!8m2!3d10.802932!4d106.7130949',
           title: {
-            en: 'TIỆM NET DEE (DEE Gaming)',
-            vi: 'TIỆM NET DEE'
+            en: 'Qarena Esport',
+            vi: 'Qarena Esport'
           },
           tag: {
             en: 'Internet Café',
             vi: 'Quán Net'
           },
           area: {
-            en: '114 Hoa Cúc, Phú Nhuận (~10 mins from GEM)',
-            vi: '114 Hoa Cúc, Phú Nhuận (~10 phút từ GEM)'
+            en: '441/51 Điện Biên Phủ, Bình Thạnh (near Landmark 81)',
+            vi: '441/51 Điện Biên Phủ, Bình Thạnh (gần Landmark 81)'
           },
           duration: {
-            en: 'Open 24 Hours · PC Gaming',
-            vi: 'Mở cửa 24/7 · Quán Net'
+            en: 'Open 24 Hours · 4.9★ Cyber Café',
+            vi: 'Mở cửa 24/7 · 4.9★ Cyber Game'
           },
-          address: '114 Đ. Hoa Cúc, Cầu Kiệu, Phú Nhuận, TP. Hồ Chí Minh',
+          address: '441/51 Điện Biên Phủ, Thạnh Mỹ Tây, Bình Thạnh, TP. Hồ Chí Minh',
           desc: {
-            en: 'Clean, modern 24/7 PC gaming lounge close to District 1 with strong rigs, good AC, and a solid drink menu.',
-            vi: 'Phòng máy 24/7 sạch đẹp, cấu hình mạnh, máy lạnh mát và nhiều đồ uống ngon, rất gần Quận 1.'
+            en: 'Brand-new, super clean 24/7 esports lounge (4.9★) right in Bình Thạnh with high-FPS rigs, glass VIP rooms, elevator access, and food service.',
+            vi: 'Phòng máy 24/7 mới và rất sạch đẹp (4.9★) ngay Bình Thạnh với dàn máy cấu hình khủng, phòng VIP kính, thang máy và đồ ăn ngon.'
           },
           tip: {
-            en: 'Top up an account at the front counter (~$1–$3/hr); order food & iced coffee right from your PC.',
-            vi: 'Nạp tài khoản tại quầy lễ tân; có thể gọi đồ ăn và cà phê giao tận máy.'
+            en: 'Closest high-end cyber to Landmark 81 (~2.6 km) & GEM Center; Win.D Gaming Bình Thạnh (141 Võ Oanh) is also 250m away.',
+            vi: 'Gần Landmark 81 (~2,6 km) và GEM Center; Win.D Gaming Bình Thạnh (141 Võ Oanh) cũng chỉ cách 250m.'
           }
         },
         {
@@ -479,17 +479,17 @@ window.WEDDING_DATA = {
             vi: '64 Đồng Nai, Quận 10 (~15 phút Grab)'
           },
           duration: {
-            en: 'PC Gaming Lounge (Closes ~10 PM)',
-            vi: 'Cyber Game (Đóng khoảng 22:00)'
+            en: '4.5★ Cyber Café (Closes ~10 PM)',
+            vi: '4.5★ Cyber Game (Đóng khoảng 22:00)'
           },
           address: '64 Đ. Đồng Nai, Cư xá Bắc Hải, Quận 10, TP. Hồ Chí Minh',
           desc: {
-            en: 'Popular high-rated Saigon cyber café (4.5★, 2,000+ reviews) with 2K 240Hz–360Hz monitors, VIP zones, and full food service.',
-            vi: 'Cyber game nổi tiếng ở Sài Gòn (4.5★) với màn hình 2K 240Hz–360Hz, khu VIP và thực đơn đồ ăn phong phú.'
+            en: 'Sleek, spacious Saigon cyber café (4.5★, 2,100+ reviews) with 2K 240Hz–360Hz monitors, glass VIP rooms, and full food service.',
+            vi: 'Cyber game hiện đại, rộng rãi (4.5★, hơn 2.100 đánh giá) với màn hình 2K 240Hz–360Hz, phòng VIP và thực đơn đồ ăn phong phú.'
           },
           tip: {
-            en: 'Recent visitors note it wraps up around 10 PM even though Google lists 24h.',
-            vi: 'Nên đi trước 22:00 vì khách gần đây chia sẻ quán thường đóng cửa khoảng 22:00.'
+            en: 'Recent visitors note it closes around 10 PM; for 24/7 Win.D closer to Landmark 81, try Win.D Gaming Bình Thạnh (141 Võ Oanh).',
+            vi: 'Khách gần đây lưu ý quán đóng khoảng 22:00; muốn chơi Win.D 24/7 gần Landmark 81 có thể ghé chi nhánh 141 Võ Oanh (Bình Thạnh).'
           }
         }
       ]
@@ -801,73 +801,75 @@ window.WEDDING_DATA = {
           }
         },
         {
-          id: 'ha-cao-toc-net',
+          id: 'ha-infinity-esport',
           num: 9,
           type: 'gaming',
           cat: 'gaming',
           pick: false,
-          lat: 15.88849,
-          lng: 108.32604,
-          mapsUrl: 'https://www.google.com/maps/place/Game+Cao+T%E1%BB%91c+Net+2/@15.8884938,108.3260366,17z/data=!3m1!4b1!4m6!3m5!1s0x31420fb9f3b1bc87:0xbd8235b83f299710!8m2!3d15.8884938!4d108.3260366!16s%2Fg%2F11j5d06jr0',
+          fitIgnoreOnAll: true,
+          lat: 15.97812,
+          lng: 108.25097,
+          mapsUrl: 'https://www.google.com/maps/place/INFINITY+ESPORT+STADIUM/@15.9781211,108.2509723,16z/data=!3m1!4b1!4m6!3m5!1s0x31752ff7d72ec9d9:0x6b4c345e41069c4b!8m2!3d15.9781211!4d108.2509723',
           title: {
-            en: 'Game Cao Tốc Net 2',
-            vi: 'Game Cao Tốc Net 2'
+            en: 'INFINITY ESPORT STADIUM (Đà Nẵng)',
+            vi: 'INFINITY ESPORT STADIUM (Đà Nẵng)'
           },
           tag: {
             en: 'Internet Café',
             vi: 'Quán Net'
           },
           area: {
-            en: '2 Chu Văn An (5 mins from Old Town)',
-            vi: '2 Chu Văn An (5 phút từ Phố Cổ)'
+            en: 'Ngũ Hành Sơn, Đà Nẵng (~35 min from Hội An)',
+            vi: 'Ngũ Hành Sơn, Đà Nẵng (~35 phút từ Hội An)'
           },
           duration: {
-            en: 'Local PC Gaming · Closes 10 PM',
-            vi: 'Quán Net · Đóng cửa 22:00'
+            en: 'Open 24 Hours · 4.7★ Esports Arena',
+            vi: 'Mở cửa 24/7 · 4.7★ Cyber Game'
           },
-          address: '2 Chu Văn An, Hội An',
+          address: '236 Nam Kỳ Khởi Nghĩa, Ngũ Hành Sơn, Đà Nẵng',
           desc: {
-            en: 'Active local PC gaming café right near central Hội An for a casual game session.',
-            vi: 'Quán net địa phương ngay gần trung tâm Hội An, tiện ghé chơi vài trận cùng bạn bè.'
+            en: 'Closest genuinely modern, clean CyberCore esports arena (4.7★) — sleek LED halls, wide aisles, and a full drink bar right on the road between Hội An and Đà Nẵng.',
+            vi: 'Cyber game hiện đại, sạch đẹp gần Hội An nhất (4.7★) — không gian rộng rãi chuẩn esports ngay trục đường đi Đà Nẵng.'
           },
           tip: {
-            en: 'Hội An’s shops are modest compared to Saigon/Hanoi — closes at 10 PM.',
-            vi: 'Quán ở Hội An nhỏ hơn Sài Gòn/Hà Nội — đóng cửa lúc 22:00.'
+            en: 'Hội An itself only has basic old-school shops, so this is well worth the short Grab up to south Đà Nẵng.',
+            vi: 'Trong phố cổ Hội An chỉ có tiệm net nhỏ kiểu cũ nên đi Grab lên đây chơi sướng hơn nhiều.'
           }
         },
         {
-          id: 'ha-game-net-vip',
+          id: 'ha-36-cyber',
           num: 10,
           type: 'gaming',
           cat: 'gaming',
           pick: false,
-          lat: 15.89000,
-          lng: 108.32270,
-          mapsUrl: 'https://www.google.com/maps/place/Game+Ne%CC%81t+Vi%CC%81p/@15.8900047,108.3227046,17z/data=!3m1!4b1!4m6!3m5!1s0x31420e71c8436c81:0x637c7a5f92b9afcf!8m2!3d15.8900047!4d108.3227046!16s%2Fg%2F11f5dhkcm6',
+          fitIgnoreOnAll: true,
+          lat: 15.97781,
+          lng: 108.25955,
+          mapsUrl: 'https://www.google.com/maps/place/36+Cyber+Gaming/@15.9778075,108.2595463,16z/data=!3m1!4b1!4m6!3m5!1s0x314211754f0dab77:0xabee98c6d0a780e9!8m2!3d15.9778075!4d108.2595463',
           title: {
-            en: 'Game Nét Víp',
-            vi: 'Game Nét Víp'
+            en: '36 Cyber Gaming (Đà Nẵng)',
+            vi: '36 Cyber Gaming (Đà Nẵng)'
           },
           tag: {
             en: 'Internet Café',
             vi: 'Quán Net'
           },
           area: {
-            en: '13 Chế Lan Viên (5 mins from Old Town)',
-            vi: '13 Chế Lan Viên (5 phút từ Phố Cổ)'
+            en: 'Ngũ Hành Sơn, Đà Nẵng (~35 min from Hội An)',
+            vi: 'Ngũ Hành Sơn, Đà Nẵng (~35 phút từ Hội An)'
           },
           duration: {
-            en: 'Local PC Gaming',
-            vi: 'Quán Net Địa Phương'
+            en: 'Open 24 Hours · 4.6★ Cyber Café',
+            vi: 'Mở cửa 24/7 · 4.6★ Cyber Game'
           },
-          address: '13 Chế Lan Viên, Hội An',
+          address: 'Lô 116–117 Nam Kỳ Khởi Nghĩa, Ngũ Hành Sơn, Đà Nẵng',
           desc: {
-            en: 'Bustling neighborhood PC gaming café a short ride north of Ancient Town.',
-            vi: 'Quán net địa phương đông vui, cách Phố Cổ chỉ vài phút đi xe.'
+            en: 'Spacious 24/7 modern gaming lounge (4.6★) with comfortable armchair-style gaming seats, a dedicated FPS zone, and a billiards area.',
+            vi: 'Phòng máy 24/7 rộng rãi, hiện đại (4.6★) với ghế sofa gaming êm ái, khu FPS riêng và bàn bida.'
           },
           tip: {
-            en: 'Easy 5-minute Grab from Old Town or the resort.',
-            vi: 'Đi Grab từ Phố Cổ hoặc resort sang chỉ khoảng 5 phút.'
+            en: 'Just 1 minute down the same road from INFINITY ESPORT STADIUM.',
+            vi: 'Nằm ngay cùng tuyến đường cách INFINITY ESPORT STADIUM chỉ 1 phút.'
           }
         }
       ]

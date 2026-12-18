@@ -474,7 +474,9 @@
       });
 
       state.mapMarkers[pin.id] = marker;
-      bounds.push([pin.lat, pin.lng]);
+      if (!(state.travelCategory === 'all' && pin.fitIgnoreOnAll)) {
+        bounds.push([pin.lat, pin.lng]);
+      }
     });
 
     if (fit) {
