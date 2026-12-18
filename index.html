@@ -28,7 +28,7 @@
   <!-- Leaflet for Interactive Saigon Map -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
-  <link rel="stylesheet" href="css/styles.css?v=24" />
+  <link rel="stylesheet" href="css/styles.css?v=25" />
 </head>
 <body>
   <!-- Site Header & Navigation -->
@@ -144,10 +144,13 @@
         <div class="map-stage">
           <div id="saigon-map" class="saigon-map" aria-label="Interactive map of Vietnam travel spots"></div>
         </div>
+
+        <!-- Attached Spotlight Bar for the Focused Map Spot -->
+        <div class="travel-spotlight" id="travel-spotlight" aria-live="polite"></div>
       </div>
 
-      <!-- Synced 2-Column Editorial Place Cards -->
-      <div class="travel-places-grid" id="travel-places-grid"></div>
+      <!-- Compact 2-Column Directory Grid -->
+      <div class="travel-places-grid travel-places-grid--compact" id="travel-places-grid"></div>
     </section>
 
     <!-- ================================================================
@@ -287,6 +290,6 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- Wedding Data & App Logic -->
   <script src="js/data.js?v=30"></script>
-  <script src="js/app.js?v=30"></script>
+  <script src="js/app.js?v=31"></script>
 </body>
 </html>
