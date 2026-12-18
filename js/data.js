@@ -427,8 +427,8 @@ window.WEDDING_DATA = {
     {
       id: 'hoian',
       num: '02',
-      center: [15.8765, 108.3310],
-      zoom: 14,
+      center: [15.8840, 108.3340],
+      zoom: 13,
       name: {
         en: 'Hội An',
         vi: 'Hội An'
@@ -442,8 +442,8 @@ window.WEDDING_DATA = {
         vi: '19–24°C · Mát mẻ, dễ chịu'
       },
       tagline: {
-        en: 'Our post-wedding trip — relaxed lantern town with great food, cafés, and evening walks.',
-        vi: 'Chuyến đi sau đám cưới — phố cổ thư giãn, đèn lồng đẹp, đồ ăn ngon và dạo phố buổi tối.'
+        en: 'Our post-wedding trip — relaxed lantern town, great local food, rice-field cafés, and quiet beaches.',
+        vi: 'Chuyến đi sau đám cưới — phố cổ thư giãn, đồ ăn địa phương ngon, cà phê đồng lúa và biển yên tĩnh.'
       },
       stayTip: {
         en: 'Minh & Thy are staying at Hoi An Memories Resort & Spa (Cồn Hến, Cẩm Nam).',
@@ -521,8 +521,78 @@ window.WEDDING_DATA = {
           }
         },
         {
-          id: 'ha-night-market',
+          id: 'ha-cam-kim',
           num: 3,
+          type: 'sight',
+          cat: 'sights',
+          pick: false,
+          lat: 15.87050,
+          lng: 108.31680,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Cam+Kim+Island+Hoi+An',
+          title: {
+            en: 'Cẩm Kim Island',
+            vi: 'Đảo Cẩm Kim'
+          },
+          tag: {
+            en: 'Sight',
+            vi: 'Tham quan'
+          },
+          area: {
+            en: 'Across Cẩm Kim Bridge',
+            vi: 'Qua Cầu Cẩm Kim'
+          },
+          duration: {
+            en: '1–2 hrs · Bike Ride',
+            vi: '1–2 tiếng · Đạp xe'
+          },
+          address: 'Xã Cẩm Kim, Hội An',
+          desc: {
+            en: 'Quiet rural island right across the river from Old Town — flat country lanes, rice fields, wooden boatmakers, and no tour crowds.',
+            vi: 'Hòn đảo quê yên bình ngay bên kia sông — đường làng bằng phẳng, đồng lúa, làng nghề mộc và rất ít khách du lịch.'
+          },
+          tip: {
+            en: 'Grab a free bike from your hotel and ride over in the morning.',
+            vi: 'Mượn xe đạp miễn phí ở khách sạn rồi đạp sang vào buổi sáng.'
+          }
+        },
+        {
+          id: 'ha-hidden-beach',
+          num: 4,
+          type: 'sight',
+          cat: 'sights',
+          pick: false,
+          lat: 15.90835,
+          lng: 108.34710,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hidden+Beach+Lac+Long+Quan+Hoi+An',
+          title: {
+            en: 'Hidden Beach (Bãi Biển Hidden)',
+            vi: 'Bãi Biển Hidden'
+          },
+          tag: {
+            en: 'Sight',
+            vi: 'Tham quan'
+          },
+          area: {
+            en: 'Lạc Long Quân (15 mins from town)',
+            vi: 'Lạc Long Quân (15 phút từ phố cổ)'
+          },
+          duration: {
+            en: 'Half Day · Afternoon',
+            vi: 'Nửa ngày · Buổi chiều'
+          },
+          address: 'Kiệt 62 Lạc Long Quân, Cẩm An, Hội An',
+          desc: {
+            en: 'Quieter stretch of beach tucked between An Bàng and Cửa Đại with soft sand, beach chairs, and casual seafood spots.',
+            vi: 'Bãi biển yên tĩnh nằm giữa An Bàng và Cửa Đại với cát mịn, ghế nằm và quán hải sản bình dân.'
+          },
+          tip: {
+            en: 'Turn down the small lane at Kiệt 62 Lạc Long Quân.',
+            vi: 'Rẽ vào con hẻm nhỏ Kiệt 62 Lạc Long Quân là tới.'
+          }
+        },
+        {
+          id: 'ha-night-market',
+          num: 5,
           type: 'food',
           cat: 'food',
           pick: true,
@@ -553,6 +623,111 @@ window.WEDDING_DATA = {
           tip: {
             en: 'Best right after dinner — great spot for lantern photos.',
             vi: 'Đi dạo sau bữa tối rất vui — chụp hình với dãy đèn lồng cực đẹp.'
+          }
+        },
+        {
+          id: 'ha-thanh-cao-lau',
+          num: 6,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 15.88192,
+          lng: 108.32820,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Thanh+Cao+Lau+26+Thai+Phien+Hoi+An',
+          title: {
+            en: 'Thanh Cao Lầu',
+            vi: 'Cao Lầu Thanh'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: '26 Thái Phiên (5 min walk from Old Town)',
+            vi: '26 Thái Phiên (cách phố cổ 5 phút đi bộ)'
+          },
+          duration: {
+            en: 'Breakfast or Lunch',
+            vi: 'Bữa sáng hoặc trưa'
+          },
+          address: '26 Thái Phiên, Minh An, Hội An',
+          desc: {
+            en: 'Local favorite family shop for Hội An’s signature chewy cao lầu noodles with smoky pork, crispy croutons, and fresh herbs.',
+            vi: 'Quán gia truyền nổi tiếng với người địa phương cho món cao lầu sợi dai, thịt xá xíu đậm đà và rau sống.'
+          },
+          tip: {
+            en: 'Go before 2 PM — they often sell out early (closed Thursdays).',
+            vi: 'Nên đi trước 14:00 vì quán hay hết sớm (nghỉ thứ Năm).'
+          }
+        },
+        {
+          id: 'ha-com-ga-ba-buoi',
+          num: 7,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 15.87886,
+          lng: 108.32872,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Com+Ga+Ba+Buoi+22+Phan+Chu+Trinh+Hoi+An',
+          title: {
+            en: 'Cơm Gà Bà Buội (Hội An Chicken Rice)',
+            vi: 'Cơm Gà Bà Buội'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: '22 Phan Châu Trinh, Old Town',
+            vi: '22 Phan Châu Trinh, Phố Cổ'
+          },
+          duration: {
+            en: 'Lunch or Dinner',
+            vi: 'Bữa trưa hoặc tối'
+          },
+          address: '22 Phan Châu Trinh, Minh An, Hội An',
+          desc: {
+            en: 'Classic Hội An chicken rice — shredded chicken, herbs, and pickled onions over fragrant yellow rice cooked in chicken broth.',
+            vi: 'Quán cơm gà trứ danh Hội An với cơm nấu nước luộc gà vàng thơm, gà xé trộn rau răm và hành tây.'
+          },
+          tip: {
+            en: 'If the line is long at lunch, Cơm Gà Nga down the street (8 Phan Châu Trinh) is also great.',
+            vi: 'Nếu trưa đông quá, có thể ghé Cơm Gà Nga gần đó (8 Phan Châu Trinh) cũng rất ngon.'
+          }
+        },
+        {
+          id: 'ha-roving-chillhouse',
+          num: 8,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 15.89195,
+          lng: 108.34890,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Roving+Chillhouse+Hoi+An',
+          title: {
+            en: 'Roving Chillhouse',
+            vi: 'Roving Chillhouse'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'Cẩm Châu Rice Fields (10 mins from town)',
+            vi: 'Đồng lúa Cẩm Châu (10 phút từ phố cổ)'
+          },
+          duration: {
+            en: 'Afternoon · Sunset',
+            vi: 'Buổi chiều · Hoàng hôn'
+          },
+          address: 'Đường Nguyễn Trãi, Thanh Tây, Cẩm Châu, Hội An',
+          desc: {
+            en: 'Open-air café and cocktail deck set right in the middle of the green rice fields — super relaxing for coffee, bites, or sunset drinks.',
+            vi: 'Quán cà phê và cocktail không gian mở nằm ngay giữa cánh đồng lúa xanh mát — rất chill vào buổi chiều hoàng hôn.'
+          },
+          tip: {
+            en: 'Go around 4 PM for golden hour over the rice paddies.',
+            vi: 'Ghé khoảng 16:00 để đón nắng chiều trên đồng lúa đẹp nhất.'
           }
         }
       ]
