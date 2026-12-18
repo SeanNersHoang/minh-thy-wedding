@@ -1319,6 +1319,9 @@ main {
   align-items: center;
   gap: 13px;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   text-align: left;
   background: var(--white);
   border: 1px solid var(--forest-border);
@@ -1362,6 +1365,7 @@ main {
   letter-spacing: 0.04em;
   line-height: 1.25;
   color: var(--forest);
+  overflow-wrap: break-word;
 }
 
 .travel-compact-sub {
@@ -1442,7 +1446,7 @@ main {
   }
 
   .travel-places-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
 
