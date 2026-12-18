@@ -134,11 +134,11 @@ window.WEDDING_DATA = {
         vi: '25–31°C · Nắng ấm'
       },
       tagline: {
-        en: 'Electric boulevards, hidden alleyway cafés, and unforgettable street food — our wedding home base.',
-        vi: 'Những đại lộ sôi động, quán cà phê ẩn mình trong hẻm và ẩm thực đường phố khó quên — nơi diễn ra ngày vui của tụi mình.'
+        en: 'Where the wedding is — great food, coffee shops, and plenty to explore.',
+        vi: 'Nơi diễn ra tiệc cưới — nhiều quán ăn ngon, cà phê đẹp và chỗ đi chơi.'
       },
       stayTip: {
-        en: 'Tip: Stay in District 1 (closest to GEM Center) or District 3 (quieter, leafy coffee alleys).',
+        en: 'Tip: Stay in District 1 (closest to GEM Center) or District 3 (quieter, great coffee).',
         vi: 'Mẹo nhỏ: Nên ở Quận 1 (gần GEM Center nhất) hoặc Quận 3 (yên tĩnh, nhiều quán cà phê ngon).'
       },
       places: [
@@ -169,8 +169,8 @@ window.WEDDING_DATA = {
           },
           address: '8 Đường Nguyễn Bỉnh Khiêm, Đa Kao, Quận 1, TP. Hồ Chí Minh',
           desc: {
-            en: 'Our Christmas evening reception at Castor Hall (5th Floor) — indoor, air-conditioned, and a short Grab from all downtown sights.',
-            vi: 'Tiệc tối đêm Giáng sinh tại Sảnh Castor (Lầu 5) — không gian trong nhà có điều hòa, rất gần các điểm tham quan trung tâm.'
+            en: 'Our reception venue (Castor Hall, 5th Floor) — indoor, air-conditioned, and a quick Grab from downtown.',
+            vi: 'Nơi tổ chức tiệc cưới (Sảnh Castor, Lầu 5) — trong nhà có máy lạnh, đi Grab từ trung tâm rất gần.'
           },
           tip: {
             en: 'Leave 15–20 mins early on Christmas night.',
@@ -204,12 +204,12 @@ window.WEDDING_DATA = {
           },
           address: '28 Võ Văn Tần, Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh',
           desc: {
-            en: 'Powerful, essential history museum with archival photography and exhibitions. Easily paired with Independence Palace a 10-minute walk away.',
-            vi: 'Bảo tàng lịch sử giàu cảm xúc với nhiều tư liệu và hình ảnh quý giá, chỉ cách Dinh Độc Lập khoảng 10 phút đi bộ.'
+            en: 'Well worth a visit for Vietnam War history and photography. About a 10-minute walk from Independence Palace.',
+            vi: 'Bảo tàng lịch sử rất đáng ghé thăm, cách Dinh Độc Lập khoảng 10 phút đi bộ.'
           },
           tip: {
-            en: 'Go early (opens 7:30 AM) to beat the midday heat.',
-            vi: 'Nên đi sớm (mở cửa từ 7:30) cho mát và đỡ đông.'
+            en: 'Go early (opens 7:30 AM) before it gets hot.',
+            vi: 'Nên đi sớm (mở từ 7:30) cho mát và đỡ đông.'
           }
         },
         {
@@ -239,12 +239,12 @@ window.WEDDING_DATA = {
           },
           address: '135 Nam Kỳ Khởi Nghĩa, Bến Thành, Quận 1, TP. Hồ Chí Minh',
           desc: {
-            en: 'Iconic 1960s modernist landmark preserved in time, surrounded by shady tree-lined grounds in the heart of District 1.',
-            vi: 'Công trình kiến trúc hiện đại mang tính biểu tượng giữa khuôn viên xanh mát ngay trung tâm Quận 1.'
+            en: 'Historic 1960s palace and grounds right in the middle of District 1 — easy to pair with the museum and Post Office.',
+            vi: 'Di tích lịch sử ngay trung tâm Quận 1, dễ kết hợp đi cùng bảo tàng và Bưu điện Thành phố.'
           },
           tip: {
-            en: 'Walk over to the Central Post Office right afterward.',
-            vi: 'Có thể đi bộ sang Bưu điện Thành phố ngay gần đó.'
+            en: 'Walk over to the Central Post Office right after.',
+            vi: 'Đi bộ sang Bưu điện Thành phố ngay gần đó rất tiện.'
           }
         },
         {
@@ -274,12 +274,12 @@ window.WEDDING_DATA = {
           },
           address: '2 Công xã Paris & Đường Nguyễn Văn Bình, Quận 1, TP. Hồ Chí Minh',
           desc: {
-            en: 'French-colonial vaulted hall right beside Notre-Dame Cathedral and the shaded, pedestrian-only Nguyễn Văn Bình Book Street.',
-            vi: 'Kiến trúc cổ điển Pháp nổi tiếng nằm cạnh Nhà thờ Đức Bà và Đường Sách Nguyễn Văn Bình rợp bóng cây.'
+            en: 'Classic French-era post office right next to Notre-Dame Cathedral and the shaded Book Street with small cafés.',
+            vi: 'Bưu điện cổ nổi tiếng nằm ngay cạnh Nhà thờ Đức Bà và Đường Sách mát mẻ có nhiều quán cà phê.'
           },
           tip: {
-            en: 'Mail a postcard home from the historic counter.',
-            vi: 'Thử gửi một tấm bưu thiếp về nhà ngay tại quầy bưu điện!'
+            en: 'You can mail a postcard home right from the counter.',
+            vi: 'Có thể gửi bưu thiếp về nhà ngay tại quầy.'
           }
         },
         {
@@ -309,12 +309,12 @@ window.WEDDING_DATA = {
           },
           address: '42 Nguyễn Huệ, Bến Nghé, Quận 1, TP. Hồ Chí Minh',
           desc: {
-            en: 'Nine stories of indie coffee shops, matcha bars, and local boutiques tucked inside a vintage apartment block overlooking the boulevard.',
-            vi: 'Tòa chung cư cũ 9 tầng đầy ắp các quán cà phê độc đáo, trà sữa và cửa hàng local brand nhìn thẳng ra phố đi bộ.'
+            en: 'Old 9-story apartment building converted into indie cafés, matcha spots, and local boutiques overlooking the walking street.',
+            vi: 'Chung cư cũ 9 tầng gồm nhiều quán cà phê, trà sữa và cửa hàng local brand nhìn ra phố đi bộ.'
           },
           tip: {
-            en: 'Ride the elevator up and stroll down the stairwell.',
-            vi: 'Đi thang máy lên tầng cao nhất rồi đi bộ xuống để ngắm từng tầng.'
+            en: 'Take the elevator up and walk down the stairs to browse.',
+            vi: 'Đi thang máy lên tầng trên rồi đi bộ xuống ngắm từng tầng.'
           }
         },
         {
@@ -327,8 +327,8 @@ window.WEDDING_DATA = {
           lng: 106.69802,
           mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Ben+Thanh+Market+Ho+Chi+Minh+City',
           title: {
-            en: 'Bến Thành Street Food & Local Eats',
-            vi: 'Chợ Bến Thành & Ẩm thực Đường phố'
+            en: 'Bến Thành Area & Street Food',
+            vi: 'Khu Chợ Bến Thành & Đồ Ăn Đường Phố'
           },
           tag: {
             en: 'Food & Coffee',
@@ -344,12 +344,12 @@ window.WEDDING_DATA = {
           },
           address: 'Chợ Bến Thành, Lê Lợi, Quận 1, TP. Hồ Chí Minh',
           desc: {
-            en: 'Dive into Saigon’s greatest hits around District 1 & 3: phở, bánh mì, broken rice (cơm tấm), bún thịt nướng, and iced milk coffee (cà phê sữa đá).',
-            vi: 'Thưởng thức đặc sản Sài Gòn quanh Quận 1 & Quận 3: phở, bánh mì, cơm tấm, bún thịt nướng và cà phê sữa đá.'
+            en: 'Great area to try Saigon staples: phở, bánh mì, broken rice (cơm tấm), bún thịt nướng, and iced milk coffee.',
+            vi: 'Khu vực dễ tìm đủ món ngon Sài Gòn: phở, bánh mì, cơm tấm, bún thịt nướng và cà phê sữa đá.'
           },
           tip: {
-            en: 'Look for busy spots with low plastic stools!',
-            vi: 'Quán nào đông khách địa phương ngồi ghế nhựa là chuẩn ngon!'
+            en: 'Look for busy spots with plastic stools!',
+            vi: 'Quán đông khách địa phương ngồi ghế nhựa thường rất ngon!'
           }
         },
         {
@@ -379,12 +379,12 @@ window.WEDDING_DATA = {
           },
           address: 'District 1 & District 3, TP. Hồ Chí Minh',
           desc: {
-            en: 'Hop on the back of a vintage Vespa or scooter with local guides to taste hidden neighborhood eats, seafood alleys, and live music spots after dark.',
-            vi: 'Ngồi sau tay lái hướng dẫn viên địa phương len lỏi các con hẻm ẩm thực, ốc đêm và nhạc sống cực vui.'
+            en: 'Ride on the back of a scooter with local guides to try neighborhood street food, seafood spots, and live music.',
+            vi: 'Ngồi sau xe hướng dẫn viên địa phương đi ăn các quán hẻm, ốc đêm và nghe nhạc sống.'
           },
           tip: {
-            en: 'Come hungry — most tours include 5+ food stops.',
-            vi: 'Nhớ để bụng đói vì tour thường ghé hơn 5 điểm ăn uống!'
+            en: 'Come hungry — most tours hit 5+ food stops.',
+            vi: 'Nhớ để bụng đói vì tour thường ghé hơn 5 quán!'
           }
         },
         {
@@ -414,12 +414,12 @@ window.WEDDING_DATA = {
           },
           address: 'District 1 Pickup → Củ Chi / Mỹ Tho / Bến Tre',
           desc: {
-            en: 'Explore the historic underground tunnel network at Củ Chi (half day) or cruise coconut-lined canals and tropical orchards in the Mekong Delta (full day).',
-            vi: 'Khám phá hệ thống địa đạo lịch sử Củ Chi (nửa ngày) hoặc ngồi xuồng ba lá len lỏi kênh rạch miền Tây sông nước (cả ngày).'
+            en: 'Visit the historic underground tunnels at Củ Chi (half day) or take a boat tour through the Mekong Delta (full day).',
+            vi: 'Tham quan địa đạo Củ Chi (nửa ngày) hoặc đi xuồng khám phá sông nước miền Tây (cả ngày).'
           },
           tip: {
             en: 'Easy to book a private car or small-group tour.',
-            vi: 'Dễ dàng đặt xe riêng hoặc tour nhóm nhỏ trong ngày.'
+            vi: 'Dễ đặt xe riêng hoặc tour nhóm nhỏ trong ngày.'
           }
         }
       ]
@@ -442,8 +442,8 @@ window.WEDDING_DATA = {
         vi: '19–24°C · Mát mẻ, dễ chịu'
       },
       tagline: {
-        en: 'Lantern-lit riverside lanes, mustard-yellow shophouses, custom tailors, and coastal bike rides — our post-wedding getaway.',
-        vi: 'Phố cổ lung linh đèn lồng bên sông Hoài, những ngôi nhà tường vàng, tiệm may đo lấy liền và biển xanh thư giãn — chuyến đi sau đám cưới của tụi mình.'
+        en: 'Our post-wedding trip — relaxed lantern town with great food, tailors, and beaches.',
+        vi: 'Chuyến đi sau đám cưới — phố cổ thư giãn, đồ ăn ngon, may đo và gần biển.'
       },
       stayTip: {
         en: 'Minh & Thy are staying at Hoi An Memories Resort & Spa (Cồn Hến, Cẩm Nam).',
@@ -477,12 +477,12 @@ window.WEDDING_DATA = {
           },
           address: 'Cồn Hến (200 Nguyễn Tri Phương), Cẩm Nam, Hội An',
           desc: {
-            en: 'Our post-wedding home base on a peaceful river island — just across the footbridge from Ancient Town. Join us at the villa on the evening of Dec 26!',
-            vi: 'Nơi lưu trú của Minh & Thy trên ốc đảo thanh bình giữa sông, chỉ cách phố cổ vài phút đi bộ. Hẹn mọi người tối 26/12 tại villa!'
+            en: 'Where we’re staying — just across the footbridge from Ancient Town. Come hang out at the villa on Dec 26 evening!',
+            vi: 'Nơi Minh & Thy ở, đi bộ qua cầu là tới phố cổ. Hẹn mọi người tối 26/12 tụ họp ở villa!'
           },
           tip: {
-            en: 'See the Schedule tab for our Dec 26–29 Hội An plans.',
-            vi: 'Xem mục Lịch trình để biết kế hoạch Hội An từ 26–29/12 nhé.'
+            en: 'Check the Schedule tab for our Dec 26–29 Hội An plans.',
+            vi: 'Xem mục Lịch trình để biết kế hoạch Hội An 26–29/12 nhé.'
           }
         },
         {
@@ -512,11 +512,11 @@ window.WEDDING_DATA = {
           },
           address: 'Nguyễn Thị Minh Khai & Trần Phú, Hội An',
           desc: {
-            en: 'UNESCO-listed merchant houses, historic assembly halls, and pedestrian alleys that light up with thousands of glowing silk lanterns after dusk.',
-            vi: 'Di sản UNESCO với những ngôi nhà cổ tường vàng, hội quán lịch sử và những con phố rực rỡ hàng nghìn chiếc đèn lồng khi đêm xuống.'
+            en: 'Walkable historic center with old yellow shophouses, cafés, and lanterns that light up every night.',
+            vi: 'Khu phố đi bộ lịch sử với nhà cổ tường vàng, quán cà phê và đèn lồng sáng rực mỗi tối.'
           },
           tip: {
-            en: 'Arrive around 4:30 PM to see both golden hour and lantern light.',
+            en: 'Head over around 4:30 PM to catch both sunset and the lanterns.',
             vi: 'Ghé khoảng 16:30 để ngắm cả hoàng hôn lẫn lúc lên đèn.'
           }
         },
@@ -547,12 +547,12 @@ window.WEDDING_DATA = {
           },
           address: 'Đường Bạch Đằng & Cầu An Hội, Hội An',
           desc: {
-            en: 'Drift along the lantern-lit river in a traditional wooden sampan at twilight and float glowing paper wish lanterns onto the water.',
-            vi: 'Ngồi thuyền gỗ trôi nhẹ trên sông lúc chạng vạng và thả những chiếc đèn hoa đăng lung linh xuống mặt nước.'
+            en: 'Short wooden boat ride along the river at night where you can float paper lanterns on the water.',
+            vi: 'Ngồi thuyền gỗ dạo sông buổi tối và thả đèn hoa đăng.'
           },
           tip: {
-            en: 'Most magical between 6:00 and 7:30 PM.',
-            vi: 'Đẹp nhất vào khoảng 18:00 – 19:30.'
+            en: 'Best between 6:00 and 7:30 PM.',
+            vi: 'Đẹp nhất khoảng 18:00 – 19:30.'
           }
         },
         {
@@ -582,12 +582,12 @@ window.WEDDING_DATA = {
           },
           address: 'Trần Phú, Minh An, Hội An',
           desc: {
-            en: 'Hội An is world-famous for bespoke tailoring at a fraction of US prices. Bring reference photos, pick your fabric, and return for fittings.',
-            vi: 'Hội An nổi tiếng khắp thế giới với nghề may đo thủ công cực nhanh và đẹp. Bạn chỉ cần mang ảnh mẫu, chọn vải và thử đồ sau 1–2 ngày.'
+            en: 'Hội An is known for fast, affordable custom suits, dresses, and linen outfits — just bring reference photos.',
+            vi: 'Hội An nổi tiếng với may đo vest, váy và đồ linen nhanh, đẹp và giá hợp lý — chỉ cần mang theo ảnh mẫu.'
           },
           tip: {
-            en: 'Go on Day 1 (Dec 26 or morning of Dec 27) to allow time for fittings.',
-            vi: 'Nên đi đo ngay ngày đầu (26/12 hoặc sáng 27/12) để kịp chỉnh sửa.'
+            en: 'Go on Day 1 (Dec 26 or morning of Dec 27) so there’s time for fittings.',
+            vi: 'Nên đi đo ngay ngày đầu (26/12 hoặc sáng 27/12) để kịp thử và chỉnh.'
           }
         },
         {
@@ -617,12 +617,12 @@ window.WEDDING_DATA = {
           },
           address: '2B Phan Chu Trinh & Old Town, Hội An',
           desc: {
-            en: 'Try Hội An’s signature smoky pork noodles (cao lầu), delicate white rose dumplings, crispy wontons, nước mót herbal tea, and legendary banh mi.',
-            vi: 'Nhất định phải thử cao lầu, bánh bao bánh vạc (hoa hồng trắng), hoành thánh chiên, nước Mót thảo mộc và bánh mì Phượng trứ danh.'
+            en: 'Local favorites to try: cao lầu noodles, white rose dumplings, crispy wontons, Mót herbal tea, and Bánh Mì Phượng.',
+            vi: 'Các món nên thử: cao lầu, bánh bao bánh vạc, hoành thánh chiên, nước Mót và bánh mì Phượng.'
           },
           tip: {
-            en: 'Grab a rooftop iced coffee overlooking the tiled roofs.',
-            vi: 'Ghé một quán cà phê sân thượng để ngắm toàn cảnh mái ngói cổ.'
+            en: 'Grab a rooftop coffee overlooking Old Town.',
+            vi: 'Ghé quán cà phê sân thượng ngắm mái ngói phố cổ rất thích.'
           }
         },
         {
@@ -652,12 +652,12 @@ window.WEDDING_DATA = {
           },
           address: 'Rừng Dừa Bảy Mẫu, Cẩm Thanh, Hội An',
           desc: {
-            en: 'Paddle round bamboo basket boats through tranquil nipa palm waterways, visit a local market, and cook classic central Vietnamese dishes.',
-            vi: 'Chèo thuyền thúng len lỏi qua rừng dừa nước xanh mát, đi chợ địa phương và tự tay nấu các món đặc sản miền Trung.'
+            en: 'Ride round bamboo basket boats through the coconut forest, or pair it with a local market visit and cooking class.',
+            vi: 'Đi thuyền thúng trong rừng dừa nước, có thể kết hợp đi chợ và học nấu món Việt.'
           },
           tip: {
-            en: 'Great group activity for a relaxed morning.',
-            vi: 'Rất vui khi đi theo nhóm bạn vào buổi sáng.'
+            en: 'Fun morning group activity.',
+            vi: 'Đi theo nhóm bạn buổi sáng rất vui.'
           }
         },
         {
@@ -670,8 +670,8 @@ window.WEDDING_DATA = {
           lng: 108.34080,
           mapsUrl: 'https://www.google.com/maps/search/?api=1&query=An+Bang+Beach+Hoi+An',
           title: {
-            en: 'An Bàng Beach & Rice Paddy Bike Ride',
-            vi: 'Biển An Bàng & Đạp xe qua đồng lúa'
+            en: 'An Bàng Beach & Bike Ride',
+            vi: 'Biển An Bàng & Đạp xe'
           },
           tag: {
             en: 'Sight',
@@ -687,12 +687,12 @@ window.WEDDING_DATA = {
           },
           address: 'Biển An Bàng, Cẩm An, Hội An',
           desc: {
-            en: 'Rent a bicycle through emerald rice paddies to An Bàng’s relaxed beach lounges and seafood cafés, or take a side trip to the Marble Mountains.',
-            vi: 'Đạp xe băng qua những cánh đồng lúa xanh mướt ra bãi biển An Bàng thư giãn, hoặc kết hợp thăm Ngũ Hành Sơn gần đó.'
+            en: 'Easy bike ride past rice paddies to An Bàng’s beach bars and seafood spots, or take a short trip to the Marble Mountains.',
+            vi: 'Đạp xe qua đồng lúa ra biển An Bàng nghỉ ngơi, ăn hải sản hoặc ghé Ngũ Hành Sơn gần đó.'
           },
           tip: {
-            en: 'Most hotels offer free bicycles for guests.',
-            vi: 'Hầu hết các khách sạn ở Hội An đều cho mượn xe đạp miễn phí.'
+            en: 'Most hotels lend out bicycles for free.',
+            vi: 'Đa số khách sạn ở Hội An đều có xe đạp miễn phí.'
           }
         }
       ]
@@ -715,11 +715,11 @@ window.WEDDING_DATA = {
         vi: '14–21°C · Se lạnh mùa đông'
       },
       tagline: {
-        en: 'Misty lakes, thousand-year-old temples, steaming bowls of phở, and gateway to Hạ Long Bay — where Minh’s family is from.',
-        vi: 'Những mặt hồ bảng lảng sương đông, di tích nghìn năm tuổi, bát phở nóng hổi và cửa ngõ đến vịnh Hạ Long — quê hương gia đình Minh.'
+        en: 'Where Minh’s family is from — lakes, street food, and easy trips to Hạ Long Bay or Ninh Bình.',
+        vi: 'Quê gia đình Minh — dạo hồ, ăn ngon và rất tiện đi Hạ Long hoặc Ninh Bình.'
       },
       stayTip: {
-        en: 'Tip: Pack a light jacket! Base yourself near Hoàn Kiếm Lake (classic) or West Lake (relaxed).',
+        en: 'Tip: Pack a light jacket! Stay near Hoàn Kiếm Lake (walkable) or West Lake (quieter).',
         vi: 'Mẹo nhỏ: Nhớ mang áo khoác nhẹ! Nên ở quanh Hồ Hoàn Kiếm (tiện đi bộ) hoặc Hồ Tây (yên bình).'
       },
       places: [
@@ -745,17 +745,17 @@ window.WEDDING_DATA = {
             vi: 'Trung tâm Hoàn Kiếm'
           },
           duration: {
-            en: '1–2 hrs · Dawn or Evening',
-            vi: '1–2 tiếng · Sáng sớm hoặc Tối'
+            en: '1–2 hrs · Morning or Evening',
+            vi: '1–2 tiếng · Sáng hoặc Tối'
           },
           address: 'Hồ Hoàn Kiếm, Quận Hoàn Kiếm, Hà Nội',
           desc: {
-            en: 'The emerald heart of Hanoi. Stroll beneath weeping trees, cross the scarlet Húc Bridge to Ngọc Sơn Temple, and enjoy the car-free weekend walking street.',
-            vi: 'Trái tim của thủ đô Hà Nội. Dạo bộ quanh bờ hồ, bước qua cầu Thê Húc đỏ rực vào đền Ngọc Sơn và hòa mình vào phố đi bộ cuối tuần.'
+            en: 'Central lake in the middle of Hanoi — great for a walk, crossing the red bridge to Ngọc Sơn Temple, and the weekend walking street.',
+            vi: 'Hồ trung tâm Hà Nội — rất hợp để đi dạo, thăm đền Ngọc Sơn và đi phố đi bộ cuối tuần.'
           },
           tip: {
-            en: 'Magical at 7 AM with locals practicing tai chi.',
-            vi: 'Đi dạo lúc 7 giờ sáng sẽ thấy không khí Hà Nội rất yên bình.'
+            en: 'Nice and peaceful if you go around 7 AM.',
+            vi: 'Đi dạo tầm 7 giờ sáng rất mát và yên bình.'
           }
         },
         {
@@ -785,12 +785,12 @@ window.WEDDING_DATA = {
           },
           address: 'Khu Phố Cổ, Quận Hoàn Kiếm, Hà Nội',
           desc: {
-            en: 'Wander historic guild lanes named after traditional trades, stopping for chargrilled pork bún chả, rich northern phở bò, and chả cá.',
-            vi: 'Dạo bước qua những con phố nghề lâu đời, thưởng thức bún chả nướng thơm lừng, phở bò Hà Nội nóng hổi và chả cá Lã Vọng.'
+            en: 'Bustling old neighborhood packed with bún chả, northern phở bò, chả cá, and small shops.',
+            vi: 'Khu phố cổ nhộn nhịp với đủ món ngon Hà Nội: bún chả, phở bò, chả cá và nhiều hàng quán.'
           },
           tip: {
-            en: 'Nothing beats steaming phở in crisp December air.',
-            vi: 'Trời đông Hà Nội mà ăn bát phở nóng thì hết sảy!'
+            en: 'Hot phở hits different in cool December weather.',
+            vi: 'Trời lạnh tháng 12 ăn bát phở nóng là chuẩn nhất!'
           }
         },
         {
@@ -803,8 +803,8 @@ window.WEDDING_DATA = {
           lng: 105.85426,
           mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Cafe+Giang+39+Nguyen+Huu+Huan+Hanoi',
           title: {
-            en: 'Cà Phê Giảng (Original 1946 Egg Coffee)',
-            vi: 'Cà Phê Giảng (Cà phê trứng từ 1946)'
+            en: 'Cà Phê Giảng (Original Egg Coffee)',
+            vi: 'Cà Phê Giảng (Cà phê trứng)'
           },
           tag: {
             en: 'Food & Coffee',
@@ -820,12 +820,12 @@ window.WEDDING_DATA = {
           },
           address: '39 Nguyễn Hữu Huân, Hoàn Kiếm, Hà Nội',
           desc: {
-            en: 'Birthplace of Hanoi’s iconic cà phê trứng — rich Vietnamese coffee crowned with silky, custard-like whipped egg yolk cream.',
-            vi: 'Nơi khai sinh món cà phê trứng trứ danh Hà Nội — lớp kem trứng béo mịn thơm lừng phủ trên nền cà phê đậm đà.'
+            en: 'The original 1946 shop that invented Hanoi’s famous egg coffee (cà phê trứng).',
+            vi: 'Quán cà phê lâu đời từ năm 1946, nơi khởi nguồn món cà phê trứng nổi tiếng của Hà Nội.'
           },
           tip: {
-            en: 'Order it hot in December — tucked down a narrow alley.',
-            vi: 'Trời lạnh gọi một ly cà phê trứng nóng là chuẩn bài nhất.'
+            en: 'Order it hot in December — look for the small alley entrance.',
+            vi: 'Trời lạnh gọi ly nóng rất ngon — quán nằm trong con ngõ nhỏ.'
           }
         },
         {
@@ -855,12 +855,12 @@ window.WEDDING_DATA = {
           },
           address: 'Phố Phùng Hưng & Trần Phú, Hoàn Kiếm, Hà Nội',
           desc: {
-            en: 'Sip coffee or fresh beer inches from a historic railway track threading straight through narrow shophouses.',
-            vi: 'Nhâm nhi cà phê sát đường ray xe lửa chạy xuyên qua những dãy nhà cổ cực kỳ độc đáo.'
+            en: 'Grab a coffee at a tiny café right next to the active train tracks running through the neighborhood.',
+            vi: 'Ngồi uống cà phê ngay sát đường tàu chạy xuyên qua khu phố.'
           },
           tip: {
-            en: 'Let a trackside café host guide you in and check train times.',
-            vi: 'Nên hỏi giờ tàu chạy trước từ các quán cà phê ven đường ray.'
+            en: 'Ask a café host there for the next train time.',
+            vi: 'Hỏi chủ quán cà phê ở đó để biết giờ tàu chạy gần nhất.'
           }
         },
         {
@@ -890,12 +890,12 @@ window.WEDDING_DATA = {
           },
           address: '58 Quốc Tử Giám, Đống Đa, Hà Nội',
           desc: {
-            en: 'Vietnam’s first national university, founded in 1070 AD — five tranquil walled courtyards, lotus ponds, and ancient stone doctoral steles.',
-            vi: 'Trường đại học đầu tiên của Việt Nam (từ năm 1070) với kiến trúc cổ kính, hồ nước yên bình và bia tiến sĩ hàng trăm năm tuổi.'
+            en: 'Vietnam’s first university (from 1070) — quiet courtyards, gardens, and historic architecture.',
+            vi: 'Trường đại học đầu tiên của Việt Nam (năm 1070) với sân vườn yên tĩnh và kiến trúc cổ.'
           },
           tip: {
-            en: 'A serene contrast to the lively Old Quarter.',
-            vi: 'Không gian tĩnh lặng, rất hợp dạo chơi buổi sáng.'
+            en: 'A nice, calm break from the busy Old Quarter.',
+            vi: 'Không gian yên bình, dễ chịu để đi dạo buổi sáng.'
           }
         },
         {
@@ -925,12 +925,12 @@ window.WEDDING_DATA = {
           },
           address: 'Đường Thanh Niên, Tây Hồ, Hà Nội',
           desc: {
-            en: 'Visit Hanoi’s oldest 6th-century lakeside pagoda, then watch sunset over West Lake from one of Tây Hồ’s cozy cafés or lakeside restaurants.',
-            vi: 'Ghé thăm ngôi chùa cổ nhất Hà Nội bên bờ hồ, sau đó ngắm hoàng hôn Hồ Tây từ những quán cà phê và nhà hàng ven hồ.'
+            en: 'Hanoi’s biggest lake — visit Trấn Quốc Pagoda and grab a drink or dinner at one of the lakeside cafés.',
+            vi: 'Hồ lớn nhất Hà Nội — ghé chùa Trấn Quốc rồi ngồi cà phê hoặc ăn tối ven hồ.'
           },
           tip: {
-            en: 'Best sunset views in the entire city.',
-            vi: 'Địa điểm ngắm hoàng hôn đẹp nhất Hà Nội.'
+            en: 'Great spot for sunset.',
+            vi: 'Ngắm hoàng hôn ở đây rất đẹp.'
           }
         },
         {
@@ -943,8 +943,8 @@ window.WEDDING_DATA = {
           lng: 105.85720,
           mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Ha+Long+Bay+Vietnam',
           title: {
-            en: 'Hạ Long Bay Cruise, Ninh Bình or Hà Giang',
-            vi: 'Du thuyền Vịnh Hạ Long, Ninh Bình hoặc Hà Giang'
+            en: 'Hạ Long Bay, Ninh Bình or Hà Giang',
+            vi: 'Vịnh Hạ Long, Ninh Bình hoặc Hà Giang'
           },
           tag: {
             en: 'Experience',
@@ -960,12 +960,12 @@ window.WEDDING_DATA = {
           },
           address: 'Hanoi Old Quarter Pickup → Hạ Long / Ninh Bình / Hà Giang',
           desc: {
-            en: 'Sail through emerald limestone karsts on an overnight Hạ Long / Lan Hạ Bay cruise, rowboat through Ninh Bình’s river caves (easy day trip), or ride the epic Hà Giang Loop.',
-            vi: 'Ngủ đêm trên du thuyền vịnh Hạ Long / Lan Hạ, đi đò xuyên hang Tràng An – Ninh Bình (đi về trong ngày), hoặc khám phá cung đường đèo Hà Giang hùng vĩ.'
+            en: 'Easy trips from Hanoi: overnight boat cruise in Hạ Long / Lan Hạ Bay, a day trip to Ninh Bình, or a multi-day Hà Giang Loop.',
+            vi: 'Các chuyến đi nổi tiếng từ Hà Nội: du thuyền ngủ đêm vịnh Hạ Long / Lan Hạ, đi Ninh Bình trong ngày, hoặc phượt Hà Giang.'
           },
           tip: {
-            en: 'Ninh Bình is an easy 1-day trip; Hạ Long shines overnight.',
-            vi: 'Ninh Bình rất tiện đi 1 ngày; Hạ Long đẹp nhất khi ngủ 1 đêm trên vịnh.'
+            en: 'Ninh Bình works great as a 1-day trip; Hạ Long is best overnight.',
+            vi: 'Ninh Bình đi 1 ngày rất gọn; Hạ Long nên ngủ 1 đêm trên tàu.'
           }
         }
       ]
@@ -1284,7 +1284,7 @@ window.WEDDING_DATA = {
       travel: {
         eyebrow: 'South · Central · North',
         heading: 'Explore Vietnam',
-        introBefore: 'Our favorite places, bites, and activities across Sài Gòn, Hội An, and Hà Nội. Looking for visas, airport info, Grab, neighborhoods, or packing tips? Visit ',
+        introBefore: 'Ideas for places to visit and things to do in Sài Gòn, Hội An, and Hà Nội. For visas, flights, Grab, neighborhoods, and weather, check ',
         introLink: 'FAQs',
         introAfter: '.',
         openInMaps: 'Open in Google Maps',
@@ -1649,7 +1649,7 @@ window.WEDDING_DATA = {
       travel: {
         eyebrow: 'Nam · Trung · Bắc',
         heading: 'Khám Phá Việt Nam',
-        introBefore: 'Những địa điểm tham quan, quán ngon và hoạt động yêu thích của tụi mình tại Sài Gòn, Hội An và Hà Nội. Cần thông tin về e-Visa, sân bay, Grab, khu vực lưu trú hay thời tiết? Xem tại mục ',
+        introBefore: 'Gợi ý các điểm tham quan, ăn uống và hoạt động tại Sài Gòn, Hội An và Hà Nội. Thông tin về e-Visa, sân bay, Grab, nơi ở và thời tiết nằm ở mục ',
         introLink: 'Hỏi đáp',
         introAfter: '.',
         openInMaps: 'Mở trên Google Maps',
