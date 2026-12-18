@@ -25,17 +25,23 @@
 
     const trackH = Math.round(drawH + 34);
     container.style.position = "relative";
-    container.style.width = "100%";
+    container.style.left = "50%";
+    container.style.transform = "translateX(-50%)";
+    container.style.width = `${document.documentElement.clientWidth || window.innerWidth}px`;
+    container.style.maxWidth = "none";
     container.style.height = `${trackH}px`;
     container.style.marginTop = "28px";
     container.style.overflow = "hidden";
     container.style.userSelect = "none";
+    container.style.webkitUserSelect = "none";
 
     const canvas = document.createElement("canvas");
     canvas.style.width = "100%";
     canvas.style.height = "100%";
     canvas.style.display = "block";
     canvas.style.cursor = "pointer";
+    canvas.style.touchAction = "manipulation";
+    canvas.style.webkitTapHighlightColor = "transparent";
     canvas.setAttribute("aria-hidden", "true");
     container.appendChild(canvas);
 
@@ -68,9 +74,11 @@
     };
 
     function resize() {
-      const rect = container.getBoundingClientRect();
-      if (rect.width < 10) return; // hidden section (display: none)
-      W = Math.round(rect.width);
+      if (container.offsetParent === null) return; // hidden section (display: none)
+      const vpW = document.documentElement.clientWidth || window.innerWidth;
+      if (vpW < 10) return;
+      container.style.width = `${vpW}px`;
+      W = Math.round(vpW);
       H = trackH;
       DPR = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(W * DPR);
@@ -329,8 +337,9 @@
       dustCd -= dt;
       fxCd -= dt;
 
-      const pThy = clamp(pNorm / 0.84, 0, 1.05);
-      const pMinh = clamp((pNorm - 0.13) / 0.85, -0.1, 1.05);
+      const minGap = clamp((drawH * 1.25) / (W + pad * 2), 0.12, 0.22);
+      const pThy = clamp(pNorm / (1 - minGap * 0.9), 0, 1.05);
+      const pMinh = clamp((pNorm - minGap) / (1 - minGap * 0.9), -0.1, 1.05);
 
       const midHop = pNorm > 0.35 && pNorm < 0.47;
       const hopP = midHop ? (pNorm - 0.35) / 0.12 : 0;
@@ -348,7 +357,7 @@
       const tBoostLift = thyBoost > 0 ? Math.sin(thyBoost * Math.PI) * 18 : 0;
       const mBoostLift = minhBoost > 0 ? Math.sin(minhBoost * Math.PI) * 18 : 0;
 
-      if (pNorm > 0.13) {
+      if (pNorm > minGap) {
         drawSprite(
           minhImg,
           minhBoost > 0.35 ? 5 : kM.frame,
