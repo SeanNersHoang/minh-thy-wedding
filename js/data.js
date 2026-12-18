@@ -119,7 +119,7 @@ window.WEDDING_DATA = {
     {
       id: 'saigon',
       num: '01',
-      center: [10.7795, 106.6995],
+      center: [10.7810, 106.7010],
       zoom: 13,
       name: {
         en: 'Sài Gòn',
@@ -178,78 +178,8 @@ window.WEDDING_DATA = {
           }
         },
         {
-          id: 'sg-war-museum',
-          num: 2,
-          type: 'sight',
-          cat: 'sights',
-          pick: true,
-          lat: 10.77951,
-          lng: 106.69209,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=War+Remnants+Museum+Ho+Chi+Minh+City',
-          title: {
-            en: 'War Remnants Museum',
-            vi: 'Bảo tàng Chứng tích Chiến tranh'
-          },
-          tag: {
-            en: 'Sight',
-            vi: 'Tham quan'
-          },
-          area: {
-            en: 'District 3',
-            vi: 'Quận 3'
-          },
-          duration: {
-            en: '1.5–2 hrs · Morning',
-            vi: '1,5–2 tiếng · Buổi sáng'
-          },
-          address: '28 Võ Văn Tần, Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh',
-          desc: {
-            en: 'Well worth a visit for Vietnam War history and photography. About a 10-minute walk from Independence Palace.',
-            vi: 'Bảo tàng lịch sử rất đáng ghé thăm, cách Dinh Độc Lập khoảng 10 phút đi bộ.'
-          },
-          tip: {
-            en: 'Go early (opens 7:30 AM) before it gets hot.',
-            vi: 'Nên đi sớm (mở từ 7:30) cho mát và đỡ đông.'
-          }
-        },
-        {
-          id: 'sg-palace',
-          num: 3,
-          type: 'sight',
-          cat: 'sights',
-          pick: false,
-          lat: 10.77699,
-          lng: 106.69530,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Independence+Palace+Ho+Chi+Minh+City',
-          title: {
-            en: 'Independence Palace',
-            vi: 'Dinh Độc Lập'
-          },
-          tag: {
-            en: 'Sight',
-            vi: 'Tham quan'
-          },
-          area: {
-            en: 'District 1',
-            vi: 'Quận 1'
-          },
-          duration: {
-            en: '1–1.5 hrs · Morning',
-            vi: '1–1,5 tiếng · Buổi sáng'
-          },
-          address: '135 Nam Kỳ Khởi Nghĩa, Bến Thành, Quận 1, TP. Hồ Chí Minh',
-          desc: {
-            en: 'Historic 1960s palace and grounds right in the middle of District 1 — easy to pair with the museum and Post Office.',
-            vi: 'Di tích lịch sử ngay trung tâm Quận 1, dễ kết hợp đi cùng bảo tàng và Bưu điện Thành phố.'
-          },
-          tip: {
-            en: 'Walk over to the Central Post Office right after.',
-            vi: 'Đi bộ sang Bưu điện Thành phố ngay gần đó rất tiện.'
-          }
-        },
-        {
           id: 'sg-post-office',
-          num: 4,
+          num: 2,
           type: 'sight',
           cat: 'sights',
           pick: false,
@@ -257,8 +187,8 @@ window.WEDDING_DATA = {
           lng: 106.69993,
           mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Saigon+Central+Post+Office',
           title: {
-            en: 'Central Post Office & Book Street',
-            vi: 'Bưu điện Thành phố & Đường Sách'
+            en: 'Central Post Office, Notre-Dame & Book Street',
+            vi: 'Bưu điện Thành phố, Nhà thờ Đức Bà & Đường Sách'
           },
           tag: {
             en: 'Sight',
@@ -283,43 +213,148 @@ window.WEDDING_DATA = {
           }
         },
         {
-          id: 'sg-cafe-apt',
+          id: 'sg-cho-lon',
+          num: 3,
+          type: 'sight',
+          cat: 'sights',
+          pick: false,
+          lat: 10.75018,
+          lng: 106.65120,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Cho+Lon+District+5+Ho+Chi+Minh+City',
+          title: {
+            en: 'Chợ Lớn (District 5 Chinatown)',
+            vi: 'Chợ Lớn (Khu Người Hoa Quận 5)'
+          },
+          tag: {
+            en: 'Sight',
+            vi: 'Tham quan'
+          },
+          area: {
+            en: 'District 5',
+            vi: 'Quận 5'
+          },
+          duration: {
+            en: '2 hrs · Morning or Afternoon',
+            vi: '2 tiếng · Sáng hoặc Chiều'
+          },
+          address: 'Chợ Lớn, Quận 5, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Saigon’s historic Chinatown — bustling wholesale markets, traditional herbal medicine streets, and great dim sum.',
+            vi: 'Khu người Hoa lâu đời của Sài Gòn với chợ đầu mối sầm uất, phố thuốc bắc và nhiều quán dim sum ngon.'
+          },
+          tip: {
+            en: 'Go in the morning for dim sum and lively market energy.',
+            vi: 'Đi buổi sáng rất hợp để ăn dim sum và dạo chợ.'
+          }
+        },
+        {
+          id: 'sg-landmark-81',
+          num: 4,
+          type: 'sight',
+          cat: 'sights',
+          pick: true,
+          lat: 10.79500,
+          lng: 106.72185,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Landmark+81+Ho+Chi+Minh+City',
+          title: {
+            en: 'Landmark 81 SkyView & Central Park',
+            vi: 'Landmark 81 SkyView & Công viên Central Park'
+          },
+          tag: {
+            en: 'Sight',
+            vi: 'Tham quan'
+          },
+          area: {
+            en: 'Bình Thạnh',
+            vi: 'Quận Bình Thạnh'
+          },
+          duration: {
+            en: '1–2 hrs · Late Afternoon / Evening',
+            vi: '1–2 tiếng · Chiều muộn / Tối'
+          },
+          address: 'Vinhomes Central Park, 720A Điện Biên Phủ, Bình Thạnh, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Vietnam’s tallest building with observation deck views, mall dining, and a big riverside park right by Minh’s apartment.',
+            vi: 'Tòa nhà cao nhất Việt Nam với đài quan sát, khu ăn uống và công viên ven sông rộng mát ngay cạnh nhà Minh.'
+          },
+          tip: {
+            en: 'Great spot for sunset views or an evening walk in the park.',
+            vi: 'Rất đẹp để ngắm hoàng hôn hoặc đi dạo công viên buổi tối.'
+          }
+        },
+        {
+          id: 'sg-thao-dien',
           num: 5,
+          type: 'sight',
+          cat: 'sights',
+          pick: false,
+          lat: 10.80381,
+          lng: 106.73642,
+          mapsUrl: 'https://maps.google.com/?q=Thao+Dien,+Ho+Chi+Minh+City',
+          title: {
+            en: 'Thảo Điền (District 2)',
+            vi: 'Thảo Điền (Quận 2)'
+          },
+          tag: {
+            en: 'Sight',
+            vi: 'Tham quan'
+          },
+          area: {
+            en: 'District 2 (Thủ Đức)',
+            vi: 'Quận 2 (TP. Thủ Đức)'
+          },
+          duration: {
+            en: 'Half Day · Brunch or Afternoon',
+            vi: 'Nửa ngày · Trưa hoặc Chiều'
+          },
+          address: 'Thảo Điền, TP. Thủ Đức, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Leafy, laid-back neighborhood packed with brunch spots, cafés, craft beer, spas, and local boutiques.',
+            vi: 'Khu phố nhiều cây xanh với nhiều quán brunch, cà phê đẹp, bia thủ công, spa và cửa hàng thời trang.'
+          },
+          tip: {
+            en: 'Easy 15-minute Grab ride from District 1.',
+            vi: 'Đi Grab từ Quận 1 sang chỉ khoảng 15 phút.'
+          }
+        },
+        {
+          id: 'sg-huynh-hoa',
+          num: 6,
           type: 'food',
           cat: 'food',
           pick: true,
-          lat: 10.77456,
-          lng: 106.70372,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=The+Cafe+Apartment+42+Nguyen+Hue+Ho+Chi+Minh+City',
+          lat: 10.77129,
+          lng: 106.69135,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Banh+Mi+Huynh+Hoa+Ho+Chi+Minh+City',
           title: {
-            en: 'The Café Apartment (42 Nguyễn Huệ)',
-            vi: 'Chung cư Cà phê 42 Nguyễn Huệ'
+            en: 'Bánh Mì Huỳnh Hoa',
+            vi: 'Bánh Mì Huỳnh Hoa'
           },
           tag: {
             en: 'Food & Coffee',
             vi: 'Ẩm thực & Cà phê'
           },
           area: {
-            en: 'Nguyễn Huệ Walking Street',
-            vi: 'Phố đi bộ Nguyễn Huệ'
+            en: 'District 1',
+            vi: 'Quận 1'
           },
           duration: {
-            en: 'Afternoon · Sunset',
-            vi: 'Buổi chiều · Hoàng hôn'
+            en: 'Quick Stop · Anytime',
+            vi: 'Ghé nhanh · Bất cứ lúc nào'
           },
-          address: '42 Nguyễn Huệ, Bến Nghé, Quận 1, TP. Hồ Chí Minh',
+          address: '26 Lê Thị Riêng, Phạm Ngũ Lão, Quận 1, TP. Hồ Chí Minh',
           desc: {
-            en: 'Old 9-story apartment building converted into indie cafés, matcha spots, and local boutiques overlooking the walking street.',
-            vi: 'Chung cư cũ 9 tầng gồm nhiều quán cà phê, trà sữa và cửa hàng local brand nhìn ra phố đi bộ.'
+            en: 'Saigon’s most famous loaded bánh mì — crispy baguette stuffed with rich pâté, cold cuts, and fresh herbs.',
+            vi: 'Tiệm bánh mì nổi tiếng nhất Sài Gòn với ổ bánh giòn rụm đầy ắp pate, thịt nguội và chả.'
           },
           tip: {
-            en: 'Take the elevator up and walk down the stairs to browse.',
-            vi: 'Đi thang máy lên tầng trên rồi đi bộ xuống ngắm từng tầng.'
+            en: 'One sandwich is huge — easy to split between two people!',
+            vi: 'Một ổ rất to và nhiều nhân — hai người chia nhau ăn vừa đẹp!'
           }
         },
         {
           id: 'sg-ben-thanh',
-          num: 6,
+          num: 7,
           type: 'food',
           cat: 'food',
           pick: true,
@@ -353,73 +388,38 @@ window.WEDDING_DATA = {
           }
         },
         {
-          id: 'sg-vespa-tour',
-          num: 7,
-          type: 'activity',
-          cat: 'experiences',
-          pick: true,
-          lat: 10.77750,
-          lng: 106.68850,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Saigon+Vespa+Street+Food+Tour+Ho+Chi+Minh+City',
-          title: {
-            en: 'Evening Vespa / Motorbike Food Tour',
-            vi: 'Tour Ẩm thực Đêm bằng Vespa / Xe máy'
-          },
-          tag: {
-            en: 'Experience',
-            vi: 'Trải nghiệm'
-          },
-          area: {
-            en: 'Districts 1, 3 & 4 · Hotel Pickup',
-            vi: 'Quận 1, 3 & 4 · Đón tận khách sạn'
-          },
-          duration: {
-            en: '3.5–4 hrs · Evening',
-            vi: '3,5–4 tiếng · Buổi tối'
-          },
-          address: 'District 1 & District 3, TP. Hồ Chí Minh',
-          desc: {
-            en: 'Ride on the back of a scooter with local guides to try neighborhood street food, seafood spots, and live music.',
-            vi: 'Ngồi sau xe hướng dẫn viên địa phương đi ăn các quán hẻm, ốc đêm và nghe nhạc sống.'
-          },
-          tip: {
-            en: 'Come hungry — most tours hit 5+ food stops.',
-            vi: 'Nhớ để bụng đói vì tour thường ghé hơn 5 quán!'
-          }
-        },
-        {
-          id: 'sg-day-trips',
+          id: 'sg-cafe-apt',
           num: 8,
-          type: 'activity',
-          cat: 'experiences',
-          pick: false,
-          lat: 10.76890,
-          lng: 106.69390,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Cu+Chi+Tunnels+Ho+Chi+Minh+City',
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 10.77456,
+          lng: 106.70372,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=The+Cafe+Apartment+42+Nguyen+Hue+Ho+Chi+Minh+City',
           title: {
-            en: 'Củ Chi Tunnels or Mekong Delta Day Trip',
-            vi: 'Địa đạo Củ Chi hoặc Miền Tây (Mekong)'
+            en: 'The Café Apartment (42 Nguyễn Huệ)',
+            vi: 'Chung cư Cà phê 42 Nguyễn Huệ'
           },
           tag: {
-            en: 'Experience',
-            vi: 'Trải nghiệm'
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
           },
           area: {
-            en: 'Departs from District 1',
-            vi: 'Khởi hành từ Quận 1'
+            en: 'Nguyễn Huệ Walking Street',
+            vi: 'Phố đi bộ Nguyễn Huệ'
           },
           duration: {
-            en: 'Half Day / Full Day',
-            vi: 'Nửa ngày / Cả ngày'
+            en: 'Afternoon · Sunset',
+            vi: 'Buổi chiều · Hoàng hôn'
           },
-          address: 'District 1 Pickup → Củ Chi / Mỹ Tho / Bến Tre',
+          address: '42 Nguyễn Huệ, Bến Nghé, Quận 1, TP. Hồ Chí Minh',
           desc: {
-            en: 'Visit the historic underground tunnels at Củ Chi (half day) or take a boat tour through the Mekong Delta (full day).',
-            vi: 'Tham quan địa đạo Củ Chi (nửa ngày) hoặc đi xuồng khám phá sông nước miền Tây (cả ngày).'
+            en: 'Old 9-story apartment building converted into indie cafés, matcha spots, and local boutiques overlooking the walking street.',
+            vi: 'Chung cư cũ 9 tầng gồm nhiều quán cà phê, trà sữa và cửa hàng local brand nhìn ra phố đi bộ.'
           },
           tip: {
-            en: 'Easy to book a private car or small-group tour.',
-            vi: 'Dễ đặt xe riêng hoặc tour nhóm nhỏ trong ngày.'
+            en: 'Take the elevator up and walk down the stairs to browse.',
+            vi: 'Đi thang máy lên tầng trên rồi đi bộ xuống ngắm từng tầng.'
           }
         }
       ]
@@ -427,8 +427,8 @@ window.WEDDING_DATA = {
     {
       id: 'hoian',
       num: '02',
-      center: [15.8825, 108.3400],
-      zoom: 13,
+      center: [15.8765, 108.3310],
+      zoom: 14,
       name: {
         en: 'Hội An',
         vi: 'Hội An'
@@ -442,8 +442,8 @@ window.WEDDING_DATA = {
         vi: '19–24°C · Mát mẻ, dễ chịu'
       },
       tagline: {
-        en: 'Our post-wedding trip — relaxed lantern town with great food, tailors, and beaches.',
-        vi: 'Chuyến đi sau đám cưới — phố cổ thư giãn, đồ ăn ngon, may đo và gần biển.'
+        en: 'Our post-wedding trip — relaxed lantern town with great food, cafés, and evening walks.',
+        vi: 'Chuyến đi sau đám cưới — phố cổ thư giãn, đèn lồng đẹp, đồ ăn ngon và dạo phố buổi tối.'
       },
       stayTip: {
         en: 'Minh & Thy are staying at Hoi An Memories Resort & Spa (Cồn Hến, Cẩm Nam).',
@@ -521,178 +521,38 @@ window.WEDDING_DATA = {
           }
         },
         {
-          id: 'ha-lantern-boat',
+          id: 'ha-night-market',
           num: 3,
-          type: 'activity',
-          cat: 'experiences',
-          pick: true,
-          lat: 15.87575,
-          lng: 108.32785,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=An+Hoi+Bridge+Hoi+An',
-          title: {
-            en: 'Thu Bồn River Lantern Boat Ride',
-            vi: 'Đi thuyền thả hoa đăng trên sông Hoài'
-          },
-          tag: {
-            en: 'Experience',
-            vi: 'Trải nghiệm'
-          },
-          area: {
-            en: 'Bạch Đằng Riverfront',
-            vi: 'Bến sông Bạch Đằng'
-          },
-          duration: {
-            en: '30 mins · Sunset / Dusk',
-            vi: '30 phút · Hoàng hôn / Tối'
-          },
-          address: 'Đường Bạch Đằng & Cầu An Hội, Hội An',
-          desc: {
-            en: 'Short wooden boat ride along the river at night where you can float paper lanterns on the water.',
-            vi: 'Ngồi thuyền gỗ dạo sông buổi tối và thả đèn hoa đăng.'
-          },
-          tip: {
-            en: 'Best between 6:00 and 7:30 PM.',
-            vi: 'Đẹp nhất khoảng 18:00 – 19:30.'
-          }
-        },
-        {
-          id: 'ha-tailors',
-          num: 4,
-          type: 'activity',
-          cat: 'experiences',
-          pick: true,
-          lat: 15.87805,
-          lng: 108.32920,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Tran+Phu+Street+Hoi+An+Tailors',
-          title: {
-            en: 'Custom Tailoring (Suits, Dresses & Linen)',
-            vi: 'May đo theo yêu cầu (Vest, Váy & Linen)'
-          },
-          tag: {
-            en: 'Experience',
-            vi: 'Trải nghiệm'
-          },
-          area: {
-            en: 'Trần Phú & Lê Lợi, Old Town',
-            vi: 'Đường Trần Phú & Lê Lợi'
-          },
-          duration: {
-            en: '24–48 hr turnaround',
-            vi: 'Lấy trong 24–48 tiếng'
-          },
-          address: 'Trần Phú, Minh An, Hội An',
-          desc: {
-            en: 'Hội An is known for fast, affordable custom suits, dresses, and linen outfits — just bring reference photos.',
-            vi: 'Hội An nổi tiếng với may đo vest, váy và đồ linen nhanh, đẹp và giá hợp lý — chỉ cần mang theo ảnh mẫu.'
-          },
-          tip: {
-            en: 'Go on Day 1 (Dec 26 or morning of Dec 27) so there’s time for fittings.',
-            vi: 'Nên đi đo ngay ngày đầu (26/12 hoặc sáng 27/12) để kịp thử và chỉnh.'
-          }
-        },
-        {
-          id: 'ha-food',
-          num: 5,
           type: 'food',
           cat: 'food',
           pick: true,
-          lat: 15.87856,
-          lng: 108.33165,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Banh+Mi+Phuong+Hoi+An',
+          lat: 15.87532,
+          lng: 108.32482,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hoi+An+Night+Market+Nguyen+Hoang',
           title: {
-            en: 'Cao Lầu, White Rose & Bánh Mì Phượng',
-            vi: 'Cao Lầu, Bánh Bao Bánh Vạc & Bánh Mì Phượng'
+            en: 'Hội An Night Market (Nguyễn Hoàng St.)',
+            vi: 'Chợ Đêm Hội An (Đường Nguyễn Hoàng)'
           },
           tag: {
             en: 'Food & Coffee',
             vi: 'Ẩm thực & Cà phê'
           },
           area: {
-            en: 'Old Town',
-            vi: 'Phố Cổ Hội An'
+            en: 'An Hội Island',
+            vi: 'Đảo An Hội'
           },
           duration: {
-            en: 'Anytime',
-            vi: 'Bất cứ lúc nào'
+            en: 'Evening · 6:00 – 10:00 PM',
+            vi: 'Buổi tối · 18:00 – 22:00'
           },
-          address: '2B Phan Chu Trinh & Old Town, Hội An',
+          address: 'Đường Nguyễn Hoàng, Minh An, Hội An',
           desc: {
-            en: 'Local favorites to try: cao lầu noodles, white rose dumplings, crispy wontons, Mót herbal tea, and Bánh Mì Phượng.',
-            vi: 'Các món nên thử: cao lầu, bánh bao bánh vạc, hoành thánh chiên, nước Mót và bánh mì Phượng.'
+            en: 'Lively pedestrian street right across the bridge from Old Town with glowing lantern stalls, souvenirs, and grilled street snacks.',
+            vi: 'Con phố đi bộ sôi động ngay bên kia cầu An Hội với gian hàng đèn lồng rực rỡ, đồ lưu niệm và món ăn vặt nướng.'
           },
           tip: {
-            en: 'Grab a rooftop coffee overlooking Old Town.',
-            vi: 'Ghé quán cà phê sân thượng ngắm mái ngói phố cổ rất thích.'
-          }
-        },
-        {
-          id: 'ha-coconut',
-          num: 6,
-          type: 'activity',
-          cat: 'experiences',
-          pick: false,
-          lat: 15.87420,
-          lng: 108.36880,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bay+Mau+Coconut+Forest+Hoi+An',
-          title: {
-            en: 'Cẩm Thanh Basket Boats & Cooking Class',
-            vi: 'Thuyền thúng Rừng Dừa Bảy Mẫu & Lớp Nấu Ăn'
-          },
-          tag: {
-            en: 'Experience',
-            vi: 'Trải nghiệm'
-          },
-          area: {
-            en: 'Cẩm Thanh (10 mins from Old Town)',
-            vi: 'Cẩm Thanh (cách Phố Cổ 10 phút)'
-          },
-          duration: {
-            en: 'Half Day · Morning',
-            vi: 'Nửa ngày · Buổi sáng'
-          },
-          address: 'Rừng Dừa Bảy Mẫu, Cẩm Thanh, Hội An',
-          desc: {
-            en: 'Ride round bamboo basket boats through the coconut forest, or pair it with a local market visit and cooking class.',
-            vi: 'Đi thuyền thúng trong rừng dừa nước, có thể kết hợp đi chợ và học nấu món Việt.'
-          },
-          tip: {
-            en: 'Fun morning group activity.',
-            vi: 'Đi theo nhóm bạn buổi sáng rất vui.'
-          }
-        },
-        {
-          id: 'ha-an-bang',
-          num: 7,
-          type: 'sight',
-          cat: 'sights',
-          pick: false,
-          lat: 15.91360,
-          lng: 108.34080,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=An+Bang+Beach+Hoi+An',
-          title: {
-            en: 'An Bàng Beach & Bike Ride',
-            vi: 'Biển An Bàng & Đạp xe'
-          },
-          tag: {
-            en: 'Sight',
-            vi: 'Tham quan'
-          },
-          area: {
-            en: 'Cẩm An (15 mins by bike or Grab)',
-            vi: 'Cẩm An (15 phút đạp xe hoặc Grab)'
-          },
-          duration: {
-            en: 'Half Day',
-            vi: 'Nửa ngày'
-          },
-          address: 'Biển An Bàng, Cẩm An, Hội An',
-          desc: {
-            en: 'Easy bike ride past rice paddies to An Bàng’s beach bars and seafood spots, or take a short trip to the Marble Mountains.',
-            vi: 'Đạp xe qua đồng lúa ra biển An Bàng nghỉ ngơi, ăn hải sản hoặc ghé Ngũ Hành Sơn gần đó.'
-          },
-          tip: {
-            en: 'Most hotels lend out bicycles for free.',
-            vi: 'Đa số khách sạn ở Hội An đều có xe đạp miễn phí.'
+            en: 'Best right after dinner — great spot for lantern photos.',
+            vi: 'Đi dạo sau bữa tối rất vui — chụp hình với dãy đèn lồng cực đẹp.'
           }
         }
       ]
@@ -715,8 +575,8 @@ window.WEDDING_DATA = {
         vi: '14–21°C · Se lạnh mùa đông'
       },
       tagline: {
-        en: 'Where Minh’s family is from — lakes, street food, and easy trips to Hạ Long Bay or Ninh Bình.',
-        vi: 'Quê gia đình Minh — dạo hồ, ăn ngon và rất tiện đi Hạ Long hoặc Ninh Bình.'
+        en: 'Where Minh’s family is from — lakes, Old Quarter walks, and unbeatable northern street food.',
+        vi: 'Quê gia đình Minh — dạo hồ, khám phá phố cổ và thưởng thức ẩm thực Hà Nội.'
       },
       stayTip: {
         en: 'Tip: Pack a light jacket! Stay near Hoàn Kiếm Lake (walkable) or West Lake (quieter).',
@@ -733,104 +593,34 @@ window.WEDDING_DATA = {
           lng: 105.85236,
           mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hoan+Kiem+Lake+Hanoi',
           title: {
-            en: 'Hoàn Kiếm Lake & Ngọc Sơn Temple',
-            vi: 'Hồ Hoàn Kiếm & Đền Ngọc Sơn'
+            en: 'Hoàn Kiếm Lake, Ngọc Sơn Temple & Old Quarter',
+            vi: 'Hồ Hoàn Kiếm, Đền Ngọc Sơn & Phố Cổ (36 Phố Phường)'
           },
           tag: {
             en: 'Sight',
             vi: 'Tham quan'
           },
           area: {
-            en: 'Central Hoàn Kiếm',
-            vi: 'Trung tâm Hoàn Kiếm'
+            en: 'Hoàn Kiếm',
+            vi: 'Quận Hoàn Kiếm'
           },
           duration: {
-            en: '1–2 hrs · Morning or Evening',
-            vi: '1–2 tiếng · Sáng hoặc Tối'
+            en: 'Half Day · Anytime',
+            vi: 'Nửa ngày · Bất cứ lúc nào'
           },
-          address: 'Hồ Hoàn Kiếm, Quận Hoàn Kiếm, Hà Nội',
+          address: 'Hồ Hoàn Kiếm & Khu Phố Cổ, Quận Hoàn Kiếm, Hà Nội',
           desc: {
-            en: 'Central lake in the middle of Hanoi — great for a walk, crossing the red bridge to Ngọc Sơn Temple, and the weekend walking street.',
-            vi: 'Hồ trung tâm Hà Nội — rất hợp để đi dạo, thăm đền Ngọc Sơn và đi phố đi bộ cuối tuần.'
+            en: 'Central lake walk, red bridge to Ngọc Sơn Temple, car-free weekend walking street, and the historic 36 guild streets right next door.',
+            vi: 'Dạo quanh hồ trung tâm, qua cầu Thê Húc vào đền Ngọc Sơn, đi phố đi bộ cuối tuần và khám phá 36 phố phường ngay sát bên.'
           },
           tip: {
-            en: 'Nice and peaceful if you go around 7 AM.',
-            vi: 'Đi dạo tầm 7 giờ sáng rất mát và yên bình.'
-          }
-        },
-        {
-          id: 'hn-old-quarter',
-          num: 2,
-          type: 'food',
-          cat: 'food',
-          pick: true,
-          lat: 21.03425,
-          lng: 105.85050,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hanoi+Old+Quarter',
-          title: {
-            en: 'Old Quarter (36 Streets) & Bún Chả / Phở',
-            vi: 'Phố Cổ 36 Phố Phường · Bún Chả & Phở Bò'
-          },
-          tag: {
-            en: 'Food & Coffee',
-            vi: 'Ẩm thực & Cà phê'
-          },
-          area: {
-            en: 'Hoàn Kiếm Old Quarter',
-            vi: 'Khu Phố Cổ, Hoàn Kiếm'
-          },
-          duration: {
-            en: 'Half Day · Lunch & Dinner',
-            vi: 'Nửa ngày · Trưa & Tối'
-          },
-          address: 'Khu Phố Cổ, Quận Hoàn Kiếm, Hà Nội',
-          desc: {
-            en: 'Bustling old neighborhood packed with bún chả, northern phở bò, chả cá, and small shops.',
-            vi: 'Khu phố cổ nhộn nhịp với đủ món ngon Hà Nội: bún chả, phở bò, chả cá và nhiều hàng quán.'
-          },
-          tip: {
-            en: 'Hot phở hits different in cool December weather.',
-            vi: 'Trời lạnh tháng 12 ăn bát phở nóng là chuẩn nhất!'
-          }
-        },
-        {
-          id: 'hn-cafe-giang',
-          num: 3,
-          type: 'food',
-          cat: 'food',
-          pick: true,
-          lat: 21.03239,
-          lng: 105.85426,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Cafe+Giang+39+Nguyen+Huu+Huan+Hanoi',
-          title: {
-            en: 'Cà Phê Giảng (Original Egg Coffee)',
-            vi: 'Cà Phê Giảng (Cà phê trứng)'
-          },
-          tag: {
-            en: 'Food & Coffee',
-            vi: 'Ẩm thực & Cà phê'
-          },
-          area: {
-            en: 'Old Quarter',
-            vi: 'Phố Cổ, Hoàn Kiếm'
-          },
-          duration: {
-            en: '45 mins · Morning or Afternoon',
-            vi: '45 phút · Sáng hoặc Chiều'
-          },
-          address: '39 Nguyễn Hữu Huân, Hoàn Kiếm, Hà Nội',
-          desc: {
-            en: 'The original 1946 shop that invented Hanoi’s famous egg coffee (cà phê trứng).',
-            vi: 'Quán cà phê lâu đời từ năm 1946, nơi khởi nguồn món cà phê trứng nổi tiếng của Hà Nội.'
-          },
-          tip: {
-            en: 'Order it hot in December — look for the small alley entrance.',
-            vi: 'Trời lạnh gọi ly nóng rất ngon — quán nằm trong con ngõ nhỏ.'
+            en: 'Peaceful at 7 AM, lively at night — especially on weekends.',
+            vi: 'Sáng sớm rất yên bình, buổi tối và cuối tuần cực kỳ nhộn nhịp.'
           }
         },
         {
           id: 'hn-train-street',
-          num: 4,
+          num: 2,
           type: 'sight',
           cat: 'sights',
           pick: true,
@@ -864,52 +654,17 @@ window.WEDDING_DATA = {
           }
         },
         {
-          id: 'hn-temple-lit',
-          num: 5,
-          type: 'sight',
-          cat: 'sights',
-          pick: false,
-          lat: 21.02755,
-          lng: 105.83553,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Temple+of+Literature+Hanoi',
-          title: {
-            en: 'Temple of Literature (Văn Miếu)',
-            vi: 'Văn Miếu – Quốc Tử Giám'
-          },
-          tag: {
-            en: 'Sight',
-            vi: 'Tham quan'
-          },
-          area: {
-            en: 'Đống Đa',
-            vi: 'Quận Đống Đa'
-          },
-          duration: {
-            en: '1–1.5 hrs · Morning',
-            vi: '1–1,5 tiếng · Buổi sáng'
-          },
-          address: '58 Quốc Tử Giám, Đống Đa, Hà Nội',
-          desc: {
-            en: 'Vietnam’s first university (from 1070) — quiet courtyards, gardens, and historic architecture.',
-            vi: 'Trường đại học đầu tiên của Việt Nam (năm 1070) với sân vườn yên tĩnh và kiến trúc cổ.'
-          },
-          tip: {
-            en: 'A nice, calm break from the busy Old Quarter.',
-            vi: 'Không gian yên bình, dễ chịu để đi dạo buổi sáng.'
-          }
-        },
-        {
           id: 'hn-west-lake',
-          num: 6,
+          num: 3,
           type: 'sight',
           cat: 'sights',
           pick: false,
-          lat: 21.04793,
-          lng: 105.83692,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Tran+Quoc+Pagoda+Hanoi',
+          lat: 21.05450,
+          lng: 105.82350,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=West+Lake+Ho+Tay+Hanoi',
           title: {
-            en: 'West Lake (Hồ Tây) & Trấn Quốc Pagoda',
-            vi: 'Hồ Tây & Chùa Trấn Quốc'
+            en: 'West Lake (Hồ Tây)',
+            vi: 'Hồ Tây'
           },
           tag: {
             en: 'Sight',
@@ -923,10 +678,10 @@ window.WEDDING_DATA = {
             en: 'Late Afternoon · Sunset',
             vi: 'Cuối chiều · Hoàng hôn'
           },
-          address: 'Đường Thanh Niên, Tây Hồ, Hà Nội',
+          address: 'Hồ Tây, Quận Tây Hồ, Hà Nội',
           desc: {
-            en: 'Hanoi’s biggest lake — visit Trấn Quốc Pagoda and grab a drink or dinner at one of the lakeside cafés.',
-            vi: 'Hồ lớn nhất Hà Nội — ghé chùa Trấn Quốc rồi ngồi cà phê hoặc ăn tối ven hồ.'
+            en: 'Hanoi’s biggest lake — relaxed waterfront streets lined with cafés, bakeries, and lakeside restaurants.',
+            vi: 'Hồ lớn nhất Hà Nội với những con đường ven hồ thoáng đãng, nhiều quán cà phê và nhà hàng đẹp.'
           },
           tip: {
             en: 'Great spot for sunset.',
@@ -934,38 +689,248 @@ window.WEDDING_DATA = {
           }
         },
         {
-          id: 'hn-halong-ninhbinh',
-          num: 7,
-          type: 'activity',
-          cat: 'experiences',
-          pick: true,
-          lat: 21.02450,
-          lng: 105.85720,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Ha+Long+Bay+Vietnam',
+          id: 'hn-long-bien',
+          num: 4,
+          type: 'sight',
+          cat: 'sights',
+          pick: false,
+          lat: 21.04340,
+          lng: 105.85880,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Long+Bien+Bridge+Hanoi',
           title: {
-            en: 'Hạ Long Bay, Ninh Bình or Hà Giang',
-            vi: 'Vịnh Hạ Long, Ninh Bình hoặc Hà Giang'
+            en: 'Long Biên Bridge',
+            vi: 'Cầu Long Biên'
           },
           tag: {
-            en: 'Experience',
-            vi: 'Trải nghiệm'
+            en: 'Sight',
+            vi: 'Tham quan'
           },
           area: {
-            en: '2–2.5 hrs from Hanoi (Old Quarter pickup)',
-            vi: 'Cách Hà Nội 2–2,5 tiếng (đón tại Phố Cổ)'
+            en: 'Hoàn Kiếm / Long Biên',
+            vi: 'Hoàn Kiếm / Long Biên'
           },
           duration: {
-            en: '1 Day or 1–3 Nights',
-            vi: 'Trong ngày hoặc 1–3 đêm'
+            en: '30–45 mins · Golden Hour',
+            vi: '30–45 phút · Chiều tà'
           },
-          address: 'Hanoi Old Quarter Pickup → Hạ Long / Ninh Bình / Hà Giang',
+          address: 'Cầu Long Biên, Hoàn Kiếm, Hà Nội',
           desc: {
-            en: 'Easy trips from Hanoi: overnight boat cruise in Hạ Long / Lan Hạ Bay, a day trip to Ninh Bình, or a multi-day Hà Giang Loop.',
-            vi: 'Các chuyến đi nổi tiếng từ Hà Nội: du thuyền ngủ đêm vịnh Hạ Long / Lan Hạ, đi Ninh Bình trong ngày, hoặc phượt Hà Giang.'
+            en: 'Historic 1902 steel bridge over the Red River — great walk and photo spot overlooking the river and banana island below.',
+            vi: 'Cây cầu thép lịch sử từ năm 1902 bắc qua sông Hồng — địa điểm đi bộ và chụp ảnh mang đậm dấu ấn Hà Nội.'
           },
           tip: {
-            en: 'Ninh Bình works great as a 1-day trip; Hạ Long is best overnight.',
-            vi: 'Ninh Bình đi 1 ngày rất gọn; Hạ Long nên ngủ 1 đêm trên tàu.'
+            en: 'Best right before sunset with a cup of hot tea or roasted corn.',
+            vi: 'Đẹp nhất lúc gần hoàng hôn.'
+          }
+        },
+        {
+          id: 'hn-bun-cha',
+          num: 5,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 21.01800,
+          lng: 105.85420,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bun+Cha+Huong+Lien+Hanoi',
+          title: {
+            en: 'Bún Chả (Hương Liên / Đắc Kim / Hàng Quạt)',
+            vi: 'Bún Chả (Hương Liên / Đắc Kim / Hàng Quạt)'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'Old Quarter / Hai Bà Trưng',
+            vi: 'Phố Cổ / Hai Bà Trưng'
+          },
+          duration: {
+            en: 'Lunch or Dinner',
+            vi: 'Bữa trưa hoặc tối'
+          },
+          address: '24 Lê Văn Hưu (Hương Liên) & Old Quarter, Hà Nội',
+          desc: {
+            en: 'Hanoi’s signature grilled pork patties and pork belly served in sweet-savory broth with rice vermicelli and fresh herbs.',
+            vi: 'Món đặc sản Hà Nội gồm chả nướng than hoa thơm lừng ăn kèm nước mắm chua ngọt, bún và rau sống.'
+          },
+          tip: {
+            en: 'Always add a side of crispy crab spring rolls (nem cua bể).',
+            vi: 'Nhớ gọi thêm nem cua bể chiên giòn ăn kèm nhé!'
+          }
+        },
+        {
+          id: 'hn-pho-bo',
+          num: 6,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 21.03326,
+          lng: 105.84664,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Pho+Gia+Truyen+Bat+Dan+Hanoi',
+          title: {
+            en: 'Northern Phở Bò (Bát Đàn / Phở Thìn)',
+            vi: 'Phở Bò Hà Nội (Phở Bát Đàn / Phở Thìn)'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'Old Quarter',
+            vi: 'Phố Cổ, Hoàn Kiếm'
+          },
+          duration: {
+            en: 'Breakfast or Lunch',
+            vi: 'Bữa sáng hoặc trưa'
+          },
+          address: '49 Bát Đàn, Cửa Đông, Hoàn Kiếm, Hà Nội',
+          desc: {
+            en: 'Classic northern-style beef phở with clear, savory broth — simpler and cleaner than Saigon phở, and unbeatable in December.',
+            vi: 'Phở bò chuẩn vị Bắc với nước dùng thanh ngọt đậm đà — ăn nóng giữa trời đông Hà Nội là hết ý.'
+          },
+          tip: {
+            en: 'Dip fried dough sticks (quẩy) into the broth!',
+            vi: 'Gọi thêm quẩy giòn chấm nước phở là chuẩn vị Hà Nội!'
+          }
+        },
+        {
+          id: 'hn-cha-ca',
+          num: 7,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 21.03242,
+          lng: 105.84463,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Cha+Ca+Thang+Long+Hanoi',
+          title: {
+            en: 'Chả Cá Thăng Long',
+            vi: 'Chả Cá Thăng Long'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'Old Quarter',
+            vi: 'Phố Cổ, Hoàn Kiếm'
+          },
+          duration: {
+            en: 'Lunch or Dinner',
+            vi: 'Bữa trưa hoặc tối'
+          },
+          address: '6B Đường Thành, Cửa Đông, Hoàn Kiếm, Hà Nội',
+          desc: {
+            en: 'Sizzling turmeric-marinated fish cooked right at your table with piles of fresh dill, scallions, peanuts, and rice noodles.',
+            vi: 'Chả cá tẩm nghệ chiên nóng tại bàn cùng thật nhiều thì là, hành hoa, lạc rang và bún.'
+          },
+          tip: {
+            en: 'Great sit-down meal for groups.',
+            vi: 'Rất thích hợp đi ăn cùng nhóm bạn.'
+          }
+        },
+        {
+          id: 'hn-banh-cuon',
+          num: 8,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 21.03480,
+          lng: 105.85110,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Banh+Cuon+Gia+Truyen+Hang+Ga+Hanoi',
+          title: {
+            en: 'Bánh Cuốn & Xôi Xéo',
+            vi: 'Bánh Cuốn & Xôi Xéo'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'Old Quarter',
+            vi: 'Phố Cổ, Hoàn Kiếm'
+          },
+          duration: {
+            en: 'Morning Street Breakfast',
+            vi: 'Bữa sáng đường phố'
+          },
+          address: 'Khu Phố Cổ, Hoàn Kiếm, Hà Nội',
+          desc: {
+            en: 'Classic Hanoi morning eats — thin freshly steamed rice rolls filled with pork & mushroom (bánh cuốn) and mung-bean sticky rice (xôi xéo).',
+            vi: 'Hai món sáng quen thuộc của người Hà Nội: bánh cuốn nóng tráng tại chỗ và xôi xéo hành phi béo bùi.'
+          },
+          tip: {
+            en: 'Best before 10 AM while everything is freshly steamed.',
+            vi: 'Ăn trước 10 giờ sáng lúc còn nóng hổi là ngon nhất.'
+          }
+        },
+        {
+          id: 'hn-ta-hien',
+          num: 9,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 21.03457,
+          lng: 105.85226,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Ta+Hien+Beer+Street+Hanoi',
+          title: {
+            en: 'Tạ Hiện Beer Street & Đồng Xuân Night Market',
+            vi: 'Phố Bia Tạ Hiện & Chợ Đêm Đồng Xuân'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'Old Quarter',
+            vi: 'Phố Cổ, Hoàn Kiếm'
+          },
+          duration: {
+            en: 'Evening · Nightlife',
+            vi: 'Buổi tối'
+          },
+          address: 'Phố Tạ Hiện & Chợ Đêm Đồng Xuân, Hoàn Kiếm, Hà Nội',
+          desc: {
+            en: 'Lively pedestrian corner with tiny plastic stools, fresh draft Bia Hơi, street skewers, and the weekend night market nearby.',
+            vi: 'Góc phố đêm sôi động với ghế nhựa vỉa hè, bia hơi mát lạnh, đồ nướng và chợ đêm cuối tuần ngay gần đó.'
+          },
+          tip: {
+            en: 'The night market runs Friday through Sunday evenings.',
+            vi: 'Chợ đêm mở từ tối thứ Sáu đến tối Chủ Nhật.'
+          }
+        },
+        {
+          id: 'hn-cafe-giang',
+          num: 10,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 21.03239,
+          lng: 105.85426,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Cafe+Giang+39+Nguyen+Huu+Huan+Hanoi',
+          title: {
+            en: 'Cà Phê Giảng (Original Egg Coffee)',
+            vi: 'Cà Phê Giảng (Cà phê trứng)'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'Old Quarter',
+            vi: 'Phố Cổ, Hoàn Kiếm'
+          },
+          duration: {
+            en: '45 mins · Morning or Afternoon',
+            vi: '45 phút · Sáng hoặc Chiều'
+          },
+          address: '39 Nguyễn Hữu Huân, Hoàn Kiếm, Hà Nội',
+          desc: {
+            en: 'The original 1946 shop that invented Hanoi’s famous egg coffee (cà phê trứng).',
+            vi: 'Quán cà phê lâu đời từ năm 1946, nơi khởi nguồn món cà phê trứng nổi tiếng của Hà Nội.'
+          },
+          tip: {
+            en: 'Order it hot in December — look for the small alley entrance.',
+            vi: 'Trời lạnh gọi ly nóng rất ngon — quán nằm trong con ngõ nhỏ.'
           }
         }
       ]

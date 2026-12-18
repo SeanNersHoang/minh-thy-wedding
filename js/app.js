@@ -591,7 +591,7 @@
     $('#travel-stay-tip').textContent = locText(city.stayTip);
 
     // 3. Category Filter Pills
-    const catKeys = ['all', 'sights', 'food', 'experiences'];
+    const catKeys = ['all', 'sights', 'food'];
     const catEl = $('#travel-cat-filters');
     catEl.innerHTML = catKeys
       .map((key) => {
