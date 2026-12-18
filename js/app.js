@@ -351,9 +351,23 @@
     return field[state.lang] || field.en || '';
   }
 
+  function isMobileViewport() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches;
+  }
+
   function buildPopupHtml(pin) {
     const travel = t().travel;
     const tipText = locText(pin.tip);
+    if (isMobileViewport()) {
+      return `
+        <div class="map-popup map-popup--compact">
+          <span class="map-popup-tag">${escapeHtml(locText(pin.tag))}</span>
+          <h4>${escapeHtml(locText(pin.title))}</h4>
+          <p class="map-popup-address">${escapeHtml(locText(pin.area))} · ${escapeHtml(locText(pin.duration))}</p>
+          <a class="map-popup-link" href="${escapeHtml(pin.mapsUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(travel.openInMaps)} →</a>
+        </div>
+      `;
+    }
     return `
       <div class="map-popup">
         <span class="map-popup-tag">${escapeHtml(locText(pin.tag))}</span>
@@ -424,10 +438,10 @@
 
       const marker = window.L.marker([pin.lat, pin.lng], { icon }).addTo(state.mapLayerGroup);
       marker.bindPopup(buildPopupHtml(pin), {
-        maxWidth: 290,
+        maxWidth: isMobileViewport() ? 210 : 290,
         autoPan: true,
-        autoPanPaddingTopLeft: [24, 36],
-        autoPanPaddingBottomRight: [24, 24]
+        autoPanPaddingTopLeft: isMobileViewport() ? [14, 46] : [24, 36],
+        autoPanPaddingBottomRight: isMobileViewport() ? [14, 18] : [24, 24]
       });
       marker.on('click', () => {
         state.activePinId = pin.id;
@@ -528,7 +542,7 @@
         state.travelCategory = 'all';
         const nextCity = getActiveTravelCity();
         state.activePinId = nextCity && nextCity.places[0] ? nextCity.places[0].id : null;
-        renderTravel({ fit: true, animate: true, openActivePopup: true });
+        renderTravel({ fit: true, animate: true, openActivePopup: !isMobileViewport() });
       });
     });
 
@@ -1114,14 +1128,15 @@
     }
 
     if (targetPage === 'travel') {
+      const showInitialPopup = !isMobileViewport();
       window.requestAnimationFrame(() => {
-        syncTravelMap({ fit: true, animate: false, openActivePopup: true });
+        syncTravelMap({ fit: true, animate: false, openActivePopup: showInitialPopup });
         if (state.map) {
           state.map.invalidateSize();
           window.setTimeout(() => {
             if (state.map) {
               state.map.invalidateSize();
-              syncTravelMap({ fit: true, animate: false, openActivePopup: true });
+              syncTravelMap({ fit: true, animate: false, openActivePopup: showInitialPopup });
             }
           }, 80);
         }
