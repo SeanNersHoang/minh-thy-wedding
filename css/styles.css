@@ -1108,81 +1108,6 @@ main {
   color: var(--forest-muted);
 }
 
-.map-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.map-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 13px;
-  border-radius: 999px;
-  border: 1px solid var(--forest-border);
-  background: var(--bg-cream);
-  color: var(--forest);
-  font-size: 12.5px;
-  cursor: pointer;
-  transition: background-color var(--transition), color var(--transition), border-color var(--transition);
-}
-
-.map-pill-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  color: var(--white);
-  flex-shrink: 0;
-}
-
-.map-pill-icon svg {
-  width: 11px;
-  height: 11px;
-}
-
-.map-pill-icon--venue {
-  background: var(--gold-accent);
-  color: var(--forest);
-}
-
-.map-pill-icon--sight {
-  background: var(--forest);
-}
-
-.map-pill-icon--food {
-  background: #2e6b47;
-}
-
-.map-pill-icon--activity {
-  background: #8e6a1f;
-}
-
-.map-pill.is-active .map-pill-icon {
-  background: rgba(252, 248, 245, 0.18);
-  color: var(--white);
-}
-
-.map-pill.is-active .map-pill-icon--venue {
-  background: var(--gold-accent);
-  color: var(--forest);
-}
-
-.map-pill:hover {
-  border-color: var(--forest);
-  background: var(--bg-sage-tint);
-}
-
-.map-pill.is-active {
-  background: var(--forest);
-  color: var(--white);
-  border-color: var(--forest);
-}
-
 .map-stage {
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -1543,26 +1468,6 @@ main {
   }
 
   .travel-stay-tip {
-    font-size: 12px;
-  }
-
-  .map-pills {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    margin-bottom: 12px;
-    padding-bottom: 2px;
-  }
-
-  .map-pills::-webkit-scrollbar {
-    display: none;
-  }
-
-  .map-pill {
-    flex: 0 0 auto;
-    white-space: nowrap;
-    padding: 6px 12px;
     font-size: 12px;
   }
 

@@ -492,12 +492,6 @@
   }
 
   function highlightActiveTravelPlace() {
-    $$('#map-pills .map-pill').forEach((btn) => {
-      const active = btn.dataset.pinId === state.activePinId;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-selected', String(active));
-    });
-
     $$('#travel-places-grid .travel-place-card').forEach((card) => {
       const active = card.dataset.pinId === state.activePinId;
       card.classList.toggle('is-active', active);
@@ -626,24 +620,7 @@
       state.activePinId = places[0].id;
     }
 
-    // 4. Quick Location Pills above the Leaflet Map
-    const pillsEl = $('#map-pills');
-    pillsEl.innerHTML = places
-      .map((pin) => {
-        return `
-          <button type="button" class="map-pill ${pin.id === state.activePinId ? 'is-active' : ''}" data-pin-id="${escapeHtml(pin.id)}" role="tab" aria-selected="${pin.id === state.activePinId}">
-            <span class="map-pill-icon map-pill-icon--${escapeHtml(pin.type)}" aria-hidden="true">${getPinIconSvg(pin.type)}</span>
-            <span>${escapeHtml(locText(pin.title))}</span>
-          </button>
-        `;
-      })
-      .join('');
-
-    $$('.map-pill', pillsEl).forEach((btn) => {
-      btn.addEventListener('click', () => focusTravelPlace(btn.dataset.pinId, { scrollToMap: false }));
-    });
-
-    // 5. Synced 2-Column Editorial Place Cards below the Map
+    // 4. Synced 2-Column Editorial Place Cards below the Map
     const gridEl = $('#travel-places-grid');
     gridEl.innerHTML = places
       .map((pin) => {
