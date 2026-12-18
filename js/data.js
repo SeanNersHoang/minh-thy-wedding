@@ -421,6 +421,76 @@ window.WEDDING_DATA = {
             en: 'Take the elevator up and walk down the stairs to browse.',
             vi: 'Đi thang máy lên tầng trên rồi đi bộ xuống ngắm từng tầng.'
           }
+        },
+        {
+          id: 'sg-dee-gaming',
+          num: 9,
+          type: 'gaming',
+          cat: 'gaming',
+          pick: false,
+          lat: 10.79985,
+          lng: 106.68875,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=DEE+Gaming+114+Hoa+Cuc+Phu+Nhuan+Ho+Chi+Minh+City',
+          title: {
+            en: 'DEE Gaming',
+            vi: 'DEE Gaming'
+          },
+          tag: {
+            en: 'Internet Café',
+            vi: 'Quán Net'
+          },
+          area: {
+            en: '114 Hoa Cúc, Phú Nhuận (~10 mins from GEM)',
+            vi: '114 Hoa Cúc, Phú Nhuận (~10 phút từ GEM)'
+          },
+          duration: {
+            en: 'PC Gaming Lounge',
+            vi: 'Cyber Game / Quán Net'
+          },
+          address: '114 Hoa Cúc, Phường 7, Phú Nhuận, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Clean, modern PC gaming lounge close to District 1 with strong rigs, good AC, and a solid drink menu.',
+            vi: 'Phòng máy sạch đẹp, cấu hình mạnh, máy lạnh mát và nhiều đồ uống ngon, rất gần Quận 1.'
+          },
+          tip: {
+            en: 'Top up an account at the front counter (~$1–$3/hr); order food & iced coffee right from your PC.',
+            vi: 'Nạp tài khoản tại quầy lễ tân; có thể gọi đồ ăn và cà phê giao tận máy.'
+          }
+        },
+        {
+          id: 'sg-wind-gaming',
+          num: 10,
+          type: 'gaming',
+          cat: 'gaming',
+          pick: false,
+          lat: 10.78195,
+          lng: 106.66445,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Win.D+Gaming+64+Dong+Nai+District+10+Ho+Chi+Minh+City',
+          title: {
+            en: 'Win.D Gaming',
+            vi: 'Win.D Gaming'
+          },
+          tag: {
+            en: 'Internet Café',
+            vi: 'Quán Net'
+          },
+          area: {
+            en: '64 Đồng Nai, District 10 (~15 min Grab)',
+            vi: '64 Đồng Nai, Quận 10 (~15 phút Grab)'
+          },
+          duration: {
+            en: 'PC Gaming Lounge',
+            vi: 'Cyber Game / Quán Net'
+          },
+          address: '64 Đồng Nai, Phường 15, Quận 10, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Flagship Saigon cyber café with 2K 240Hz–360Hz monitors, VIP and streaming rooms, and full food service.',
+            vi: 'Cyber game hiện đại với màn hình 2K 240Hz–360Hz, phòng VIP/stream và thực đơn đồ ăn phong phú.'
+          },
+          tip: {
+            en: 'Ask for the VIP or FPS zone if you want 240Hz+ monitors.',
+            vi: 'Chọn khu VIP hoặc FPS nếu muốn chơi màn hình 240Hz+.'
+          }
         }
       ]
     },
@@ -728,6 +798,76 @@ window.WEDDING_DATA = {
           tip: {
             en: 'Open to non-hotel guests; arrive right before sunset for the best seats.',
             vi: 'Mở cửa cho khách bên ngoài; ghé trước hoàng hôn để chọn chỗ đẹp nhất.'
+          }
+        },
+        {
+          id: 'ha-titan-cyber',
+          num: 9,
+          type: 'gaming',
+          cat: 'gaming',
+          pick: false,
+          lat: 15.88560,
+          lng: 108.32745,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Titan+Cyber+Game+4+Nguyen+Tuan+Hoi+An',
+          title: {
+            en: 'Titan Cyber Game',
+            vi: 'Titan Cyber Game'
+          },
+          tag: {
+            en: 'Internet Café',
+            vi: 'Quán Net'
+          },
+          area: {
+            en: '4 Nguyễn Tuân, Tân An (5 mins from Old Town)',
+            vi: '4 Nguyễn Tuân, Tân An (5 phút từ Phố Cổ)'
+          },
+          duration: {
+            en: 'Local PC Gaming',
+            vi: 'Phòng Máy / Quán Net'
+          },
+          address: '4 Nguyễn Tuân, Tân An, Hội An',
+          desc: {
+            en: 'Dedicated local PC gaming café close to central Hội An for a casual session with friends.',
+            vi: 'Quán net địa phương ngay gần trung tâm Hội An, tiện ghé chơi vài trận cùng bạn bè.'
+          },
+          tip: {
+            en: 'Hội An’s shops are modest compared to Saigon/Hanoi; for big 240Hz setups, Bang Gaming in Đà Nẵng is ~30 mins north.',
+            vi: 'Quán ở Hội An nhỏ hơn Sài Gòn/Hà Nội; muốn phòng máy lớn 240Hz có thể ghé Bang Gaming ở Đà Nẵng (~30 phút).'
+          }
+        },
+        {
+          id: 'ha-rog-gaming',
+          num: 10,
+          type: 'gaming',
+          cat: 'gaming',
+          pick: false,
+          lat: 15.88420,
+          lng: 108.32920,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Rog+Gaming+Club+2+Chu+Van+An+Hoi+An',
+          title: {
+            en: 'ROG Gaming Club',
+            vi: 'ROG Gaming Club'
+          },
+          tag: {
+            en: 'Internet Café',
+            vi: 'Quán Net'
+          },
+          area: {
+            en: '2 Chu Văn An, Tân An (5 mins from Old Town)',
+            vi: '2 Chu Văn An, Tân An (5 phút từ Phố Cổ)'
+          },
+          duration: {
+            en: 'Local PC Gaming',
+            vi: 'Phòng Máy / Quán Net'
+          },
+          address: '2 Chu Văn An, Tân An, Hội An',
+          desc: {
+            en: 'Local gaming lounge near Old Town with mechanical keyboards and standard/themed PC setups.',
+            vi: 'Phòng game địa phương gần Phố Cổ với bàn phím cơ và các khu máy tiêu chuẩn.'
+          },
+          tip: {
+            en: 'Easy quick Grab or short ride from Old Town.',
+            vi: 'Rất gần trung tâm, đi Grab vài phút là tới.'
           }
         }
       ]
@@ -1107,6 +1247,76 @@ window.WEDDING_DATA = {
             en: 'Order it hot in December — look for the small alley entrance.',
             vi: 'Trời lạnh gọi ly nóng rất ngon — quán nằm trong con ngõ nhỏ.'
           }
+        },
+        {
+          id: 'hn-vikings-gaming',
+          num: 11,
+          type: 'gaming',
+          cat: 'gaming',
+          pick: false,
+          lat: 21.01175,
+          lng: 105.84980,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Vikings+Gaming+Hanoi',
+          title: {
+            en: 'Vikings Gaming',
+            vi: 'Vikings Gaming'
+          },
+          tag: {
+            en: 'Internet Café',
+            vi: 'Quán Net'
+          },
+          area: {
+            en: 'Hai Bà Trưng / Cầu Giấy',
+            vi: 'Hai Bà Trưng / Cầu Giấy'
+          },
+          duration: {
+            en: 'Esports Cyber Café',
+            vi: 'Cyber Game / Quán Net'
+          },
+          address: '15 Đoàn Trần Nghiệp (Hai Bà Trưng) & 28 Thành Thái (Cầu Giấy), Hà Nội',
+          desc: {
+            en: 'Northern Vietnam’s flagship esports cyber chain with 144Hz–240Hz monitors, FPS/VIP zones, and full in-seat food ordering.',
+            vi: 'Hệ thống cyber game nổi tiếng hàng đầu miền Bắc với màn hình 144Hz–240Hz, khu FPS/VIP và gọi đồ ăn tại chỗ.'
+          },
+          tip: {
+            en: 'Check Google Maps hours before going late at night.',
+            vi: 'Nhớ xem giờ mở cửa trên Google Maps trước khi đi muộn.'
+          }
+        },
+        {
+          id: 'hn-gaming-x',
+          num: 12,
+          type: 'gaming',
+          cat: 'gaming',
+          pick: false,
+          lat: 21.02180,
+          lng: 105.81460,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Gaming+X+Thanh+Cong+Hanoi',
+          title: {
+            en: 'Gaming X',
+            vi: 'Gaming X'
+          },
+          tag: {
+            en: 'Internet Café',
+            vi: 'Quán Net'
+          },
+          area: {
+            en: 'Thành Công (Ba Đình) / Nguyễn Ngọc Vũ',
+            vi: 'Thành Công (Ba Đình) / Nguyễn Ngọc Vũ'
+          },
+          duration: {
+            en: 'Esports Cyber Café',
+            vi: 'Cyber Game / Quán Net'
+          },
+          address: 'A6A Thành Công (Ba Đình) & 123 Nguyễn Ngọc Vũ (Cầu Giấy), Hà Nội',
+          desc: {
+            en: 'Upscale modern cyber complex with high-spec VIP setups, pro peripherals, and a solid food and drink menu.',
+            vi: 'Tổ hợp cyber hiện đại với dàn máy VIP cấu hình cao, gear xịn và thực đơn đồ ăn nước uống đa dạng.'
+          },
+          tip: {
+            en: 'Top up at the counter and order noodles or drinks right from the screen.',
+            vi: 'Nạp tiền tại quầy và gọi mì, nước uống ngay trên màn hình.'
+          }
         }
       ]
     }
@@ -1440,7 +1650,7 @@ window.WEDDING_DATA = {
           all: 'All',
           sights: 'Sights',
           food: 'Food & Coffee',
-          experiences: 'Experiences'
+          gaming: 'Internet Cafés'
         }
       },
       registry: {
@@ -1805,7 +2015,7 @@ window.WEDDING_DATA = {
           all: 'Tất cả',
           sights: 'Tham quan',
           food: 'Ẩm thực & Cà phê',
-          experiences: 'Trải nghiệm'
+          gaming: 'Quán Net'
         }
       },
       registry: {

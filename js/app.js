@@ -359,7 +359,9 @@
     food:
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/><path d="M6 2v3"/><path d="M10 2v3"/><path d="M14 2v3"/></svg>',
     activity:
-      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>'
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+    gaming:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="13" r="0.8" fill="currentColor"/><circle cx="17.5" cy="11" r="0.8" fill="currentColor"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59l-.68 6.46A3 3 0 0 0 5 18.4a2.8 2.8 0 0 0 2.3-1.2l1.1-1.6a1.5 1.5 0 0 1 1.24-.6h4.72a1.5 1.5 0 0 1 1.24.6l1.1 1.6A2.8 2.8 0 0 0 19 18.4a3 3 0 0 0 2.98-3.35l-.68-6.46A4 4 0 0 0 17.32 5z"/></svg>'
   };
 
   function getPinIconSvg(type) {
@@ -591,7 +593,7 @@
     $('#travel-stay-tip').textContent = locText(city.stayTip);
 
     // 3. Category Filter Pills
-    const catKeys = ['all', 'sights', 'food'];
+    const catKeys = ['all', 'sights', 'food', 'gaming'];
     const catEl = $('#travel-cat-filters');
     catEl.innerHTML = catKeys
       .map((key) => {
