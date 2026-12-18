@@ -427,8 +427,8 @@ window.WEDDING_DATA = {
     {
       id: 'hoian',
       num: '02',
-      center: [15.8840, 108.3340],
-      zoom: 13,
+      center: [15.8805, 108.3335],
+      zoom: 14,
       name: {
         en: 'Hội An',
         vi: 'Hội An'
@@ -442,8 +442,8 @@ window.WEDDING_DATA = {
         vi: '19–24°C · Mát mẻ, dễ chịu'
       },
       tagline: {
-        en: 'Our post-wedding trip — relaxed lantern town, great local food, rice-field cafés, and quiet beaches.',
-        vi: 'Chuyến đi sau đám cưới — phố cổ thư giãn, đồ ăn địa phương ngon, cà phê đồng lúa và biển yên tĩnh.'
+        en: 'Our post-wedding trip — lantern town, local food spots, rice-field cafés, and rooftop drinks.',
+        vi: 'Chuyến đi sau đám cưới — phố cổ đèn lồng, quán ngon địa phương, cà phê đồng lúa và rooftop chill.'
       },
       stayTip: {
         en: 'Minh & Thy are staying at Hoi An Memories Resort & Spa (Cồn Hến, Cẩm Nam).',
@@ -521,78 +521,8 @@ window.WEDDING_DATA = {
           }
         },
         {
-          id: 'ha-cam-kim',
-          num: 3,
-          type: 'sight',
-          cat: 'sights',
-          pick: false,
-          lat: 15.87050,
-          lng: 108.31680,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Cam+Kim+Island+Hoi+An',
-          title: {
-            en: 'Cẩm Kim Island',
-            vi: 'Đảo Cẩm Kim'
-          },
-          tag: {
-            en: 'Sight',
-            vi: 'Tham quan'
-          },
-          area: {
-            en: 'Across Cẩm Kim Bridge',
-            vi: 'Qua Cầu Cẩm Kim'
-          },
-          duration: {
-            en: '1–2 hrs · Bike Ride',
-            vi: '1–2 tiếng · Đạp xe'
-          },
-          address: 'Xã Cẩm Kim, Hội An',
-          desc: {
-            en: 'Quiet rural island right across the river from Old Town — flat country lanes, rice fields, wooden boatmakers, and no tour crowds.',
-            vi: 'Hòn đảo quê yên bình ngay bên kia sông — đường làng bằng phẳng, đồng lúa, làng nghề mộc và rất ít khách du lịch.'
-          },
-          tip: {
-            en: 'Grab a free bike from your hotel and ride over in the morning.',
-            vi: 'Mượn xe đạp miễn phí ở khách sạn rồi đạp sang vào buổi sáng.'
-          }
-        },
-        {
-          id: 'ha-hidden-beach',
-          num: 4,
-          type: 'sight',
-          cat: 'sights',
-          pick: false,
-          lat: 15.90835,
-          lng: 108.34710,
-          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hidden+Beach+Lac+Long+Quan+Hoi+An',
-          title: {
-            en: 'Hidden Beach (Bãi Biển Hidden)',
-            vi: 'Bãi Biển Hidden'
-          },
-          tag: {
-            en: 'Sight',
-            vi: 'Tham quan'
-          },
-          area: {
-            en: 'Lạc Long Quân (15 mins from town)',
-            vi: 'Lạc Long Quân (15 phút từ phố cổ)'
-          },
-          duration: {
-            en: 'Half Day · Afternoon',
-            vi: 'Nửa ngày · Buổi chiều'
-          },
-          address: 'Kiệt 62 Lạc Long Quân, Cẩm An, Hội An',
-          desc: {
-            en: 'Quieter stretch of beach tucked between An Bàng and Cửa Đại with soft sand, beach chairs, and casual seafood spots.',
-            vi: 'Bãi biển yên tĩnh nằm giữa An Bàng và Cửa Đại với cát mịn, ghế nằm và quán hải sản bình dân.'
-          },
-          tip: {
-            en: 'Turn down the small lane at Kiệt 62 Lạc Long Quân.',
-            vi: 'Rẽ vào con hẻm nhỏ Kiệt 62 Lạc Long Quân là tới.'
-          }
-        },
-        {
           id: 'ha-night-market',
-          num: 5,
+          num: 3,
           type: 'food',
           cat: 'food',
           pick: true,
@@ -627,7 +557,7 @@ window.WEDDING_DATA = {
         },
         {
           id: 'ha-thanh-cao-lau',
-          num: 6,
+          num: 4,
           type: 'food',
           cat: 'food',
           pick: true,
@@ -662,7 +592,7 @@ window.WEDDING_DATA = {
         },
         {
           id: 'ha-com-ga-ba-buoi',
-          num: 7,
+          num: 5,
           type: 'food',
           cat: 'food',
           pick: true,
@@ -696,8 +626,43 @@ window.WEDDING_DATA = {
           }
         },
         {
+          id: 'ha-mi-quang-ong-hai',
+          num: 6,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 15.88255,
+          lng: 108.33240,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Mi+Quang+Ong+Hai+6A+Truong+Minh+Luong+Hoi+An',
+          title: {
+            en: 'Mì Quảng Ông Hai',
+            vi: 'Mì Quảng Ông Hai'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: '6A Trương Minh Lượng',
+            vi: '6A Trương Minh Lượng'
+          },
+          duration: {
+            en: 'Breakfast, Lunch or Dinner',
+            vi: 'Sáng, Trưa hoặc Tối'
+          },
+          address: '6A Trương Minh Lượng, Cẩm Châu, Hội An',
+          desc: {
+            en: 'Neighborhood favorite for central Vietnam’s signature turmeric noodles (mì quảng) topped with pork, shrimp, peanuts, and a crispy sesame rice cracker.',
+            vi: 'Quán quen của người địa phương với món mì Quảng chuẩn vị gồm thịt, tôm, đậu phộng rang và bánh tráng mè giòn.'
+          },
+          tip: {
+            en: 'Break the giant sesame cracker right into the bowl before mixing.',
+            vi: 'Bẻ nhỏ bánh tráng mè vào tô rồi trộn đều ăn cực cuốn.'
+          }
+        },
+        {
           id: 'ha-roving-chillhouse',
-          num: 8,
+          num: 7,
           type: 'food',
           cat: 'food',
           pick: true,
@@ -728,6 +693,41 @@ window.WEDDING_DATA = {
           tip: {
             en: 'Go around 4 PM for golden hour over the rice paddies.',
             vi: 'Ghé khoảng 16:00 để đón nắng chiều trên đồng lúa đẹp nhất.'
+          }
+        },
+        {
+          id: 'ha-the-deck',
+          num: 8,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 15.87562,
+          lng: 108.32165,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=The+Deck+Hoi+An+39+Dao+Duy+Tu',
+          title: {
+            en: 'The Deck Hoi An (Rooftop Bar)',
+            vi: 'The Deck Hoi An (Rooftop Bar)'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: '39 Đào Duy Từ (Riverfront)',
+            vi: '39 Đào Duy Từ (Ven sông)'
+          },
+          duration: {
+            en: 'Sunset · Evening Drinks',
+            vi: 'Hoàng hôn · Buổi tối'
+          },
+          address: 'Hotel Royal Hoi An, 39 Đào Duy Từ, Cẩm Phô, Hội An',
+          desc: {
+            en: 'The highest rooftop bar in Hội An with wide views over the Thu Bồn River and Ancient Town — great for sunset cocktails or a nightcap.',
+            vi: 'Rooftop bar cao nhất Hội An nhìn toàn cảnh sông Thu Bồn và phố cổ — rất hợp để uống cocktail ngắm hoàng hôn hoặc chill buổi tối.'
+          },
+          tip: {
+            en: 'Open to non-hotel guests; arrive right before sunset for the best seats.',
+            vi: 'Mở cửa cho khách bên ngoài; ghé trước hoàng hôn để chọn chỗ đẹp nhất.'
           }
         }
       ]
