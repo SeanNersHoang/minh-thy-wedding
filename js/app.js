@@ -351,6 +351,21 @@
     return field[state.lang] || field.en || '';
   }
 
+  const PIN_ICONS = {
+    venue:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.85 6.06 6.65.94-4.82 4.68 1.15 6.62L12 17.56 6.17 20.7l1.15-6.62L2.5 9.4l6.65-.94z"/></svg>',
+    sight:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V10"/><path d="M9 21V10"/><path d="M15 21V10"/><path d="M19 21V10"/><path d="M2 10l10-7 10 7z"/></svg>',
+    food:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/><path d="M6 2v3"/><path d="M10 2v3"/><path d="M14 2v3"/></svg>',
+    activity:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>'
+  };
+
+  function getPinIconSvg(type) {
+    return PIN_ICONS[type] || PIN_ICONS.sight;
+  }
+
   function isMobileViewport() {
     return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches;
   }
@@ -426,17 +441,22 @@
     const bounds = [];
 
     places.forEach((pin) => {
-      const iconSymbol = pin.type === 'venue' ? '★' : String(pin.num);
-      const iconSize = pin.type === 'venue' ? 34 : 30;
+      const isVenue = pin.type === 'venue';
+      const isActive = pin.id === state.activePinId;
+      const iconW = isVenue ? 40 : 36;
+      const iconH = isVenue ? 48 : 44;
       const icon = window.L.divIcon({
-        className: '',
-        html: `<div class="custom-pin custom-pin--${escapeHtml(pin.type)}" style="width:${iconSize}px;height:${iconSize}px;">${escapeHtml(iconSymbol)}</div>`,
-        iconSize: [iconSize, iconSize],
-        iconAnchor: [iconSize / 2, iconSize / 2],
-        popupAnchor: [0, -iconSize / 2]
+        className: 'teardrop-marker-host',
+        html: `<div class="pin-teardrop-wrap ${isActive ? 'is-active' : ''}" data-pin-id="${escapeHtml(pin.id)}"><div class="pin-teardrop custom-pin--${escapeHtml(pin.type)}">${getPinIconSvg(pin.type)}</div></div>`,
+        iconSize: [iconW, iconH],
+        iconAnchor: [iconW / 2, iconH - 2],
+        popupAnchor: [0, -(iconH - 6)]
       });
 
-      const marker = window.L.marker([pin.lat, pin.lng], { icon }).addTo(state.mapLayerGroup);
+      const marker = window.L.marker([pin.lat, pin.lng], {
+        icon,
+        zIndexOffset: isActive ? 500 : isVenue ? 200 : 0
+      }).addTo(state.mapLayerGroup);
       marker.bindPopup(buildPopupHtml(pin), {
         maxWidth: isMobileViewport() ? 210 : 290,
         autoPan: true,
@@ -481,6 +501,20 @@
     $$('#travel-places-grid .travel-place-card').forEach((card) => {
       const active = card.dataset.pinId === state.activePinId;
       card.classList.toggle('is-active', active);
+    });
+
+    Object.entries(state.mapMarkers).forEach(([id, marker]) => {
+      const active = id === state.activePinId;
+      const el = marker.getElement && marker.getElement();
+      if (el) {
+        const wrap = el.querySelector('.pin-teardrop-wrap');
+        if (wrap) wrap.classList.toggle('is-active', active);
+      }
+      if (marker.setZIndexOffset) {
+        const city = getActiveTravelCity();
+        const pin = city && city.places.find((p) => p.id === id);
+        marker.setZIndexOffset(active ? 500 : pin && pin.type === 'venue' ? 200 : 0);
+      }
     });
   }
 
@@ -596,10 +630,10 @@
     const pillsEl = $('#map-pills');
     pillsEl.innerHTML = places
       .map((pin) => {
-        const prefix = pin.type === 'venue' ? '★' : `${pin.num}.`;
         return `
           <button type="button" class="map-pill ${pin.id === state.activePinId ? 'is-active' : ''}" data-pin-id="${escapeHtml(pin.id)}" role="tab" aria-selected="${pin.id === state.activePinId}">
-            ${escapeHtml(prefix)} ${escapeHtml(locText(pin.title))}
+            <span class="map-pill-icon map-pill-icon--${escapeHtml(pin.type)}" aria-hidden="true">${getPinIconSvg(pin.type)}</span>
+            <span>${escapeHtml(locText(pin.title))}</span>
           </button>
         `;
       })
@@ -614,11 +648,10 @@
     gridEl.innerHTML = places
       .map((pin) => {
         const active = pin.id === state.activePinId;
-        const iconSymbol = pin.type === 'venue' ? '★' : String(pin.num);
         const tipText = locText(pin.tip);
         return `
           <article class="travel-place-card ${active ? 'is-active' : ''}" data-pin-id="${escapeHtml(pin.id)}">
-            <div class="travel-place-pin custom-pin custom-pin--${escapeHtml(pin.type)}" aria-hidden="true">${escapeHtml(iconSymbol)}</div>
+            <div class="travel-place-pin custom-pin custom-pin--${escapeHtml(pin.type)}" aria-hidden="true">${getPinIconSvg(pin.type)}</div>
             <div class="travel-place-body">
               <div class="travel-place-meta">
                 <span class="travel-place-cat">${escapeHtml(locText(pin.tag))} · ${escapeHtml(locText(pin.area))}</span>

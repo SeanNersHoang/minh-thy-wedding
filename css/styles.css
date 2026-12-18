@@ -1116,6 +1116,9 @@ main {
 }
 
 .map-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 7px 13px;
   border-radius: 999px;
   border: 1px solid var(--forest-border);
@@ -1124,6 +1127,49 @@ main {
   font-size: 12.5px;
   cursor: pointer;
   transition: background-color var(--transition), color var(--transition), border-color var(--transition);
+}
+
+.map-pill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--white);
+  flex-shrink: 0;
+}
+
+.map-pill-icon svg {
+  width: 11px;
+  height: 11px;
+}
+
+.map-pill-icon--venue {
+  background: var(--gold-accent);
+  color: var(--forest);
+}
+
+.map-pill-icon--sight {
+  background: var(--forest);
+}
+
+.map-pill-icon--food {
+  background: #2e6b47;
+}
+
+.map-pill-icon--activity {
+  background: #8e6a1f;
+}
+
+.map-pill.is-active .map-pill-icon {
+  background: rgba(252, 248, 245, 0.18);
+  color: var(--white);
+}
+
+.map-pill.is-active .map-pill-icon--venue {
+  background: var(--gold-accent);
+  color: var(--forest);
 }
 
 .map-pill:hover {
@@ -1153,6 +1199,62 @@ main {
   filter: saturate(0.84) contrast(0.98);
 }
 
+.teardrop-marker-host {
+  background: transparent;
+  border: none;
+}
+
+.pin-teardrop-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 2px;
+  transform-origin: 50% 95%;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease;
+}
+
+.pin-teardrop-wrap:hover {
+  transform: scale(1.1);
+}
+
+.pin-teardrop-wrap.is-active {
+  transform: scale(1.18);
+  filter: drop-shadow(0 6px 12px rgba(10, 61, 31, 0.35));
+}
+
+.pin-teardrop {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  color: var(--white);
+  border: 2.5px solid var(--white);
+  box-shadow: 0 4px 12px rgba(10, 61, 31, 0.32);
+}
+
+.pin-teardrop svg {
+  transform: rotate(45deg);
+  width: 15px;
+  height: 15px;
+}
+
+.pin-teardrop.custom-pin--venue {
+  width: 36px;
+  height: 36px;
+  background: var(--gold-accent);
+  border-color: var(--forest);
+  color: var(--forest);
+}
+
+.pin-teardrop.custom-pin--venue svg {
+  width: 17px;
+  height: 17px;
+}
+
 .custom-pin {
   display: grid;
   place-items: center;
@@ -1162,6 +1264,11 @@ main {
   font-weight: 700;
   border: 2.5px solid var(--white);
   box-shadow: 0 4px 12px rgba(10, 61, 31, 0.35);
+}
+
+.custom-pin svg {
+  width: 15px;
+  height: 15px;
 }
 
 .custom-pin--venue {
