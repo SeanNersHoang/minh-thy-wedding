@@ -1,17 +1,17 @@
 /**
  * Little Lotus Village (Làng Sen Nhỏ) — an endless cozy life game.
- * Farm, fish, catch bugs, forage, chop and mine, craft and decorate, befriend
- * villagers, watch the seasons turn. Saves to localStorage; plays forever.
+ * A homey island life with no NPCs: grow a garden, furnish and grow your house
+ * (walk straight in, the roof lifts away), fish, catch bugs, forage, chop and mine. Saves to localStorage; plays forever.
  *
  * Files: village.html, css/village.css, js/village.js (game), js/village-world.js
- * (island + models), js/village-data.js (items, villagers, text), js/village-audio.js.
+ * (island + models), js/village-data.js (items, furniture, text), js/village-audio.js.
  */
 import { THREE, installPostFX, makeChibi, toonify } from './engine-3d.js?v=27';
-import * as D from './village-data.js?v=1';
-import * as W from './village-world.js?v=1';
+import * as D from './village-data.js?v=2';
+import * as W from './village-world.js?v=2';
 import { makeAudio } from './village-audio.js?v=1';
 
-const SAVE_KEY = 'littleLotusVillage_v1';
+const SAVE_KEY = 'littleLotusVillage_v2';
 const qs = new URLSearchParams(location.search);
 const DEBUG = qs.has('debug');
 const SEC_PER_MIN = qs.has('fast') ? 0.05 : 0.45; // real seconds per game minute (~9 min days)
@@ -34,8 +34,8 @@ const audio = makeAudio();
 // ---------------------------------------------------------------- state
 let S = null;
 function newState(who) {
-  const vill = {};
-  Object.keys(D.VILLAGERS).forEach((id) => (vill[id] = { f: 0, talked: false, gifted: false, req: null, hearts: 0 }));
+  const r = W.houseRect(0);
+  const cx = W.HOME.x;
   return {
     v: 1,
     who,
@@ -50,16 +50,21 @@ function newState(who) {
     trees: {},
     rocks: {},
     forage: [],
-    decor: [],
-    vill,
-    residents: Object.keys(D.VILLAGERS).filter((id) => D.VILLAGERS[id].starter),
+    // a few starter pieces of furniture inside the house
+    decor: [
+      { id: 'bed', x: r.x0 + 1.5, z: r.z0 + 1.5, r: 0 },
+      { id: 'floorlamp', x: r.x0 + 0.5, z: r.z0 + 0.5, r: 0 },
+      { id: 'rug', x: cx + 0.5, z: r.z0 + 3.5, r: 0 },
+      { id: 'table', x: cx + 2.5, z: r.z0 + 2.5, r: 0 },
+      { id: 'chair', x: cx + 2.5, z: r.z0 + 1.5, r: 0 },
+      { id: 'plant', x: r.x1 - 0.5, z: r.z0 + 0.5, r: 0 }
+    ],
+    home: { wall: 'cream', floor: 'oak', roof: 'red', outside: 'cream' },
     journal: { fish: {}, bug: {}, crop: {}, forage: {} },
     up: { house: 0, farm: 0, can: 0, axe: 0, pick: 0, rod: 0 },
     weather: 'sun',
     tomorrow: 'sun',
     letters: [],
-    partner: { talked: false, gave: false },
-    festGift: {},
     intro: false,
     sel: null,
     speedUntil: 0,
@@ -75,7 +80,7 @@ function save() {
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-    if (s && s.v === 1) return s;
+    if (s && s.v === 1 && s.home) return s;
   } catch (_) {}
   return null;
 }
@@ -166,42 +171,76 @@ const terrain = W.buildTerrain(scene);
 const obstacles = { circles: [], boxes: [] };
 
 let homeMesh = null;
+let houseFade = 1;
+const houseLight = new THREE.PointLight(0xffd9a0, 0, 14, 1.4);
+scene.add(houseLight);
 function buildHome() {
   if (homeMesh) scene.remove(homeMesh);
+  applyHomeStyle();
   homeMesh = W.makeHome(S.up.house);
-  homeMesh.position.set(W.HOME.x, 0.02, W.HOME.z);
+  const r = W.houseRect(S.up.house);
+  homeMesh.position.set(W.HOME.x, 0, r.z0 + r.d / 2);
   scene.add(homeMesh);
-  const sz = homeMesh.userData.size;
-  obstacles.home = { x: W.HOME.x + (S.up.house >= 4 ? 1.1 : 0), z: W.HOME.z, hw: sz.w / 2 + 0.25, hd: sz.d / 2 + 0.25 };
-  W.HOME.door.z = W.HOME.z + sz.d / 2 + 1.1;
+  // walls you can't walk through, with a gap for the doorway
+  const { T, DW } = homeMesh.userData;
+  const segW = (r.w + T * 2 - DW) / 2;
+  obstacles.walls = [
+    { x: W.HOME.x, z: r.z0 - T / 2, hw: r.w / 2 + T, hd: T / 2 },
+    { x: r.x0 - T / 2, z: r.z0 + r.d / 2, hw: T / 2, hd: r.d / 2 + T },
+    { x: r.x1 + T / 2, z: r.z0 + r.d / 2, hw: T / 2, hd: r.d / 2 + T },
+    { x: W.HOME.x - DW / 2 - segW / 2, z: r.z1 + T / 2, hw: segW / 2, hd: T / 2 },
+    { x: W.HOME.x + DW / 2 + segW / 2, z: r.z1 + T / 2, hw: segW / 2, hd: T / 2 }
+  ];
+  W.HOME.door.z = r.z1 + 0.9;
+  houseLight.position.set(W.HOME.x, 2.3, r.z0 + r.d / 2);
+  houseLight.distance = Math.max(r.w, r.d) * 1.3;
+  houseFade = 1;
   collectWindows();
+  setLampsDirty();
+}
+function applyHomeStyle() {
+  const st = D.HOME_STYLE;
+  const find = (k) => st[k].find((x) => x.id === S.home[k]) || st[k][0];
+  W.houseMats.wallpaper.color.set(find('wall').color);
+  W.houseMats.outside.color.set(find('outside').color);
+  W.houseMats.outside.emissive.set(find('outside').color).multiplyScalar(0.22);
+  W.houseMats.roof.color.set(find('roof').color);
+  W.paintFloor(find('floor'));
+}
+const inside = () => W.inHouse(player.pos.x, player.pos.y, S.up.house);
+const groundY = (x, z) => (S && W.inHouse(x, z, S.up.house) ? 0.12 : W.heightAt(x, z));
+// The roof and the front wall lift away while you're indoors (or tucked behind the house)
+function updateHouseFade(dt) {
+  if (!homeMesh) return;
+  const r = W.houseRect(S.up.house);
+  const px = player.pos.x;
+  const pz = player.pos.y;
+  const behind = px > r.x0 - 1 && px < r.x1 + 1 && pz < r.z0 + 0.5 && pz > r.z0 - 4;
+  const want = inside() || behind ? 0 : 1;
+  if (Math.abs(houseFade - want) < 0.001) return;
+  houseFade = want > houseFade ? Math.min(1, houseFade + dt * 4) : Math.max(0, houseFade - dt * 4);
+  homeMesh.userData.fade.forEach((m) => {
+    m.transparent = houseFade < 1;
+    m.opacity = houseFade;
+    m.depthWrite = houseFade > 0.9;
+  });
+  [homeMesh.userData.roofG, homeMesh.userData.frontG].forEach((g) => {
+    g.visible = houseFade > 0.02;
+    g.traverse((o) => o.userData.cozyOutline && (o.visible = houseFade > 0.95));
+  });
 }
 
-const shop = W.makeShop();
-shop.position.set(W.SHOP.x, 0.02, W.SHOP.z);
-const cafe = W.makeCafe();
-cafe.position.set(W.CAFE.x, 0.02, W.CAFE.z);
-const board = W.makeBoard();
-board.position.set(W.BOARD.x, 0, W.BOARD.z);
 const bin = W.makeBin();
 bin.position.set(W.BIN.x, 0, W.BIN.z);
 const bench = W.makeWorkbench();
 bench.position.set(W.BENCH.x, 0, W.BENCH.z);
 const mailbox = W.makeMailbox();
 mailbox.position.set(W.MAILBOX.x, 0, W.MAILBOX.z);
-const plazaTree = W.makePlazaTree();
-plazaTree.position.set(W.PLAZA.x, 0, W.PLAZA.z);
-scene.add(shop, cafe, board, bin, bench, mailbox, plazaTree);
+scene.add(bin, bench, mailbox);
 W.BRIDGES.forEach((b) => scene.add(W.makeBridge(b)));
 scene.add(W.makeDock());
-obstacles.boxes.push(
-  { x: W.SHOP.x, z: W.SHOP.z, hw: 3.4, hd: 2.8 },
-  { x: W.CAFE.x, z: W.CAFE.z, hw: 2.9, hd: 2.4 },
-  { x: W.BOARD.x, z: W.BOARD.z, hw: 1.1, hd: 0.3 },
-  { x: W.BIN.x, z: W.BIN.z, hw: 0.7, hd: 0.5 },
-  { x: W.BENCH.x, z: W.BENCH.z, hw: 0.95, hd: 0.5 }
-);
-obstacles.circles.push({ x: W.MAILBOX.x, z: W.MAILBOX.z, r: 0.35 }, { x: W.PLAZA.x, z: W.PLAZA.z, r: 1.6 });
+obstacles.boxes.push({ x: W.BIN.x, z: W.BIN.z, hw: 0.7, hd: 0.5 }, { x: W.BENCH.x, z: W.BENCH.z, hw: 0.95, hd: 0.5 });
+obstacles.circles.push({ x: W.MAILBOX.x, z: W.MAILBOX.z, r: 0.35 });
 
 // Bridge rails keep you on the bridge
 W.BRIDGES.forEach((b) => {
@@ -245,24 +284,6 @@ function collectWindows() {
   });
 })();
 
-// Villager homes on their lots
-const LOT_OF = { linh: 0, bao: 1, ongnam: 2, vy: 3, khoa: 4, chuba: 6 };
-const lotMeshes = [];
-function buildLots() {
-  lotMeshes.forEach((m) => scene.remove(m));
-  lotMeshes.length = 0;
-  obstacles.lots = [];
-  W.LOTS.forEach((lot, i) => {
-    const owner = Object.keys(LOT_OF).find((v) => LOT_OF[v] === i && S.residents.includes(v));
-    const m = owner ? W.makeVillagerHome(i + 3) : W.makeEmptyLot();
-    m.position.set(lot.x, 0.02, lot.z);
-    scene.add(m);
-    lotMeshes.push(m);
-    if (owner) obstacles.lots.push({ x: lot.x, z: lot.z, hw: 2.5, hd: 1.9 });
-  });
-  collectWindows();
-}
-
 // Trees (fixed layout from a seed; their state lives in S.trees)
 const TREES = [];
 (function layoutTrees() {
@@ -273,7 +294,6 @@ const TREES = [];
     W.pathD(x, z) > 2.2 &&
     !W.nearBuilding(x, z, 2.6) &&
     !(x > W.FARM.x0 - 2.5 && x < W.FARM.x0 + W.FARM.w + 2.5 && z > W.FARM.z0 - 7 && z < W.FARM.z0 + 21) &&
-    Math.hypot(x - W.PLAZA.x, z - W.PLAZA.z) > 7 &&
     Math.hypot(x - W.POND.x, z - W.POND.z) > W.POND.r + 2.5 &&
     !W.waterType(x + 2, z) && !W.waterType(x - 2, z) && !W.waterType(x, z + 2) && !W.waterType(x, z - 2) &&
     !TREES.some((t) => Math.hypot(t.x - x, t.z - z) < gap);
@@ -318,7 +338,7 @@ function addFadeable(x, z, leaves, r, reach) {
   fadeables.push({ x, z, r, reach, parts, f: 1 });
 }
 TREES.forEach((t, i) => addFadeable(t.x, t.z, treeMeshes[i].userData.leaves, 1.3, t.kind === 'pine' ? 4.2 : 3.6));
-addFadeable(W.PLAZA.x, W.PLAZA.z, plazaTree.userData.leaves, 2.8, 6.5);
+
 function updateFades(dt) {
   const px = player.pos.x;
   const pz = player.pos.y;
@@ -368,75 +388,6 @@ function buildRock(i) {
   rockMeshes[i] = m;
   m.visible = !(S.rocks[i] && S.rocks[i].gone > 0);
 }
-
-// Festival decorations around the plaza
-const festDeco = { tet: new THREE.Group(), midautumn: new THREE.Group(), winterlights: new THREE.Group(), fireworks: new THREE.Group() };
-(function buildFestivals() {
-  const P = W.PLAZA;
-  const ring = (n, rad, fn) => {
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      fn(P.x + Math.cos(a) * rad, P.z + Math.sin(a) * rad, a, i);
-    }
-  };
-  // Tết: hoa mai (yellow apricot blossom) trees and red lanterns
-  ring(4, 5.2, (x, z, a, i) => {
-    const t = W.makeTree('cherry', 900 + i);
-    t.userData.leaves.forEach((l) => {
-      l.material = l.material.clone();
-      l.material.color.set(0xf6d34a);
-    });
-    t.position.set(x, 0, z);
-    t.scale.setScalar(0.7);
-    festDeco.tet.add(t);
-  });
-  ring(8, 3.6, (x, z) => {
-    const l = W.makeDecor('redlantern');
-    l.position.set(x, 0, z);
-    festDeco.tet.add(l);
-  });
-  // Mid-Autumn: star lanterns on poles
-  ring(10, 4.2, (x, z, a, i) => {
-    const g = new THREE.Group();
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 5), W.M(0x6a4a2a));
-    pole.position.y = 1.1;
-    g.add(pole);
-    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), W.M([0xf04a3a, 0xf2c94a, 0xf28a3a][i % 3], { unique: true }));
-    star.scale.set(1, 1, 0.4);
-    star.position.y = 2.35;
-    star.userData.lamp = true;
-    g.add(star);
-    g.position.set(x, 0, z);
-    toonify(g);
-    festDeco.midautumn.add(g);
-  });
-  // Winter Lights: a big decorated pine
-  {
-    const t = W.makeTree('pine', 4242);
-    t.scale.setScalar(1.8);
-    t.position.set(P.x, 0, P.z + 6);
-    festDeco.winterlights.add(t);
-    for (let i = 0; i < 26; i++) {
-      const a = i * 0.9;
-      const h = 0.9 + (i / 26) * 4.2;
-      const r = 2.3 * (1 - i / 30);
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 4), W.M([0xf04a3a, 0xf2c94a, 0x5ac0f0, 0xffffff][i % 4], { unique: true }));
-      b.position.set(P.x + Math.cos(a) * r, h, P.z + 6 + Math.sin(a) * r);
-      b.userData.lamp = true;
-      festDeco.winterlights.add(b);
-    }
-    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), W.M(0xf2c94a, { unique: true }));
-    star.position.set(P.x, 6.1, P.z + 6);
-    star.userData.lamp = true;
-    festDeco.winterlights.add(star);
-  }
-  Object.values(festDeco).forEach((g) => {
-    g.visible = false;
-    scene.add(g);
-  });
-})();
-const festLamps = [];
-Object.values(festDeco).forEach((g) => g.traverse((o) => o.userData.lamp && festLamps.push(o.material)));
 
 // Clouds and stars
 const clouds = [];
@@ -576,7 +527,7 @@ const weatherFx = (() => {
 // Fireworks
 const fireworks = [];
 function launchFirework() {
-  const x = W.PLAZA.x + (rand() - 0.5) * 30;
+  const x = W.HOME.x + 14 + (rand() - 0.5) * 30;
   const z = 40 + rand() * 20;
   const y = 18 + rand() * 8;
   const c = pick([0xff5a5a, 0xffd34a, 0x5ac0f0, 0xb894f0, 0x7aef8a, 0xffffff]);
@@ -651,7 +602,6 @@ const player = {
   walkT: 0,
   fishing: null
 };
-let partner = null;
 
 function setTool(kind) {
   const arm = player.mesh.userData.arms[0];
@@ -780,7 +730,7 @@ function buildFarmFence() {
 const decorViews = [];
 function addDecorView(d) {
   const m = W.makeDecor(d.id);
-  m.position.set(d.x, W.heightAt(d.x, d.z), d.z);
+  m.position.set(d.x, groundY(d.x, d.z), d.z);
   m.rotation.y = d.r || 0;
   scene.add(m);
   decorViews.push({ d, m });
@@ -794,8 +744,8 @@ function rebuildDecor() {
 function rating() {
   let r = 0;
   S.decor.forEach((d) => (r += (D.DECOR[d.id] || {}).pts || 0));
-  Object.values(S.vill).forEach((v) => (r += Math.floor(v.f / 200)));
-  r += S.up.house * 3 + S.up.farm * 2;
+  r += S.up.house * 5 + S.up.farm * 2;
+  Object.entries(S.home).forEach(([k, v]) => v !== D.HOME_STYLE[k][0].id && (r += 2));
   return r;
 }
 
@@ -855,142 +805,6 @@ function spawnForage() {
     }
   }
   S.forage = out;
-}
-
-// ---------------------------------------------------------------- villagers
-const villagers = {}; // id -> { id, mesh, pos, target, wait, talkLock }
-const POI = {
-  batu: [[W.SHOP.door.x, W.SHOP.door.z + 0.8], [W.SHOP.x - 3, W.SHOP.door.z + 1.5]],
-  mai: [[W.CAFE.door.x, W.CAFE.door.z + 1.4], [W.CAFE.x + 2, W.CAFE.door.z + 2.6]],
-  chuba: [[W.DOCK.x, W.DOCK.z0 + 4], [W.DOCK.x - 1, 50], [6, 46]],
-  linh: [[W.POND.x - 7, W.POND.z - 2], [W.POND.x + 1, W.POND.z - 8], [8, 6]],
-  bao: [[W.POND.x - 5, W.POND.z + 5], [0, 4], [-4, 14], [10, 18]],
-  ongnam: [[W.FARM.x0 + W.FARM.w + 2, W.FARM.z0 + 3], [-4, -4], [4, -14]],
-  vy: [[W.PLAZA.x - 3, W.PLAZA.z + 3], [W.PLAZA.x + 4, W.PLAZA.z - 1], [14, 30]],
-  khoa: [[W.LOTS[4].x - 3, W.LOTS[4].z + 4], [30, -12], [W.PLAZA.x + 5, W.PLAZA.z + 4]]
-};
-function homeSpot(id) {
-  if (id === 'batu') return [W.SHOP.door.x, W.SHOP.door.z];
-  if (id === 'mai') return [W.CAFE.door.x, W.CAFE.door.z];
-  const lot = W.LOTS[LOT_OF[id]];
-  return [lot.x, lot.z + 2.6];
-}
-function spawnVillager(id) {
-  if (villagers[id]) return;
-  const v = D.VILLAGERS[id];
-  const mesh = makeCharacter({ who: 'guest', ...v.look });
-  const [hx, hz] = homeSpot(id);
-  const pos = new THREE.Vector2(hx, hz);
-  mesh.position.set(hx, 0, hz);
-  scene.add(mesh);
-  villagers[id] = { id, mesh, pos, target: null, wait: rand() * 3, walkT: rand() * 10, emote: 0, facing: 0 };
-}
-function spawnPartner() {
-  const who = S.who === 'minh' ? 'thy' : 'minh';
-  const mesh = makeCharacter({ who });
-  scene.add(mesh);
-  partner = { id: 'partner', who, mesh, pos: new THREE.Vector2(W.HOME.door.x + 2, W.HOME.door.z + 1), target: null, wait: 2, walkT: 0, emote: 0, facing: 0 };
-}
-function villagerName(id) {
-  if (id === 'partner') return partner.who === 'thy' ? 'Thy' : 'Minh';
-  return D.VILLAGERS[id].name;
-}
-function scheduleTarget(v) {
-  const t = S.time;
-  const fest = festivalToday();
-  if (v.id === 'partner') {
-    if (t > 1260 || t < 400) return [W.HOME.door.x, W.HOME.door.z - 0.3];
-    const spots = [
-      [W.HOME.door.x + 2, W.HOME.door.z + 1],
-      [W.FARM.x0 + 3 + rand() * 8, W.FARM.z0 + W.farmRows(S.up.farm) + 1.5],
-      [W.FARM.x0 - 1.5, W.FARM.z0 + 2 + rand() * 5],
-      [-6, -8]
-    ];
-    if (fest && t > 1080) return [W.PLAZA.x - 2 + rand() * 4, W.PLAZA.z + 4];
-    return pick(spots);
-  }
-  const [hx, hz] = homeSpot(v.id);
-  if (fest && t > 1080 && t < 1380) {
-    const a = rand() * Math.PI * 2;
-    return [W.PLAZA.x + Math.cos(a) * 3.2, W.PLAZA.z + Math.sin(a) * 3.2];
-  }
-  if (t < 450 || t > 1290) return [hx, hz - 0.2];
-  if (t > 1110 && rand() < 0.5) return [W.PLAZA.x + (rand() - 0.5) * 6, W.PLAZA.z + 2.5 + rand() * 2];
-  const pois = POI[v.id] || [[W.PLAZA.x, W.PLAZA.z + 3]];
-  if (S.weather === 'rain' && rand() < 0.5) return [W.CAFE.door.x + (rand() - 0.5) * 3, W.CAFE.door.z + 2.4];
-  const p = pick(pois);
-  return [p[0] + (rand() - 0.5) * 2.5, p[1] + (rand() - 0.5) * 2.5];
-}
-function hiddenNow(v) {
-  if (v.id === 'partner') return S.time > 1320 && Math.hypot(v.pos.x - W.HOME.door.x, v.pos.y - W.HOME.door.z) < 1;
-  const fest = festivalToday();
-  if (fest && S.time < 1380) return false;
-  const [hx, hz] = homeSpot(v.id);
-  return (S.time > 1320 || S.time < 420) && Math.hypot(v.pos.x - hx, v.pos.y - hz) < 1.0;
-}
-function updateCharacter(v, dt, talking) {
-  const m = v.mesh;
-  const hidden = hiddenNow(v);
-  m.visible = !hidden;
-  let moving = false;
-  if (!talking) {
-    if (!v.target) {
-      v.wait -= dt;
-      if (v.wait <= 0) {
-        v.target = scheduleTarget(v);
-        v.wait = 3 + rand() * 6;
-      }
-    } else {
-      const dx = v.target[0] - v.pos.x;
-      const dz = v.target[1] - v.pos.y;
-      const d = Math.hypot(dx, dz);
-      const near = Math.hypot(player.pos.x - v.pos.x, player.pos.y - v.pos.y) < 1.2;
-      if (d < 0.15) v.target = null;
-      else if (!near) {
-        const sp = Math.min(1.6 * dt, d);
-        // walk around trees, rocks and houses: try straight, then veer left/right
-        const base = Math.atan2(dx, dz);
-        let moved = false;
-        for (const off of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]) {
-          const a = base + off * (v.veer || 1);
-          const nx = v.pos.x + Math.sin(a) * sp;
-          const nz = v.pos.y + Math.cos(a) * sp;
-          if (W.walkable(nx, nz) && (d < 1.2 || !blockedAt(nx, nz, 0.3))) {
-            v.pos.set(nx, nz);
-            v.facing = a;
-            moving = moved = true;
-            if (off !== 0) v.stuck = (v.stuck || 0) + dt;
-            break;
-          }
-        }
-        if (!moved || (v.stuck || 0) > 6) {
-          v.target = null;
-          v.stuck = 0;
-          v.veer = rand() < 0.5 ? 1 : -1;
-        }
-      }
-    }
-  } else {
-    v.facing = Math.atan2(player.pos.x - v.pos.x, player.pos.y - v.pos.y);
-  }
-  v.walkT += dt * (moving ? 9 : 2);
-  const y = W.heightAt(v.pos.x, v.pos.y);
-  m.position.set(v.pos.x, y + (moving ? Math.abs(Math.sin(v.walkT)) * 0.06 : 0), v.pos.y);
-  let dr = v.facing - m.rotation.y;
-  dr = Math.atan2(Math.sin(dr), Math.cos(dr));
-  m.rotation.y += dr * Math.min(1, dt * 8);
-  const arms = m.userData.arms;
-  if (arms) arms.forEach((a, i) => (a.rotation.x = moving ? Math.sin(v.walkT + i * Math.PI) * 0.5 : Math.sin(v.walkT * 0.5 + i) * 0.05));
-  // idle emotes
-  v.emote -= dt;
-  if (v.emote < 0 && m.visible && !talking) {
-    v.emote = 8 + rand() * 14;
-    const d = Math.hypot(player.pos.x - v.pos.x, player.pos.y - v.pos.y);
-    if (d < 14) {
-      const e = isNight() ? pick(['🌙', '💤', '🎵']) : S.weather === 'rain' ? pick(['☔', '🎵']) : pick(['🎵', '😊', '🌸', '☕', '💭']);
-      floatEmoji(e, v.pos.x, y + 2.3, v.pos.y, { size: 0.55, rise: 0.4, life: 1.8 });
-    }
-  }
 }
 
 // ---------------------------------------------------------------- bugs
@@ -1244,8 +1058,8 @@ function nearestBy(list, getXZ, range, minDot) {
   });
   return best;
 }
-function decorAt(x, z, r = 0.6) {
-  return S.decor.find((d) => Math.abs(d.x - x) < r && Math.abs(d.z - z) < r);
+function decorAt(x, z, r = 0.6, flat = null) {
+  return S.decor.find((d) => Math.abs(d.x - x) < r && Math.abs(d.z - z) < r && (flat === null || !!(D.DECOR[d.id] || {}).flat === flat));
 }
 function placeSpot() {
   const f = front(1.3);
@@ -1253,30 +1067,35 @@ function placeSpot() {
 }
 function canPlace(id, x, z) {
   const dd = D.DECOR[id];
-  if (!W.walkable(x, z) || W.onBridge(x, z)) return false;
-  if (W.inFarm(x, z, S.up.farm)) {
-    if (!dd.farm && !dd.flat) return false;
-    const t = tileAt(x, z);
-    if (t && S.tiles[t.key]) return false;
-  } else if (dd.farm) return false;
-  if (decorAt(x, z, 0.9)) return false;
-  if (blockedAt(x, z, 0.45, true)) return false;
-  if (Math.hypot(x - player.pos.x, z - player.pos.y) < 0.7) return false;
+  const inH = W.inHouse(x, z, S.up.house);
+  if (inH !== inside()) return false; // no placing through a wall
+  if (inH) {
+    if (dd.farm) return false;
+    const r = W.houseRect(S.up.house);
+    if (Math.abs(x - W.HOME.x) < 1.2 && z > r.z1 - 1.2) return false; // keep the doorway clear
+  } else {
+    if (!W.walkable(x, z) || W.onBridge(x, z)) return false;
+    if (W.inFarm(x, z, S.up.farm)) {
+      if (!dd.farm && !dd.flat) return false;
+      const t = tileAt(x, z);
+      if (t && S.tiles[t.key]) return false;
+    } else if (dd.farm) return false;
+    if (W.inHouse(x, z, S.up.house, -1.2)) return false;
+  }
+  // rugs and paths can go under furniture, and furniture on top of them
+  if (decorAt(x, z, 0.9, !!dd.flat)) return false;
+  if (!dd.flat && blockedAt(x, z, 0.4, true)) return false;
+  if (Math.hypot(x - player.pos.x, z - player.pos.y) < 0.6 && !dd.flat) return false;
   return true;
 }
 function findTarget() {
   if (player.fishing) return { act: player.fishing.state === 'bite' ? 'reel' : 'fish' };
-  // people
-  const people = Object.values(villagers).filter((v) => v.mesh.visible);
-  if (partner && partner.mesh.visible) people.push(partner);
-  const p = nearestBy(people, (v) => [v.pos.x, v.pos.y], 2.0, 0.3);
-  if (p) return { act: 'talk', who: p };
+  // your bed
+  const beds = S.decor.filter((d) => d.id === 'bed');
+  const bed = nearestBy(beds, (d) => [d.x - Math.sin(d.r || 0) * 0.45, d.z - Math.cos(d.r || 0) * 0.45], 1.9, 0.1);
+  if (bed && !(S.sel && D.DECOR[S.sel])) return { act: 'sleep', bed };
   // places
   const places = [
-    { act: 'sleep', x: W.HOME.door.x, z: W.HOME.door.z - 0.6, r: 1.8 },
-    { act: 'shop', x: W.SHOP.door.x, z: W.SHOP.door.z, r: 1.9 },
-    { act: 'cafe', x: W.CAFE.door.x, z: W.CAFE.door.z, r: 1.9 },
-    { act: 'board', x: W.BOARD.x, z: W.BOARD.z + 0.4, r: 1.7 },
     { act: 'sell', x: W.BIN.x, z: W.BIN.z + 0.4, r: 1.6 },
     { act: 'craft', x: W.BENCH.x, z: W.BENCH.z + 0.4, r: 1.7 },
     { act: 'mail', x: W.MAILBOX.x, z: W.MAILBOX.z, r: 1.4 }
@@ -1331,7 +1150,9 @@ function findTarget() {
   if (rk) return { act: 'mine', rock: rk.i };
   // decor to pick back up
   const fd = front(1.0);
-  const dc = decorAt(Math.floor(fd.x) + 0.5, Math.floor(fd.z) + 0.5, 0.6) || decorAt(fd.x, fd.z, 0.7);
+  const cx0 = Math.floor(fd.x) + 0.5;
+  const cz0 = Math.floor(fd.z) + 0.5;
+  const dc = decorAt(cx0, cz0, 0.6, false) || decorAt(fd.x, fd.z, 0.7, false) || decorAt(cx0, cz0, 0.6, true);
   if (dc) return { act: 'remove', decor: dc };
   // water
   for (let d = 1.2; d <= 3.2; d += 0.5) {
@@ -1362,11 +1183,7 @@ function doAction() {
   if (!tg) return;
   const a = tg.act;
   if (a === 'reel' || (a === 'fish' && player.fishing)) return reel();
-  if (a === 'talk') return talkTo(tg.who);
   if (a === 'sleep') return askSleep();
-  if (a === 'shop') return openShop();
-  if (a === 'cafe') return openCafe();
-  if (a === 'board') return openBoard();
   if (a === 'sell') return openSell();
   if (a === 'craft') return openCraft();
   if (a === 'mail') return openMail();
@@ -1681,7 +1498,7 @@ function blockedAt(x, z, r = 0.35, ignoreDecor = false) {
     if (ignoreDecor && S.decor.some((d) => d.x === c.x && d.z === c.z)) continue;
     if (Math.hypot(c.x - x, c.z - z) < c.r + r) return true;
   }
-  const boxes = obstacles.boxes.concat(obstacles.home ? [obstacles.home] : [], obstacles.lots || [], obstacles.fence || []);
+  const boxes = obstacles.boxes.concat(obstacles.walls || [], obstacles.fence || []);
   for (const b of boxes) if (Math.abs(x - b.x) < b.hw + r && Math.abs(z - b.z) < b.hd + r) return true;
   return false;
 }
@@ -1697,7 +1514,7 @@ function pushOut(p, r = 0.35) {
       p.y = c.z + (dz / d) * m;
     }
   }
-  const boxes = obstacles.boxes.concat(obstacles.home ? [obstacles.home] : [], obstacles.lots || [], obstacles.fence || []);
+  const boxes = obstacles.boxes.concat(obstacles.walls || [], obstacles.fence || []);
   for (const b of boxes) {
     const ox = b.hw + r - Math.abs(p.x - b.x);
     const oz = b.hd + r - Math.abs(p.y - b.z);
@@ -1748,7 +1565,7 @@ function updatePlayer(dt) {
   }
   player.vel = lerp(player.vel, speed, Math.min(1, dt * 10));
   const m = player.mesh;
-  player.y = W.heightAt(player.pos.x, player.pos.y);
+  player.y = groundY(player.pos.x, player.pos.y);
   const moving = speed > 0.1;
   player.walkT += dt * (moving ? speed * 2.3 : 2);
   m.position.set(player.pos.x, player.y + (moving ? Math.abs(Math.sin(player.walkT)) * 0.08 : 0), player.pos.y);
@@ -1816,10 +1633,12 @@ function updatePlayer(dt) {
 const camPos = new THREE.Vector3();
 const camLook = new THREE.Vector3();
 let camInit = false;
+let inBlend = 0;
 function updateCamera(dt) {
   const portrait = camera.aspect < 0.8;
-  const d = zoom * (portrait ? 1.25 : 1);
-  const el = 0.95;
+  inBlend += ((inside() ? 1 : 0) - inBlend) * Math.min(1, dt * 3);
+  const d = zoom * (portrait ? 1.25 : 1) * (1 - 0.2 * inBlend);
+  const el = 0.95 + 0.18 * inBlend;
   const target = new THREE.Vector3(player.pos.x, player.y + 0.8, player.pos.y + (portrait ? 0.6 : 0));
   const want = new THREE.Vector3(target.x, target.y + Math.sin(el) * d, target.z + Math.cos(el) * d);
   if (!camInit) {
@@ -1888,12 +1707,13 @@ function updateLighting() {
   sun.target.position.set(px, 0, pz);
   stars.material.opacity = clamp((S.time - 1150) / 90, 0, 1) * (rain ? 0.2 : 0.9) + (S.time < 380 ? 0.6 : 0);
   clouds.forEach((c) => c.userData.mat.color.set(rain ? 0x9aa4b0 : night ? 0x4a5070 : 0xffffff));
-  playerLight.intensity = night ? 1.6 : 0;
+  playerLight.intensity = night && !inside() ? 1.6 : 0;
+  houseLight.intensity = inside() ? (night ? 2.6 : 1.4) : night ? 1.2 : 0;
   playerLight.position.set(px, player.y + 2.2, pz + 0.5);
   const on = S.time >= 1110 || S.time < 400;
   if (on !== lightsOn) {
     lightsOn = on;
-    lampBulbs.concat(festLamps).forEach((m) => {
+    lampBulbs.forEach((m) => {
       m.emissive = m.emissive || new THREE.Color();
       m.emissive.set(on ? m.color.getHex() : 0x000000);
       m.emissiveIntensity = on ? 1.6 : 0;
@@ -1902,10 +1722,6 @@ function updateLighting() {
       m.color.set(on ? 0xffd88a : 0x8fc7d8);
       m.emissive.set(on ? 0xffb050 : 0x000000);
       m.emissiveIntensity = on ? 1.2 : 0;
-    });
-    plazaTree.userData.lanterns.forEach((l) => {
-      l.material.emissive.set(on ? l.material.color.getHex() : 0x000000);
-      l.material.emissiveIntensity = on ? 1.4 : 0;
     });
   }
 }
@@ -1918,7 +1734,6 @@ function applySeason() {
   const s = season();
   terrain.setSeason(s);
   treeMeshes.forEach((m, i) => W.setTreeSeason(m, s, i));
-  plazaTree.userData.leaves.forEach((l) => l.material.color.set({ spring: 0x6fb850, summer: 0x4f9e3f, fall: 0xd88a3a, winter: 0xe8eef0 }[s]));
   Object.keys(S.tiles).forEach(refreshTile);
   applyWeather();
   applyFestival();
@@ -1934,7 +1749,6 @@ function applyWeather() {
 }
 function applyFestival() {
   const f = festivalToday();
-  Object.entries(festDeco).forEach(([id, g]) => (g.visible = !!f && f.id === id));
   setLampsDirty();
 }
 function updateTreeVisuals() {
@@ -2011,60 +1825,42 @@ function newDay(passedOut = false) {
     st.hp = 0;
   });
   spawnForage();
-  // villagers: reset daily flags, new requests, new residents
-  Object.entries(S.vill).forEach(([id, v]) => {
-    v.talked = false;
-    v.gifted = false;
-    if (v.req) {
-      v.req.days--;
-      if (v.req.days <= 0) v.req = null;
-    }
-    if (S.residents.includes(id) && !v.req && rand() < 0.38) v.req = makeRequest();
-  });
-  S.partner = { talked: false, gave: false };
-  S.festGift = {};
-  const rt = rating();
-  const next = Object.entries(D.VILLAGERS).find(([id, v]) => v.unlock && !S.residents.includes(id) && rt >= v.unlock);
-  if (next) {
-    S.residents.push(next[0]);
-    S.letters.push({ from: next[0], text: { en: `Hi neighbour! I'm ${next[1].name}, the new ${next[1].role.en.toLowerCase()}. Your village is so lovely I had to move in. Come say hi!`, vi: `Chào hàng xóm! Mình là ${next[1].name}, ${next[1].role.vi.toLowerCase()} mới tới. Làng đẹp quá nên mình dọn về luôn. Ghé chơi nha!` }, item: 'che', n: 1 });
-    buildLots();
-    spawnVillager(next[0]);
-    rebuildObstacles();
+  // festival gifts arrive in the mailbox
+  const fest = festivalToday();
+  if (fest) {
+    const gift = { tet: ['luxi', 1], midautumn: ['mooncake', 2], winterlights: ['che', 2], fireworks: ['coffee', 2] }[fest.id];
+    S.letters.push({ from: 'festival', text: { en: `${fest.emoji} ${fest.en}! A little parcel was left on your doorstep.`, vi: `${fest.emoji} ${fest.vi}! Có một gói quà nhỏ để trước cửa nhà bạn.` }, item: gift[0], n: gift[1] });
   }
-  // partner sometimes leaves a note
-  if (rand() < 0.2) S.letters.push({ from: 'partner', text: pick([{ en: 'I packed you a bánh mì. Don\'t work too hard. ♥', vi: 'Em gói cho anh ổ bánh mì nè. Đừng làm việc cực quá nha. ♥' }, { en: 'Found this on my walk and thought of you!', vi: 'Đi dạo thấy cái này là nghĩ tới em/anh liền!' }]), item: pick(['banhmi', 'coffee', 'daisy', 'shell']), n: 1 });
+  // cozy milestones send a surprise piece of furniture
+  const cz = rating();
+  S.cozyGifts = S.cozyGifts || 0;
+  const step = [10, 25, 45, 70, 100, 140, 190, 250];
+  if (S.cozyGifts < step.length && cz >= step[S.cozyGifts]) {
+    const gift = pick(Object.entries(D.DECOR).filter(([, d]) => d.indoor && d.req <= cz).map(([id]) => id));
+    S.letters.push({ from: 'festival', text: { en: `★ ${cz}! Your home is getting so cozy. Here's a little something for it.`, vi: `★ ${cz}! Nhà bạn ngày càng ấm cúng. Tặng bạn một món nhỏ.` }, item: gift, n: 1 });
+    S.cozyGifts++;
+  }
   applySeason();
   rebuildForage();
   refreshAllTiles();
   updateTreeVisuals();
   rebuildObstacles();
-  Object.values(villagers).forEach((v) => {
-    const [hx, hz] = homeSpot(v.id);
-    v.pos.set(hx, hz);
-    v.target = null;
-    v.wait = rand() * 6;
-  });
-  if (partner) {
-    partner.pos.set(W.HOME.door.x + 1.5, W.HOME.door.z + 0.8);
-    partner.target = null;
-  }
-  player.pos.set(W.HOME.door.x, W.HOME.door.z + 0.4);
+  wakeUp();
   player.dir.set(0, 1);
   endFishing();
   save();
   refreshHUD();
 }
-function makeRequest() {
-  const s = season();
-  const pool = [];
-  Object.entries(D.CROPS).forEach(([id, c]) => c.seasons.includes(s) && pool.push([id, 1 + Math.floor(rand() * 3)]));
-  Object.entries(D.FISH).forEach(([id, f]) => f.w >= 4 && (!f.seasons || f.seasons.includes(s)) && pool.push([id, 1]));
-  Object.entries(D.ITEMS).forEach(([id, f]) => f.cat === 'forage' && f.seasons && f.seasons.includes(s) && pool.push([id, 1 + Math.floor(rand() * 2)]));
-  pool.push(['wood', 10 + Math.floor(rand() * 10)], ['stone', 8 + Math.floor(rand() * 8)], ['copper', 2], ['shell', 3]);
-  const [item, qty] = pick(pool);
-  const reward = Math.round(((info(item).sell || 20) * qty * 1.8 + 80) / 10) * 10;
-  return { item, qty, reward, days: 3 };
+function wakeUp() {
+  const bed = S.decor.find((d) => d.id === 'bed');
+  const r = W.houseRect(S.up.house);
+  if (bed) {
+    const a = (bed.r || 0) + Math.PI / 2;
+    player.pos.set(bed.x + Math.sin(a) * 0.9, bed.z - 0.3 + Math.cos(a) * 0.9);
+    if (!W.inHouse(player.pos.x, player.pos.y, S.up.house, 0.3)) player.pos.set(W.HOME.x, r.z1 - 1.2);
+  } else player.pos.set(W.HOME.x, r.z1 - 1.2);
+  pushOut(player.pos);
+  player.dir.set(0, 1);
 }
 
 // ---------------------------------------------------------------- UI: HUD
@@ -2125,7 +1921,6 @@ function refreshActionButton() {
   const a = D.ACT[tg.act] || D.ACT.pick;
   let label = tr(a);
   let emoji = a.emoji;
-  if (tg.act === 'talk') label = villagerName(tg.who.id);
   if (tg.act === 'plant') emoji = info(tg.seed.slice(0, -5)).emoji;
   if (tg.act === 'place') emoji = info(tg.id).emoji;
   if (tg.act === 'pick') emoji = info(tg.forage.f.id).emoji;
@@ -2315,22 +2110,26 @@ function openBag() {
   });
 }
 
-function shopOpen() {
-  return S.time >= 480 && S.time < 1200;
+const STYLE_KEYS = [['wall', 'wallpaper', '🖼️'], ['floor', 'flooring', '🟫'], ['roof', 'roofPaint', '🏠'], ['outside', 'wallPaint', '🎨']];
+function styleOwned(k, o) {
+  return !o.price || (S.owned && S.owned[k + ':' + o.id]);
 }
-function shopDecorToday() {
-  const r = W.rng(S.seed + S.year * 1000 + S.season * 50 + S.day);
-  const list = D.SHOP_DECOR.slice();
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-  return list.slice(0, 4);
+function swatch(o) {
+  const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+  if (o.color != null) return `<span class="vg-swatch" style="background:${hex(o.color)}"></span>`;
+  return `<span class="vg-swatch" style="background:repeating-linear-gradient(90deg,${hex(o.a)} 0 6px,${hex(o.b)} 6px 12px)"></span>`;
 }
-function openShop() {
-  if (!shopOpen()) return sayOne('batu', T('closed'));
-  openPanel('🛒 ' + T('shop'), [{ id: 'buy', label: T('buy') }, { id: 'sell', label: T('sellTab') }, { id: 'up', label: T('upgrades') }], (tab, body, redraw) => {
-    if (tab === 'buy') {
+function openCatalog(startTab) {
+  const cz = rating();
+  openPanel('🛒 ' + T('catalog'), [
+    { id: 'seeds', label: '🌱 ' + T('seeds') },
+    { id: 'furn', label: '🛋️ ' + T('furniture') },
+    { id: 'garden', label: '🌸 ' + T('gardenTab') },
+    { id: 'home', label: '🏡 ' + T('homeTab') },
+    { id: 'food', label: '🍜 ' + T('food') },
+    { id: 'up', label: '⬆️ ' + T('upgrades') }
+  ], (tab, body, redraw) => {
+    if (tab === 'seeds') {
       const s = season();
       Object.entries(D.CROPS)
         .filter(([, c]) => c.seasons.includes(s))
@@ -2350,13 +2149,60 @@ function openShop() {
           });
         });
       row(body, { emoji: info('clay').emoji, title: nm('clay'), right: '🪙 30', btn: '×1', disabled: S.coins < 30, onClick: () => buy('clay', 30, 1, redraw) });
-      body.appendChild(el('div', 'vg-sub', lang === 'vi' ? 'Hàng trang trí hôm nay' : "Today's decor"));
-      shopDecorToday().forEach((id) => {
-        const d = D.DECOR[id];
-        row(body, { emoji: d.emoji, title: tr(d), sub: `+${d.pts} ★`, right: `🪙 ${fmt(d.price)}`, btn: T('buy'), disabled: S.coins < d.price, onClick: () => buy(id, d.price, 1, redraw) });
+    } else if (tab === 'furn' || tab === 'garden') {
+      body.appendChild(el('div', 'vg-sub', `★ ${T('cozy')}: ${cz}`));
+      const list = tab === 'furn' ? Object.entries(D.DECOR).filter(([, d]) => d.indoor).sort((a, b) => a[1].req - b[1].req || a[1].price - b[1].price) : D.SHOP_DECOR.map((id) => [id, D.DECOR[id]]);
+      list.forEach(([id, d]) => {
+        const locked = (d.req || 0) > cz;
+        const own = (S.inv[id] || 0) + S.decor.filter((x) => x.id === id).length;
+        row(body, {
+          emoji: locked ? '🔒' : d.emoji,
+          title: tr(d),
+          sub: locked ? `${T('unlockAt')} ★ ${d.req}` : `+${d.pts} ★${own ? ` · ×${own}` : ''}`,
+          right: `🪙 ${fmt(d.price)}`,
+          btn: T('buy'),
+          disabled: locked || S.coins < d.price,
+          onClick: () => buy(id, d.price, 1, redraw)
+        });
       });
-    } else if (tab === 'sell') renderSell(body, redraw);
-    else {
+      body.appendChild(el('p', 'vg-hint', tab === 'furn' ? (lang === 'vi' ? 'Chọn đồ trên thanh đồ rồi đặt trong nhà.' : 'Pick it in your hotbar and place it inside your house.') : (lang === 'vi' ? 'Chọn đồ trên thanh đồ rồi đặt ngoài vườn.' : 'Pick it in your hotbar and place it in your garden.')));
+    } else if (tab === 'home') {
+      STYLE_KEYS.forEach(([k, label, e]) => {
+        body.appendChild(el('div', 'vg-sub', `${e} ${T(label)}`));
+        D.HOME_STYLE[k].forEach((o) => {
+          const using = S.home[k] === o.id;
+          const owned = styleOwned(k, o);
+          row(body, {
+            emoji: swatch(o),
+            title: tr(o),
+            right: using ? T('using') : owned ? '' : `🪙 ${fmt(o.price)}`,
+            btn: using ? null : owned ? T('use') : T('buy'),
+            disabled: !owned && S.coins < o.price,
+            onClick: () => {
+              if (!owned) {
+                if (S.coins < o.price) return;
+                S.coins -= o.price;
+                S.owned = S.owned || {};
+                S.owned[k + ':' + o.id] = true;
+                audio.play('coin');
+              } else audio.play('open');
+              S.home[k] = o.id;
+              buildHome();
+              rebuildObstacles();
+              refreshHUD();
+              save();
+              redraw();
+            }
+          });
+        });
+      });
+    } else if (tab === 'food') {
+      ['pho', 'banhmi', 'coffee', 'che'].forEach((id) => {
+        const i = info(id);
+        row(body, { emoji: i.emoji, title: nm(id), sub: `+${i.energy} ⚡${i.speed ? (lang === 'vi' ? ' · đi nhanh hơn' : ' · walk faster') : ''}`, right: `🪙 ${i.price}`, btn: T('buy'), disabled: S.coins < i.price, onClick: () => buy(id, i.price, 1, redraw) });
+      });
+      body.appendChild(el('p', 'vg-hint', lang === 'vi' ? 'Bấm vào món ăn trên thanh đồ hai lần để ăn.' : 'Tap food twice in your hotbar to eat it.'));
+    } else {
       Object.entries(D.UPGRADES).forEach(([id, u]) => {
         const lvl = S.up[id];
         if (lvl >= u.max) return row(body, { emoji: u.emoji, title: tr(u), sub: `${T('level')} ${lvl}`, right: T('maxed') });
@@ -2374,7 +2220,10 @@ function openShop() {
             S.up[id]++;
             audio.play('catch');
             if (id === 'house') {
+              const wasIn = inside();
               buildHome();
+              rebuildObstacles();
+              if (wasIn) pushOut(player.pos);
               S.energy = maxEnergy();
             }
             if (id === 'farm') buildFarmFence();
@@ -2385,7 +2234,7 @@ function openShop() {
         });
       });
     }
-  });
+  }, startTab);
 }
 function buy(id, price, n, redraw) {
   if (S.coins < price * n) {
@@ -2427,16 +2276,6 @@ function sellItem(id, n, redraw) {
 function openSell() {
   openPanel('📦 ' + T('sell'), [], (_, body, redraw) => renderSell(body, redraw));
 }
-function openCafe() {
-  if (S.time < 420 || S.time >= 1320) return sayOne('mai', T('cafeClosed'));
-  openPanel('☕ ' + T('cafe'), [], (_, body, redraw) => {
-    ['pho', 'banhmi', 'coffee', 'che'].forEach((id) => {
-      const i = info(id);
-      row(body, { emoji: i.emoji, title: nm(id), sub: `+${i.energy} ⚡${i.speed ? (lang === 'vi' ? ' · đi nhanh hơn' : ' · walk faster') : ''}`, right: `🪙 ${i.price}`, btn: T('buy'), disabled: S.coins < i.price, onClick: () => buy(id, i.price, 1, redraw) });
-    });
-    body.appendChild(el('p', 'vg-hint', lang === 'vi' ? 'Bấm vào món ăn trên thanh đồ hai lần để ăn.' : 'Tap food twice in your hotbar to eat it.'));
-  });
-}
 function openCraft() {
   openPanel('🔨 ' + T('craft'), [], (_, body, redraw) => {
     Object.entries(D.DECOR)
@@ -2461,20 +2300,6 @@ function openCraft() {
       });
   });
 }
-function openBoard() {
-  openPanel('📋 ' + T('board'), [], (_, body) => {
-    const fest = festivalToday();
-    if (fest) body.appendChild(el('div', 'vg-sub', `${fest.emoji} ${T('festivalToday')} ${tr(fest)}`));
-    const up = D.FESTIVALS.map((f) => ({ ...f, d: (f.season - S.season + 4) % 4 * D.DAYS_PER_SEASON + f.day - S.day })).filter((f) => f.d > 0).sort((a, b) => a.d - b.d)[0];
-    if (up) body.appendChild(el('p', 'vg-hint', `${up.emoji} ${tr(up)}: ${tr(D.SEASONS[up.season])} ${up.day} (${up.d} ${lang === 'vi' ? 'ngày nữa' : 'days'})`));
-    body.appendChild(el('p', 'vg-hint', `${lang === 'vi' ? 'Ngày mai' : 'Tomorrow'}: ${WEATHER_EMOJI[S.tomorrow]}`));
-    const reqs = S.residents.map((id) => [id, S.vill[id].req]).filter(([, r]) => r);
-    if (!reqs.length) body.appendChild(el('p', 'vg-empty', T('noRequests')));
-    reqs.forEach(([id, r]) => {
-      row(body, { emoji: info(r.item).emoji, title: `${D.VILLAGERS[id].name}: ${nm(r.item)} ×${r.qty}`, sub: `⏳ ${r.days}`, right: `🪙 ${fmt(r.reward)}` });
-    });
-  });
-}
 function openJournal() {
   const rt = rating();
   openPanel('📖 ' + T('journal'), [
@@ -2482,18 +2307,20 @@ function openJournal() {
     { id: 'bug', label: '🦋 ' + T('bugs') },
     { id: 'crop', label: '🥕 ' + T('crops') },
     { id: 'forage', label: '🐚 ' + T('forage') },
-    { id: 'friends', label: '💛 ' + T('friends') }
+    { id: 'home', label: '🏡 ' + T('homeTab') }
   ], (tab, body) => {
-    if (tab === 'friends') {
-      body.appendChild(el('div', 'vg-sub', `★ ${T('rating')}: ${rt}`));
-      const next = Object.entries(D.VILLAGERS).filter(([id, v]) => v.unlock && !S.residents.includes(id)).sort((a, b) => a[1].unlock - b[1].unlock)[0];
-      if (next) body.appendChild(el('p', 'vg-hint', `${T('nextResident')} ★ ${next[1].unlock}`));
-      if (partner) row(body, { emoji: '💞', title: villagerName('partner'), sub: lang === 'vi' ? 'Người thương' : 'Your love', right: '❤️'.repeat(5) });
-      S.residents.forEach((id) => {
-        const v = D.VILLAGERS[id];
-        const h = Math.floor(S.vill[id].f / 100);
-        row(body, { emoji: '🙂', title: v.name, sub: tr(v.role), right: `<span class="hearts">${'❤️'.repeat(Math.min(h, 10))}${'🤍'.repeat(Math.max(0, 10 - h))}</span>` });
-      });
+    if (tab === 'home') {
+      body.appendChild(el('div', 'vg-sub', `★ ${T('cozy')}: ${rt}`));
+      const next = Object.values(D.DECOR).filter((d) => d.indoor && d.req > rt).sort((a, b) => a.req - b.req)[0];
+      if (next) body.appendChild(el('p', 'vg-hint', `${T('unlockAt')} ★ ${next.req}: ${next.emoji} ${tr(next)}`));
+      const placed = S.decor.filter((d) => D.DECOR[d.id] && D.DECOR[d.id].indoor).length;
+      row(body, { emoji: '🏠', title: tr(D.UPGRADES.house), sub: `${T('level')} ${S.up.house} / ${D.UPGRADES.house.max}`, right: `🛋️ ${placed}` });
+      row(body, { emoji: '🌾', title: tr(D.UPGRADES.farm), sub: `${T('level')} ${S.up.farm} / ${D.UPGRADES.farm.max}`, right: `🌸 ${S.decor.length - placed}` });
+      const fest = festivalToday();
+      if (fest) body.appendChild(el('div', 'vg-sub', `${fest.emoji} ${T('festivalToday')} ${tr(fest)}`));
+      const up = D.FESTIVALS.map((f) => ({ ...f, d: (f.season - S.season + 4) % 4 * D.DAYS_PER_SEASON + f.day - S.day })).filter((f) => f.d > 0).sort((a, b) => a.d - b.d)[0];
+      if (up) body.appendChild(el('p', 'vg-hint', `${up.emoji} ${tr(up)}: ${tr(D.SEASONS[up.season])} ${up.day} (${up.d} ${lang === 'vi' ? 'ngày nữa' : 'days'})`));
+      body.appendChild(el('p', 'vg-hint', `${lang === 'vi' ? 'Ngày mai' : 'Tomorrow'}: ${WEATHER_EMOJI[S.tomorrow]}`));
       return;
     }
     const src = tab === 'fish' ? D.FISH : tab === 'bug' ? D.BUGS : tab === 'crop' ? D.CROPS : Object.fromEntries(Object.entries(D.ITEMS).filter(([, i]) => i.cat === 'forage'));
@@ -2546,9 +2373,8 @@ function setLang(l, redraw) {
 function openMail() {
   if (!S.letters.length) return toast('📭');
   const l = S.letters.shift();
-  const from = l.from === 'partner' ? villagerName('partner') : D.VILLAGERS[l.from] ? D.VILLAGERS[l.from].name : l.from;
   audio.play('open');
-  showDialog(`📬 ${T('letter')} ${from}`, [tr(l.text)], [], () => {
+  showDialog(l.from === 'festival' ? '🎁' : '📬', [tr(l.text)], [], () => {
     if (l.item) addItem(l.item, l.n || 1);
     refreshHUD();
   });
@@ -2638,146 +2464,12 @@ function dialogClose() {
   clearInterval(dlgTyping);
   const d = dlgDone;
   dlgDone = null;
-  talkingTo = null;
   lastAct = '';
   if (d) d();
 }
 dlg.addEventListener('click', () => dialogAdvance());
-function sayOne(id, text) {
-  showDialog(D.VILLAGERS[id].name, [text], [], null, pitchOf(id));
-}
-const pitchOf = (id) => ({ batu: 0.8, chuba: 0.7, linh: 1.25, bao: 1.5, mai: 1.1, ongnam: 0.65, vy: 1.3, khoa: 0.85, partner: S && S.who === 'minh' ? 1.3 : 0.9 })[id] || 1;
-
-// ---------------------------------------------------------------- talking & gifts
-let talkingTo = null;
-function talkTo(v) {
-  talkingTo = v;
-  if (v.id === 'partner') return talkPartner();
-  const id = v.id;
-  const data = D.VILLAGERS[id];
-  const st = S.vill[id];
-  const lines = [];
-  const fest = festivalToday();
-  let after = null;
-  if (fest && !S.festGift[id]) {
-    S.festGift[id] = true;
-    const gifts = { tet: ['luxi', 1], midautumn: ['mooncake', 1], winterlights: ['che', 1], fireworks: ['coffee', 1] }[fest.id];
-    lines.push(fest.id === 'tet' ? (lang === 'vi' ? 'Chúc mừng năm mới! Lì xì cho con nè, lấy hên!' : 'Happy Lunar New Year! A red envelope for you, for luck!') : fest.id === 'midautumn' ? (lang === 'vi' ? 'Trung Thu vui vẻ! Ăn bánh với bà con nha.' : 'Happy Mid-Autumn! Have a mooncake with us.') : (lang === 'vi' ? `Hôm nay là ${tr(fest)}! Tối nay gặp ở quảng trường nha!` : `It's ${tr(fest)}! See you at the plaza tonight!`));
-    after = () => {
-      if (gifts[0] === 'luxi') {
-        const c = 100 + Math.floor(rand() * 5) * 50;
-        S.coins += c;
-        toast(`🧧 +${c} 🪙`);
-        audio.play('coin');
-        refreshHUD();
-      } else addItem(gifts[0], gifts[1]);
-    };
-  } else if (!st.talked) {
-    const pool = [...data.lines[lang], ...D.SEASON_LINES[season()][lang]];
-    if (S.weather === 'rain') pool.push(...D.RAIN_LINES[lang]);
-    lines.push(pick(pool));
-  } else {
-    lines.push(pick(data.lines[lang]));
-  }
-  if (!st.talked) {
-    st.talked = true;
-    friend(id, 10);
-  }
-  if (st.req) lines.push(`${T('wants')} ${nm(st.req.item)} ×${st.req.qty}? ${T('reward')}: 🪙 ${fmt(st.req.reward)}`);
-  const opts = [];
-  if (st.req && has(st.req.item, st.req.qty))
-    opts.push({ label: `${info(st.req.item).emoji} ${T('deliver')}`, fn: () => deliver(id) });
-  if (!st.gifted) opts.push({ label: '🎁 ' + T('gift'), fn: () => pickGift(id) });
-  opts.push({ label: T('bye'), fn: () => dialogClose() });
-  floatEmoji('💬', v.pos.x, 2.3, v.pos.y, { size: 0.5, rise: 0.3, life: 0.8 });
-  showDialog(`${data.name} · ${tr(data.role)}`, lines, opts, after, pitchOf(id));
-}
-function talkPartner() {
-  const name = villagerName('partner');
-  const lines = [pick(D.PARTNER_LINES[lang])];
-  let after = null;
-  if (!S.partner.gave && rand() < 0.6) {
-    S.partner.gave = true;
-    const g = pick(['coffee', 'banhmi', 'daisy', 'che', 'orange']);
-    lines.push(lang === 'vi' ? `Nè, cho ${S.who === 'minh' ? 'anh' : 'em'} ${nm(g)}. ♥` : `Here, I got you a ${nm(g)}. ♥`);
-    after = () => addItem(g);
-  }
-  S.partner.talked = true;
-  floatEmoji('💕', partner.pos.x, 2.4, partner.pos.y, { size: 0.6, rise: 0.6, life: 1.4 });
-  audio.play('heart');
-  showDialog('💞 ' + name, lines, [], after, pitchOf('partner'));
-}
-function friend(id, n) {
-  const st = S.vill[id];
-  const before = Math.floor(st.f / 100);
-  st.f = clamp(st.f + n, 0, 1000);
-  const after = Math.floor(st.f / 100);
-  if (after > before && after > (st.hearts || 0)) {
-    st.hearts = after;
-    const v = villagers[id];
-    if (v) floatEmoji('💖', v.pos.x, 2.5, v.pos.y, { size: 0.7, rise: 0.8, life: 1.6 });
-    audio.play('heart');
-    if (after % 2 === 0) {
-      const gift = after >= 8 ? pick(['fountain', 'koistatue', 'telescope', 'gazebo']) : after >= 4 ? pick(['bonsai', 'picnic', 'hammock', 'swing']) : pick(['redlantern', 'windchime', 'mailbox', 'parasol']);
-      S.letters.push({ from: id, text: { en: `Dear friend, I'm so glad you live here. I made you something. From ${D.VILLAGERS[id].name} ♥`, vi: `Bạn thân mến, mình rất vui vì bạn sống ở đây. Mình làm tặng bạn cái này. ${D.VILLAGERS[id].name} ♥` }, item: gift, n: 1 });
-    }
-  }
-}
-function deliver(id) {
-  const st = S.vill[id];
-  const r = st.req;
-  if (!r || !takeItem(r.item, r.qty)) return;
-  S.coins += r.reward;
-  st.req = null;
-  friend(id, 60);
-  audio.play('coin');
-  toast(`🪙 +${fmt(r.reward)}`);
-  refreshHUD();
-  dialogClose();
-  showDialog(D.VILLAGERS[id].name, [lang === 'vi' ? 'Cảm ơn nhiều lắm! Đúng thứ mình cần.' : 'Thank you so much! Exactly what I needed.'], [], null, pitchOf(id));
-}
-function pickGift(id) {
-  dialogClose();
-  openPanel('🎁 ' + T('pickGift') + ' · ' + D.VILLAGERS[id].name, [], (_, body) => {
-    const ids = Object.keys(S.inv).filter((k) => !['seed', 'special'].includes(info(k).cat));
-    if (!ids.length) body.appendChild(el('p', 'vg-empty', T('empty')));
-    const grid = el('div', 'vg-grid');
-    ids.forEach((k) => {
-      const i = info(k);
-      const b = el('button', 'vg-cell', `<span class="e">${i.emoji}</span><span class="n">${S.inv[k]}</span><span class="l">${nm(k)}</span>`);
-      b.type = 'button';
-      b.addEventListener('click', () => giveGift(id, k));
-      grid.appendChild(b);
-    });
-    body.appendChild(grid);
-  });
-}
-function giveGift(id, item) {
-  const v = D.VILLAGERS[id];
-  const st = S.vill[id];
-  if (!takeItem(item)) return;
-  st.gifted = true;
-  panel.hidden = true;
-  let pts = 20;
-  let line = lang === 'vi' ? 'Ồ, cảm ơn nha!' : 'Oh, thank you!';
-  let e = '😊';
-  if (v.loves.includes(item)) {
-    pts = 90;
-    line = lang === 'vi' ? `Trời ơi, ${nm(item)}! Mình thích cái này nhất luôn!` : `No way, ${nm(item)}! I absolutely love this!`;
-    e = '😍';
-  } else if (v.likes.includes(item)) {
-    pts = 45;
-    line = lang === 'vi' ? `${nm(item)}! Dễ thương quá, cảm ơn bạn.` : `${nm(item)}! How sweet, thank you.`;
-    e = '😄';
-  } else if (v.hates.includes(item)) {
-    pts = -15;
-    line = lang === 'vi' ? 'À… ờ… cảm ơn… chắc vậy.' : 'Oh… um… thanks… I guess.';
-    e = '😕';
-  }
-  friend(id, pts);
-  const vv = villagers[id];
-  if (vv) floatEmoji(e, vv.pos.x, 2.4, vv.pos.y, { size: 0.7, rise: 0.6, life: 1.6 });
-  showDialog(v.name, [line], [], null, pitchOf(id));
+function sayOne(text) {
+  showDialog('💭', [text]);
 }
 
 // ---------------------------------------------------------------- sleep
@@ -2835,31 +2527,23 @@ function start(state) {
   $('#vg-hud').hidden = false;
   player.mesh = makeCharacter({ who: S.who });
   scene.add(player.mesh);
-  spawnPartner();
   buildHome();
-  buildLots();
   buildFarmFence();
   ROCKS.forEach((_, i) => buildRock(i));
   rebuildDecor();
   if (!S.forage.length) spawnForage();
   rebuildForage();
-  S.residents.forEach(spawnVillager);
-  Object.keys(S.vill).forEach((id) => {
-    if (S.vill[id] && !S.vill[id].req && S.residents.includes(id) && S.day === 1 && S.year === 1 && rand() < 0.4) S.vill[id].req = makeRequest();
-  });
   applySeason();
   refreshAllTiles();
   updateTreeVisuals();
   rebuildObstacles();
-  player.pos.set(W.HOME.door.x, W.HOME.door.z + 0.6);
+  wakeUp();
   refreshHUD();
   refreshHotbar();
   if (!S.intro) {
     S.intro = true;
     setTimeout(() => {
-      const ba = villagers.batu;
-      if (ba) ba.pos.set(player.pos.x + 1.6, player.pos.y + 1.2);
-      showDialog('Bà Tư · ' + tr(D.VILLAGERS.batu.role), [T('welcome1'), T('welcome2'), T('welcome3')], [], () => save(), pitchOf('batu'));
+      showDialog('🏡 ' + T('welcomeTitle'), [T('welcome1'), T('welcome2'), T('welcome3')], [], () => save());
     }, 600);
   }
   save();
@@ -2877,6 +2561,7 @@ document.querySelectorAll('[data-who]').forEach((b) =>
 );
 document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
 $('#vg-btn-bag').addEventListener('click', () => openBag());
+$('#vg-btn-catalog').addEventListener('click', () => openCatalog());
 $('#vg-btn-journal').addEventListener('click', () => openJournal());
 $('#vg-btn-settings').addEventListener('click', () => openSettings());
 addEventListener('pagehide', () => S && save());
@@ -2926,8 +2611,7 @@ function update(dt) {
   }
   if (!paused || dialog.open) updatePlayer(paused ? 0 : dt);
   updateFishing(paused ? 0 : dt);
-  Object.values(villagers).forEach((v) => updateCharacter(v, paused && talkingTo !== v ? 0 : dt, talkingTo === v));
-  if (partner) updateCharacter(partner, paused && talkingTo !== partner ? 0 : dt, talkingTo === partner);
+  updateHouseFade(dt);
   updateBugs(paused ? 0 : dt);
   updateFades(dt);
   // tree shake animation
@@ -2990,7 +2674,7 @@ scene.add(cursor);
 function updateGhost() {
   const tg = currentTarget;
   ghost.visible = !!(tg && tg.act === 'place');
-  if (ghost.visible) ghost.position.set(tg.spot.x, W.heightAt(tg.spot.x, tg.spot.z) + 0.05, tg.spot.z);
+  if (ghost.visible) ghost.position.set(tg.spot.x, groundY(tg.spot.x, tg.spot.z) + 0.05, tg.spot.z);
   cursor.visible = !!(tg && tg.tile);
   if (cursor.visible) {
     const c = tileCenter(tg.tile.i, tg.tile.j);
@@ -3013,6 +2697,9 @@ window.__village = {
   },
   tp: (x, z) => player.pos.set(x, z),
   pos: () => [player.pos.x, player.pos.y],
+  inside: () => inside(),
+  catalog: (tab) => openCatalog(tab),
+  fade: () => houseFade,
   face: (x, z) => player.dir.set(x, z).normalize(),
   act: () => doAction(),
   target: () => findTarget(),

@@ -433,3 +433,4 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 @media (hover: hover) {
   #vg-joy { display: none; }
 }
+.vg-swatch { display: inline-block; width: 26px; height: 26px; border-radius: 8px; border: 2px solid rgba(0,0,0,.15); vertical-align: middle; }
