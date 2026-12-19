@@ -117,11 +117,66 @@ export const DECOR = {
   koistatue: { pts: 14, price: 2800, en: 'Koi Statue', vi: 'Tượng Cá Chép', emoji: '🎏' },
   snowman: { pts: 5, en: 'Snowman', vi: 'Người Tuyết', emoji: '⛄', recipe: { stone: 2, wood: 1 }, seasons: ['winter'] }
 };
+// Furniture for inside the house (indoor: true). req = cozy score needed before it shows up in the catalog.
+Object.assign(DECOR, {
+  bed: { pts: 4, price: 600, indoor: true, req: 0, size: 0.6, en: 'Cozy Bed', vi: 'Giường Êm', emoji: '🛏️' },
+  rug: { pts: 2, price: 250, indoor: true, req: 0, flat: true, en: 'Round Rug', vi: 'Thảm Tròn', emoji: '🟠' },
+  table: { pts: 2, price: 300, indoor: true, req: 0, en: 'Little Table', vi: 'Bàn Nhỏ', emoji: '🪵' },
+  chair: { pts: 1, price: 180, indoor: true, req: 0, en: 'Wooden Chair', vi: 'Ghế Gỗ', emoji: '🪑' },
+  floorlamp: { pts: 2, price: 260, indoor: true, req: 0, en: 'Floor Lamp', vi: 'Đèn Cây', emoji: '💡' },
+  plant: { pts: 2, price: 220, indoor: true, req: 0, en: 'Potted Monstera', vi: 'Chậu Trầu Bà', emoji: '🪴' },
+  bookshelf: { pts: 4, price: 700, indoor: true, req: 8, size: 0.5, en: 'Bookshelf', vi: 'Kệ Sách', emoji: '📚' },
+  sofa: { pts: 5, price: 1100, indoor: true, req: 10, size: 0.6, en: 'Comfy Sofa', vi: 'Ghế Sofa', emoji: '🛋️' },
+  kitchen: { pts: 6, price: 1500, indoor: true, req: 12, size: 0.55, en: 'Kitchen Counter', vi: 'Bếp Nấu', emoji: '🍳' },
+  fridge: { pts: 4, price: 1200, indoor: true, req: 14, size: 0.5, en: 'Retro Fridge', vi: 'Tủ Lạnh', emoji: '🧊' },
+  wardrobe: { pts: 4, price: 950, indoor: true, req: 16, size: 0.55, en: 'Wardrobe', vi: 'Tủ Quần Áo', emoji: '🚪' },
+  desk: { pts: 4, price: 800, indoor: true, req: 18, en: 'Writing Desk', vi: 'Bàn Làm Việc', emoji: '🖋️' },
+  armchair: { pts: 4, price: 850, indoor: true, req: 20, en: 'Armchair', vi: 'Ghế Bành', emoji: '💺' },
+  tv: { pts: 5, price: 1400, indoor: true, req: 25, en: 'Little TV', vi: 'Ti Vi Nhỏ', emoji: '📺' },
+  record: { pts: 6, price: 1800, indoor: true, req: 30, en: 'Record Player', vi: 'Máy Hát Đĩa', emoji: '🎶' },
+  aquarium: { pts: 10, price: 3500, indoor: true, req: 40, en: 'Aquarium', vi: 'Bể Cá', emoji: '🐠' },
+  piano: { pts: 14, price: 6000, indoor: true, req: 55, size: 0.6, en: 'Upright Piano', vi: 'Đàn Piano', emoji: '🎹' },
+  fireplace: { pts: 16, price: 8000, indoor: true, req: 70, size: 0.6, en: 'Fireplace', vi: 'Lò Sưởi', emoji: '🔥' }
+});
+// Wallpaper, floors and roof paint for the house
+export const HOME_STYLE = {
+  wall: [
+    { id: 'cream', color: 0xf6ecd6, price: 0, en: 'Cream', vi: 'Kem' },
+    { id: 'mint', color: 0xd6efe0, price: 400, en: 'Mint', vi: 'Xanh Bạc Hà' },
+    { id: 'peach', color: 0xf8d8c4, price: 400, en: 'Peach', vi: 'Đào' },
+    { id: 'sky', color: 0xd4e6f4, price: 400, en: 'Sky Blue', vi: 'Xanh Trời' },
+    { id: 'lilac', color: 0xe4d8f0, price: 600, en: 'Lilac', vi: 'Tím Nhạt' },
+    { id: 'butter', color: 0xfbefb0, price: 600, en: 'Butter', vi: 'Vàng Bơ' },
+    { id: 'sage', color: 0xc8d8b8, price: 800, en: 'Sage', vi: 'Xanh Xám' }
+  ],
+  floor: [
+    { id: 'oak', a: 0xc9a06a, b: 0xb88c58, kind: 'planks', price: 0, en: 'Oak Planks', vi: 'Sàn Gỗ Sồi' },
+    { id: 'walnut', a: 0x8a5a3a, b: 0x7a4a2e, kind: 'planks', price: 600, en: 'Walnut Planks', vi: 'Sàn Gỗ Óc Chó' },
+    { id: 'tiles', a: 0xf2ece0, b: 0xc8b8a0, kind: 'checker', price: 700, en: 'Cream Tiles', vi: 'Gạch Kem' },
+    { id: 'terracotta', a: 0xd8845a, b: 0xc4704a, kind: 'checker', price: 800, en: 'Terracotta', vi: 'Gạch Nung' },
+    { id: 'tatami', a: 0xd8d098, b: 0xc4bc84, kind: 'planks', price: 900, en: 'Woven Mat', vi: 'Chiếu Cói' },
+    { id: 'mosaic', a: 0x6ab0c8, b: 0xf2ece0, kind: 'checker', price: 1200, en: 'Blue Mosaic', vi: 'Gạch Bông Xanh' }
+  ],
+  roof: [
+    { id: 'red', color: 0xc95b45, price: 0, en: 'Brick Red', vi: 'Đỏ Gạch' },
+    { id: 'blue', color: 0x4f7fa8, price: 900, en: 'Ocean Blue', vi: 'Xanh Biển' },
+    { id: 'green', color: 0x5a8a4a, price: 900, en: 'Moss Green', vi: 'Xanh Rêu' },
+    { id: 'plum', color: 0x8a4a6a, price: 1200, en: 'Plum', vi: 'Mận Chín' },
+    { id: 'gold', color: 0xd89a3a, price: 1500, en: 'Honey', vi: 'Mật Ong' }
+  ],
+  outside: [
+    { id: 'cream', color: 0xf4e6c8, price: 0, en: 'Cream', vi: 'Kem' },
+    { id: 'white', color: 0xfaf6ee, price: 700, en: 'White', vi: 'Trắng' },
+    { id: 'pink', color: 0xf4d0d0, price: 700, en: 'Rose', vi: 'Hồng' },
+    { id: 'yellow', color: 0xf6e0a0, price: 700, en: 'Sunny', vi: 'Vàng Nắng' },
+    { id: 'blue', color: 0xcfe0ee, price: 700, en: 'Powder Blue', vi: 'Xanh Phấn' }
+  ]
+};
 export const SHOP_DECOR = ['redlantern', 'parasol', 'mailbox', 'windchime', 'bonsai', 'picnic', 'hammock', 'swing', 'telescope', 'fountain', 'gazebo', 'koistatue'];
 
 // Endless goals sold at the shop. cost(level) grows every time.
 export const UPGRADES = {
-  house: { max: 6, en: 'Expand House', vi: 'Nâng Cấp Nhà', emoji: '🏡', cost: (l) => ({ coins: [3000, 9000, 22000, 50000, 110000][l], wood: [40, 80, 150, 250, 400][l], stone: [0, 40, 100, 200, 350][l] }) },
+  house: { max: 5, en: 'Expand House', vi: 'Nâng Cấp Nhà', emoji: '🏡', cost: (l) => ({ coins: [3000, 9000, 22000, 50000, 110000][l], wood: [40, 80, 150, 250, 400][l], stone: [0, 40, 100, 200, 350][l] }) },
   farm: { max: 5, en: 'Bigger Farm', vi: 'Mở Rộng Ruộng', emoji: '🌾', cost: (l) => ({ coins: [1500, 4000, 9000, 18000, 36000][l], wood: [10, 20, 40, 60, 90][l] }) },
   can: { max: 3, en: 'Watering Can', vi: 'Bình Tưới', emoji: '🚿', cost: (l) => ({ coins: [1200, 5000, 15000][l], copper: [5, 15, 30][l] }) },
   axe: { max: 3, en: 'Sharper Axe', vi: 'Rìu Bén Hơn', emoji: '🪓', cost: (l) => ({ coins: [900, 4000, 12000][l], copper: [5, 12, 25][l] }) },
@@ -231,7 +286,7 @@ export const FESTIVALS = [
 // UI strings
 export const UI = {
   title: { en: 'Little Lotus Village', vi: 'Làng Sen Nhỏ' },
-  tagline: { en: 'An endless cozy life of farming, fishing and friends.', vi: 'Cuộc sống thong thả: trồng trọt, câu cá và bạn bè.' },
+  tagline: { en: 'A cozy little home and garden that never ends.', vi: 'Một căn nhà nhỏ ấm cúng và khu vườn không bao giờ kết thúc.' },
   playAs: { en: 'Who are you?', vi: 'Bạn là ai?' },
   continue: { en: 'Continue', vi: 'Chơi tiếp' },
   newGame: { en: 'New life', vi: 'Bắt đầu mới' },
@@ -291,11 +346,26 @@ export const UI = {
   catchIt: { en: 'Bite!', vi: 'Cắn câu!' },
   gotAway: { en: 'It got away…', vi: 'Sổng mất rồi…' },
   bugFled: { en: 'It flew away… sneak up slower!', vi: 'Bay mất rồi… rón rén hơn nhé!' },
-  welcome1: { en: 'Welcome to Little Lotus Village! This little farm is yours now.', vi: 'Chào mừng đến Làng Sen Nhỏ! Mảnh vườn nhỏ này giờ là của con.' },
-  welcome2: { en: 'Here are some bok choy seeds and a few coins. Walk up to the soil and press the action button to dig, plant and water.', vi: 'Đây là ít hạt cải thìa và chút tiền. Đi tới chỗ đất rồi bấm nút hành động để xới, gieo và tưới.' },
-  welcome3: { en: 'Sleep in your house to end the day. Crops grow overnight if they were watered. Have fun, and come say hi!', vi: 'Vào nhà ngủ để qua ngày mới. Cây được tưới sẽ lớn qua đêm. Chơi vui nha, nhớ ghé chào bà!' },
+  welcome1: { en: 'This little cottage and its garden are all yours. Walk right in through the door any time.', vi: 'Căn nhà nhỏ và khu vườn này là của bạn. Cứ đi thẳng qua cửa mà vào nhà nhé.' },
+  welcome2: { en: 'There are seeds in your bag. Walk up to the soil and press the action button to dig, plant and water. Sell your harvest in the shipping box.', vi: 'Trong túi có sẵn hạt giống. Đi tới chỗ đất rồi bấm nút hành động để xới, gieo và tưới. Bỏ nông sản vào thùng bán hàng để bán.' },
+  welcome3: { en: 'Open the catalog 🛒 any time for furniture, wallpaper and seeds. Sleep in your bed to start a new day.', vi: 'Mở danh mục 🛒 bất cứ lúc nào để mua nội thất, giấy dán tường và hạt giống. Lên giường ngủ để sang ngày mới.' },
   controls: { en: 'Move: WASD / arrows / joystick · Action: Space or E · Run: Shift · Bag: B · Journal: J', vi: 'Di chuyển: WASD / mũi tên / cần điều khiển · Hành động: Space hoặc E · Chạy: Shift · Túi: B · Sổ tay: J' },
-  hand: { en: 'Hands', vi: 'Tay không' }
+  hand: { en: 'Hands', vi: 'Tay không' },
+  catalog: { en: 'Catalog', vi: 'Danh Mục' },
+  seeds: { en: 'Seeds', vi: 'Hạt giống' },
+  furniture: { en: 'Furniture', vi: 'Nội thất' },
+  gardenTab: { en: 'Garden', vi: 'Sân vườn' },
+  homeTab: { en: 'Home', vi: 'Nhà' },
+  food: { en: 'Pantry', vi: 'Đồ ăn' },
+  cozy: { en: 'Cozy score', vi: 'Điểm ấm cúng' },
+  unlockAt: { en: 'Unlocks at', vi: 'Mở khi đạt' },
+  wallpaper: { en: 'Wallpaper', vi: 'Giấy dán tường' },
+  flooring: { en: 'Flooring', vi: 'Sàn nhà' },
+  roofPaint: { en: 'Roof', vi: 'Mái nhà' },
+  wallPaint: { en: 'Outside walls', vi: 'Tường ngoài' },
+  using: { en: 'Using', vi: 'Đang dùng' },
+  use: { en: 'Use', vi: 'Dùng' },
+  welcomeTitle: { en: 'Welcome home', vi: 'Chào mừng về nhà' }
 };
 
 // Action labels shown on the action button / prompt

@@ -3,7 +3,7 @@
  * (trees, rocks, crops, decor, bugs, tools). Pure building code, no game rules.
  */
 import { THREE, toonify } from './engine-3d.js?v=27';
-import { CROPS, BUGS } from './village-data.js?v=1';
+import { CROPS, BUGS } from './village-data.js?v=2';
 
 // ---------------------------------------------------------------- materials
 let _grad = null;
@@ -73,14 +73,27 @@ export function rng(seed) {
 // ---------------------------------------------------------------- layout
 export const WL = -0.3; // water level
 export const ISLAND = { cx: 0, cz: 4 };
-export const HOME = { x: -16, z: -16, door: { x: -16, z: -12.6 } };
+export const HOME = { x: -14, back: -25, door: { x: -14, z: -19 } };
+/** Inside size of the house for an upgrade level (it grows toward the garden). */
+export function houseDims(level) {
+  const l = Math.max(0, Math.min(5, level));
+  return { w: [8, 10, 10, 12, 12, 14][l], d: [6, 6, 7, 7, 8, 9][l] };
+}
+export function houseRect(level) {
+  const { w, d } = houseDims(level);
+  return { x0: HOME.x - w / 2, x1: HOME.x + w / 2, z0: HOME.back, z1: HOME.back + d, w, d };
+}
+export function inHouse(x, z, level, pad = 0) {
+  const r = houseRect(level);
+  return x > r.x0 + pad && x < r.x1 - pad && z > r.z0 + pad && z < r.z1 - pad;
+}
 export const FARM = { x0: -23, z0: -9, w: 14, baseRows: 8 };
 export const SHOP = { x: 12, z: -11, door: { x: 12, z: -7.9 } };
 export const CAFE = { x: 23, z: -11, door: { x: 23, z: -8.3 } };
 export const BOARD = { x: 17.5, z: -3.6 };
-export const BIN = { x: -10.6, z: -12.2 };
-export const BENCH = { x: -22, z: -12.4 };
-export const MAILBOX = { x: -12.8, z: -11.6 };
+export const BIN = { x: -5.4, z: -13.2 };
+export const BENCH = { x: -23, z: -13.4 };
+export const MAILBOX = { x: -11.2, z: -13.0 };
 export const PLAZA = { x: 17.5, z: 2.5 };
 export const LOTS = [
   { x: 2, z: -24 },
@@ -186,15 +199,12 @@ export function walkable(x, z) {
 
 // Dirt paths between the places people walk
 export const PATHS = [
-  [[HOME.door.x, HOME.door.z], [-16, -10.5], [-8, -10.5], [2, -6], [12, -6], [23, -6]],
-  [[12, -6], [17.5, -1], [17.5, 6], [16, 18], [12, 30], [10, 46], [10, 53]],
+  [[HOME.x, -15], [HOME.x, -11], [-4, -11], [6, -6], [14, 2], [17.5, 6], [16, 18], [12, 30], [10, 46], [10, 53]],
   [[17.5, 6], [24, 11], [26, 12.5]],
-  [[-8, -10.5], [-14, -20], [-25, -20], [BRIDGES[0].x + 5, -20]],
+  [[-4, -11], [-8, -20], [-25, -20], [BRIDGES[0].x + 5, -20]],
   [[BRIDGES[0].x - 5, -20], [-48, -16], [-48, 4]],
-  [[2, -6], [2, -18], [15, -20], [29, -18]],
-  [[23, -6], [34, -4], [36, 6]],
-  [[17.5, 6], [6, 9], [-2, 21], [-10, 22], [BRIDGES[1].x + 5, 24]],
-  [[2, -18], [-2, -30]]
+  [[6, -6], [6, -18], [2, -30]],
+  [[17.5, 6], [6, 9], [-2, 21], [-10, 22], [BRIDGES[1].x + 5, 24]]
 ];
 export function pathD(x, z) {
   let d = 1e9;
@@ -427,10 +437,9 @@ export function nearBuilding(x, z, pad = 0) {
   return null;
 }
 [
-  { x: HOME.x, z: HOME.z, w: 9, d: 8 },
-  { x: SHOP.x, z: SHOP.z, w: 8, d: 7 },
-  { x: CAFE.x, z: CAFE.z, w: 7, d: 6 },
-  ...LOTS.map((l) => ({ x: l.x, z: l.z, w: 6, d: 6 }))
+  { x: HOME.x, z: HOME.back + 5, w: 16, d: 11 },
+  { x: BIN.x, z: BIN.z, w: 1.6, d: 1.2 },
+  { x: BENCH.x, z: BENCH.z, w: 2, d: 1.2 }
 ].forEach((b) => BUILDINGS.push(b));
 
 // ---------------------------------------------------------------- buildings
@@ -446,64 +455,170 @@ function windowPane(w, h, x, y, z, rotY = 0) {
   return g;
 }
 
-/** The player's house. level 0..5 grows it. */
+// Floor texture (planks or tiles), redrawn when the floor style changes
+const _floorCanvas = document.createElement('canvas');
+_floorCanvas.width = _floorCanvas.height = 256;
+export const floorTex = new THREE.CanvasTexture(_floorCanvas);
+floorTex.colorSpace = THREE.SRGBColorSpace;
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+export function paintFloor(style) {
+  const g = _floorCanvas.getContext('2d');
+  if (style.kind === 'checker') {
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 4; j++) {
+        g.fillStyle = hex((i + j) % 2 ? style.b : style.a);
+        g.fillRect(i * 64, j * 64, 64, 64);
+      }
+    g.strokeStyle = 'rgba(0,0,0,0.12)';
+    g.lineWidth = 2;
+    for (let i = 0; i <= 4; i++) {
+      g.beginPath();
+      g.moveTo(i * 64, 0);
+      g.lineTo(i * 64, 256);
+      g.moveTo(0, i * 64);
+      g.lineTo(256, i * 64);
+      g.stroke();
+    }
+  } else {
+    for (let j = 0; j < 8; j++) {
+      g.fillStyle = hex(j % 2 ? style.b : style.a);
+      g.fillRect(0, j * 32, 256, 32);
+      g.fillStyle = 'rgba(0,0,0,0.14)';
+      g.fillRect(0, j * 32, 256, 2);
+      const off = (j * 97) % 256;
+      g.fillRect(off, j * 32, 2, 32);
+      g.fillRect((off + 128) % 256, j * 32, 2, 32);
+    }
+  }
+  floorTex.needsUpdate = true;
+}
+// Shared, recolourable house materials
+export const houseMats = {
+  wallpaper: M(0xf6ecd6, { unique: true }),
+  outside: M(0xf4e6c8, { unique: true }),
+  roof: M(0xc95b45, { unique: true })
+};
+
+/**
+ * The player's house: a real walk-in shell (floor, four walls with a doorway, roof).
+ * level 0..5 makes it bigger. The roof and the front wall are in userData.fadeGroups so the
+ * game can lift them away while you're inside.
+ */
 export function makeHome(level = 0) {
+  const { w, d } = houseDims(level);
   const g = new THREE.Group();
-  const w = 5 + Math.min(level, 3) * 0.9;
-  const d = 4.2 + Math.min(level, 3) * 0.5;
-  const wallH = 2.4;
-  const walls = [0xf4e6c8, 0xf6dfc0, 0xf2e2d0, 0xeadccc, 0xf8ecd8, 0xfff3e6][level];
-  const roofC = [0xc95b45, 0xb84f3c, 0x3f6f8f, 0x5a7a4a, 0x8a4a6a, 0xc78a3a][level];
-  g.add(box(w + 0.4, 0.3, d + 0.4, 0xb9a58a, 0, 0.15, 0));
-  g.add(box(w, wallH, d, walls, 0, 0.3 + wallH / 2, 0));
-  const rf = roof(w, d, 1.7 + level * 0.12, roofC);
-  rf.position.y = 0.3 + wallH;
-  g.add(rf);
-  // door + step
-  g.add(box(0.95, 1.7, 0.12, 0x8a5a3a, 0, 1.15, d / 2 + 0.02));
-  g.add(sph(0.06, 0xf2c94a, 0.3, 1.15, d / 2 + 0.1));
-  g.add(box(1.5, 0.15, 0.7, 0xb9a58a, 0, 0.08, d / 2 + 0.45));
-  g.add(windowPane(0.8, 0.7, -w / 2 + 1.0, 1.6, d / 2 + 0.03));
-  g.add(windowPane(0.8, 0.7, w / 2 - 1.0, 1.6, d / 2 + 0.03));
-  // chimney
-  g.add(box(0.5, 1.4, 0.5, 0xa86a52, w / 4, 0.3 + wallH + 1.1, -0.4));
-  if (level >= 1) {
-    // porch roof with posts
-    const porch = box(w * 0.7, 0.12, 1.2, roofC, 0, 2.5, d / 2 + 0.6);
-    g.add(porch);
-    [-1, 1].forEach((s) => g.add(cyl(0.07, 0.07, 2.2, 0xf7efe0, s * w * 0.33, 1.3, d / 2 + 1.1)));
-  }
+  const H = 2.6;
+  const T = 0.16;
+  const DW = 1.7;
+  const fade = [];
+  const roofG = new THREE.Group();
+  const frontG = new THREE.Group();
+  // foundation + floor
+  const base = box(w + T * 2 + 0.3, 0.12, d + T * 2 + 0.3, 0xb9a58a, 0, 0.03, 0);
+  base.userData.noOutline = true;
+  g.add(base);
+  const floorMat = new THREE.MeshToonMaterial({ map: floorTex, gradientMap: grad() });
+  floorMat.userData.cozy = true;
+  floorTex.repeat.set(w / 2, d / 2);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), floorMat);
+  floor.position.y = 0.1;
+  floor.receiveShadow = true;
+  floor.userData.noOutline = true;
+  g.add(floor);
+  // a wall = painted outside + wallpaper inside
+  const fadeOut = () => {
+    const m = houseMats.outside.clone();
+    m.userData.cozy = true;
+    return m;
+  };
+  const wall = (len, x, z, along, parent, outSign, h = H, y = 0.12 + h / 2, mats = null) => {
+    const outside = new THREE.Mesh(along ? new THREE.BoxGeometry(len, h, T) : new THREE.BoxGeometry(T, h, len), mats ? mats.out : houseMats.outside);
+    outside.position.set(x, y, z);
+    outside.castShadow = outside.receiveShadow = true;
+    parent.add(outside);
+    const inner = new THREE.Mesh(along ? new THREE.BoxGeometry(len - 0.02, h - 0.02, 0.03) : new THREE.BoxGeometry(0.03, h - 0.02, len - 0.02), mats ? mats.inn : houseMats.wallpaper);
+    inner.position.set(x - (along ? 0 : outSign * (T / 2 + 0.016)), y, z - (along ? outSign * (T / 2 + 0.016) : 0));
+    inner.receiveShadow = true;
+    inner.userData.noOutline = true;
+    parent.add(inner);
+    // skirting board inside
+    const skirt = new THREE.Mesh(along ? new THREE.BoxGeometry(len - 0.04, 0.14, 0.05) : new THREE.BoxGeometry(0.05, 0.14, len - 0.04), M(0xe8dcc4));
+    skirt.position.set(inner.position.x - (along ? 0 : outSign * 0.03), 0.19, inner.position.z - (along ? outSign * 0.03 : 0));
+    skirt.userData.noOutline = true;
+    parent.add(skirt);
+    return outside;
+  };
+  wall(w + T * 2, 0, -d / 2 - T / 2, true, g, -1);
+  wall(d, -w / 2 - T / 2, 0, false, g, -1);
+  wall(d, w / 2 + T / 2, 0, false, g, 1);
+  // front wall with a doorway (fades when you're inside)
+  const fOut = fadeOut();
+  const fIn = houseMats.wallpaper.clone();
+  fIn.userData.cozy = true;
+  const fm = { out: fOut, inn: fIn };
+  const seg = (w + T * 2 - DW) / 2;
+  wall(seg, -(DW / 2 + seg / 2), d / 2 + T / 2, true, frontG, 1, H, undefined, fm);
+  wall(seg, DW / 2 + seg / 2, d / 2 + T / 2, true, frontG, 1, H, undefined, fm);
+  wall(DW, 0, d / 2 + T / 2, true, frontG, 1, H - 2.1, 0.12 + 2.1 + (H - 2.1) / 2, fm);
+  fade.push(fOut, fIn);
+  // door frame and an open door
+  const frameM = M(0x8a5a3a, { unique: true });
+  fade.push(frameM);
+  [-1, 1].forEach((sd) => {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.1, T + 0.06), frameM);
+    post.position.set(sd * (DW / 2), 0.12 + 1.05, d / 2 + T / 2);
+    frontG.add(post);
+  });
+  // windows: on the side walls, back wall and front wall
+  const glassBoth = (len, x, z, along, parent, mats) => {
+    const wd = 0.9;
+    const frame = new THREE.Mesh(along ? new THREE.BoxGeometry(wd + 0.14, 0.94, T + 0.05) : new THREE.BoxGeometry(T + 0.05, 0.94, wd + 0.14), mats ? mats.frame : M(0xf7efe0));
+    frame.position.set(x, 1.45, z);
+    parent.add(frame);
+    const glass = new THREE.Mesh(along ? new THREE.BoxGeometry(wd, 0.8, T + 0.08) : new THREE.BoxGeometry(T + 0.08, 0.8, wd), mats ? mats.glass : M(0x8fc7d8, { unique: true }));
+    glass.position.set(x, 1.45, z);
+    glass.userData.window = true;
+    parent.add(glass);
+  };
+  for (let x = -w / 2 + 1.6; x <= w / 2 - 1.5; x += 3.2) glassBoth(0, x, -d / 2 - T / 2, true, g);
+  [-1, 1].forEach((sd) => glassBoth(0, sd * (w / 2 + T / 2), 0, false, g));
+  const fwFrame = M(0xf7efe0, { unique: true });
+  const fwGlass = M(0x8fc7d8, { unique: true });
+  fade.push(fwFrame, fwGlass);
+  [-1, 1].forEach((sd) => glassBoth(0, sd * (DW / 2 + seg / 2), d / 2 + T / 2, true, frontG, { frame: fwFrame, glass: fwGlass }));
+  // roof (fades when you're inside)
+  const rm = houseMats.roof.clone();
+  rm.userData.cozy = true;
+  fade.push(rm);
+  const rf = roof(w + T * 2, d + T * 2, 1.6 + w * 0.08, 0, 0.45);
+  rf.material = rm;
+  rf.position.y = 0.12 + H;
+  roofG.add(rf);
+  const ch = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, 0.5), rm);
+  ch.position.set(w / 4, 0.12 + H + 1.0, -d / 5);
+  roofG.add(ch);
+  // ceiling beam (hidden with the roof)
+  // flower boxes and a porch light by the door (outside, stay visible)
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), M(0xfff2c0, { unique: true }));
+  lamp.position.set(DW / 2 + 0.35, 2.15, d / 2 + T + 0.1);
+  lamp.userData.lamp = true;
+  g.add(lamp);
+  const mat = box(1.3, 0.03, 0.7, 0xc96a4a, 0, 0.05, d / 2 + T + 0.45);
+  mat.userData.noOutline = true;
+  g.add(mat);
   if (level >= 2) {
-    // a second storey
-    const up = box(w * 0.6, 1.5, d * 0.6, walls, -w * 0.12, 0.3 + wallH + 0.75, 0);
-    g.add(up);
-    const rf2 = roof(w * 0.6, d * 0.6, 1.2, roofC, 0.25);
-    rf2.position.set(-w * 0.12, 0.3 + wallH + 1.5, 0);
-    g.add(rf2);
-    g.add(windowPane(0.6, 0.55, -w * 0.12, 0.3 + wallH + 0.8, d * 0.3 + 0.03));
-  }
-  if (level >= 3) {
-    // flower boxes
-    [-1, 1].forEach((s) => {
-      g.add(box(0.95, 0.22, 0.3, 0x8a5a3a, s * (w / 2 - 1.0), 1.15, d / 2 + 0.2));
-      for (let k = -1; k <= 1; k++) g.add(sph(0.12, [0xf58fb0, 0xffd34a, 0xff8a5c][k + 1], s * (w / 2 - 1.0) + k * 0.3, 1.35, d / 2 + 0.22, 8, 6));
+    [-1, 1].forEach((sd) => {
+      const x = sd * (DW / 2 + seg / 2);
+      g.add(box(1.0, 0.2, 0.28, 0x8a5a3a, x, 0.95, d / 2 + T + 0.12));
+      for (let k = -1; k <= 1; k++) g.add(sph(0.11, [0xf58fb0, 0xffd34a, 0xff8a5c][k + 1], x + k * 0.3, 1.12, d / 2 + T + 0.14, 8, 6));
     });
   }
-  if (level >= 4) {
-    // a little side wing
-    g.add(box(2.2, 2.0, 2.6, walls, w / 2 + 1.0, 1.3, 0.3));
-    const rf3 = roof(2.2, 2.6, 1.0, roofC, 0.2);
-    rf3.position.set(w / 2 + 1.0, 2.3, 0.3);
-    g.add(rf3);
-    g.add(windowPane(0.6, 0.6, w / 2 + 1.0, 1.5, 1.63));
-  }
-  if (level >= 5) {
-    // a weathervane and garden arch
-    g.add(cyl(0.03, 0.03, 0.9, 0x3a3a3a, 0, 0.3 + wallH + 1.7 + level * 0.12 + 0.4, 0));
-    g.add(cone(0.12, 0.5, 0xf2c94a, 0, 0.3 + wallH + 2.6 + level * 0.12, 0));
-  }
-  g.userData.size = { w: w + (level >= 4 ? 2.2 : 0), d };
+  g.add(roofG, frontG);
   toonify(g);
+  // outlines on fading parts must hide with them
+  [roofG, frontG].forEach((pg) => pg.traverse((o) => o.isMesh && (o.userData.fades = true)));
+  g.userData = { fade, roofG, frontG, w, d, H, T, DW };
   return g;
 }
 
@@ -1162,6 +1277,158 @@ export function makeDecor(id) {
       g.add(sph(0.22, 0xffffff, 0, 1.5, 0, 12, 10));
       g.add(cone(0.05, 0.25, 0xf08a2c, 0, 1.5, 0.3, 6).rotateX(Math.PI / 2));
       g.add(cyl(0.2, 0.2, 0.25, 0x2a2a2a, 0, 1.75, 0, 10));
+      break;
+    // ---------- furniture (faces +z)
+    case 'bed':
+      g.add(box(1.0, 0.3, 1.9, 0x9a6a44, 0, 0.25, -0.45));
+      g.add(box(0.94, 0.16, 1.8, 0xfaf6ee, 0, 0.46, -0.45));
+      g.add(box(0.96, 0.08, 1.2, 0x7fb0d8, 0, 0.56, -0.15));
+      g.add(box(0.7, 0.14, 0.35, 0xffffff, 0, 0.6, -1.15));
+      g.add(box(1.0, 0.8, 0.12, 0x9a6a44, 0, 0.5, -1.4));
+      break;
+    case 'rug': {
+      const r = cyl(0.95, 0.95, 0.02, 0xe08a5a, 0, 0.13, 0, 24);
+      r.userData.noOutline = true;
+      g.add(r);
+      const r2 = cyl(0.65, 0.65, 0.025, 0xf6d8a0, 0, 0.135, 0, 24);
+      r2.userData.noOutline = true;
+      g.add(r2);
+      break;
+    }
+    case 'table':
+      g.add(cyl(0.5, 0.5, 0.06, 0xc9a06a, 0, 0.72, 0, 16));
+      g.add(cyl(0.06, 0.08, 0.6, 0x8a5a3a, 0, 0.4, 0, 8));
+      g.add(cyl(0.28, 0.3, 0.05, 0x8a5a3a, 0, 0.12, 0, 12));
+      g.add(cyl(0.08, 0.06, 0.16, 0xf7efe0, 0.15, 0.83, 0.1, 8));
+      g.add(sph(0.09, 0xf58fb0, 0.15, 0.95, 0.1, 8, 6));
+      break;
+    case 'chair':
+      g.add(box(0.5, 0.06, 0.5, 0xc9a06a, 0, 0.48, 0));
+      [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]].forEach(([x, z]) => g.add(box(0.06, 0.46, 0.06, 0x8a5a3a, x, 0.24, z)));
+      g.add(box(0.5, 0.5, 0.06, 0xc9a06a, 0, 0.76, -0.22));
+      break;
+    case 'floorlamp':
+      g.add(cyl(0.2, 0.22, 0.05, 0x5a4a3a, 0, 0.13, 0, 12));
+      g.add(cyl(0.025, 0.025, 1.4, 0x5a4a3a, 0, 0.8, 0, 6));
+      g.add(cyl(0.18, 0.28, 0.32, M(0xfff0c8, { unique: true }), 0, 1.55, 0, 14));
+      g.add(lampBulb(1.45));
+      break;
+    case 'plant':
+      g.add(cyl(0.2, 0.15, 0.35, 0xe8dcc4, 0, 0.27, 0, 12));
+      for (let i = 0; i < 6; i++) {
+        const l = sph(0.2, 0x3f8f4a, Math.cos(i) * 0.18, 0.6 + (i % 3) * 0.16, Math.sin(i) * 0.18, 8, 6);
+        l.scale.set(1, 0.3, 1.4);
+        l.rotation.y = i;
+        g.add(l);
+      }
+      break;
+    case 'bookshelf':
+      g.add(box(1.2, 1.8, 0.4, 0x9a6a44, 0, 1.0, -0.25));
+      for (let r = 0; r < 4; r++) {
+        g.add(box(1.1, 0.04, 0.36, 0x7a4a2e, 0, 0.3 + r * 0.42, -0.22));
+        for (let k = 0; k < 7; k++) {
+          const b = box(0.1, 0.28 + ((k * 7 + r) % 3) * 0.04, 0.26, [0xc95b45, 0x4f7fa8, 0xf2c94a, 0x5a8a4a, 0xe8dcc4][(k + r) % 5], -0.42 + k * 0.14, 0.47 + r * 0.42, -0.2);
+          b.userData.noOutline = true;
+          g.add(b);
+        }
+      }
+      break;
+    case 'sofa':
+      g.add(box(1.8, 0.4, 0.8, 0x6a9ac8, 0, 0.32, 0));
+      g.add(box(1.8, 0.55, 0.22, 0x6a9ac8, 0, 0.7, -0.32));
+      [-1, 1].forEach((sd) => g.add(box(0.22, 0.6, 0.8, 0x5a8ab8, sd * 0.92, 0.42, 0)));
+      [-0.42, 0.42].forEach((x) => g.add(box(0.8, 0.14, 0.62, 0x7fb0d8, x, 0.58, 0.06)));
+      g.add(box(0.36, 0.3, 0.1, 0xf2c94a, -0.6, 0.78, -0.18));
+      break;
+    case 'kitchen':
+      g.add(box(1.8, 0.9, 0.65, 0xf2ece0, 0, 0.55, -0.15));
+      g.add(box(1.86, 0.06, 0.7, 0x8a6a4a, 0, 1.02, -0.15));
+      [-0.5, 0.5].forEach((x) => g.add(cyl(0.16, 0.16, 0.03, 0x3a3a3a, x - 0.2, 1.06, -0.15, 12)));
+      g.add(cyl(0.14, 0.12, 0.14, 0xc95b45, 0.3, 1.13, -0.15, 12));
+      g.add(box(0.5, 0.03, 0.4, 0xbfd8e0, 0.55, 1.05, -0.15));
+      for (let i = 0; i < 3; i++) g.add(box(0.5, 0.7, 0.02, 0xe8dcc4, -0.6 + i * 0.6, 0.5, 0.18));
+      break;
+    case 'fridge':
+      g.add(box(0.8, 1.7, 0.7, 0x9ad0c0, 0, 0.95, -0.1));
+      g.add(box(0.05, 0.4, 0.06, 0xe8e8e8, 0.3, 1.3, 0.27));
+      g.add(box(0.05, 0.3, 0.06, 0xe8e8e8, 0.3, 0.6, 0.27));
+      g.add(box(0.78, 0.02, 0.02, 0x7ab0a0, 0, 1.05, 0.26));
+      break;
+    case 'wardrobe':
+      g.add(box(1.2, 1.9, 0.6, 0xb88c58, 0, 1.05, -0.15));
+      g.add(box(0.02, 1.7, 0.02, 0x7a4a2e, 0, 1.05, 0.16));
+      [-0.08, 0.08].forEach((x) => g.add(sph(0.04, 0xf2c94a, x, 1.1, 0.17, 6, 4)));
+      break;
+    case 'desk':
+      g.add(box(1.3, 0.06, 0.6, 0xc9a06a, 0, 0.76, -0.1));
+      [[-0.6, -0.35], [0.6, -0.35], [-0.6, 0.15], [0.6, 0.15]].forEach(([x, z]) => g.add(box(0.06, 0.72, 0.06, 0x8a5a3a, x, 0.4, z)));
+      g.add(box(0.4, 0.04, 0.3, 0xfaf6ee, -0.2, 0.81, -0.05));
+      g.add(cyl(0.12, 0.14, 0.03, 0x3a5a7a, 0.4, 0.8, -0.2, 10));
+      g.add(cyl(0.02, 0.02, 0.35, 0x3a5a7a, 0.4, 0.98, -0.2, 5));
+      g.add(cone(0.12, 0.15, 0xf2c94a, 0.4, 1.18, -0.15, 10));
+      break;
+    case 'armchair':
+      g.add(box(0.9, 0.38, 0.8, 0xd88a6a, 0, 0.3, 0));
+      g.add(box(0.9, 0.6, 0.2, 0xd88a6a, 0, 0.7, -0.32));
+      [-1, 1].forEach((sd) => g.add(box(0.18, 0.55, 0.8, 0xc87a5a, sd * 0.45, 0.42, 0)));
+      g.add(box(0.6, 0.12, 0.55, 0xf2c0a0, 0, 0.55, 0.06));
+      break;
+    case 'tv':
+      g.add(box(1.1, 0.5, 0.45, 0x9a6a44, 0, 0.35, -0.1));
+      g.add(box(0.8, 0.55, 0.12, 0x3a3a3a, 0, 0.9, -0.15));
+      {
+        const sc = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 0.02), M(0x6ab0e0, { unique: true }));
+        sc.position.set(0, 0.9, -0.08);
+        sc.userData.lamp = true;
+        glows.push(sc);
+        g.add(sc);
+      }
+      break;
+    case 'record':
+      g.add(box(0.8, 0.6, 0.5, 0x9a6a44, 0, 0.4, 0));
+      g.add(box(0.6, 0.06, 0.45, 0x5a4a3a, 0, 0.73, 0));
+      g.add(cyl(0.18, 0.18, 0.02, 0x1a1a1a, -0.05, 0.77, 0, 16));
+      g.add(cyl(0.05, 0.05, 0.022, 0xe2543f, -0.05, 0.78, 0, 10));
+      {
+        const horn = cone(0.2, 0.4, 0xf2c94a, 0.2, 1.0, -0.1, 12);
+        horn.rotation.z = 0.8;
+        g.add(horn);
+      }
+      break;
+    case 'aquarium':
+      g.add(box(1.3, 0.6, 0.55, 0x5a4a3a, 0, 0.42, -0.1));
+      {
+        const tank = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 0.5), M(0x7ac8e0, { mat: { transparent: true, opacity: 0.55 } }));
+        tank.position.set(0, 1.08, -0.1);
+        tank.userData.noOutline = true;
+        g.add(tank);
+        [[0xf28a3a, -0.3], [0xf2c94a, 0.1], [0xe2543f, 0.35]].forEach(([c, x], i) => {
+          const f = sph(0.07, c, x, 0.95 + i * 0.12, -0.1, 8, 6);
+          f.scale.set(1.6, 1, 0.6);
+          f.userData.fish = i;
+          g.add(f);
+        });
+        g.add(box(1.16, 0.08, 0.46, 0xe8d8b0, 0, 0.77, -0.1));
+      }
+      break;
+    case 'piano':
+      g.add(box(1.5, 1.3, 0.55, 0x3a2a2a, 0, 0.75, -0.2));
+      g.add(box(1.4, 0.06, 0.3, 0xfaf6ee, 0, 0.82, 0.18));
+      for (let k = 0; k < 9; k++) g.add(box(0.05, 0.04, 0.16, 0x1a1a1a, -0.6 + k * 0.15, 0.86, 0.12));
+      g.add(box(1.0, 0.06, 0.45, 0x3a2a2a, 0, 0.45, 0.5));
+      break;
+    case 'fireplace':
+      g.add(box(1.6, 1.3, 0.5, 0xc87a5a, 0, 0.75, -0.25));
+      g.add(box(1.8, 0.1, 0.62, 0xf2ece0, 0, 1.43, -0.22));
+      g.add(box(0.9, 0.7, 0.1, 0x2a1a1a, 0, 0.55, 0.0));
+      {
+        const fire = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 8), glowMat(0xff8a2a, 2.2));
+        fire.position.set(0, 0.42, 0.04);
+        fire.userData.flame = true;
+        glows.push(fire);
+        g.add(fire);
+      }
+      g.add(box(0.5, 0.25, 0.04, 0xf2c94a, 0, 1.7, -0.4));
       break;
     default:
       g.add(box(0.6, 0.6, 0.6, 0xf2c94a, 0, 0.3, 0));
