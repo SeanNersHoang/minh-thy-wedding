@@ -1,0 +1,1461 @@
+// HomelessWilliams — Main Application Controller
+// Strictly uses safe DOM creation APIs (createElement / textContent / replaceChildren).
+
+import {
+  ROOM_TYPES,
+  FLOOR_MATERIALS,
+  DOOR_TYPES,
+  WINDOW_TYPES,
+  FURNITURE_CATEGORIES,
+  FURNITURE_CATALOG,
+  FURNITURE_BY_ID,
+} from './catalog.js';
+import { createOriginalHousePlan, clonePlan } from './house-data.js';
+import { applyAutoFillToRoom, applyAutoFillWholeHouse } from './autofill.js';
+import { getRankedProposals, buildProposalWithBonus } from './advisor.js';
+import { Editor2D } from './editor2d.js';
+import { Render3D } from './render3d.js';
+
+const STORAGE_KEY_ACTIVE = 'homelesswilliams_active_v1';
+const STORAGE_KEY_SLOTS = 'homelesswilliams_slots_v1';
+
+// Helper to build DOM nodes safely
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'className') node.className = v;
+    else if (k === 'text') node.textContent = String(v);
+    else if (k.startsWith('on') && typeof v === 'function') {
+      node.addEventListener(k.slice(2).toLowerCase(), v);
+    } else if (k === 'dataset') {
+      for (const [dk, dv] of Object.entries(v)) node.dataset[dk] = String(dv);
+    } else {
+      node.setAttribute(k, v === true ? '' : String(v));
+    }
+  }
+  for (const child of Array.isArray(children) ? children : [children]) {
+    if (child == null || child === false) continue;
+    node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+  }
+  return node;
+}
+
+let uidCounter = 1;
+function uid(prefix) {
+  uidCounter += 1;
+  return `${prefix}_${Date.now().toString(36)}_${uidCounter}`;
+}
+
+function validatePlanShape(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  if (!Array.isArray(obj.rooms) || !Array.isArray(obj.walls)) return false;
+  if (!Array.isArray(obj.doors) || !Array.isArray(obj.windows) || !Array.isArray(obj.furniture)) return false;
+  return obj.rooms.every(
+    (r) =>
+      r &&
+      typeof r.id === 'string' &&
+      typeof r.name === 'string' &&
+      Number.isFinite(r.x) &&
+      Number.isFinite(r.y) &&
+      Number.isFinite(r.w) &&
+      Number.isFinite(r.h)
+  );
+}
+
+class HomelessWilliamsApp {
+  constructor() {
+    this.plan = this._loadInitialPlan();
+    this.workingDraftBackup = null;
+    this.undoStack = [];
+    this.redoStack = [];
+    this.viewMode = '2d'; // '2d' | '3d'
+    this.activeTab = 'build'; // 'build' | 'furniture' | 'ideas'
+    this.tool = { mode: 'select', subType: null };
+    this.selection = null;
+    this.furnitureCategory = 'all';
+    this.furnitureSearch = '';
+    this.advisorPrefs = { keepGarage: 'yes', direction: 'any', bonus: 'none' };
+    this.roomAutoFillCount = new Map();
+    this.toastTimer = null;
+
+    this._cacheDom();
+    this._initEngines();
+    this._bindUI();
+    this._renderAll(true);
+
+    // Expose read-only inspection helper for verification
+    window.__hw = {
+      getStats: () => this.computeStats(),
+      setView: (m) => this.setViewMode(m),
+      loadProposal: (id) => this.loadProposal(id),
+    };
+  }
+
+  _loadInitialPlan() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_ACTIVE);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (validatePlanShape(parsed)) return parsed;
+      }
+    } catch {
+      // Ignore corrupt localStorage and fall back to original house
+    }
+    return createOriginalHousePlan();
+  }
+
+  _persistActive() {
+    try {
+      localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(this.plan));
+    } catch {
+      // Quota exceeded or private mode — non-fatal
+    }
+  }
+
+  _loadSlots() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_SLOTS);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.filter((s) => s && typeof s.name === 'string' && validatePlanShape(s.plan)) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  _saveSlots(slots) {
+    try {
+      localStorage.setItem(STORAGE_KEY_SLOTS, JSON.stringify(slots));
+    } catch {
+      this.notify('Could not save to browser storage.');
+    }
+  }
+
+  _cacheDom() {
+    this.dom = {
+      planNamePill: document.getElementById('plan-name-pill'),
+      statBeds: document.getElementById('stat-beds'),
+      statBaths: document.getElementById('stat-baths'),
+      statSqft: document.getElementById('stat-sqft'),
+      btnView2d: document.getElementById('btn-view-2d'),
+      btnView3d: document.getElementById('btn-view-3d'),
+      btnUndo: document.getElementById('btn-undo'),
+      btnRedo: document.getElementById('btn-redo'),
+      btnIdeasTop: document.getElementById('btn-ideas-top'),
+      btnPlans: document.getElementById('btn-plans'),
+      sidePanel: document.getElementById('side-panel'),
+      btnCloseSheet: document.getElementById('btn-close-sheet'),
+      panelTabs: Array.from(document.querySelectorAll('.panel-tab')),
+      panelBody: document.getElementById('panel-body'),
+      canvas2d: document.getElementById('canvas-2d'),
+      viewport3d: document.getElementById('viewport-3d'),
+      toolBanner: document.getElementById('tool-banner'),
+      toolBannerText: document.getElementById('tool-banner-text'),
+      btnCancelTool: document.getElementById('btn-cancel-tool'),
+      inspector: document.getElementById('inspector'),
+      hud2d: document.getElementById('hud-2d-controls'),
+      hud3d: document.getElementById('hud-3d-controls'),
+      btnZoomOut: document.getElementById('btn-zoom-out'),
+      btnZoomIn: document.getElementById('btn-zoom-in'),
+      btnFit: document.getElementById('btn-fit'),
+      btnToggleDims: document.getElementById('btn-toggle-dims'),
+      btnToggleGhost: document.getElementById('btn-toggle-ghost'),
+      dockBtns: Array.from(document.querySelectorAll('.dock-btn')),
+      toast: document.getElementById('toast'),
+      modalBackdrop: document.getElementById('modal-backdrop'),
+      modalTitle: document.getElementById('modal-title'),
+      modalContent: document.getElementById('modal-content'),
+      btnModalClose: document.getElementById('btn-modal-close'),
+    };
+  }
+
+  _initEngines() {
+    this.editor2d = new Editor2D(this.dom.canvas2d, {
+      onSelect: (sel) => this.setSelection(sel),
+      onAddRoom: (x, y, w, h, roomType) => this.addRoom(x, y, w, h, roomType),
+      onAddWall: (x1, y1, x2, y2, kind) => this.addWall(x1, y1, x2, y2, kind),
+      onPlaceDoor: (wallId, offset, doorType) => this.placeDoor(wallId, offset, doorType),
+      onPlaceWindow: (wallId, offset, winType) => this.placeWindow(wallId, offset, winType),
+      onPlaceFurniture: (catalogId, x, y) => this.placeFurniture(catalogId, x, y),
+      onPlanMutated: () => {
+        this._pushHistory();
+        this._syncAfterChange(false);
+      },
+      onNotify: (msg) => this.notify(msg),
+    });
+
+    this.render3d = new Render3D(this.dom.viewport3d, {
+      onSelect: (sel) => this.setSelection(sel),
+    });
+  }
+
+  _bindUI() {
+    // View switcher
+    this.dom.btnView2d.addEventListener('click', () => this.setViewMode('2d'));
+    this.dom.btnView3d.addEventListener('click', () => this.setViewMode('3d'));
+
+    // Undo / Redo / Ideas / Plans
+    this.dom.btnUndo.addEventListener('click', () => this.undo());
+    this.dom.btnRedo.addEventListener('click', () => this.redo());
+    this.dom.btnIdeasTop.addEventListener('click', () => {
+      this.setTab('ideas');
+      this.openMobileSheet();
+    });
+    this.dom.btnPlans.addEventListener('click', () => this.openPlansModal());
+
+    // Sidebar tabs
+    for (const tabBtn of this.dom.panelTabs) {
+      tabBtn.addEventListener('click', () => this.setTab(tabBtn.dataset.tab));
+    }
+
+    this.dom.btnCloseSheet.addEventListener('click', () => this.closeMobileSheet());
+    this.dom.btnCancelTool.addEventListener('click', () => this.setTool({ mode: 'select', subType: null }));
+
+    // 2D HUD controls
+    this.dom.btnZoomIn.addEventListener('click', () => this.editor2d.zoomBy(1.22));
+    this.dom.btnZoomOut.addEventListener('click', () => this.editor2d.zoomBy(1 / 1.22));
+    this.dom.btnFit.addEventListener('click', () => this.editor2d.fitToPlan());
+    this.dom.btnToggleDims.addEventListener('click', () => {
+      const next = !this.editor2d.options.showDimensions;
+      this.editor2d.setOptions({ showDimensions: next });
+      this.dom.btnToggleDims.classList.toggle('active', next);
+    });
+    this.dom.btnToggleGhost.addEventListener('click', () => {
+      const next = !this.editor2d.options.showOriginalGhost;
+      this.editor2d.setOptions({ showOriginalGhost: next });
+      this.dom.btnToggleGhost.classList.toggle('active', next);
+    });
+
+    // 3D HUD controls
+    this.dom.hud3d.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      if (btn.dataset.wallmode) {
+        this.render3d.setWallMode(btn.dataset.wallmode);
+        this.dom.hud3d.querySelectorAll('[data-wallmode]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+      } else if (btn.dataset.cam) {
+        this.render3d.setCameraPreset(btn.dataset.cam);
+      }
+    });
+
+    // Mobile Bottom Dock
+    for (const btn of this.dom.dockBtns) {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.dock;
+        if (action === 'select') {
+          this.setTool({ mode: 'select', subType: null });
+          this.closeMobileSheet();
+          this._updateDockActive('select');
+        } else if (action === 'build' || action === 'furniture' || action === 'ideas') {
+          const alreadyOpen = this.dom.sidePanel.classList.contains('open') && this.activeTab === action;
+          if (alreadyOpen) {
+            this.closeMobileSheet();
+          } else {
+            this.setTab(action);
+            this.openMobileSheet();
+          }
+          this._updateDockActive(action);
+        } else if (action === 'autofill') {
+          this.closeMobileSheet();
+          if (this.selection?.kind === 'room') {
+            this.autoFillSelectedRoom();
+          } else {
+            this.autoFillHouse();
+          }
+        }
+      });
+    }
+
+    // Modal close
+    this.dom.btnModalClose.addEventListener('click', () => this.closeModal());
+    this.dom.modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === this.dom.modalBackdrop) this.closeModal();
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) this.redo();
+        else this.undo();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        this.redo();
+      } else if (e.key === 'Escape') {
+        this.setTool({ mode: 'select', subType: null });
+        this.closeModal();
+      } else if (e.key.toLowerCase() === 'r' && this.selection?.kind === 'furniture') {
+        this.rotateSelectedFurniture(90);
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && this.selection) {
+        e.preventDefault();
+        this.deleteSelection();
+      } else if (e.key === '2') {
+        this.setViewMode('2d');
+      } else if (e.key === '3') {
+        this.setViewMode('3d');
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      this.editor2d.resize();
+      this.render3d.resize();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // State Mutations & History
+  // ---------------------------------------------------------------------------
+  _pushHistory() {
+    this.undoStack.push(clonePlan(this.plan));
+    if (this.undoStack.length > 40) this.undoStack.shift();
+    this.redoStack = [];
+    this._updateUndoRedoButtons();
+  }
+
+  undo() {
+    if (this.undoStack.length === 0) return;
+    this.redoStack.push(clonePlan(this.plan));
+    this.plan = this.undoStack.pop();
+    this.selection = null;
+    this._syncAfterChange(false);
+    this.notify('Undid last change');
+  }
+
+  redo() {
+    if (this.redoStack.length === 0) return;
+    this.undoStack.push(clonePlan(this.plan));
+    this.plan = this.redoStack.pop();
+    this.selection = null;
+    this._syncAfterChange(false);
+    this.notify('Redid change');
+  }
+
+  _updateUndoRedoButtons() {
+    this.dom.btnUndo.disabled = this.undoStack.length === 0;
+    this.dom.btnRedo.disabled = this.redoStack.length === 0;
+  }
+
+  _syncAfterChange(refit = false) {
+    this._persistActive();
+    this._updateHeaderStats();
+    this._updateUndoRedoButtons();
+    this.editor2d.setPlan(this.plan, refit);
+    this.editor2d.setSelection(this.selection);
+    if (this.viewMode === '3d') {
+      this.render3d.setSelection(this.selection);
+      this.render3d.rebuild(this.plan, refit);
+    }
+    this._renderInspector();
+  }
+
+  _renderAll(refit = false) {
+    this._renderPanelBody();
+    this._syncAfterChange(refit);
+  }
+
+  computeStats() {
+    let beds = 0;
+    let baths = 0;
+    let livingSqFt = 0;
+    let garageSqFt = 0;
+    for (const r of this.plan.rooms) {
+      const spec = ROOM_TYPES[r.type] || ROOM_TYPES.living;
+      const area = r.w * r.h;
+      if (spec.countsAsBed) beds += 1;
+      if (spec.countsAsBath) baths += 1;
+      if (spec.livingSpace) livingSqFt += area;
+      else if (r.type === 'garage') garageSqFt += area;
+    }
+    return {
+      beds,
+      baths,
+      livingSqFt: Math.round(livingSqFt),
+      garageSqFt: Math.round(garageSqFt),
+    };
+  }
+
+  _updateHeaderStats() {
+    const s = this.computeStats();
+    this.dom.statBeds.textContent = `${s.beds} Bed`;
+    this.dom.statBaths.textContent = `${s.baths} Bath`;
+    this.dom.statSqft.textContent = `${s.livingSqFt.toLocaleString()} sf`;
+    this.dom.planNamePill.textContent = this.plan.meta?.name || 'Custom Plan';
+  }
+
+  // ---------------------------------------------------------------------------
+  // View / Tab / Tool Controls
+  // ---------------------------------------------------------------------------
+  setViewMode(mode) {
+    this.viewMode = mode;
+    const is3d = mode === '3d';
+    this.dom.btnView2d.classList.toggle('active', !is3d);
+    this.dom.btnView2d.setAttribute('aria-selected', String(!is3d));
+    this.dom.btnView3d.classList.toggle('active', is3d);
+    this.dom.btnView3d.setAttribute('aria-selected', String(is3d));
+
+    this.dom.canvas2d.hidden = is3d;
+    this.dom.viewport3d.hidden = !is3d;
+    this.dom.hud2d.hidden = is3d;
+    this.dom.hud3d.hidden = !is3d;
+
+    if (is3d) {
+      this.setTool({ mode: 'select', subType: null });
+      this.render3d.setActive(true);
+      this.render3d.rebuild(this.plan, true);
+    } else {
+      this.render3d.setActive(false);
+      this.editor2d.resize();
+      this.editor2d.render();
+    }
+  }
+
+  setTab(tab) {
+    this.activeTab = tab;
+    for (const btn of this.dom.panelTabs) {
+      const isAct = btn.dataset.tab === tab;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-selected', String(isAct));
+    }
+    this._renderPanelBody();
+  }
+
+  setTool(tool) {
+    this.tool = tool;
+    this.editor2d.setTool(tool);
+
+    if (tool.mode !== 'select' && this.viewMode === '3d') {
+      this.setViewMode('2d');
+      this.notify('Switched to 2D Plan to place items');
+    }
+
+    if (tool.mode === 'select') {
+      this.dom.toolBanner.hidden = true;
+    } else {
+      let msg = 'Tap canvas to place';
+      if (tool.mode === 'room') {
+        const label = ROOM_TYPES[tool.subType]?.label || 'Room';
+        msg = `Adding ${label}: Drag to size or tap once to drop`;
+      } else if (tool.mode === 'wall') {
+        msg = `Drawing ${tool.subType === 'exterior' ? 'Exterior' : 'Interior'} Wall: Drag start to end`;
+      } else if (tool.mode === 'door') {
+        msg = `Placing ${DOOR_TYPES[tool.subType]?.label || 'Door'}: Tap any wall`;
+      } else if (tool.mode === 'window') {
+        msg = `Placing ${WINDOW_TYPES[tool.subType]?.label || 'Window'}: Tap any wall`;
+      } else if (tool.mode === 'furniture') {
+        msg = `Placing ${FURNITURE_BY_ID[tool.subType]?.name || 'Item'}: Tap anywhere in a room`;
+      }
+      this.dom.toolBannerText.textContent = msg;
+      this.dom.toolBanner.hidden = false;
+      this.closeMobileSheet();
+    }
+    this._renderPanelBody();
+  }
+
+  setSelection(sel) {
+    this.selection = sel;
+    this.editor2d.setSelection(sel);
+    if (this.viewMode === '3d') {
+      this.render3d.setSelection(sel);
+    }
+    this._renderInspector();
+  }
+
+  openMobileSheet() {
+    this.dom.sidePanel.classList.add('open');
+  }
+
+  closeMobileSheet() {
+    this.dom.sidePanel.classList.remove('open');
+  }
+
+  _updateDockActive(key) {
+    for (const b of this.dom.dockBtns) {
+      b.classList.toggle('active', b.dataset.dock === key);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Plan Editing Actions
+  // ---------------------------------------------------------------------------
+  addRoom(x, y, w, h, roomType) {
+    this._pushHistory();
+    const spec = ROOM_TYPES[roomType] || ROOM_TYPES.bedroom;
+    const room = {
+      id: uid('r'),
+      name: spec.label,
+      type: roomType,
+      x,
+      y,
+      w,
+      h,
+      floor: spec.floor,
+      isNew: true,
+    };
+    this.plan.rooms.push(room);
+
+    // Auto-create perimeter walls (skip patio deck) if no existing wall covers that edge
+    if (roomType !== 'patio') {
+      const edges = [
+        [x, y, x + w, y],
+        [x + w, y, x + w, y + h],
+        [x, y + h, x + w, y + h],
+        [x, y, x, y + h],
+      ];
+      for (const [x1, y1, x2, y2] of edges) {
+        const duplicate = this.plan.walls.some(
+          (ew) =>
+            (Math.hypot(ew.x1 - x1, ew.y1 - y1) < 0.4 && Math.hypot(ew.x2 - x2, ew.y2 - y2) < 0.4) ||
+            (Math.hypot(ew.x1 - x2, ew.y1 - y2) < 0.4 && Math.hypot(ew.x2 - x1, ew.y2 - y1) < 0.4)
+        );
+        if (!duplicate) {
+          this.plan.walls.push({
+            id: uid('w'),
+            x1,
+            y1,
+            x2,
+            y2,
+            kind: 'exterior',
+            isNew: true,
+          });
+        }
+      }
+    }
+
+    this.selection = { kind: 'room', id: room.id };
+    this.setTool({ mode: 'select', subType: null });
+    this._syncAfterChange(false);
+    this.notify(`Added ${room.name} (${w}' × ${h}') — tap ✨ Auto-Fill to furnish!`);
+  }
+
+  addWall(x1, y1, x2, y2, kind) {
+    this._pushHistory();
+    const wall = { id: uid('w'), x1, y1, x2, y2, kind: kind || 'interior', isNew: true };
+    this.plan.walls.push(wall);
+    this.selection = { kind: 'wall', id: wall.id };
+    this._syncAfterChange(false);
+    this.notify(`Added ${wall.kind} wall`);
+  }
+
+  placeDoor(wallId, offset, doorType) {
+    const wall = this.plan.walls.find((w) => w.id === wallId);
+    if (!wall) return;
+    const spec = DOOR_TYPES[doorType] || DOOR_TYPES.interior;
+    const len = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+    const width = Math.min(spec.width, Math.max(2.0, len - 0.6));
+    const clampedOffset = Math.max(width / 2 + 0.2, Math.min(len - width / 2 - 0.2, offset));
+
+    this._pushHistory();
+    const door = {
+      id: uid('d'),
+      wallId,
+      offset: Math.round(clampedOffset * 4) / 4,
+      width,
+      type: doorType,
+      swing: 1,
+    };
+    this.plan.doors.push(door);
+    this.selection = { kind: 'door', id: door.id };
+    this._syncAfterChange(false);
+    this.notify(`Placed ${spec.label}`);
+  }
+
+  placeWindow(wallId, offset, winType) {
+    const wall = this.plan.walls.find((w) => w.id === wallId);
+    if (!wall) return;
+    const spec = WINDOW_TYPES[winType] || WINDOW_TYPES.standard;
+    const len = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+    const width = Math.min(spec.width, Math.max(2.0, len - 0.6));
+    const clampedOffset = Math.max(width / 2 + 0.2, Math.min(len - width / 2 - 0.2, offset));
+
+    this._pushHistory();
+    const win = {
+      id: uid('win'),
+      wallId,
+      offset: Math.round(clampedOffset * 4) / 4,
+      width,
+      type: winType,
+    };
+    this.plan.windows.push(win);
+    this.selection = { kind: 'window', id: win.id };
+    this._syncAfterChange(false);
+    this.notify(`Placed ${spec.label}`);
+  }
+
+  placeFurniture(catalogId, x, y) {
+    const spec = FURNITURE_BY_ID[catalogId];
+    if (!spec) return;
+    this._pushHistory();
+    const item = { id: uid('f'), catalogId, x, y, rot: 0 };
+    this.plan.furniture.push(item);
+    this.selection = { kind: 'furniture', id: item.id };
+    this.setTool({ mode: 'select', subType: null });
+    this._syncAfterChange(false);
+    this.notify(`Placed ${spec.name}`);
+  }
+
+  rotateSelectedFurniture(deg = 90) {
+    if (this.selection?.kind !== 'furniture') return;
+    const f = this.plan.furniture.find((it) => it.id === this.selection.id);
+    if (!f) return;
+    this._pushHistory();
+    f.rot = (f.rot + deg + 360) % 360;
+    this._syncAfterChange(false);
+  }
+
+  duplicateSelectedFurniture() {
+    if (this.selection?.kind !== 'furniture') return;
+    const f = this.plan.furniture.find((it) => it.id === this.selection.id);
+    if (!f) return;
+    this._pushHistory();
+    const copy = { ...f, id: uid('f'), x: f.x + 1.5, y: f.y + 1.5 };
+    this.plan.furniture.push(copy);
+    this.selection = { kind: 'furniture', id: copy.id };
+    this._syncAfterChange(false);
+  }
+
+  autoFillSelectedRoom() {
+    if (this.selection?.kind !== 'room') return;
+    const room = this.plan.rooms.find((r) => r.id === this.selection.id);
+    if (!room) return;
+    this._pushHistory();
+    const v = this.roomAutoFillCount.get(room.id) || 0;
+    const count = applyAutoFillToRoom(this.plan, room.id, v);
+    this.roomAutoFillCount.set(room.id, v + 1);
+    this._syncAfterChange(false);
+    this.notify(`Auto-filled ${room.name} with ${count} item${count === 1 ? '' : 's'} (tap again for another layout)`);
+  }
+
+  autoFillHouse() {
+    this._pushHistory();
+    const count = applyAutoFillWholeHouse(this.plan, Math.floor(Math.random() * 4));
+    this._syncAfterChange(false);
+    this.notify(`Auto-filled entire house with ${count} furniture pieces!`);
+  }
+
+  clearFurnitureInSelectedRoom() {
+    if (this.selection?.kind !== 'room') return;
+    const room = this.plan.rooms.find((r) => r.id === this.selection.id);
+    if (!room) return;
+    this._pushHistory();
+    this.plan.furniture = this.plan.furniture.filter(
+      (f) => !(f.x >= room.x && f.x <= room.x + room.w && f.y >= room.y && f.y <= room.y + room.h)
+    );
+    this._syncAfterChange(false);
+    this.notify(`Cleared furniture in ${room.name}`);
+  }
+
+  deleteSelection() {
+    if (!this.selection) return;
+    const { kind, id } = this.selection;
+    this._pushHistory();
+    if (kind === 'room') {
+      this.plan.rooms = this.plan.rooms.filter((r) => r.id !== id);
+    } else if (kind === 'wall') {
+      this.plan.walls = this.plan.walls.filter((w) => w.id !== id);
+      this.plan.doors = this.plan.doors.filter((d) => d.wallId !== id);
+      this.plan.windows = this.plan.windows.filter((win) => win.wallId !== id);
+    } else if (kind === 'door') {
+      this.plan.doors = this.plan.doors.filter((d) => d.id !== id);
+    } else if (kind === 'window') {
+      this.plan.windows = this.plan.windows.filter((win) => win.id !== id);
+    } else if (kind === 'furniture') {
+      this.plan.furniture = this.plan.furniture.filter((f) => f.id !== id);
+    }
+    this.selection = null;
+    this._syncAfterChange(false);
+    this.notify('Deleted item');
+  }
+
+  loadProposal(proposalId) {
+    if (!this.workingDraftBackup && this.plan.meta?.proposalId !== proposalId) {
+      this.workingDraftBackup = clonePlan(this.plan);
+    }
+    this._pushHistory();
+    this.plan = buildProposalWithBonus(proposalId, this.advisorPrefs.bonus);
+    this.selection = null;
+    this._renderAll(true);
+    this.closeMobileSheet();
+    this.notify(`Loaded: ${this.plan.meta.name}`);
+  }
+
+  loadOriginalHouse() {
+    this._pushHistory();
+    this.plan = createOriginalHousePlan();
+    this.selection = null;
+    this._renderAll(true);
+    this.notify('Loaded Original Current House layout');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sidebar Rendering (Build / Furniture / Ideas)
+  // ---------------------------------------------------------------------------
+  _renderPanelBody() {
+    const body = this.dom.panelBody;
+    body.replaceChildren();
+
+    if (this.activeTab === 'build') {
+      this._renderBuildTab(body);
+    } else if (this.activeTab === 'furniture') {
+      this._renderFurnitureTab(body);
+    } else {
+      this._renderIdeasTab(body);
+    }
+  }
+
+  _renderBuildTab(container) {
+    // Auto-fill shortcut
+    const autoSec = el('div', { className: 'section-block' }, [
+      el('button', {
+        type: 'button',
+        className: 'quick-action-btn',
+        text: '✨ Auto-Fill Entire House',
+        onClick: () => this.autoFillHouse(),
+      }),
+    ]);
+    container.appendChild(autoSec);
+
+    // Add Rooms
+    const roomKeys = [
+      'bedroom',
+      'primary_bedroom',
+      'bathroom',
+      'kitchen',
+      'living',
+      'dining',
+      'office',
+      'closet',
+      'laundry',
+      'patio',
+    ];
+    const roomGrid = el(
+      'div',
+      { className: 'tool-grid' },
+      roomKeys.map((key) => {
+        const spec = ROOM_TYPES[key];
+        const active = this.tool.mode === 'room' && this.tool.subType === key;
+        return el(
+          'button',
+          {
+            type: 'button',
+            className: `tool-card${active ? ' active' : ''}`,
+            onClick: () => this.setTool({ mode: 'room', subType: key }),
+          },
+          [
+            el('span', { className: 'tool-card-title', text: spec.label }),
+            el('span', { className: 'tool-card-meta', text: `${spec.defaultW}' × ${spec.defaultH}'` }),
+          ]
+        );
+      })
+    );
+    container.appendChild(
+      el('div', { className: 'section-block' }, [
+        el('h3', { className: 'section-title', text: 'Add Rooms' }),
+        el('p', { className: 'section-hint', text: 'Pick a room type, then drag to size or tap once to drop.' }),
+        roomGrid,
+      ])
+    );
+
+    // Walls
+    const wallGrid = el('div', { className: 'tool-grid' }, [
+      el(
+        'button',
+        {
+          type: 'button',
+          className: `tool-card${this.tool.mode === 'wall' && this.tool.subType === 'exterior' ? ' active' : ''}`,
+          onClick: () => this.setTool({ mode: 'wall', subType: 'exterior' }),
+        },
+        [
+          el('span', { className: 'tool-card-title', text: 'Exterior Wall' }),
+          el('span', { className: 'tool-card-meta', text: 'Thick structural' }),
+        ]
+      ),
+      el(
+        'button',
+        {
+          type: 'button',
+          className: `tool-card${this.tool.mode === 'wall' && this.tool.subType === 'interior' ? ' active' : ''}`,
+          onClick: () => this.setTool({ mode: 'wall', subType: 'interior' }),
+        },
+        [
+          el('span', { className: 'tool-card-title', text: 'Interior Wall' }),
+          el('span', { className: 'tool-card-meta', text: 'Room partition' }),
+        ]
+      ),
+    ]);
+    container.appendChild(
+      el('div', { className: 'section-block' }, [
+        el('h3', { className: 'section-title', text: 'Draw Walls' }),
+        wallGrid,
+      ])
+    );
+
+    // Doors
+    const doorGrid = el(
+      'div',
+      { className: 'tool-grid' },
+      Object.values(DOOR_TYPES).map((d) => {
+        const active = this.tool.mode === 'door' && this.tool.subType === d.id;
+        return el(
+          'button',
+          {
+            type: 'button',
+            className: `tool-card${active ? ' active' : ''}`,
+            onClick: () => this.setTool({ mode: 'door', subType: d.id }),
+          },
+          [
+            el('span', { className: 'tool-card-title', text: d.label }),
+            el('span', { className: 'tool-card-meta', text: `${d.width}' wide` }),
+          ]
+        );
+      })
+    );
+    container.appendChild(
+      el('div', { className: 'section-block' }, [
+        el('h3', { className: 'section-title', text: 'Place Doors' }),
+        doorGrid,
+      ])
+    );
+
+    // Windows
+    const winGrid = el(
+      'div',
+      { className: 'tool-grid' },
+      Object.values(WINDOW_TYPES).map((w) => {
+        const active = this.tool.mode === 'window' && this.tool.subType === w.id;
+        return el(
+          'button',
+          {
+            type: 'button',
+            className: `tool-card${active ? ' active' : ''}`,
+            onClick: () => this.setTool({ mode: 'window', subType: w.id }),
+          },
+          [
+            el('span', { className: 'tool-card-title', text: w.label }),
+            el('span', { className: 'tool-card-meta', text: `${w.width}' wide` }),
+          ]
+        );
+      })
+    );
+    container.appendChild(
+      el('div', { className: 'section-block' }, [
+        el('h3', { className: 'section-title', text: 'Place Windows' }),
+        winGrid,
+      ])
+    );
+  }
+
+  _renderFurnitureTab(container) {
+    const search = el('input', {
+      type: 'search',
+      className: 'search-input',
+      placeholder: 'Search sofa, island, king bed…',
+      value: this.furnitureSearch,
+      onInput: (e) => {
+        this.furnitureSearch = e.target.value;
+        this._renderFurnitureList(listWrap);
+      },
+    });
+
+    const pills = el(
+      'div',
+      { className: 'pill-row' },
+      FURNITURE_CATEGORIES.map((cat) =>
+        el('button', {
+          type: 'button',
+          className: `filter-pill${this.furnitureCategory === cat.id ? ' active' : ''}`,
+          text: cat.label,
+          onClick: () => {
+            this.furnitureCategory = cat.id;
+            this._renderPanelBody();
+          },
+        })
+      )
+    );
+
+    const listWrap = el('div', { className: 'tool-grid' });
+    this._renderFurnitureList(listWrap);
+
+    container.appendChild(
+      el('div', { className: 'section-block' }, [
+        el('button', {
+          type: 'button',
+          className: 'quick-action-btn',
+          text: this.selection?.kind === 'room' ? '✨ Auto-Fill Selected Room' : '✨ Auto-Fill Whole House',
+          onClick: () => {
+            if (this.selection?.kind === 'room') this.autoFillSelectedRoom();
+            else this.autoFillHouse();
+          },
+        }),
+        search,
+        pills,
+        el('p', { className: 'section-hint', text: 'Pick an item, then tap any spot on the 2D plan to place it.' }),
+        listWrap,
+      ])
+    );
+  }
+
+  _renderFurnitureList(listWrap) {
+    listWrap.replaceChildren();
+    const q = this.furnitureSearch.trim().toLowerCase();
+    const items = FURNITURE_CATALOG.filter((it) => {
+      if (this.furnitureCategory !== 'all' && it.category !== this.furnitureCategory) return false;
+      if (q && !it.name.toLowerCase().includes(q) && !it.category.includes(q)) return false;
+      return true;
+    });
+
+    if (items.length === 0) {
+      listWrap.appendChild(el('p', { className: 'section-hint', text: 'No matching furniture.' }));
+      return;
+    }
+
+    for (const item of items) {
+      const active = this.tool.mode === 'furniture' && this.tool.subType === item.id;
+      listWrap.appendChild(
+        el(
+          'button',
+          {
+            type: 'button',
+            className: `tool-card${active ? ' active' : ''}`,
+            onClick: () => this.setTool({ mode: 'furniture', subType: item.id }),
+          },
+          [
+            el('span', { className: 'tool-card-title', text: item.name }),
+            el('span', { className: 'tool-card-meta', text: `${item.w}' × ${item.d}'` }),
+          ]
+        )
+      );
+    }
+  }
+
+  _renderIdeasTab(container) {
+    // Preference controls for tailored house addition suggestions
+    const keepSelect = el(
+      'select',
+      {
+        className: 'pref-select',
+        onChange: (e) => {
+          this.advisorPrefs.keepGarage = e.target.value;
+          this._renderPanelBody();
+        },
+      },
+      [
+        el('option', { value: 'yes', text: 'Keep Garage', selected: this.advisorPrefs.keepGarage === 'yes' }),
+        el('option', { value: 'convert', text: 'Convert Garage (Save $)', selected: this.advisorPrefs.keepGarage === 'convert' }),
+      ]
+    );
+
+    const dirSelect = el(
+      'select',
+      {
+        className: 'pref-select',
+        onChange: (e) => {
+          this.advisorPrefs.direction = e.target.value;
+          this._renderPanelBody();
+        },
+      },
+      [
+        el('option', { value: 'any', text: 'Any Direction', selected: this.advisorPrefs.direction === 'any' }),
+        el('option', { value: 'north', text: 'Rear / Backyard (North)', selected: this.advisorPrefs.direction === 'north' }),
+        el('option', { value: 'west', text: 'Left Side (West)', selected: this.advisorPrefs.direction === 'west' }),
+        el('option', { value: 'garage', text: 'Inside Garage Footprint', selected: this.advisorPrefs.direction === 'garage' }),
+      ]
+    );
+
+    const bonusSelect = el(
+      'select',
+      {
+        className: 'pref-select',
+        onChange: (e) => {
+          this.advisorPrefs.bonus = e.target.value;
+          this._renderPanelBody();
+        },
+      },
+      [
+        el('option', { value: 'none', text: 'None (+1 Bed, +1 Bath, Kitchen)', selected: this.advisorPrefs.bonus === 'none' }),
+        el('option', { value: 'patio', text: '+ Backyard Deck / Patio', selected: this.advisorPrefs.bonus === 'patio' }),
+        el('option', { value: 'laundry', text: '+ Dedicated Laundry Room', selected: this.advisorPrefs.bonus === 'laundry' }),
+        el('option', { value: 'office', text: '+ Home Office Wing', selected: this.advisorPrefs.bonus === 'office' }),
+      ]
+    );
+
+    const prefsCard = el('div', { className: 'advisor-prefs' }, [
+      el('h3', { className: 'section-title', text: 'Addition Goal: +1 Bed · +1 Bath · New Kitchen' }),
+      el('div', { className: 'pref-row' }, [el('span', { text: 'Garage' }), keepSelect]),
+      el('div', { className: 'pref-row' }, [el('span', { text: 'Expand Toward' }), dirSelect]),
+      el('div', { className: 'pref-row' }, [el('span', { text: 'Bonus Space' }), bonusSelect]),
+    ]);
+    container.appendChild(prefsCard);
+
+    // Quick button to revert to Original House
+    container.appendChild(
+      el('button', {
+        type: 'button',
+        className: 'idea-revert-btn',
+        text: '↩ Reset to Original Current House (2 Bed / 1 Bath)',
+        onClick: () => this.loadOriginalHouse(),
+      })
+    );
+
+    // Ranked proposal cards
+    const proposals = getRankedProposals(this.advisorPrefs);
+    for (const p of proposals) {
+      const isCurrent = this.plan.meta?.proposalId === p.id;
+      const card = el('article', { className: `idea-card${isCurrent ? ' active' : ''}` }, [
+        el('div', { className: 'idea-head' }, [
+          el('h4', { className: 'idea-title', text: p.title }),
+          el('span', { className: 'idea-badge', text: p.badge }),
+        ]),
+        el('div', { className: 'idea-metrics' }, [
+          el('span', { className: 'metric-tag', text: `+${p.addedSqFt} sf` }),
+          el('span', { className: 'metric-tag', text: '3 Bed · 2 Bath' }),
+          el('span', { className: 'metric-tag', text: `Cost: ${p.costTier}` }),
+          el('span', { className: 'metric-tag', text: p.keepsGarage ? 'Keeps Garage' : 'Converts Garage' }),
+        ]),
+        el('p', { className: 'idea-desc', text: p.summary }),
+        el('p', { className: 'idea-desc', text: `Plumbing: ${p.plumbingScore}` }),
+        el(
+          'ul',
+          { className: 'idea-pros' },
+          p.pros.map((pro) => el('li', { text: pro }))
+        ),
+        el('button', {
+          type: 'button',
+          className: 'idea-apply-btn',
+          text: isCurrent ? 'Re-Apply This Layout' : 'Preview & Edit This Layout',
+          onClick: () => this.loadProposal(p.id),
+        }),
+      ]);
+      container.appendChild(card);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Contextual Selection Inspector
+  // ---------------------------------------------------------------------------
+  _renderInspector() {
+    const box = this.dom.inspector;
+    box.replaceChildren();
+    if (!this.selection) {
+      box.hidden = true;
+      return;
+    }
+
+    const { kind, id } = this.selection;
+
+    const head = (title, sub) =>
+      el('div', { className: 'insp-head' }, [
+        el('div', {}, [
+          el('h3', { className: 'insp-title', text: title }),
+          el('p', { className: 'insp-sub', text: sub }),
+        ]),
+        el('button', {
+          type: 'button',
+          className: 'insp-close',
+          text: '✕',
+          'aria-label': 'Close inspector',
+          onClick: () => this.setSelection(null),
+        }),
+      ]);
+
+    if (kind === 'room') {
+      const r = this.plan.rooms.find((rm) => rm.id === id);
+      if (!r) {
+        box.hidden = true;
+        return;
+      }
+      const area = Math.round(r.w * r.h);
+
+      const nameInput = el('input', {
+        type: 'text',
+        className: 'insp-input',
+        value: r.name,
+        maxlength: '32',
+        onChange: (e) => {
+          this._pushHistory();
+          r.name = e.target.value.trim() || 'Room';
+          this._syncAfterChange(false);
+        },
+      });
+
+      const typeSelect = el(
+        'select',
+        {
+          className: 'insp-select',
+          onChange: (e) => {
+            this._pushHistory();
+            r.type = e.target.value;
+            r.floor = ROOM_TYPES[r.type]?.floor || r.floor;
+            this._syncAfterChange(false);
+          },
+        },
+        Object.values(ROOM_TYPES).map((rt) =>
+          el('option', { value: rt.id, text: rt.label, selected: r.type === rt.id })
+        )
+      );
+
+      const floorSelect = el(
+        'select',
+        {
+          className: 'insp-select',
+          onChange: (e) => {
+            this._pushHistory();
+            r.floor = e.target.value;
+            this._syncAfterChange(false);
+          },
+        },
+        Object.entries(FLOOR_MATERIALS).map(([fk, fv]) =>
+          el('option', { value: fk, text: fv.label, selected: (r.floor || 'hardwood') === fk })
+        )
+      );
+
+      box.appendChild(head(r.name, `${r.w}' × ${r.h}' · ${area} sq ft`));
+      box.appendChild(
+        el('button', {
+          type: 'button',
+          className: 'insp-btn primary',
+          text: '✨ Auto-Fill Furniture',
+          onClick: () => this.autoFillSelectedRoom(),
+        })
+      );
+      box.appendChild(el('div', { className: 'insp-field' }, [el('label', { className: 'insp-label', text: 'Room Name' }), nameInput]));
+      box.appendChild(
+        el('div', { className: 'insp-grid-2' }, [
+          el('div', { className: 'insp-field' }, [el('label', { className: 'insp-label', text: 'Type' }), typeSelect]),
+          el('div', { className: 'insp-field' }, [el('label', { className: 'insp-label', text: 'Floor' }), floorSelect]),
+        ])
+      );
+      box.appendChild(
+        el('div', { className: 'insp-grid-2' }, [
+          el('button', {
+            type: 'button',
+            className: 'insp-btn',
+            text: 'Clear Items',
+            onClick: () => this.clearFurnitureInSelectedRoom(),
+          }),
+          el('button', {
+            type: 'button',
+            className: 'insp-btn danger',
+            text: 'Delete Room',
+            onClick: () => this.deleteSelection(),
+          }),
+        ])
+      );
+      box.hidden = false;
+      return;
+    }
+
+    if (kind === 'furniture') {
+      const f = this.plan.furniture.find((it) => it.id === id);
+      const spec = f ? FURNITURE_BY_ID[f.catalogId] : null;
+      if (!f || !spec) {
+        box.hidden = true;
+        return;
+      }
+      box.appendChild(head(spec.name, `${spec.w}' × ${spec.d}' · Rotation ${f.rot}°`));
+      box.appendChild(
+        el('div', { className: 'insp-grid-2' }, [
+          el('button', {
+            type: 'button',
+            className: 'insp-btn primary',
+            text: '↻ Rotate 90°',
+            onClick: () => this.rotateSelectedFurniture(90),
+          }),
+          el('button', {
+            type: 'button',
+            className: 'insp-btn',
+            text: 'Duplicate',
+            onClick: () => this.duplicateSelectedFurniture(),
+          }),
+        ])
+      );
+      box.appendChild(
+        el('button', {
+          type: 'button',
+          className: 'insp-btn danger',
+          text: 'Delete Item',
+          onClick: () => this.deleteSelection(),
+        })
+      );
+      box.hidden = false;
+      return;
+    }
+
+    if (kind === 'wall') {
+      const w = this.plan.walls.find((wl) => wl.id === id);
+      if (!w) {
+        box.hidden = true;
+        return;
+      }
+      const len = Math.hypot(w.x2 - w.x1, w.y2 - w.y1).toFixed(1);
+      box.appendChild(head(`${w.kind === 'exterior' ? 'Exterior' : 'Interior'} Wall`, `Length: ${len}'`));
+      box.appendChild(
+        el('div', { className: 'insp-grid-2' }, [
+          el('button', {
+            type: 'button',
+            className: 'insp-btn',
+            text: w.kind === 'exterior' ? 'Make Interior' : 'Make Exterior',
+            onClick: () => {
+              this._pushHistory();
+              w.kind = w.kind === 'exterior' ? 'interior' : 'exterior';
+              this._syncAfterChange(false);
+            },
+          }),
+          el('button', {
+            type: 'button',
+            className: 'insp-btn danger',
+            text: 'Delete Wall',
+            onClick: () => this.deleteSelection(),
+          }),
+        ])
+      );
+      box.hidden = false;
+      return;
+    }
+
+    if (kind === 'door') {
+      const d = this.plan.doors.find((dr) => dr.id === id);
+      if (!d) {
+        box.hidden = true;
+        return;
+      }
+      const spec = DOOR_TYPES[d.type] || DOOR_TYPES.interior;
+      box.appendChild(head(spec.label, `Width: ${d.width}' · Drag along wall to slide`));
+      box.appendChild(
+        el('div', { className: 'insp-grid-2' }, [
+          el('button', {
+            type: 'button',
+            className: 'insp-btn',
+            text: 'Flip Swing',
+            onClick: () => {
+              this._pushHistory();
+              d.swing = d.swing >= 0 ? -1 : 1;
+              this._syncAfterChange(false);
+            },
+          }),
+          el('button', {
+            type: 'button',
+            className: 'insp-btn danger',
+            text: 'Delete Door',
+            onClick: () => this.deleteSelection(),
+          }),
+        ])
+      );
+      box.hidden = false;
+      return;
+    }
+
+    if (kind === 'window') {
+      const win = this.plan.windows.find((wn) => wn.id === id);
+      if (!win) {
+        box.hidden = true;
+        return;
+      }
+      const spec = WINDOW_TYPES[win.type] || WINDOW_TYPES.standard;
+      box.appendChild(head(spec.label, `Width: ${win.width}' · Drag along wall to slide`));
+      box.appendChild(
+        el('button', {
+          type: 'button',
+          className: 'insp-btn danger',
+          text: 'Delete Window',
+          onClick: () => this.deleteSelection(),
+        })
+      );
+      box.hidden = false;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Saved Plans / Export / Import Modal
+  // ---------------------------------------------------------------------------
+  openPlansModal() {
+    this.dom.modalTitle.textContent = 'Saved Plans & Backup';
+    this._renderPlansModalBody();
+    this.dom.modalBackdrop.hidden = false;
+  }
+
+  closeModal() {
+    this.dom.modalBackdrop.hidden = true;
+  }
+
+  _renderPlansModalBody() {
+    const content = this.dom.modalContent;
+    content.replaceChildren();
+
+    // Save current plan input row
+    const nameInput = el('input', {
+      type: 'text',
+      className: 'insp-input',
+      placeholder: 'Name this version (e.g., Rear Suite v2)',
+      value: this.plan.meta?.name || 'My Addition Plan',
+      maxlength: '48',
+    });
+
+    const saveBtn = el('button', {
+      type: 'button',
+      className: 'insp-btn primary',
+      text: 'Save Snapshot',
+      onClick: () => {
+        const name = nameInput.value.trim() || 'Saved Plan';
+        this.plan.meta = { ...(this.plan.meta || {}), name };
+        const slots = this._loadSlots();
+        const stats = this.computeStats();
+        slots.unshift({
+          id: uid('slot'),
+          name,
+          savedAt: new Date().toLocaleDateString(),
+          summary: `${stats.beds} Bed · ${stats.baths} Bath · ${stats.livingSqFt} sf`,
+          plan: clonePlan(this.plan),
+        });
+        this._saveSlots(slots.slice(0, 12));
+        this._updateHeaderStats();
+        this._renderPlansModalBody();
+        this.notify(`Saved "${name}"`);
+      },
+    });
+
+    content.appendChild(
+      el('div', { className: 'section-block' }, [
+        el('label', { className: 'insp-label', text: 'Save Current Layout' }),
+        nameInput,
+        saveBtn,
+      ])
+    );
+
+    // Quick load Original House
+    content.appendChild(
+      el('div', { className: 'slot-row' }, [
+        el('div', { className: 'slot-info' }, [
+          el('span', { className: 'slot-name', text: 'Original House (Current Blueprint)' }),
+          el('span', { className: 'slot-meta', text: '2 Bed · 1 Bath · 875 sf + Garage' }),
+        ]),
+        el('button', {
+          type: 'button',
+          className: 'insp-btn',
+          text: 'Load',
+          onClick: () => {
+            this.loadOriginalHouse();
+            this.closeModal();
+          },
+        }),
+      ])
+    );
+
+    // Saved custom snapshots
+    const slots = this._loadSlots();
+    if (slots.length > 0) {
+      content.appendChild(el('h3', { className: 'section-title', text: 'Your Saved Snapshots' }));
+      for (const slot of slots) {
+        content.appendChild(
+          el('div', { className: 'slot-row' }, [
+            el('div', { className: 'slot-info' }, [
+              el('span', { className: 'slot-name', text: slot.name }),
+              el('span', { className: 'slot-meta', text: `${slot.summary} · ${slot.savedAt}` }),
+            ]),
+            el('div', { className: 'slot-actions' }, [
+              el('button', {
+                type: 'button',
+                className: 'insp-btn primary',
+                text: 'Load',
+                onClick: () => {
+                  this._pushHistory();
+                  this.plan = clonePlan(slot.plan);
+                  this.selection = null;
+                  this._renderAll(true);
+                  this.closeModal();
+                  this.notify(`Loaded "${slot.name}"`);
+                },
+              }),
+              el('button', {
+                type: 'button',
+                className: 'insp-btn danger',
+                text: '✕',
+                'aria-label': `Delete ${slot.name}`,
+                onClick: () => {
+                  const next = this._loadSlots().filter((s) => s.id !== slot.id);
+                  this._saveSlots(next);
+                  this._renderPlansModalBody();
+                },
+              }),
+            ]),
+          ])
+        );
+      }
+    }
+
+    // Export / Import JSON
+    const fileInput = el('input', {
+      type: 'file',
+      accept: 'application/json,.json',
+      hidden: true,
+      onChange: (e) => {
+        const file = e.target.files?.[0];
+        if (!file || file.size > 2 * 1024 * 1024) {
+          this.notify('Please select a valid JSON plan file under 2MB.');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (!validatePlanShape(parsed)) {
+              this.notify('Invalid plan JSON format.');
+              return;
+            }
+            this._pushHistory();
+            this.plan = parsed;
+            this.selection = null;
+            this._renderAll(true);
+            this.closeModal();
+            this.notify('Imported floor plan JSON!');
+          } catch {
+            this.notify('Could not parse JSON file.');
+          }
+        };
+        reader.readAsText(file);
+      },
+    });
+
+    const exportBtn = el('button', {
+      type: 'button',
+      className: 'insp-btn',
+      text: 'Export JSON',
+      onClick: () => {
+        const blob = new Blob([JSON.stringify(this.plan, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = el('a', { href: url, download: 'homelesswilliams-plan.json' });
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        this.notify('Exported plan JSON');
+      },
+    });
+
+    const importBtn = el('button', {
+      type: 'button',
+      className: 'insp-btn',
+      text: 'Import JSON',
+      onClick: () => fileInput.click(),
+    });
+
+    content.appendChild(el('h3', { className: 'section-title', text: 'Share / Backup File' }));
+    content.appendChild(el('div', { className: 'insp-grid-2' }, [exportBtn, importBtn, fileInput]));
+  }
+
+  notify(message) {
+    this.dom.toast.textContent = message;
+    this.dom.toast.hidden = false;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      this.dom.toast.hidden = true;
+    }, 2800);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  new HomelessWilliamsApp();
+});
