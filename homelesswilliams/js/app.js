@@ -15,6 +15,7 @@ import { applyAutoFillToRoom, applyAutoFillWholeHouse } from './autofill.js';
 import { getRankedProposals, buildProposalWithBonus } from './advisor.js';
 import { Editor2D } from './editor2d.js';
 import { Render3D } from './render3d.js';
+import { CloudSync } from './cloud-sync.js';
 
 const STORAGE_KEY_ACTIVE = 'homelesswilliams_active_v1';
 const STORAGE_KEY_SLOTS = 'homelesswilliams_slots_v1';
@@ -79,9 +80,14 @@ class HomelessWilliamsApp {
     this.advisorPrefs = { keepGarage: 'yes', direction: 'any', bonus: 'none' };
     this.roomAutoFillCount = new Map();
     this.toastTimer = null;
+    this.cloudStatus = 'signed_out';
+    this.cloudUser = null;
+    this.cloudError = '';
+    this.cloudSnapshots = [];
 
     this._cacheDom();
     this._initEngines();
+    this._initCloudSync();
     this._bindUI();
     this._renderAll(true);
 
@@ -106,11 +112,16 @@ class HomelessWilliamsApp {
     return createOriginalHousePlan();
   }
 
-  _persistActive() {
+  _persistActive(pushToCloud = true) {
     try {
       localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(this.plan));
     } catch {
       // Quota exceeded or private mode — non-fatal
+    }
+    if (pushToCloud && this.cloud && this.cloudUser) {
+      const s = this.computeStats();
+      const summary = `${s.beds} Bed · ${s.baths} Bath · ${s.livingSqFt} sf`;
+      this.cloud.scheduleActiveSave(this.plan, summary);
     }
   }
 
@@ -144,6 +155,8 @@ class HomelessWilliamsApp {
       btnUndo: document.getElementById('btn-undo'),
       btnRedo: document.getElementById('btn-redo'),
       btnIdeasTop: document.getElementById('btn-ideas-top'),
+      btnCloud: document.getElementById('btn-cloud'),
+      cloudLabel: document.getElementById('cloud-label'),
       btnPlans: document.getElementById('btn-plans'),
       sidePanel: document.getElementById('side-panel'),
       btnCloseSheet: document.getElementById('btn-close-sheet'),
@@ -202,6 +215,73 @@ class HomelessWilliamsApp {
     });
   }
 
+  _initCloudSync() {
+    this.cloud = new CloudSync({
+      validatePlan: (p) => validatePlanShape(p),
+      onStatusChange: (status, user, errorMsg) => {
+        this.cloudStatus = status;
+        this.cloudUser = user;
+        this.cloudError = errorMsg || '';
+        this._updateCloudButton();
+        if (!this.dom.modalBackdrop.hidden) {
+          this._renderPlansModalBody();
+        }
+      },
+      onCloudSnapshotsChanged: (snapshots) => {
+        this.cloudSnapshots = snapshots;
+        if (!this.dom.modalBackdrop.hidden) {
+          this._renderPlansModalBody();
+        }
+      },
+      onRemoteActivePlan: (remotePlan, showToast) => {
+        this.plan = clonePlan(remotePlan);
+        this.selection = null;
+        this._persistActive(false);
+        this._updateHeaderStats();
+        this.editor2d.setPlan(this.plan, !showToast);
+        this.editor2d.setSelection(null);
+        if (this.viewMode === '3d') {
+          this.render3d.rebuild(this.plan, !showToast);
+        }
+        this._renderInspector();
+        if (showToast) {
+          this.notify('Synced latest layout from another device');
+        }
+      },
+      onInitialCloudSeedNeeded: async () => {
+        const s = this.computeStats();
+        const summary = `${s.beds} Bed · ${s.baths} Bath · ${s.livingSqFt} sf`;
+        await this.cloud.savePlanDoc('active', this.plan, this.plan.meta?.name || 'My Plan', summary, true);
+        // Also migrate any existing local snapshots into the user's cloud account!
+        const localSlots = this._loadSlots();
+        for (const slot of localSlots.slice(0, 8)) {
+          await this.cloud.savePlanDoc(slot.id, slot.plan, slot.name, slot.summary || '', false);
+        }
+        this.notify('Uploaded your current layouts to cloud sync!');
+      },
+      onNotify: (msg) => this.notify(msg),
+    });
+  }
+
+  _updateCloudButton() {
+    const btn = this.dom.btnCloud;
+    const lbl = this.dom.cloudLabel;
+    if (!btn || !lbl) return;
+    btn.classList.remove('synced', 'syncing', 'error');
+    if (this.cloudStatus === 'synced') {
+      btn.classList.add('synced');
+      lbl.textContent = 'Synced';
+    } else if (this.cloudStatus === 'syncing') {
+      btn.classList.add('syncing');
+      lbl.textContent = 'Syncing…';
+    } else if (this.cloudStatus === 'error') {
+      btn.classList.add('error');
+      lbl.textContent = this.cloudUser ? 'Offline' : 'Sync';
+    } else {
+      lbl.textContent = 'Sign In';
+    }
+  }
+
   _bindUI() {
     // View switcher
     this.dom.btnView2d.addEventListener('click', () => this.setViewMode('2d'));
@@ -213,6 +293,13 @@ class HomelessWilliamsApp {
     this.dom.btnIdeasTop.addEventListener('click', () => {
       this.setTab('ideas');
       this.openMobileSheet();
+    });
+    this.dom.btnCloud.addEventListener('click', () => {
+      if (!this.cloudUser) {
+        this.cloud.signInWithGoogle();
+      } else {
+        this.openPlansModal();
+      }
     });
     this.dom.btnPlans.addEventListener('click', () => this.openPlansModal());
 
@@ -1341,10 +1428,10 @@ class HomelessWilliamsApp {
   }
 
   // ---------------------------------------------------------------------------
-  // Saved Plans / Export / Import Modal
+  // Saved Plans & Cloud Sync Modal
   // ---------------------------------------------------------------------------
   openPlansModal() {
-    this.dom.modalTitle.textContent = 'Saved Plans & Backup';
+    this.dom.modalTitle.textContent = 'Plans & Cloud Sync';
     this._renderPlansModalBody();
     this.dom.modalBackdrop.hidden = false;
   }
@@ -1357,7 +1444,83 @@ class HomelessWilliamsApp {
     const content = this.dom.modalContent;
     content.replaceChildren();
 
-    // Save current plan input row
+    // 1. Cloud Sync Status Card
+    const badgeClass =
+      this.cloudStatus === 'synced'
+        ? 'cloud-badge synced'
+        : this.cloudStatus === 'syncing'
+        ? 'cloud-badge syncing'
+        : this.cloudStatus === 'error'
+        ? 'cloud-badge error'
+        : 'cloud-badge';
+    const badgeText =
+      this.cloudStatus === 'synced'
+        ? 'Synced ✓'
+        : this.cloudStatus === 'syncing'
+        ? 'Syncing…'
+        : this.cloudStatus === 'error'
+        ? 'Setup Needed'
+        : 'Local Only';
+
+    if (!this.cloudUser) {
+      content.appendChild(
+        el('div', { className: 'cloud-card' }, [
+          el('div', { className: 'cloud-card-head' }, [
+            el('strong', { text: 'Multi-Device Cloud Sync' }),
+            el('span', { className: badgeClass, text: badgeText }),
+          ]),
+          el('p', {
+            className: 'section-hint',
+            text: 'Sign in with Google to automatically sync your active floor plan and saved layouts across your laptop and phone.',
+          }),
+          this.cloudError ? el('p', { className: 'cloud-error-note', text: this.cloudError }) : null,
+          el('button', {
+            type: 'button',
+            className: 'insp-btn primary',
+            text: 'Sign in with Google',
+            onClick: () => this.cloud.signInWithGoogle(),
+          }),
+        ])
+      );
+    } else {
+      const accountLine = this.cloudUser.maskedEmail
+        ? `${this.cloudUser.displayName} (${this.cloudUser.maskedEmail})`
+        : this.cloudUser.displayName;
+      content.appendChild(
+        el('div', { className: `cloud-card${this.cloudStatus === 'synced' ? ' synced' : ''}` }, [
+          el('div', { className: 'cloud-card-head' }, [
+            el('strong', { text: accountLine }),
+            el('span', { className: badgeClass, text: badgeText }),
+          ]),
+          el('p', {
+            className: 'section-hint',
+            text: 'Edits auto-sync in real time to every device signed into this account.',
+          }),
+          this.cloudError ? el('p', { className: 'cloud-error-note', text: this.cloudError }) : null,
+          el('div', { className: 'insp-grid-2' }, [
+            el('button', {
+              type: 'button',
+              className: 'insp-btn primary',
+              text: 'Sync Now',
+              onClick: async () => {
+                const s = this.computeStats();
+                const summary = `${s.beds} Bed · ${s.baths} Bath · ${s.livingSqFt} sf`;
+                const ok = await this.cloud.savePlanDoc('active', this.plan, this.plan.meta?.name || 'Active Plan', summary, true);
+                if (ok) this.notify('Synced to cloud!');
+              },
+            }),
+            el('button', {
+              type: 'button',
+              className: 'insp-btn',
+              text: 'Sign Out',
+              onClick: () => this.cloud.signOut(),
+            }),
+          ]),
+        ])
+      );
+    }
+
+    // 2. Save current plan input row
     const nameInput = el('input', {
       type: 'text',
       className: 'insp-input',
@@ -1369,23 +1532,32 @@ class HomelessWilliamsApp {
     const saveBtn = el('button', {
       type: 'button',
       className: 'insp-btn primary',
-      text: 'Save Snapshot',
-      onClick: () => {
+      text: this.cloudUser ? 'Save Cloud Snapshot' : 'Save Local Snapshot',
+      onClick: async () => {
         const name = nameInput.value.trim() || 'Saved Plan';
         this.plan.meta = { ...(this.plan.meta || {}), name };
-        const slots = this._loadSlots();
         const stats = this.computeStats();
-        slots.unshift({
-          id: uid('slot'),
+        const summary = `${stats.beds} Bed · ${stats.baths} Bath · ${stats.livingSqFt} sf`;
+        const slotId = uid('slot');
+        const snap = {
+          id: slotId,
           name,
           savedAt: new Date().toLocaleDateString(),
-          summary: `${stats.beds} Bed · ${stats.baths} Bath · ${stats.livingSqFt} sf`,
+          summary,
           plan: clonePlan(this.plan),
-        });
+        };
+        const slots = this._loadSlots();
+        slots.unshift(snap);
         this._saveSlots(slots.slice(0, 12));
         this._updateHeaderStats();
+
+        if (this.cloudUser) {
+          const ok = await this.cloud.savePlanDoc(slotId, snap.plan, name, summary, false);
+          this.notify(ok ? `Saved "${name}" to cloud!` : `Saved "${name}" locally`);
+        } else {
+          this.notify(`Saved "${name}" on this device`);
+        }
         this._renderPlansModalBody();
-        this.notify(`Saved "${name}"`);
       },
     });
 
@@ -1416,11 +1588,16 @@ class HomelessWilliamsApp {
       ])
     );
 
-    // Saved custom snapshots
-    const slots = this._loadSlots();
-    if (slots.length > 0) {
-      content.appendChild(el('h3', { className: 'section-title', text: 'Your Saved Snapshots' }));
-      for (const slot of slots) {
+    // 3. Saved snapshots (Cloud when signed in, Local otherwise)
+    const displaySlots = this.cloudUser ? this.cloudSnapshots : this._loadSlots();
+    if (displaySlots.length > 0) {
+      content.appendChild(
+        el('h3', {
+          className: 'section-title',
+          text: this.cloudUser ? 'Cloud Synced Snapshots' : 'Saved on This Device',
+        })
+      );
+      for (const slot of displaySlots) {
         content.appendChild(
           el('div', { className: 'slot-row' }, [
             el('div', { className: 'slot-info' }, [
@@ -1446,10 +1623,14 @@ class HomelessWilliamsApp {
                 className: 'insp-btn danger',
                 text: '✕',
                 'aria-label': `Delete ${slot.name}`,
-                onClick: () => {
-                  const next = this._loadSlots().filter((s) => s.id !== slot.id);
-                  this._saveSlots(next);
-                  this._renderPlansModalBody();
+                onClick: async () => {
+                  if (slot.isCloud && this.cloudUser) {
+                    await this.cloud.deletePlanDoc(slot.id);
+                  } else {
+                    const next = this._loadSlots().filter((s) => s.id !== slot.id);
+                    this._saveSlots(next);
+                    this._renderPlansModalBody();
+                  }
                 },
               }),
             ]),
