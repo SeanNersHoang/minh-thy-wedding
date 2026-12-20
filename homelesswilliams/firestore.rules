@@ -1,0 +1,140 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Application: HomelessWilliams (Firebase project: homelesswilliams)
+// Database: Cloud Firestore Standard edition ((default))
+// Authentication: Firebase Auth (Google Sign-In)
+//
+// Note: `/users/{uid}` is used strictly as a per-user path namespace;
+// no parent `/users/{uid}` documents are read or written. All other
+// collections and paths are denied by default.
+//
+// Collection: users/{uid}/plans
+// Document ID: {planId} ('active' for the current working plan, or a
+//              saved plan identifier, 1..64 characters)
+// Access: Strict per-user ownership only (request.auth.uid == uid).
+//         No public reads, no cross-user access, no admin overrides.
+// Fields (strict schema — all 8 fields required, no extra fields):
+//   - id: string (required, immutable on update, must equal planId, length 1..64)
+//   - name: string (required, length 1..80) - Human-readable plan title
+//   - summary: string (required, length 0..120) - Brief plan summary
+//   - isActive: bool (required, immutable on update, true iff planId == 'active')
+//   - planJson: string (required, length 2..400000) - JSON-encoded floor plan
+//   - deviceId: string (required, length 1..64) - Originating client device ID
+//   - createdAt: number (required, immutable on update, > 0, <= 8640000000000000)
+//                Epoch timestamp in milliseconds
+//   - updatedAt: number (required, > 0, <= 8640000000000000, on update >= resource.data.createdAt)
+//                Epoch timestamp in milliseconds
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the user-scoped path
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // Validate that the document contains only allowed keys
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Validate that all required keys are present on the document
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate string type and inclusive character length bounds
+    function isValidString(value, minLen, maxLen) {
+      return value is string
+          && value.size() >= minLen
+          && value.size() <= maxLen;
+    }
+
+    // Validate positive finite epoch timestamp number (bounded to max valid JS Date ms)
+    function isValidTimestampNumber(value) {
+      return value is number
+          && value > 0
+          && value <= 8640000000000000;
+    }
+
+    // Validate that immutable fields are not added, removed, or modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidPlan(data, planId) {
+      let allowedFields = [
+        'id',
+        'name',
+        'summary',
+        'isActive',
+        'planJson',
+        'deviceId',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowedFields)
+          && hasRequiredFields(data, allowedFields)
+          && isValidString(data.id, 1, 64)
+          && data.id == planId
+          && isValidString(data.name, 1, 80)
+          && isValidString(data.summary, 0, 120)
+          && data.isActive is bool
+          && data.isActive == (planId == 'active')
+          && isValidString(data.planJson, 2, 400000)
+          && isValidString(data.deviceId, 1, 64)
+          && isValidTimestampNumber(data.createdAt)
+          && isValidTimestampNumber(data.updatedAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{uid}/plans/{planId} {
+      // Owner-only get & list access
+      allow read: if isOwner(uid);
+
+      // Owner-only create with full schema and invariant validation
+      allow create: if isOwner(uid)
+                    && isValidPlan(request.resource.data, planId);
+
+      // Owner-only update with full schema validation, immutable field protection,
+      // and monotonic timestamp check against original createdAt
+      allow update: if isOwner(uid)
+                    && isValidPlan(request.resource.data, planId)
+                    && areImmutableFieldsUnchanged(['id', 'isActive', 'createdAt'])
+                    && request.resource.data.updatedAt >= resource.data.createdAt;
+
+      // Owner-only delete
+      allow delete: if isOwner(uid);
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
