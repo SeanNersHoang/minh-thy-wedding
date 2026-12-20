@@ -69,16 +69,16 @@
       <div class="topbar-center">
         <div class="view-switch" role="tablist" aria-label="View mode">
           <button type="button" id="btn-view-2d" class="view-btn active" role="tab" aria-selected="true">2D Plan</button>
-          <button type="button" id="btn-view-3d" class="view-btn" role="tab" aria-selected="false">3D Sims</button>
+          <button type="button" id="btn-view-3d" class="view-btn" role="tab" aria-selected="false">3D View</button>
         </div>
       </div>
 
       <div class="topbar-right">
         <button type="button" id="btn-undo" class="icon-btn" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo" disabled>↩</button>
         <button type="button" id="btn-redo" class="icon-btn" title="Redo (Ctrl/Cmd+Y)" aria-label="Redo" disabled>↪</button>
-        <button type="button" id="btn-ideas-top" class="cta-btn" title="View Suggested Addition Layouts">
+        <button type="button" id="btn-ideas-top" class="cta-btn" title="Plan your addition">
           <span class="cta-icon" aria-hidden="true">✦</span>
-          <span class="cta-label">Ideas</span>
+          <span class="cta-label">Plan my addition</span>
         </button>
         <button type="button" id="btn-cloud" class="cloud-btn" title="Cloud Sync across devices" aria-label="Cloud Sync">
           <span id="cloud-dot" class="cloud-dot" aria-hidden="true"></span>
@@ -98,9 +98,9 @@
         </div>
 
         <nav class="panel-tabs" role="tablist" aria-label="Tool categories">
-          <button type="button" class="panel-tab active" data-tab="build" role="tab" aria-selected="true">Build</button>
-          <button type="button" class="panel-tab" data-tab="furniture" role="tab" aria-selected="false">Furniture</button>
-          <button type="button" class="panel-tab" data-tab="ideas" role="tab" aria-selected="false">Ideas</button>
+          <button type="button" class="panel-tab active" data-tab="plan" role="tab" aria-selected="true">1 · Plan</button>
+          <button type="button" class="panel-tab" data-tab="build" role="tab" aria-selected="false">2 · Adjust</button>
+          <button type="button" class="panel-tab" data-tab="furniture" role="tab" aria-selected="false">3 · Furnish</button>
         </nav>
 
         <div id="panel-body" class="panel-body"></div>
@@ -110,6 +110,9 @@
       <main class="viewport-wrap" id="viewport-wrap">
         <canvas id="canvas-2d" class="canvas-2d" aria-label="2D Interactive Floor Plan"></canvas>
         <div id="viewport-3d" class="viewport-3d" hidden aria-label="3D Sims Perspective View"></div>
+
+        <!-- First-visit prompt (phones, where the side panel starts closed) -->
+        <button type="button" id="btn-plan-hint" class="plan-hint" hidden>✦ Plan my addition: pick beds &amp; baths</button>
 
         <!-- Active Tool Banner -->
         <div id="tool-banner" class="tool-banner" hidden>
@@ -147,21 +150,21 @@
 
     <!-- Mobile Bottom Navigation Dock -->
     <nav class="mobile-dock" aria-label="Mobile Navigation">
-      <button type="button" class="dock-btn active" data-dock="select">
+      <button type="button" class="dock-btn active" data-dock="plan">
+        <span class="dock-ico" aria-hidden="true">✦</span>
+        <span>Plan</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="select">
         <span class="dock-ico" aria-hidden="true">↖</span>
         <span>Select</span>
       </button>
       <button type="button" class="dock-btn" data-dock="build">
         <span class="dock-ico" aria-hidden="true">⊞</span>
-        <span>Build</span>
+        <span>Adjust</span>
       </button>
       <button type="button" class="dock-btn" data-dock="furniture">
         <span class="dock-ico" aria-hidden="true">🛋</span>
         <span>Furnish</span>
-      </button>
-      <button type="button" class="dock-btn" data-dock="ideas">
-        <span class="dock-ico" aria-hidden="true">✦</span>
-        <span>Ideas</span>
       </button>
       <button type="button" class="dock-btn" data-dock="autofill">
         <span class="dock-ico" aria-hidden="true">✨</span>

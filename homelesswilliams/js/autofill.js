@@ -198,6 +198,15 @@ export function autoFillRoom(room, plan, variant = 0) {
       break;
     }
 
+    case 'half_bath': {
+      // Powder room: toilet + small vanity, no tub/shower
+      tryPlace('toilet', room.x + room.w - 1.2, room.y + 1.6, 0) ||
+        tryPlace('toilet', room.x + 1.2, room.y + 1.6, 0);
+      tryPlace('vanity_single', room.x + 1.9, room.y + 1.25, 0) ||
+        tryPlace('vanity_single', room.x + 1.9, room.y + room.h - 1.25, 180);
+      break;
+    }
+
     case 'kitchen': {
       // North counter run: counter + sink + counter
       tryPlace('kitchen_sink', cx, room.y + 1.4, 0);

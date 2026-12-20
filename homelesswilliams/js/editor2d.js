@@ -1,6 +1,7 @@
 // HomelessWilliams — Interactive 2D Architectural Floorplan Editor (Mouse + Touch)
 
 import { ROOM_TYPES, FURNITURE_BY_ID, DOOR_TYPES, WINDOW_TYPES } from './catalog.js';
+import { backyardZoneRects, HOUSE_BACK_Y, DEFAULT_MAX_DEPTH } from './planner.js';
 import { ORIGINAL_FOOTPRINT, ORIGINAL_DIMENSION_CALLOUTS } from './house-data.js';
 
 const HANDLE_KEYS = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
@@ -33,6 +34,8 @@ export class Editor2D {
       snap: true,
       showDimensions: true,
       showOriginalGhost: true,
+      showYard: true,
+      buildDepth: DEFAULT_MAX_DEPTH,
     };
 
     // Camera in feet -> pixels
@@ -119,6 +122,13 @@ export class Editor2D {
       }
     }
     if (!Number.isFinite(minX)) return { minX: 0, minY: 0, maxX: 42.5, maxY: 34 };
+    if (this.options.showYard) {
+      // Always keep the whole backyard build area + the street label in view
+      minY = Math.min(minY, HOUSE_BACK_Y - this.options.buildDepth - 2.2);
+      maxY = Math.max(maxY, 37.5);
+      minX = Math.min(minX, -2.5);
+      maxX = Math.max(maxX, 45);
+    }
     return { minX, minY, maxX, maxY };
   }
 
@@ -739,6 +749,9 @@ export class Editor2D {
     ctx.translate(this.panX, this.panY);
     ctx.scale(this.scale, this.scale);
 
+    // 0. Backyard build area + front / side labels so it's obvious where you can build
+    if (this.options.showYard) this._drawYard(ctx);
+
     // 1. Rooms
     for (const r of this.plan.rooms) {
       this._drawRoom(ctx, r);
@@ -938,6 +951,49 @@ export class Editor2D {
       ctx.fillText('NEW', bx + 1.05, by + 0.49);
     }
 
+    ctx.restore();
+  }
+
+  _drawYard(ctx) {
+    const depth = this.options.buildDepth;
+    const zones = backyardZoneRects(depth);
+    ctx.save();
+    ctx.fillStyle = 'rgba(76, 154, 104, 0.12)';
+    for (const z of zones) ctx.fillRect(z.x, z.y, z.w, z.h);
+    // dashed outline of the build area
+    const top = HOUSE_BACK_Y - depth;
+    ctx.beginPath();
+    ctx.moveTo(0, HOUSE_BACK_Y);
+    ctx.lineTo(0, top);
+    ctx.lineTo(42.5, top);
+    ctx.lineTo(42.5, 12.5);
+    ctx.strokeStyle = 'rgba(31, 122, 92, 0.75)';
+    ctx.lineWidth = 0.14;
+    ctx.setLineDash([0.6, 0.4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#1F7A5C';
+    ctx.font = '700 0.95px Inter, system-ui, sans-serif';
+    ctx.fillText(`BACKYARD \u2014 YOU CAN BUILD HERE (up to ${depth}\u2032 behind the house)`, 21.25, top - 0.9);
+
+    // Front / street
+    ctx.fillStyle = '#7A6F62';
+    ctx.font = '700 0.9px Inter, system-ui, sans-serif';
+    ctx.fillText('FRONT OF HOUSE \u00B7 STREET (no building)', 21.25, 36.6);
+
+    // Sides
+    ctx.font = '600 0.7px Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#9A8F82';
+    for (const [x, rot] of [[-1.3, -Math.PI / 2], [43.8, Math.PI / 2]]) {
+      ctx.save();
+      ctx.translate(x, 18);
+      ctx.rotate(rot);
+      ctx.fillText('SIDE YARD \u00B7 no building', 0, 0);
+      ctx.restore();
+    }
     ctx.restore();
   }
 

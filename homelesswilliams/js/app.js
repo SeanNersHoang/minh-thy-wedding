@@ -12,7 +12,16 @@ import {
 } from './catalog.js';
 import { createOriginalHousePlan, clonePlan } from './house-data.js';
 import { applyAutoFillToRoom, applyAutoFillWholeHouse } from './autofill.js';
-import { getRankedProposals, buildProposalWithBonus } from './advisor.js';
+import { ADDITION_PROPOSALS, buildProposalWithBonus } from './advisor.js';
+import {
+  generateAddition,
+  normalizeOptions,
+  isRoomAllowed,
+  whyNotAllowed,
+  DEFAULT_PLANNER_OPTIONS,
+  CURRENT_BEDS,
+  CURRENT_BATHS,
+} from './planner.js';
 import { Editor2D } from './editor2d.js';
 import { Render3D } from './render3d.js';
 import { CloudSync } from './cloud-sync.js';
@@ -72,7 +81,7 @@ class HomelessWilliamsApp {
     this.redoStack = [];
     this.pendingUndoSnapshot = null;
     this.viewMode = '2d'; // '2d' | '3d'
-    this.activeTab = 'build'; // 'build' | 'furniture' | 'ideas'
+    this.activeTab = 'plan'; // 'plan' | 'build' | 'furniture'
     this.tool = { mode: 'select', subType: null };
     this.selection = null;
     this.furnitureCategory = 'all';
@@ -158,6 +167,7 @@ class HomelessWilliamsApp {
       btnCloud: document.getElementById('btn-cloud'),
       cloudLabel: document.getElementById('cloud-label'),
       btnPlans: document.getElementById('btn-plans'),
+      btnPlanHint: document.getElementById('btn-plan-hint'),
       sidePanel: document.getElementById('side-panel'),
       btnCloseSheet: document.getElementById('btn-close-sheet'),
       panelTabs: Array.from(document.querySelectorAll('.panel-tab')),
@@ -199,6 +209,14 @@ class HomelessWilliamsApp {
         this.pendingUndoSnapshot = null;
       },
       onPlanMutated: () => {
+        const bad = this._findDisallowedMove(this.pendingUndoSnapshot);
+        if (bad && this.pendingUndoSnapshot) {
+          this.plan = this.pendingUndoSnapshot;
+          this.pendingUndoSnapshot = null;
+          this._syncAfterChange(false);
+          this.notify(whyNotAllowed(bad, this._buildDepth()), 4200);
+          return;
+        }
         if (this.pendingUndoSnapshot) {
           this._pushHistory(this.pendingUndoSnapshot);
           this.pendingUndoSnapshot = null;
@@ -213,6 +231,19 @@ class HomelessWilliamsApp {
     this.render3d = new Render3D(this.dom.viewport3d, {
       onSelect: (sel) => this.setSelection(sel),
     });
+  }
+
+  // A room that was moved / resized out of the allowed area (house + backyard) is put back.
+  _findDisallowedMove(before) {
+    if (!before) return null;
+    const prev = new Map(before.rooms.map((r) => [r.id, r]));
+    const depth = this._buildDepth();
+    for (const r of this.plan.rooms) {
+      const p = prev.get(r.id);
+      if (p && p.x === r.x && p.y === r.y && p.w === r.w && p.h === r.h) continue;
+      if (!isRoomAllowed(r, depth)) return r;
+    }
+    return null;
   }
 
   _initCloudSync() {
@@ -291,7 +322,7 @@ class HomelessWilliamsApp {
     this.dom.btnUndo.addEventListener('click', () => this.undo());
     this.dom.btnRedo.addEventListener('click', () => this.redo());
     this.dom.btnIdeasTop.addEventListener('click', () => {
-      this.setTab('ideas');
+      this.setTab('plan');
       this.openMobileSheet();
     });
     this.dom.btnCloud.addEventListener('click', () => {
@@ -302,6 +333,11 @@ class HomelessWilliamsApp {
       }
     });
     this.dom.btnPlans.addEventListener('click', () => this.openPlansModal());
+    this.dom.btnPlanHint.addEventListener('click', () => {
+      this.setTab('plan');
+      this.openMobileSheet();
+      this._updateDockActive('plan');
+    });
 
     // Sidebar tabs
     for (const tabBtn of this.dom.panelTabs) {
@@ -348,7 +384,7 @@ class HomelessWilliamsApp {
           this.setTool({ mode: 'select', subType: null });
           this.closeMobileSheet();
           this._updateDockActive('select');
-        } else if (action === 'build' || action === 'furniture' || action === 'ideas') {
+        } else if (action === 'build' || action === 'furniture' || action === 'plan') {
           const alreadyOpen = this.dom.sidePanel.classList.contains('open') && this.activeTab === action;
           if (alreadyOpen) {
             this.closeMobileSheet();
@@ -423,6 +459,7 @@ class HomelessWilliamsApp {
     this.plan = this.undoStack.pop();
     this.selection = null;
     this._syncAfterChange(false);
+    this._renderPanelBody();
     this.notify('Undid last change');
   }
 
@@ -432,6 +469,7 @@ class HomelessWilliamsApp {
     this.plan = this.redoStack.pop();
     this.selection = null;
     this._syncAfterChange(false);
+    this._renderPanelBody();
     this.notify('Redid change');
   }
 
@@ -441,6 +479,7 @@ class HomelessWilliamsApp {
   }
 
   _syncAfterChange(refit = false) {
+    this.editor2d.options.buildDepth = this._buildDepth();
     this._persistActive();
     this._updateHeaderStats();
     this._updateUndoRedoButtons();
@@ -467,7 +506,7 @@ class HomelessWilliamsApp {
       const spec = ROOM_TYPES[r.type] || ROOM_TYPES.living;
       const area = r.w * r.h;
       if (spec.countsAsBed) beds += 1;
-      if (spec.countsAsBath) baths += 1;
+      if (spec.countsAsBath) baths += spec.bathValue ?? 1;
       if (spec.livingSpace) livingSqFt += area;
       else if (r.type === 'garage') garageSqFt += area;
     }
@@ -485,6 +524,7 @@ class HomelessWilliamsApp {
     this.dom.statBaths.textContent = `${s.baths} Bath`;
     this.dom.statSqft.textContent = `${s.livingSqFt.toLocaleString()} sf`;
     this.dom.planNamePill.textContent = this.plan.meta?.name || 'Custom Plan';
+    this.dom.btnPlanHint.hidden = this.plan.meta?.proposalId !== 'original';
   }
 
   // ---------------------------------------------------------------------------
@@ -583,6 +623,12 @@ class HomelessWilliamsApp {
   // Plan Editing Actions
   // ---------------------------------------------------------------------------
   addRoom(x, y, w, h, roomType) {
+    const depth = this._buildDepth();
+    if (!isRoomAllowed({ x, y, w, h }, depth)) {
+      this.notify(whyNotAllowed({ x, y, w, h }, depth), 4200);
+      this.setTool({ mode: 'select', subType: null });
+      return;
+    }
     this._pushHistory();
     const spec = ROOM_TYPES[roomType] || ROOM_TYPES.bedroom;
     const room = {
@@ -606,19 +652,16 @@ class HomelessWilliamsApp {
         [x, y + h, x + w, y + h],
         [x, y, x, y + h],
       ];
+      // Only build the parts of each edge that no existing wall already covers
+      // (so a room drawn against the house doesn't get a second wall stacked on the old one).
       for (const [x1, y1, x2, y2] of edges) {
-        const duplicate = this.plan.walls.some(
-          (ew) =>
-            (Math.hypot(ew.x1 - x1, ew.y1 - y1) < 0.4 && Math.hypot(ew.x2 - x2, ew.y2 - y2) < 0.4) ||
-            (Math.hypot(ew.x1 - x2, ew.y1 - y2) < 0.4 && Math.hypot(ew.x2 - x1, ew.y2 - y1) < 0.4)
-        );
-        if (!duplicate) {
+        for (const [a1, b1, a2, b2] of this._uncoveredParts(x1, y1, x2, y2)) {
           this.plan.walls.push({
             id: uid('w'),
-            x1,
-            y1,
-            x2,
-            y2,
+            x1: a1,
+            y1: b1,
+            x2: a2,
+            y2: b2,
             kind: 'exterior',
             isNew: true,
           });
@@ -630,6 +673,38 @@ class HomelessWilliamsApp {
     this.setTool({ mode: 'select', subType: null });
     this._syncAfterChange(false);
     this.notify(`Added ${room.name} (${w}' × ${h}') — tap ✨ Auto-Fill to furnish!`);
+  }
+
+  _uncoveredParts(x1, y1, x2, y2) {
+    const vertical = Math.abs(x1 - x2) < 1e-6;
+    const lo = vertical ? Math.min(y1, y2) : Math.min(x1, x2);
+    const hi = vertical ? Math.max(y1, y2) : Math.max(x1, x2);
+    let gaps = [[lo, hi]];
+    for (const w of this.plan.walls) {
+      const wv = Math.abs(w.x1 - w.x2) < 1e-6;
+      const wh = Math.abs(w.y1 - w.y2) < 1e-6;
+      if (vertical && !(wv && Math.abs(w.x1 - x1) < 0.3)) continue;
+      if (!vertical && !(wh && Math.abs(w.y1 - y1) < 0.3)) continue;
+      const wlo = vertical ? Math.min(w.y1, w.y2) : Math.min(w.x1, w.x2);
+      const whi = vertical ? Math.max(w.y1, w.y2) : Math.max(w.x1, w.x2);
+      const next = [];
+      for (const [g0, g1] of gaps) {
+        if (whi <= g0 || wlo >= g1) {
+          next.push([g0, g1]);
+          continue;
+        }
+        if (wlo > g0) next.push([g0, wlo]);
+        if (whi < g1) next.push([whi, g1]);
+      }
+      gaps = next;
+    }
+    return gaps
+      .filter(([g0, g1]) => g1 - g0 > 0.4)
+      .map(([g0, g1]) => (vertical ? [x1, g0, x1, g1] : [g0, y1, g1, y1]));
+  }
+
+  _buildDepth() {
+    return this.plan.meta?.planner?.maxDepth || this.plannerDepth || DEFAULT_PLANNER_OPTIONS.maxDepth;
   }
 
   addWall(x1, y1, x2, y2, kind) {
@@ -797,7 +872,8 @@ class HomelessWilliamsApp {
       this.workingDraftBackup = clonePlan(this.plan);
     }
     this._pushHistory();
-    this.plan = buildProposalWithBonus(proposalId, this.advisorPrefs.bonus);
+    this.plan = buildProposalWithBonus(proposalId, 'none');
+    this.lastReport = null;
     this.selection = null;
     this._renderAll(true);
     this.closeMobileSheet();
@@ -824,7 +900,7 @@ class HomelessWilliamsApp {
     } else if (this.activeTab === 'furniture') {
       this._renderFurnitureTab(body);
     } else {
-      this._renderIdeasTab(body);
+      this._renderPlanTab(body);
     }
   }
 
@@ -876,7 +952,7 @@ class HomelessWilliamsApp {
     container.appendChild(
       el('div', { className: 'section-block' }, [
         el('h3', { className: 'section-title', text: 'Add Rooms' }),
-        el('p', { className: 'section-hint', text: 'Pick a room type, then drag to size or tap once to drop.' }),
+        el('p', { className: 'section-hint', text: 'Rooms you draw must go inside the house or in the green backyard area. Pick a room type, then drag on the plan. Tip: to move or resize a room, tap it first.' }),
         roomGrid,
       ])
     );
@@ -1053,106 +1129,177 @@ class HomelessWilliamsApp {
     }
   }
 
-  _renderIdeasTab(container) {
-    // Preference controls for tailored house addition suggestions
-    const keepSelect = el(
-      'select',
-      {
-        className: 'pref-select',
-        onChange: (e) => {
-          this.advisorPrefs.keepGarage = e.target.value;
-          this._renderPanelBody();
-        },
-      },
-      [
-        el('option', { value: 'yes', text: 'Keep Garage', selected: this.advisorPrefs.keepGarage === 'yes' }),
-        el('option', { value: 'convert', text: 'Convert Garage (Save $)', selected: this.advisorPrefs.keepGarage === 'convert' }),
-      ]
+  // ---------------------------------------------------------------------------
+  // Step 1 · Plan: pick what you want, get a buildable backyard layout instantly
+  // ---------------------------------------------------------------------------
+  _plannerOptions() {
+    return normalizeOptions(this.plan.meta?.planner || { ...DEFAULT_PLANNER_OPTIONS, maxDepth: this.plannerDepth || DEFAULT_PLANNER_OPTIONS.maxDepth });
+  }
+
+  applyPlanner(patch) {
+    const opts = normalizeOptions({ ...this._plannerOptions(), ...patch });
+    this.plannerDepth = opts.maxDepth;
+    const handEdited = this.lastGeneratedJson && JSON.stringify(this.plan) !== this.lastGeneratedJson;
+    const { plan, report } = generateAddition(opts);
+    this._pushHistory();
+    this.plan = plan;
+    this.lastReport = report;
+    this.lastGeneratedJson = JSON.stringify(plan);
+    this.selection = null;
+    this.editor2d.setOptions({ buildDepth: opts.maxDepth });
+    this._syncAfterChange(true);
+    this._renderPanelBody();
+    if (handEdited) this.notify('Rebuilt the addition. Your hand edits were replaced (Undo brings them back).', 4200);
+  }
+
+  _renderPlanTab(container) {
+    const opts = this._plannerOptions();
+    const isPlannerPlan = this.plan.meta?.proposalId === 'planner' || this.plan.meta?.proposalId === 'original';
+    const report = isPlannerPlan ? this.lastReport || generateAddition(opts).report : null;
+    const stats = this.computeStats();
+
+    container.appendChild(
+      el('div', { className: 'plan-intro' }, [
+        el('h3', { className: 'plan-heading', text: 'What do you want to add?' }),
+        el('p', { className: 'section-hint', text: `Your house today: ${CURRENT_BEDS} bed · ${CURRENT_BATHS} bath. Pick what you want and the plan updates right away. Additions only go into the backyard (the green area).` }),
+      ])
     );
 
-    const dirSelect = el(
-      'select',
-      {
-        className: 'pref-select',
-        onChange: (e) => {
-          this.advisorPrefs.direction = e.target.value;
-          this._renderPanelBody();
-        },
-      },
-      [
-        el('option', { value: 'any', text: 'Any Allowed Zone', selected: this.advisorPrefs.direction === 'any' }),
-        el('option', { value: 'front_back', text: 'Back + Front Entryway', selected: this.advisorPrefs.direction === 'front_back' }),
-        el('option', { value: 'north', text: 'Rear / Backyard Only', selected: this.advisorPrefs.direction === 'north' }),
-        el('option', { value: 'garage', text: 'Convert Garage', selected: this.advisorPrefs.direction === 'garage' }),
-      ]
+    const stepper = (label, hint, value, min, max, step, onChange, fmt = (v) => String(v), deltaLabel = '') =>
+      el('div', { className: 'plan-row' }, [
+        el('div', { className: 'plan-row-text' }, [
+          el('span', { className: 'plan-row-label', text: label }),
+          el('span', { className: 'plan-row-hint', text: hint }),
+        ]),
+        el('div', { className: 'stepper' }, [
+          el('button', { type: 'button', className: 'stepper-btn', 'aria-label': `Fewer ${label.toLowerCase()}`, disabled: value <= min, onClick: () => onChange(Math.max(min, value - step)) }, '−'),
+          el('span', { className: 'stepper-value', 'aria-live': 'polite', text: fmt(value) }),
+          el('button', { type: 'button', className: 'stepper-btn', 'aria-label': `More ${label.toLowerCase()}`, disabled: value >= max, onClick: () => onChange(Math.min(max, value + step)) }, '+'),
+        ]),
+        deltaLabel ? el('span', { className: 'plan-delta', text: deltaLabel }) : null,
+      ]);
+
+    const addBeds = opts.beds - CURRENT_BEDS;
+    const addBaths = opts.baths - CURRENT_BATHS;
+    const fmtBath = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+    container.appendChild(
+      el('div', { className: 'plan-card' }, [
+        stepper('Bedrooms', 'total, after the addition', opts.beds, CURRENT_BEDS, 6, 1, (v) => this.applyPlanner({ beds: v }), String, addBeds ? `+${addBeds} new` : 'no change'),
+        stepper('Bathrooms', '.5 = half bath (toilet + sink)', opts.baths, CURRENT_BATHS, 4, 0.5, (v) => this.applyPlanner({ baths: v }), fmtBath, addBaths ? `+${fmtBath(addBaths)} new` : 'no change'),
+      ])
     );
 
-    const bonusSelect = el(
-      'select',
-      {
-        className: 'pref-select',
-        onChange: (e) => {
-          this.advisorPrefs.bonus = e.target.value;
-          this._renderPanelBody();
-        },
-      },
-      [
-        el('option', { value: 'none', text: 'None (+1 Bed, +1 Bath, Kitchen)', selected: this.advisorPrefs.bonus === 'none' }),
-        el('option', { value: 'foyer', text: '+ Front Entryway & Coat Closet', selected: this.advisorPrefs.bonus === 'foyer' }),
-        el('option', { value: 'patio', text: '+ Backyard Deck / Patio', selected: this.advisorPrefs.bonus === 'patio' }),
-        el('option', { value: 'laundry', text: '+ Rear Laundry / Mudroom', selected: this.advisorPrefs.bonus === 'laundry' }),
-      ]
+    // Laundry choice as big tappable options
+    const laundryChoices = [
+      ['none', 'No laundry', 'Keep things as they are'],
+      ['addition', 'Laundry room', 'A 6\u2032-deep room in the addition'],
+      ['closet', 'Hall closet', 'Turn the small hall closet into laundry'],
+      ['garage', 'In the garage', 'Washer & dryer on the back wall'],
+    ];
+    container.appendChild(
+      el('div', { className: 'plan-card' }, [
+        el('span', { className: 'plan-row-label', text: 'Laundry' }),
+        el(
+          'div',
+          { className: 'choice-grid' },
+          laundryChoices.map(([val, title, sub]) =>
+            el(
+              'button',
+              {
+                type: 'button',
+                className: `choice-btn${opts.laundry === val ? ' active' : ''}`,
+                'aria-pressed': String(opts.laundry === val),
+                onClick: () => this.applyPlanner({ laundry: val }),
+              },
+              [el('span', { className: 'choice-title', text: title }), el('span', { className: 'choice-sub', text: sub })]
+            )
+          )
+        ),
+        el('label', { className: 'check-row' }, [
+          el('input', { type: 'checkbox', checked: opts.office, onChange: (e) => this.applyPlanner({ office: e.target.checked }) }),
+          el('span', { text: 'Add a home office too' }),
+        ]),
+      ])
     );
 
-    const prefsCard = el('div', { className: 'advisor-prefs' }, [
-      el('h3', { className: 'section-title', text: 'Addition Goal: +1 Bed · +1 Bath · New Kitchen' }),
-      el('div', { className: 'pref-row' }, [el('span', { text: 'Garage' }), keepSelect]),
-      el('div', { className: 'pref-row' }, [el('span', { text: 'Expand Toward' }), dirSelect]),
-      el('div', { className: 'pref-row' }, [el('span', { text: 'Bonus Space' }), bonusSelect]),
+    // Result
+    if (report) {
+      const resultKids = [];
+      if (report.depth > 0) {
+        resultKids.push(
+          el('div', { className: `fit-badge ${report.fits ? 'ok' : 'bad'}`, text: report.fits ? '✓ Fits in your backyard' : '⚠ Too deep for your backyard' }),
+          el('p', { className: 'result-line', text: `Addition: ${report.width}\u2032 wide × ${report.depth}\u2032 deep · +${report.addedSqFt} sq ft` }),
+          el('p', { className: 'result-line strong', text: `Result: ${stats.beds} bed · ${fmtBath(stats.baths)} bath · ${stats.livingSqFt.toLocaleString()} sq ft` }),
+          el('ul', { className: 'result-rooms' }, report.roomsAdded.map((r) => el('li', { text: `${r.name} — ${r.w}\u2032 × ${r.h}\u2032` })))
+        );
+        if (!report.fits) {
+          resultKids.push(el('p', { className: 'result-warn', text: `This needs ${report.depth}\u2032 of backyard, but your limit is ${report.maxDepth}\u2032. Try one of these:` }));
+          const fixes = el('div', { className: 'fix-row' });
+          if (opts.laundry === 'addition') {
+            fixes.appendChild(el('button', { type: 'button', className: 'fix-btn', text: 'Move laundry to the garage', onClick: () => this.applyPlanner({ laundry: 'garage' }) }));
+          }
+          if (opts.office) {
+            fixes.appendChild(el('button', { type: 'button', className: 'fix-btn', text: 'Skip the office', onClick: () => this.applyPlanner({ office: false }) }));
+          }
+          fixes.appendChild(el('button', { type: 'button', className: 'fix-btn', text: `My lot allows ${Math.ceil(report.depth)}\u2032`, onClick: () => this.applyPlanner({ maxDepth: Math.ceil(report.depth) }) }));
+          resultKids.push(fixes);
+        }
+      } else if (opts.laundry !== 'none') {
+        resultKids.push(el('div', { className: 'fit-badge ok', text: '✓ No addition needed' }));
+      } else {
+        resultKids.push(el('p', { className: 'section-hint', text: 'This is your house as it is today. Add a bedroom, a bathroom or laundry above to see the addition.' }));
+      }
+      for (const n of report.notes) resultKids.push(el('p', { className: 'result-note', text: n }));
+      container.appendChild(el('div', { className: 'plan-card result-card' }, resultKids));
+    } else {
+      container.appendChild(
+        el('div', { className: 'plan-card result-card' }, [
+          el('p', { className: 'section-hint', text: 'You are looking at a hand-edited or ready-made layout. Change anything above to start a fresh plan from your current house.' }),
+        ])
+      );
+    }
+
+    // Next steps
+    container.appendChild(
+      el('div', { className: 'next-steps' }, [
+        el('button', { type: 'button', className: 'idea-apply-btn', text: 'See it in 3D', onClick: () => { this.setViewMode('3d'); this.closeMobileSheet(); } }),
+        el('button', { type: 'button', className: 'secondary-wide-btn', text: 'Adjust rooms by hand →', onClick: () => this.setTab('build') }),
+      ])
+    );
+
+    // Backyard limit (lot setback)
+    container.appendChild(
+      el('div', { className: 'plan-card subtle' }, [
+        stepper('Backyard limit', 'how far back your lot lets you build', opts.maxDepth, 8, 40, 1, (v) => this.applyPlanner({ maxDepth: v }), (v) => `${v}\u2032`),
+      ])
+    );
+
+    // Ready-made designer layouts (backyard-only)
+    const rear = ADDITION_PROPOSALS.filter((p) => p.direction === 'north');
+    const det = el('details', { className: 'premade' }, [
+      el('summary', { text: 'Or start from a designer layout (3 bed / 2 bath + bigger kitchen)' }),
+      ...rear.map((p) =>
+        el('article', { className: `idea-card${this.plan.meta?.proposalId === p.id ? ' active' : ''}` }, [
+          el('div', { className: 'idea-head' }, [el('h4', { className: 'idea-title', text: p.title })]),
+          el('div', { className: 'idea-metrics' }, [
+            el('span', { className: 'metric-tag', text: `+${p.addedSqFt} sf` }),
+            el('span', { className: 'metric-tag', text: '3 Bed · 2 Bath' }),
+          ]),
+          el('p', { className: 'idea-desc', text: p.summary }),
+          el('button', { type: 'button', className: 'idea-apply-btn', text: 'Use this layout', onClick: () => this.loadProposal(p.id) }),
+        ])
+      ),
     ]);
-    container.appendChild(prefsCard);
+    container.appendChild(det);
 
-    // Quick button to revert to Original House
     container.appendChild(
       el('button', {
         type: 'button',
         className: 'idea-revert-btn',
-        text: '↩ Reset to Original Current House (2 Bed / 1 Bath)',
-        onClick: () => this.loadOriginalHouse(),
+        text: '↩ Start over from my current house',
+        onClick: () => this.applyPlanner({ ...DEFAULT_PLANNER_OPTIONS, maxDepth: opts.maxDepth }),
       })
     );
-
-    // Ranked proposal cards
-    const proposals = getRankedProposals(this.advisorPrefs);
-    for (const p of proposals) {
-      const isCurrent = this.plan.meta?.proposalId === p.id;
-      const card = el('article', { className: `idea-card${isCurrent ? ' active' : ''}` }, [
-        el('div', { className: 'idea-head' }, [
-          el('h4', { className: 'idea-title', text: p.title }),
-          el('span', { className: 'idea-badge', text: p.badge }),
-        ]),
-        el('div', { className: 'idea-metrics' }, [
-          el('span', { className: 'metric-tag', text: `+${p.addedSqFt} sf` }),
-          el('span', { className: 'metric-tag', text: '3 Bed · 2 Bath' }),
-          el('span', { className: 'metric-tag', text: `Cost: ${p.costTier}` }),
-          el('span', { className: 'metric-tag', text: p.keepsGarage ? 'Keeps Garage' : 'Converts Garage' }),
-        ]),
-        el('p', { className: 'idea-desc', text: p.summary }),
-        el('p', { className: 'idea-desc', text: `Plumbing: ${p.plumbingScore}` }),
-        el(
-          'ul',
-          { className: 'idea-pros' },
-          p.pros.map((pro) => el('li', { text: pro }))
-        ),
-        el('button', {
-          type: 'button',
-          className: 'idea-apply-btn',
-          text: isCurrent ? 'Re-Apply This Layout' : 'Preview & Edit This Layout',
-          onClick: () => this.loadProposal(p.id),
-        }),
-      ]);
-      container.appendChild(card);
-    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1699,13 +1846,13 @@ class HomelessWilliamsApp {
     content.appendChild(el('div', { className: 'insp-grid-2' }, [exportBtn, importBtn, fileInput]));
   }
 
-  notify(message) {
+  notify(message, ms = 2800) {
     this.dom.toast.textContent = message;
     this.dom.toast.hidden = false;
     if (this.toastTimer) clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => {
       this.dom.toast.hidden = true;
-    }, 2800);
+    }, ms);
   }
 }
 
