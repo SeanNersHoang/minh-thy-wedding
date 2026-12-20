@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.gstatic.com https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://lh3.googleusercontent.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://homelesswilliams.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self';"
+    content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
   />
   <meta name="theme-color" content="#1B232B" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -24,24 +24,6 @@
     integrity="sha384-eCdgjbMm+jekI8fyaeCZ4Pnyg5k4Jn45w2qs3lfnAd5ES5IO4hKOXNisVBTyUzDO"
     crossorigin="anonymous"
   />
-  <link
-    rel="modulepreload"
-    href="https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js"
-    integrity="sha384-P+iFrwsiok461zJMFNzaLCJ6d5taHsN2f/1LvJIbpS0rtmujFeLbSOgCXf/crZvt"
-    crossorigin="anonymous"
-  />
-  <link
-    rel="modulepreload"
-    href="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js"
-    integrity="sha384-NsG72Fl71xNx6nswLdXSGXAbx1k12Jn+w88F/h3JEqZYqCJH2uBF8Vis2SlbwYfL"
-    crossorigin="anonymous"
-  />
-  <link
-    rel="modulepreload"
-    href="https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js"
-    integrity="sha384-6QxeL5G6MDbdIGSX2HReBbwKEUGqiWqrrPjOdXy5yiS4yusI+qIuowuPhggbLsPm"
-    crossorigin="anonymous"
-  />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -50,7 +32,13 @@
     <header class="topbar" role="banner">
       <div class="topbar-left">
         <div class="brand" title="HomelessWilliams House Addition Planner">
-          <span class="brand-mark" aria-hidden="true">HW</span>
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 120 120" width="22" height="22">
+              <polyline points="12,54 60,16 108,54" fill="none" stroke="#F7F5F0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M26 58V102M50 58V102M26 80H50" fill="none" stroke="#F7F5F0" stroke-width="9" stroke-linecap="round"/>
+              <polyline points="62,60 72,102 83,74 94,102 104,60" fill="none" stroke="#D97736" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
           <div class="brand-text">
             <span class="brand-name">HomelessWilliams</span>
             <span id="plan-name-pill" class="plan-subtitle">Original House</span>
@@ -80,11 +68,7 @@
           <span class="cta-icon" aria-hidden="true">✦</span>
           <span class="cta-label">Ideas</span>
         </button>
-        <button type="button" id="btn-cloud" class="cloud-btn" title="Cloud Sync across devices" aria-label="Cloud Sync">
-          <span id="cloud-dot" class="cloud-dot" aria-hidden="true"></span>
-          <span id="cloud-label" class="cloud-label">Sign In</span>
-        </button>
-        <button type="button" id="btn-plans" class="secondary-btn" title="Saved Plans & Cloud Sync">Plans</button>
+        <button type="button" id="btn-plans" class="secondary-btn" title="Saved Plans & Export">Plans</button>
       </div>
     </header>
 
