@@ -993,10 +993,10 @@ class HomelessWilliamsApp {
         },
       },
       [
-        el('option', { value: 'any', text: 'Any Direction', selected: this.advisorPrefs.direction === 'any' }),
-        el('option', { value: 'north', text: 'Rear / Backyard (North)', selected: this.advisorPrefs.direction === 'north' }),
-        el('option', { value: 'west', text: 'Left Side (West)', selected: this.advisorPrefs.direction === 'west' }),
-        el('option', { value: 'garage', text: 'Inside Garage Footprint', selected: this.advisorPrefs.direction === 'garage' }),
+        el('option', { value: 'any', text: 'Any Allowed Zone', selected: this.advisorPrefs.direction === 'any' }),
+        el('option', { value: 'front_back', text: 'Back + Front Entryway', selected: this.advisorPrefs.direction === 'front_back' }),
+        el('option', { value: 'north', text: 'Rear / Backyard Only', selected: this.advisorPrefs.direction === 'north' }),
+        el('option', { value: 'garage', text: 'Convert Garage', selected: this.advisorPrefs.direction === 'garage' }),
       ]
     );
 
@@ -1011,9 +1011,9 @@ class HomelessWilliamsApp {
       },
       [
         el('option', { value: 'none', text: 'None (+1 Bed, +1 Bath, Kitchen)', selected: this.advisorPrefs.bonus === 'none' }),
+        el('option', { value: 'foyer', text: '+ Front Entryway & Coat Closet', selected: this.advisorPrefs.bonus === 'foyer' }),
         el('option', { value: 'patio', text: '+ Backyard Deck / Patio', selected: this.advisorPrefs.bonus === 'patio' }),
-        el('option', { value: 'laundry', text: '+ Dedicated Laundry Room', selected: this.advisorPrefs.bonus === 'laundry' }),
-        el('option', { value: 'office', text: '+ Home Office Wing', selected: this.advisorPrefs.bonus === 'office' }),
+        el('option', { value: 'laundry', text: '+ Rear Laundry / Mudroom', selected: this.advisorPrefs.bonus === 'laundry' }),
       ]
     );
 
