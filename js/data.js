@@ -1601,7 +1601,7 @@ window.WEDDING_DATA = {
           note: 'A relaxed post-wedding trip for friends and family joining us after Saigon. Flight times below are Minh & Thy’s flights for reference.',
           expandLabel: 'Expand',
           collapseLabel: 'Collapse',
-          tentative: 'Activities marked TBD are still being finalized — stay tuned!',
+          tentative: 'Dinners on Dec 27 & 28 are on your own — exact times may shift slightly!',
           stay: {
             label: 'Where We’re Staying',
             name: 'Hoi An Memories Resort & Spa',
@@ -1612,18 +1612,18 @@ window.WEDDING_DATA = {
           days: [
             {
               date: 'Sat · Dec 26',
-              title: 'Travel to Hội An & Villa Gathering',
-              desc: 'Minh & Thy fly Saigon → Đà Nẵng (VJ630, 4:30 PM – 5:50 PM), then gather at M&T’s villa in Hội An for fun group activities.'
+              title: 'Travel to Hội An, Resort Dinner Party & Villa Gathering',
+              desc: 'Minh & Thy fly Saigon → Đà Nẵng (VJ630, 4:30 PM – 5:50 PM), followed by a resort-prepared group dinner party and fun group activities at M&T’s villa.'
             },
             {
               date: 'Sun · Dec 27',
-              title: 'Hội An & Evening Beach Activities (TBD)',
-              desc: 'Explore Hội An at your own pace, with evening beach activities and ocean squid fishing planned (TBD).'
+              title: 'Hội An & Villa Swing Social Dance',
+              desc: 'Explore Hội An at your own pace and enjoy dinner on your own, then join us at the resort around 9:00 PM for a swing social dance inside the main villa.'
             },
             {
               date: 'Mon · Dec 28',
-              title: 'Hội An & Social Dance (TBD)',
-              desc: 'Relaxed day in Hội An followed by a swing social dance in the evening (TBD).'
+              title: 'Hội An & Exploring Hội An Nightlife',
+              desc: 'Relaxed day in Hội An with dinner on your own, followed by an evening out exploring Hội An’s nightlife together.'
             },
             {
               date: 'Tue · Dec 29',
@@ -1966,7 +1966,7 @@ window.WEDDING_DATA = {
           note: 'Chuyến du lịch thư giãn sau đám cưới dành cho bạn bè và gia đình đồng hành. Giờ bay bên dưới là chuyến bay của Minh & Thy để mọi người tham khảo.',
           expandLabel: 'Mở rộng',
           collapseLabel: 'Thu gọn',
-          tentative: 'Các hoạt động ghi (TBD) đang được chốt lịch — tụi mình sẽ cập nhật thêm!',
+          tentative: 'Bữa tối ngày 27/12 & 28/12 mọi người tự do ăn uống — khung giờ có thể linh hoạt nhẹ nhé!',
           stay: {
             label: 'Nơi Lưu Trú',
             name: 'Hoi An Memories Resort & Spa',
@@ -1977,18 +1977,18 @@ window.WEDDING_DATA = {
           days: [
             {
               date: 'T7 · 26/12',
-              title: 'Bay ra Hội An & Gặp gỡ tại Villa',
-              desc: 'Minh & Thy bay Sài Gòn → Đà Nẵng (VJ630, 16:30 – 17:50), sau đó tụ họp tại villa của Minh & Thy ở Hội An để chơi các hoạt động nhóm.'
+              title: 'Bay ra Hội An, Tiệc Tối tại Resort & Gặp gỡ tại Villa',
+              desc: 'Minh & Thy bay Sài Gòn → Đà Nẵng (VJ630, 16:30 – 17:50), sau đó cùng dự tiệc tối do resort chuẩn bị và tụ họp tại villa của Minh & Thy cho các hoạt động nhóm.'
             },
             {
               date: 'CN · 27/12',
-              title: 'Hội An & Hoạt động biển buổi tối (TBD)',
-              desc: 'Tự do khám phá Hội An ban ngày; buổi tối dự kiến có hoạt động biển và câu mực đêm (TBD).'
+              title: 'Hội An & Giao Lưu Swing Social Dance tại Villa',
+              desc: 'Tự do khám phá Hội An ban ngày và ăn tối tự túc; sau bữa tối (khoảng 21:00), cùng giao lưu khiêu vũ swing ngay bên trong villa chính tại resort.'
             },
             {
               date: 'T2 · 28/12',
-              title: 'Hội An & Social Dance (TBD)',
-              desc: 'Thư giãn dạo phố cổ ban ngày và giao lưu khiêu vũ swing buổi tối tại Hội An (TBD).'
+              title: 'Hội An & Khám Phá Hội An Về Đêm',
+              desc: 'Thư giãn dạo phố cổ ban ngày và ăn tối tự túc, sau đó cả nhóm cùng nhau khám phá Hội An về đêm.'
             },
             {
               date: 'T3 · 29/12',
