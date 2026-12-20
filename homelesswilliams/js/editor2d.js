@@ -414,6 +414,7 @@ export class Editor2D {
 
     if (hit.kind === 'room_handle') {
       const r = this.plan.rooms.find((rm) => rm.id === hit.id);
+      if (this.cb.onBeforeMutate) this.cb.onBeforeMutate();
       this.drag = {
         type: 'resize_room',
         id: r.id,
@@ -428,6 +429,7 @@ export class Editor2D {
 
     if (hit.kind === 'furniture') {
       const f = this.plan.furniture.find((item) => item.id === hit.id);
+      if (this.cb.onBeforeMutate) this.cb.onBeforeMutate();
       this.drag = {
         type: 'move_furniture',
         id: f.id,
@@ -439,6 +441,10 @@ export class Editor2D {
       };
     } else if (hit.kind === 'room') {
       const r = this.plan.rooms.find((rm) => rm.id === hit.id);
+      if (this.cb.onBeforeMutate) this.cb.onBeforeMutate();
+      const attachedFurniture = this.plan.furniture
+        .filter((f) => f.x >= r.x && f.x <= r.x + r.w && f.y >= r.y && f.y <= r.y + r.h)
+        .map((f) => ({ id: f.id, origX: f.x, origY: f.y }));
       this.drag = {
         type: 'move_room',
         id: r.id,
@@ -446,6 +452,7 @@ export class Editor2D {
         startWY: wPt.y,
         origX: r.x,
         origY: r.y,
+        attachedFurniture,
         moved: false,
       };
     } else if (hit.kind === 'door' || hit.kind === 'window') {
@@ -453,6 +460,7 @@ export class Editor2D {
       const item = list.find((it) => it.id === hit.id);
       const wall = this.plan.walls.find((w) => w.id === item.wallId);
       if (wall) {
+        if (this.cb.onBeforeMutate) this.cb.onBeforeMutate();
         this.drag = {
           type: 'slide_opening',
           kind: hit.kind,
@@ -534,20 +542,15 @@ export class Editor2D {
       const nx = this.drag.origX + dx;
       const ny = this.drag.origY + dy;
       if (nx !== r.x || ny !== r.y) {
-        const stepX = nx - r.x;
-        const stepY = ny - r.y;
         r.x = nx;
         r.y = ny;
-        // Move furniture inside this room along with it!
-        for (const f of this.plan.furniture) {
-          if (
-            f.x >= r.x - stepX &&
-            f.x <= r.x - stepX + r.w &&
-            f.y >= r.y - stepY &&
-            f.y <= r.y - stepY + r.h
-          ) {
-            f.x += stepX;
-            f.y += stepY;
+        // Move only the furniture that started inside this room (prevents grabbing items from other rooms while passing over)
+        const furnMap = new Map(this.plan.furniture.map((f) => [f.id, f]));
+        for (const af of this.drag.attachedFurniture) {
+          const f = furnMap.get(af.id);
+          if (f) {
+            f.x = af.origX + dx;
+            f.y = af.origY + dy;
           }
         }
         this.drag.moved = true;
@@ -651,8 +654,17 @@ export class Editor2D {
       return;
     }
 
-    if ((d.type === 'move_furniture' || d.type === 'move_room' || d.type === 'resize_room' || d.type === 'slide_opening') && d.moved) {
-      this.cb.onPlanMutated();
+    const isMutatingDrag =
+      d.type === 'move_furniture' ||
+      d.type === 'move_room' ||
+      d.type === 'resize_room' ||
+      d.type === 'slide_opening';
+    if (isMutatingDrag) {
+      if (d.moved) {
+        this.cb.onPlanMutated();
+      } else if (this.cb.onCancelMutate) {
+        this.cb.onCancelMutate();
+      }
     }
     this.render();
   }

@@ -69,6 +69,7 @@ class HomelessWilliamsApp {
     this.workingDraftBackup = null;
     this.undoStack = [];
     this.redoStack = [];
+    this.pendingUndoSnapshot = null;
     this.viewMode = '2d'; // '2d' | '3d'
     this.activeTab = 'build'; // 'build' | 'furniture' | 'ideas'
     this.tool = { mode: 'select', subType: null };
@@ -178,8 +179,19 @@ class HomelessWilliamsApp {
       onPlaceDoor: (wallId, offset, doorType) => this.placeDoor(wallId, offset, doorType),
       onPlaceWindow: (wallId, offset, winType) => this.placeWindow(wallId, offset, winType),
       onPlaceFurniture: (catalogId, x, y) => this.placeFurniture(catalogId, x, y),
+      onBeforeMutate: () => {
+        this.pendingUndoSnapshot = clonePlan(this.plan);
+      },
+      onCancelMutate: () => {
+        this.pendingUndoSnapshot = null;
+      },
       onPlanMutated: () => {
-        this._pushHistory();
+        if (this.pendingUndoSnapshot) {
+          this._pushHistory(this.pendingUndoSnapshot);
+          this.pendingUndoSnapshot = null;
+        } else {
+          this._pushHistory();
+        }
         this._syncAfterChange(false);
       },
       onNotify: (msg) => this.notify(msg),
@@ -309,8 +321,8 @@ class HomelessWilliamsApp {
   // ---------------------------------------------------------------------------
   // State Mutations & History
   // ---------------------------------------------------------------------------
-  _pushHistory() {
-    this.undoStack.push(clonePlan(this.plan));
+  _pushHistory(snapshot = null) {
+    this.undoStack.push(snapshot || clonePlan(this.plan));
     if (this.undoStack.length > 40) this.undoStack.shift();
     this.redoStack = [];
     this._updateUndoRedoButtons();
