@@ -468,21 +468,32 @@ export class Render3D {
         const d = op.item;
         const isGarage = d.type === 'garage';
         const isSliding = d.type === 'sliding';
+        const isSelDoor = this.selection?.kind === 'door' && this.selection?.id === d.id;
         const leafMat = isSliding
-          ? new THREE.MeshPhongMaterial({ color: '#9BD4EC', transparent: true, opacity: 0.42 })
+          ? new THREE.MeshPhongMaterial({ color: isSelDoor ? '#E87A56' : '#9BD4EC', transparent: true, opacity: 0.45 })
           : new THREE.MeshLambertMaterial({
-              color: isGarage ? '#E3E0D9' : d.type === 'entry' ? '#4A5D4E' : '#966D47',
+              color: isSelDoor ? '#E87A56' : isGarage ? '#E3E0D9' : d.type === 'entry' ? '#4A5D4E' : '#966D47',
             });
         const leaf = new THREE.Mesh(new THREE.BoxGeometry(opW - 0.14, op.top - 0.1, 0.14), leafMat);
+        leaf.userData = { pickKind: 'door', pickId: d.id };
+        this.pickables.push(leaf);
         if (isGarage || isSliding || d.type === 'closet') {
           leaf.position.set(opMid, op.top / 2, 0);
           upperGroup.add(leaf);
         } else {
-          // Slightly ajar door leaf for inviting Sims look
+          // Honor both swing (in/out) and hinge (left/right) in 3D!
+          const hingeRight = d.hinge === 1;
+          const swingDir = d.swing >= 0 ? 1 : -1;
           const pivot = new THREE.Group();
-          pivot.position.set(op.start + 0.08, 0, 0);
-          pivot.rotation.y = d.swing >= 0 ? -0.45 : 0.45;
-          leaf.position.set((opW - 0.14) / 2, op.top / 2, 0);
+          if (hingeRight) {
+            pivot.position.set(op.end - 0.08, 0, 0);
+            pivot.rotation.y = swingDir > 0 ? 0.55 : -0.55;
+            leaf.position.set(-(opW - 0.14) / 2, op.top / 2, 0);
+          } else {
+            pivot.position.set(op.start + 0.08, 0, 0);
+            pivot.rotation.y = swingDir > 0 ? -0.55 : 0.55;
+            leaf.position.set((opW - 0.14) / 2, op.top / 2, 0);
+          }
           pivot.add(leaf);
           upperGroup.add(pivot);
         }
@@ -873,11 +884,22 @@ export class Render3D {
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
     this.raycaster.setFromCamera(ndc, this.camera);
-    const hits = this.raycaster.intersectObjects(this.pickables, false);
+    const hits = this.raycaster
+      .intersectObjects(this.pickables, false)
+      .filter((h) => {
+        let obj = h.object;
+        while (obj) {
+          if (!obj.visible) return false;
+          obj = obj.parent;
+        }
+        return true;
+      });
     if (hits.length > 0) {
-      // Prefer furniture over floor
-      const furnHit = hits.find((h) => h.object.userData?.pickKind === 'furniture');
-      const best = furnHit || hits[0];
+      // Prefer door or furniture over room floor
+      const itemHit = hits.find(
+        (h) => h.object.userData?.pickKind === 'door' || h.object.userData?.pickKind === 'furniture'
+      );
+      const best = itemHit || hits[0];
       const { pickKind, pickId } = best.object.userData || {};
       if (pickKind && pickId) {
         this.cb.onSelect({ kind: pickKind, id: pickId });
