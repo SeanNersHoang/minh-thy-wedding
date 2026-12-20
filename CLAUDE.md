@@ -25,6 +25,10 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 - Keep English and Vietnamese text in sync when changing content.
 - All asset paths are relative — keep them that way so the preview links work.
 
+## HomelessWilliams (`homelesswilliams/`)
+
+- Don't edit `homelesswilliams/` here. Its only source is the private repo `SeanNersHoang/HomelessWilliams`; every push to that repo's `main` copies the app into this folder automatically (its `.github/workflows/deploy-site.yml`), and any change made here is overwritten by the next deploy. Make HomelessWilliams changes in that repo instead.
+
 ## Hà Giang sunset ride
 
 - `ha-giang.html` + `js/ha-giang.js`: a watch-only 3D film (~2:40) of Minh & Thy riding a motorbike through Hà Giang at sunset. No controls besides pause; the camera directs itself in long 13–20 s shots (the owner wants it slow, no per-scene captions — only the opening title and end card, which follow `?lang=` / the site language).
