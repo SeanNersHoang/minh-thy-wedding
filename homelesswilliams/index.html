@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
+  />
+  <meta name="theme-color" content="#1B232B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="HomelessWilliams" />
+  <title>HomelessWilliams · House Addition Planner</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="modulepreload"
+    href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js"
+    integrity="sha384-eCdgjbMm+jekI8fyaeCZ4Pnyg5k4Jn45w2qs3lfnAd5ES5IO4hKOXNisVBTyUzDO"
+    crossorigin="anonymous"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar" role="banner">
+      <div class="topbar-left">
+        <div class="brand" title="HomelessWilliams House Addition Planner">
+          <span class="brand-mark" aria-hidden="true">HW</span>
+          <div class="brand-text">
+            <span class="brand-name">HomelessWilliams</span>
+            <span id="plan-name-pill" class="plan-subtitle">Original House</span>
+          </div>
+        </div>
+
+        <div class="stats-chip" id="stats-chip" aria-label="House statistics">
+          <span id="stat-beds">2 Bed</span>
+          <span class="dot">·</span>
+          <span id="stat-baths">1 Bath</span>
+          <span class="dot">·</span>
+          <span id="stat-sqft">875 sf</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="view-switch" role="tablist" aria-label="View mode">
+          <button type="button" id="btn-view-2d" class="view-btn active" role="tab" aria-selected="true">2D Plan</button>
+          <button type="button" id="btn-view-3d" class="view-btn" role="tab" aria-selected="false">3D Sims</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" id="btn-undo" class="icon-btn" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo" disabled>↩</button>
+        <button type="button" id="btn-redo" class="icon-btn" title="Redo (Ctrl/Cmd+Y)" aria-label="Redo" disabled>↪</button>
+        <button type="button" id="btn-ideas-top" class="cta-btn" title="View Suggested Addition Layouts">
+          <span class="cta-icon" aria-hidden="true">✦</span>
+          <span class="cta-label">Ideas</span>
+        </button>
+        <button type="button" id="btn-plans" class="secondary-btn" title="Saved Plans & Export">Plans</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Left Desktop Sidebar / Mobile Slide-Up Sheet -->
+      <aside id="side-panel" class="side-panel" aria-label="Design Tools">
+        <div class="sheet-handle-row">
+          <span class="sheet-handle" aria-hidden="true"></span>
+          <button type="button" id="btn-close-sheet" class="sheet-close-btn" aria-label="Close panel">✕</button>
+        </div>
+
+        <nav class="panel-tabs" role="tablist" aria-label="Tool categories">
+          <button type="button" class="panel-tab active" data-tab="build" role="tab" aria-selected="true">Build</button>
+          <button type="button" class="panel-tab" data-tab="furniture" role="tab" aria-selected="false">Furniture</button>
+          <button type="button" class="panel-tab" data-tab="ideas" role="tab" aria-selected="false">Ideas</button>
+        </nav>
+
+        <div id="panel-body" class="panel-body"></div>
+      </aside>
+
+      <!-- Canvas Viewport (2D + 3D) -->
+      <main class="viewport-wrap" id="viewport-wrap">
+        <canvas id="canvas-2d" class="canvas-2d" aria-label="2D Interactive Floor Plan"></canvas>
+        <div id="viewport-3d" class="viewport-3d" hidden aria-label="3D Sims Perspective View"></div>
+
+        <!-- Active Tool Banner -->
+        <div id="tool-banner" class="tool-banner" hidden>
+          <span id="tool-banner-text">Tap on a wall to place a door</span>
+          <button type="button" id="btn-cancel-tool" class="tool-banner-btn">Done</button>
+        </div>
+
+        <!-- Floating Contextual Inspector (Right on Desktop, Compact Action Bar on Mobile) -->
+        <section id="inspector" class="inspector" hidden aria-label="Selected Item Inspector"></section>
+
+        <!-- Bottom Canvas HUD -->
+        <div class="canvas-hud" id="canvas-hud">
+          <div class="hud-group" id="hud-2d-controls">
+            <button type="button" id="btn-zoom-out" class="hud-btn" title="Zoom Out" aria-label="Zoom out">−</button>
+            <button type="button" id="btn-fit" class="hud-btn" title="Fit House to View">Fit</button>
+            <button type="button" id="btn-zoom-in" class="hud-btn" title="Zoom In" aria-label="Zoom in">+</button>
+            <span class="hud-sep"></span>
+            <button type="button" id="btn-toggle-dims" class="hud-btn active" title="Toggle Dimensions">Dims</button>
+            <button type="button" id="btn-toggle-ghost" class="hud-btn active" title="Show Original Footprint Outline">Orig</button>
+          </div>
+
+          <div class="hud-group" id="hud-3d-controls" hidden>
+            <button type="button" class="hud-btn" data-wallmode="full" title="Full Height Walls">Walls Up</button>
+            <button type="button" class="hud-btn active" data-wallmode="cutaway" title="Sims Cutaway Walls">Cutaway</button>
+            <button type="button" class="hud-btn" data-wallmode="down" title="Walls Down">Low</button>
+            <span class="hud-sep"></span>
+            <button type="button" class="hud-btn" data-cam="se" title="Front-Right View">SE</button>
+            <button type="button" class="hud-btn" data-cam="sw" title="Front-Left View">SW</button>
+            <button type="button" class="hud-btn" data-cam="ne" title="Back-Right View">NE</button>
+            <button type="button" class="hud-btn" data-cam="top" title="Top-Down 3D">Top</button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation Dock -->
+    <nav class="mobile-dock" aria-label="Mobile Navigation">
+      <button type="button" class="dock-btn active" data-dock="select">
+        <span class="dock-ico" aria-hidden="true">↖</span>
+        <span>Select</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="build">
+        <span class="dock-ico" aria-hidden="true">⊞</span>
+        <span>Build</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="furniture">
+        <span class="dock-ico" aria-hidden="true">🛋</span>
+        <span>Furnish</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="ideas">
+        <span class="dock-ico" aria-hidden="true">✦</span>
+        <span>Ideas</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="autofill">
+        <span class="dock-ico" aria-hidden="true">✨</span>
+        <span>Auto-Fill</span>
+      </button>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Modal Overlay (Plans / Save / Import / Confirm) -->
+    <div id="modal-backdrop" class="modal-backdrop" hidden>
+      <div id="modal-card" class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-head">
+          <h2 id="modal-title">Saved Plans</h2>
+          <button type="button" id="btn-modal-close" class="icon-btn" aria-label="Close modal">✕</button>
+        </div>
+        <div id="modal-content" class="modal-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
