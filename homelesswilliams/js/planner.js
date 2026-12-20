@@ -8,6 +8,7 @@
 
 import { ORIGINAL_FOOTPRINT, createOriginalHousePlan } from './house-data.js';
 import { applyAutoFillToRoom } from './autofill.js';
+import { rebuildAutoWalls } from './autowalls.js';
 
 export const HOUSE_BACK_Y = 2.5; // main back wall (Bedroom 1 / Bath / Dining)
 export const LOT_MIN_X = 0;
@@ -23,8 +24,6 @@ export const DEFAULT_PLANNER_OPTIONS = {
   office: false,
   maxDepth: DEFAULT_MAX_DEPTH,
 };
-
-const STEP = 0.5;
 
 // -----------------------------------------------------------------------------
 // Geometry helpers
@@ -48,9 +47,6 @@ export function backyardZoneRects(maxDepth = DEFAULT_MAX_DEPTH) {
   ];
 }
 
-function inRect(x, y, r) {
-  return x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
-}
 
 export function isInsideHouse(x, y) {
   return pointInPoly(x, y, ORIGINAL_FOOTPRINT);
@@ -88,146 +84,6 @@ export function whyNotAllowed(room, maxDepth = DEFAULT_MAX_DEPTH) {
     return 'That spot is more than ' + maxDepth + '\u2032 behind the house, past your backyard limit.';
   }
   return 'Additions can only extend to the back of the house (the green backyard area at the top).';
-}
-
-// -----------------------------------------------------------------------------
-// Wall builder: classifies every 0.5' segment of the new rooms' edges.
-// -----------------------------------------------------------------------------
-function buildOwner(newRects) {
-  return (x, y) => {
-    for (const r of newRects) if (inRect(x, y, r)) return r.id;
-    if (isInsideHouse(x, y)) return 'house';
-    return null;
-  };
-}
-
-function mergeRuns(segs) {
-  // segs: { orient: 'h'|'v', c: fixed coord, s, e, kind }
-  const groups = new Map();
-  for (const sg of segs) {
-    const key = `${sg.orient}:${sg.c}:${sg.kind}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(sg);
-  }
-  const runs = [];
-  for (const list of groups.values()) {
-    list.sort((a, b) => a.s - b.s);
-    let cur = null;
-    for (const sg of list) {
-      if (cur && Math.abs(cur.e - sg.s) < 1e-6) {
-        cur.e = sg.e;
-      } else {
-        if (cur) runs.push(cur);
-        cur = { ...sg };
-      }
-    }
-    if (cur) runs.push(cur);
-  }
-  return runs;
-}
-
-function newWallsForRects(newRects, owner) {
-  const seen = new Set();
-  const segs = [];
-  const addEdge = (orient, c, a, b) => {
-    for (let s = a; s < b - 1e-6; s += STEP) {
-      const e = Math.min(b, s + STEP);
-      const key = `${orient}:${c}:${s}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const m = (s + e) / 2;
-      const o1 = orient === 'h' ? owner(m, c - 0.2) : owner(c - 0.2, m);
-      const o2 = orient === 'h' ? owner(m, c + 0.2) : owner(c + 0.2, m);
-      if (o1 === o2) continue;
-      if (o1 === 'house' || o2 === 'house') continue; // existing house wall already there
-      segs.push({ orient, c, s, e, kind: o1 == null || o2 == null ? 'exterior' : 'interior' });
-    }
-  };
-  for (const r of newRects) {
-    addEdge('h', r.y, r.x, r.x + r.w);
-    addEdge('h', r.y + r.h, r.x, r.x + r.w);
-    addEdge('v', r.x, r.y, r.y + r.h);
-    addEdge('v', r.x + r.w, r.y, r.y + r.h);
-  }
-  return mergeRuns(segs).map((run, i) => ({
-    id: `w_add_${i + 1}`,
-    x1: run.orient === 'h' ? run.s : run.c,
-    y1: run.orient === 'h' ? run.c : run.s,
-    x2: run.orient === 'h' ? run.e : run.c,
-    y2: run.orient === 'h' ? run.c : run.e,
-    kind: run.kind,
-    isNew: true,
-  }));
-}
-
-// Existing exterior walls that now face a new room become interior walls.
-// Doors / windows are moved onto the right piece; windows that now face inside are removed,
-// and exterior doors that now open into the addition become interior doors.
-function convertCoveredHouseWalls(plan, owner) {
-  const newWalls = [];
-  for (const w of plan.walls) {
-    if (w.kind !== 'exterior') {
-      newWalls.push(w);
-      continue;
-    }
-    const len = Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
-    const ux = (w.x2 - w.x1) / len;
-    const uy = (w.y2 - w.y1) / len;
-    const pieces = [];
-    for (let t = 0; t < len - 1e-6; t += STEP) {
-      const te = Math.min(len, t + STEP);
-      const m = (t + te) / 2;
-      const mx = w.x1 + ux * m;
-      const my = w.y1 + uy * m;
-      // normal
-      const o1 = owner(mx - uy * 0.2, my + ux * 0.2);
-      const o2 = owner(mx + uy * 0.2, my - ux * 0.2);
-      const covered = (o1 && o1 !== 'house') || (o2 && o2 !== 'house');
-      const kind = covered ? 'interior' : 'exterior';
-      const last = pieces[pieces.length - 1];
-      if (last && last.kind === kind) last.t1 = te;
-      else pieces.push({ t0: t, t1: te, kind });
-    }
-    if (pieces.length === 1 && pieces[0].kind === 'exterior') {
-      newWalls.push(w);
-      continue;
-    }
-    const made = pieces.map((p, i) => ({
-      id: pieces.length === 1 ? w.id : `${w.id}__${i}`,
-      x1: w.x1 + ux * p.t0,
-      y1: w.y1 + uy * p.t0,
-      x2: w.x1 + ux * p.t1,
-      y2: w.y1 + uy * p.t1,
-      kind: p.kind,
-      isNew: w.isNew,
-      t0: p.t0,
-      t1: p.t1,
-    }));
-    const remap = (item) => {
-      if (item.wallId !== w.id) return item;
-      const piece = made.find((p) => item.offset >= p.t0 - 1e-6 && item.offset <= p.t1 + 1e-6);
-      if (!piece) return null;
-      return { ...item, wallId: piece.id, offset: item.offset - piece.t0, _kind: piece.kind };
-    };
-    plan.doors = plan.doors.map(remap).filter(Boolean).map((d) => {
-      if (d._kind === 'interior' && d.type === 'entry') d.type = 'interior';
-      delete d._kind;
-      return d;
-    });
-    plan.windows = plan.windows
-      .map(remap)
-      .filter((win) => win && win._kind !== 'interior')
-      .map((win) => {
-        delete win._kind;
-        return win;
-      });
-    for (const p of made) {
-      delete p.t0;
-      delete p.t1;
-      newWalls.push(p);
-    }
-  }
-  plan.walls = newWalls;
 }
 
 // Find a wall run on the given line that contains point (px, py); returns { wall, offset }.
@@ -415,11 +271,8 @@ export function generateAddition(rawOpts) {
     plan.doors = plan.doors.filter((d) => d.id !== 'd_clo_ul');
     plan.doors.push({ id: 'd_hall_link', wallId: 'w_bath_south', offset: 1.75, width: 2.75, type: 'interior', swing: 1 });
 
-    const allNew = [...newRooms, hall];
-    const owner = buildOwner(allNew);
-    convertCoveredHouseWalls(plan, owner);
-    plan.walls.push(...newWallsForRects(allNew, owner));
     plan.rooms.push(hall, ...newRooms);
+    rebuildAutoWalls(plan);
 
     // Door from the old hall closet (now a hall) into the new hallway
     addDoorAt(plan, HALL.x + HALL.w / 2, HOUSE_BACK_Y, 'interior', 3.0, 'interior');

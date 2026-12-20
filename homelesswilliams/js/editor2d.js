@@ -451,7 +451,7 @@ export class Editor2D {
       return;
     }
 
-    if (hit.kind === 'room_handle') {
+    if (hit.kind === 'room_handle' && this.tool.mode !== 'delete') {
       const r = this.plan.rooms.find((rm) => rm.id === hit.id);
       if (this.cb.onBeforeMutate) this.cb.onBeforeMutate();
       this.drag = {
@@ -465,6 +465,7 @@ export class Editor2D {
     }
 
     this.cb.onSelect({ kind: hit.kind, id: hit.id });
+    if (this.tool.mode === 'delete') return; // the app removed it
 
     if (hit.kind === 'furniture') {
       const f = this.plan.furniture.find((item) => item.id === hit.id);

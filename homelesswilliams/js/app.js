@@ -25,6 +25,7 @@ import {
 import { Editor2D } from './editor2d.js';
 import { Render3D } from './render3d.js';
 import { CloudSync } from './cloud-sync.js';
+import { rebuildAutoWalls } from './autowalls.js';
 
 const STORAGE_KEY_ACTIVE = 'homelesswilliams_active_v1';
 const STORAGE_KEY_SLOTS = 'homelesswilliams_slots_v1';
@@ -99,6 +100,7 @@ class HomelessWilliamsApp {
     this._initCloudSync();
     this._bindUI();
     this._renderAll(true);
+    this.setViewMode('3d');
 
     // Expose read-only inspection helper for verification
     window.__hw = {
@@ -186,6 +188,8 @@ class HomelessWilliamsApp {
       btnToggleDims: document.getElementById('btn-toggle-dims'),
       btnToggleGhost: document.getElementById('btn-toggle-ghost'),
       dockBtns: Array.from(document.querySelectorAll('.dock-btn')),
+      buildTools: document.getElementById('build-tools'),
+      buildTray: document.getElementById('build-tray'),
       toast: document.getElementById('toast'),
       modalBackdrop: document.getElementById('modal-backdrop'),
       modalTitle: document.getElementById('modal-title'),
@@ -217,6 +221,7 @@ class HomelessWilliamsApp {
           this.notify(whyNotAllowed(bad, this._buildDepth()), 4200);
           return;
         }
+        this._rebuildWallsAfterRoomEdit(this.pendingUndoSnapshot);
         if (this.pendingUndoSnapshot) {
           this._pushHistory(this.pendingUndoSnapshot);
           this.pendingUndoSnapshot = null;
@@ -230,7 +235,34 @@ class HomelessWilliamsApp {
 
     this.render3d = new Render3D(this.dom.viewport3d, {
       onSelect: (sel) => this.setSelection(sel),
+      onAddRoom: (x, y, w, h, roomType) => this.addRoom(x, y, w, h, roomType),
+      onAddWall: (x1, y1, x2, y2, kind) => this.addWall(x1, y1, x2, y2, kind),
+      onPlaceDoor: (wallId, offset, doorType) => this.placeDoor(wallId, offset, doorType),
+      onPlaceWindow: (wallId, offset, winType) => this.placeWindow(wallId, offset, winType),
+      onPlaceFurniture: (catalogId, x, y) => this.placeFurniture(catalogId, x, y),
+      onRoomRect: (id, rect) => this.setRoomRect(id, rect),
+      onMoveFurniture: (id, x, y) => this.moveFurniture(id, x, y),
+      onDelete: (sel) => {
+        this.selection = sel;
+        this.deleteSelection();
+      },
+      onNotify: (msg) => this.notify(msg),
     });
+  }
+
+  // Rooms drive walls: after a room is moved / resized, rebuild its walls and carry its doors along.
+  _rebuildWallsAfterRoomEdit(before) {
+    if (!before) return;
+    const prev = new Map(before.rooms.map((r) => [r.id, r]));
+    const moves = [];
+    for (const r of this.plan.rooms) {
+      const p = prev.get(r.id);
+      if (!p) continue;
+      if (p.x !== r.x || p.y !== r.y || p.w !== r.w || p.h !== r.h) {
+        moves.push({ from: { x: p.x, y: p.y, w: p.w, h: p.h }, to: { x: r.x, y: r.y, w: r.w, h: r.h } });
+      }
+    }
+    if (moves.length) rebuildAutoWalls(this.plan, { moves });
   }
 
   // A room that was moved / resized out of the allowed area (house + backyard) is put back.
@@ -430,6 +462,16 @@ class HomelessWilliamsApp {
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && this.selection) {
         e.preventDefault();
         this.deleteSelection();
+      } else if (this.viewMode === '3d' && !e.metaKey && !e.ctrlKey && ['q', 'e'].includes(e.key.toLowerCase())) {
+        this.render3d.rotateBy(e.key.toLowerCase() === 'q' ? Math.PI / 4 : -Math.PI / 4);
+      } else if (this.viewMode === '3d' && !e.metaKey && !e.ctrlKey && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+        const k = e.key.toLowerCase();
+        const step = 60;
+        if (k === 'w' || k === 'arrowup') this.render3d.panBy(0, step);
+        else if (k === 's' || k === 'arrowdown') this.render3d.panBy(0, -step);
+        else if (k === 'a' || k === 'arrowleft') this.render3d.panBy(step, 0);
+        else this.render3d.panBy(-step, 0);
       } else if (e.key === '2') {
         this.setViewMode('2d');
       } else if (e.key === '3') {
@@ -480,6 +522,7 @@ class HomelessWilliamsApp {
 
   _syncAfterChange(refit = false) {
     this.editor2d.options.buildDepth = this._buildDepth();
+    this.render3d.setBuildDepth(this._buildDepth());
     this._persistActive();
     this._updateHeaderStats();
     this._updateUndoRedoButtons();
@@ -524,7 +567,7 @@ class HomelessWilliamsApp {
     this.dom.statBaths.textContent = `${s.baths} Bath`;
     this.dom.statSqft.textContent = `${s.livingSqFt.toLocaleString()} sf`;
     this.dom.planNamePill.textContent = this.plan.meta?.name || 'Custom Plan';
-    this.dom.btnPlanHint.hidden = this.plan.meta?.proposalId !== 'original';
+    this.dom.btnPlanHint.hidden = this.plan.meta?.proposalId !== 'original' || this.tool.mode !== 'select';
   }
 
   // ---------------------------------------------------------------------------
@@ -543,8 +586,9 @@ class HomelessWilliamsApp {
     this.dom.hud2d.hidden = is3d;
     this.dom.hud3d.hidden = !is3d;
 
+    this._renderBuildBar();
+    if (this.activeTab === 'plan') this._renderPanelBody();
     if (is3d) {
-      this.setTool({ mode: 'select', subType: null });
       this.render3d.setActive(true);
       this.render3d.rebuild(this.plan, true);
     } else {
@@ -568,10 +612,9 @@ class HomelessWilliamsApp {
     this.tool = tool;
     this.editor2d.setTool(tool);
 
-    if (tool.mode !== 'select' && this.viewMode === '3d') {
-      this.setViewMode('2d');
-      this.notify('Switched to 2D Plan to place items');
-    }
+    this.render3d.setTool(tool);
+    this._renderBuildBar();
+    this.dom.btnPlanHint.hidden = this.plan.meta?.proposalId !== 'original' || tool.mode !== 'select';
 
     if (tool.mode === 'select') {
       this.dom.toolBanner.hidden = true;
@@ -579,7 +622,7 @@ class HomelessWilliamsApp {
       let msg = 'Tap canvas to place';
       if (tool.mode === 'room') {
         const label = ROOM_TYPES[tool.subType]?.label || 'Room';
-        msg = `Adding ${label}: Drag to size or tap once to drop`;
+        msg = `Adding ${label}: drag on the ground to draw it, or tap to drop one`;
       } else if (tool.mode === 'wall') {
         msg = `Drawing ${tool.subType === 'exterior' ? 'Exterior' : 'Interior'} Wall: Drag start to end`;
       } else if (tool.mode === 'door') {
@@ -588,6 +631,8 @@ class HomelessWilliamsApp {
         msg = `Placing ${WINDOW_TYPES[tool.subType]?.label || 'Window'}: Tap any wall`;
       } else if (tool.mode === 'furniture') {
         msg = `Placing ${FURNITURE_BY_ID[tool.subType]?.name || 'Item'}: Tap anywhere in a room`;
+      } else if (tool.mode === 'delete') {
+        msg = 'Delete: tap a room, wall, door, window or item';
       }
       this.dom.toolBannerText.textContent = msg;
       this.dom.toolBanner.hidden = false;
@@ -597,6 +642,11 @@ class HomelessWilliamsApp {
   }
 
   setSelection(sel) {
+    if (sel && this.tool.mode === 'delete') {
+      this.selection = sel;
+      this.deleteSelection();
+      return;
+    }
     this.selection = sel;
     this.editor2d.setSelection(sel);
     if (this.viewMode === '3d') {
@@ -626,7 +676,6 @@ class HomelessWilliamsApp {
     const depth = this._buildDepth();
     if (!isRoomAllowed({ x, y, w, h }, depth)) {
       this.notify(whyNotAllowed({ x, y, w, h }, depth), 4200);
-      this.setTool({ mode: 'select', subType: null });
       return;
     }
     this._pushHistory();
@@ -644,67 +693,149 @@ class HomelessWilliamsApp {
     };
     this.plan.rooms.push(room);
 
-    // Auto-create perimeter walls (skip patio deck) if no existing wall covers that edge
-    if (roomType !== 'patio') {
-      const edges = [
-        [x, y, x + w, y],
-        [x + w, y, x + w, y + h],
-        [x, y + h, x + w, y + h],
-        [x, y, x, y + h],
-      ];
-      // Only build the parts of each edge that no existing wall already covers
-      // (so a room drawn against the house doesn't get a second wall stacked on the old one).
-      for (const [x1, y1, x2, y2] of edges) {
-        for (const [a1, b1, a2, b2] of this._uncoveredParts(x1, y1, x2, y2)) {
-          this.plan.walls.push({
-            id: uid('w'),
-            x1: a1,
-            y1: b1,
-            x2: a2,
-            y2: b2,
-            kind: 'exterior',
-            isNew: true,
-          });
-        }
-      }
-    }
+    // Walls come with the room automatically (and follow it when it moves)
+    rebuildAutoWalls(this.plan);
 
     this.selection = { kind: 'room', id: room.id };
-    this.setTool({ mode: 'select', subType: null });
     this._syncAfterChange(false);
-    this.notify(`Added ${room.name} (${w}' × ${h}') — tap ✨ Auto-Fill to furnish!`);
-  }
-
-  _uncoveredParts(x1, y1, x2, y2) {
-    const vertical = Math.abs(x1 - x2) < 1e-6;
-    const lo = vertical ? Math.min(y1, y2) : Math.min(x1, x2);
-    const hi = vertical ? Math.max(y1, y2) : Math.max(x1, x2);
-    let gaps = [[lo, hi]];
-    for (const w of this.plan.walls) {
-      const wv = Math.abs(w.x1 - w.x2) < 1e-6;
-      const wh = Math.abs(w.y1 - w.y2) < 1e-6;
-      if (vertical && !(wv && Math.abs(w.x1 - x1) < 0.3)) continue;
-      if (!vertical && !(wh && Math.abs(w.y1 - y1) < 0.3)) continue;
-      const wlo = vertical ? Math.min(w.y1, w.y2) : Math.min(w.x1, w.x2);
-      const whi = vertical ? Math.max(w.y1, w.y2) : Math.max(w.x1, w.x2);
-      const next = [];
-      for (const [g0, g1] of gaps) {
-        if (whi <= g0 || wlo >= g1) {
-          next.push([g0, g1]);
-          continue;
-        }
-        if (wlo > g0) next.push([g0, wlo]);
-        if (whi < g1) next.push([whi, g1]);
-      }
-      gaps = next;
-    }
-    return gaps
-      .filter(([g0, g1]) => g1 - g0 > 0.4)
-      .map(([g0, g1]) => (vertical ? [x1, g0, x1, g1] : [g0, y1, g1, y1]));
+    this.notify(`Added ${room.name} (${w}′ × ${h}′). Draw another, or press Esc when you’re done.`);
   }
 
   _buildDepth() {
     return this.plan.meta?.planner?.maxDepth || this.plannerDepth || DEFAULT_PLANNER_OPTIONS.maxDepth;
+  }
+
+  // Move / resize a room from the 3D view (walls and doors follow it)
+  setRoomRect(id, rect) {
+    const r = this.plan.rooms.find((rm) => rm.id === id);
+    if (!r) return;
+    const depth = this._buildDepth();
+    if (!isRoomAllowed(rect, depth)) {
+      this.notify(whyNotAllowed(rect, depth), 4200);
+      return;
+    }
+    this._pushHistory();
+    const from = { x: r.x, y: r.y, w: r.w, h: r.h };
+    const moved = rect.w === r.w && rect.h === r.h;
+    if (moved) {
+      const dx = rect.x - r.x;
+      const dy = rect.y - r.y;
+      for (const f of this.plan.furniture) {
+        if (f.x >= r.x && f.x <= r.x + r.w && f.y >= r.y && f.y <= r.y + r.h) {
+          f.x += dx;
+          f.y += dy;
+        }
+      }
+    }
+    Object.assign(r, rect);
+    rebuildAutoWalls(this.plan, { moves: [{ from, to: { ...rect } }] });
+    this.selection = { kind: 'room', id };
+    this._syncAfterChange(false);
+    this.notify(moved ? `Moved ${r.name}` : `${r.name} is now ${r.w}\u2032 × ${r.h}\u2032`);
+  }
+
+  moveFurniture(id, x, y) {
+    const f = this.plan.furniture.find((it) => it.id === id);
+    if (!f) return;
+    this._pushHistory();
+    f.x = x;
+    f.y = y;
+    this.selection = { kind: 'furniture', id };
+    this._syncAfterChange(false);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Build bar (tool row + item tray), like a game's build mode
+  // ---------------------------------------------------------------------------
+  _renderBuildBar() {
+    const tools = [
+      ['select', '↖', 'Select', 'Select & move (drag a room to move it, drag its arrows to resize)'],
+      ['room', '▢', 'Room', 'Draw a room: drag on the ground'],
+      ['wall', '▮', 'Wall', 'Draw a wall'],
+      ['door', '⌂', 'Door', 'Place a door on a wall'],
+      ['window', '◫', 'Window', 'Place a window on a wall'],
+      ['furniture', '🛋', 'Furnish', 'Place furniture'],
+      ['delete', '✕', 'Delete', 'Remove a room, wall, door, window or item'],
+    ];
+    const defaults = { room: 'bedroom', wall: 'interior', door: 'interior', window: 'standard', furniture: 'bed_queen' };
+    const toolsEl = this.dom.buildTools;
+    toolsEl.replaceChildren(
+      ...tools.map(([mode, ico, label, title]) =>
+        el(
+          'button',
+          {
+            type: 'button',
+            className: `bt-btn${this.tool.mode === mode ? ' active' : ''}${mode === 'delete' ? ' danger' : ''}`,
+            title,
+            'aria-pressed': String(this.tool.mode === mode),
+            dataset: { tool: mode },
+            onClick: () => {
+              if (mode === 'select') this.setTool({ mode: 'select', subType: null });
+              else {
+                const keep = this.tool.mode === mode ? this.tool.subType : this.lastSubType?.[mode];
+                this.setTool({ mode, subType: mode === 'delete' ? null : keep || defaults[mode] });
+              }
+            },
+          },
+          [el('span', { className: 'bt-ico', text: ico }), el('span', { className: 'bt-label', text: label })]
+        )
+      ),
+      el('span', { className: 'bt-sep' }),
+      el('button', { type: 'button', className: 'bt-btn small', title: 'Rotate view left (Q)', onClick: () => this.render3d.rotateBy(Math.PI / 4), dataset: { cam: 'left' } }, [el('span', { className: 'bt-ico', text: '⟲' }), el('span', { className: 'bt-label', text: 'Q' })]),
+      el('button', { type: 'button', className: 'bt-btn small', title: 'Rotate view right (E)', onClick: () => this.render3d.rotateBy(-Math.PI / 4), dataset: { cam: 'right' } }, [el('span', { className: 'bt-ico', text: '⟳' }), el('span', { className: 'bt-label', text: 'E' })])
+    );
+    for (const b of toolsEl.querySelectorAll('[data-cam]')) b.hidden = this.viewMode !== '3d';
+    toolsEl.querySelector('.bt-sep').hidden = this.viewMode !== '3d';
+
+    // Item tray for the active tool
+    const tray = this.dom.buildTray;
+    const mode = this.tool.mode;
+    let items = [];
+    if (mode === 'room') {
+      items = Object.values(ROOM_TYPES)
+        .filter((rt) => rt.id !== 'garage')
+        .map((rt) => ({ id: rt.id, title: rt.label, sub: `${rt.defaultW}′ × ${rt.defaultH}′`, swatch: rt.fill2d, border: rt.stroke2d }));
+    } else if (mode === 'wall') {
+      items = [
+        { id: 'exterior', title: 'Outside wall', sub: 'thick', swatch: '#64707D' },
+        { id: 'interior', title: 'Inside wall', sub: 'thin', swatch: '#B9B2A6' },
+      ];
+    } else if (mode === 'door') {
+      items = Object.values(DOOR_TYPES).map((d) => ({ id: d.id, title: d.label, sub: `${d.width}′`, swatch: d.color }));
+    } else if (mode === 'window') {
+      items = Object.values(WINDOW_TYPES).map((w) => ({ id: w.id, title: w.label, sub: `${w.width}′`, swatch: '#9FC5D4' }));
+    } else if (mode === 'furniture') {
+      items = FURNITURE_CATALOG.map((f) => ({ id: f.id, title: f.name, sub: `${f.w}′ × ${f.d}′`, swatch: f.color }));
+    }
+    tray.hidden = items.length === 0;
+    tray.replaceChildren(
+      ...items.map((it) =>
+        el(
+          'button',
+          {
+            type: 'button',
+            className: `tray-item${this.tool.subType === it.id ? ' active' : ''}`,
+            title: it.title,
+            onClick: () => {
+              this.lastSubType = { ...(this.lastSubType || {}), [mode]: it.id };
+              this.setTool({ mode, subType: it.id });
+            },
+          },
+          [
+            (() => {
+              const sw = el('span', { className: 'tray-swatch' });
+              sw.style.background = it.swatch;
+              sw.style.borderColor = it.border || 'rgba(0,0,0,0.12)';
+              return sw;
+            })(),
+            el('span', { className: 'tray-title', text: it.title }),
+            el('span', { className: 'tray-sub', text: it.sub }),
+          ]
+        )
+      )
+    );
+    const act = tray.querySelector('.tray-item.active');
+    if (act && typeof act.scrollIntoView === 'function') act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   addWall(x1, y1, x2, y2, kind) {
@@ -769,7 +900,6 @@ class HomelessWilliamsApp {
     const item = { id: uid('f'), catalogId, x, y, rot: 0 };
     this.plan.furniture.push(item);
     this.selection = { kind: 'furniture', id: item.id };
-    this.setTool({ mode: 'select', subType: null });
     this._syncAfterChange(false);
     this.notify(`Placed ${spec.name}`);
   }
@@ -850,8 +980,20 @@ class HomelessWilliamsApp {
     const { kind, id } = this.selection;
     this._pushHistory();
     if (kind === 'room') {
-      this.plan.rooms = this.plan.rooms.filter((r) => r.id !== id);
+      const r = this.plan.rooms.find((rm) => rm.id === id);
+      this.plan.rooms = this.plan.rooms.filter((rm) => rm.id !== id);
+      if (r) {
+        if (r.isNew) {
+          this.plan.furniture = this.plan.furniture.filter((f) => !(f.x > r.x && f.x < r.x + r.w && f.y > r.y && f.y < r.y + r.h));
+        }
+        rebuildAutoWalls(this.plan, { moves: [{ from: { x: r.x, y: r.y, w: r.w, h: r.h }, to: null }] });
+      }
     } else if (kind === 'wall') {
+      const w = this.plan.walls.find((wl) => wl.id === id);
+      if (w?.auto) {
+        // Knocking out a room's wall makes an opening that stays open (open plan)
+        this.plan.removedWalls = [...(this.plan.removedWalls || []), { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 }];
+      }
       this.plan.walls = this.plan.walls.filter((w) => w.id !== id);
       this.plan.doors = this.plan.doors.filter((d) => d.wallId !== id);
       this.plan.windows = this.plan.windows.filter((win) => win.wallId !== id);
@@ -905,144 +1047,35 @@ class HomelessWilliamsApp {
   }
 
   _renderBuildTab(container) {
-    // Auto-fill shortcut
-    const autoSec = el('div', { className: 'section-block' }, [
-      el('button', {
-        type: 'button',
-        className: 'quick-action-btn',
-        text: '✨ Auto-Fill Entire House',
-        onClick: () => this.autoFillHouse(),
-      }),
-    ]);
-    container.appendChild(autoSec);
-
-    // Add Rooms
-    const roomKeys = [
-      'bedroom',
-      'primary_bedroom',
-      'bathroom',
-      'kitchen',
-      'living',
-      'dining',
-      'office',
-      'closet',
-      'laundry',
-      'patio',
-    ];
-    const roomGrid = el(
-      'div',
-      { className: 'tool-grid' },
-      roomKeys.map((key) => {
-        const spec = ROOM_TYPES[key];
-        const active = this.tool.mode === 'room' && this.tool.subType === key;
-        return el(
-          'button',
-          {
-            type: 'button',
-            className: `tool-card${active ? ' active' : ''}`,
-            onClick: () => this.setTool({ mode: 'room', subType: key }),
-          },
-          [
-            el('span', { className: 'tool-card-title', text: spec.label }),
-            el('span', { className: 'tool-card-meta', text: `${spec.defaultW}' × ${spec.defaultH}'` }),
-          ]
-        );
-      })
+    const tip = (k, t) => el('li', {}, [el('kbd', { text: k }), el('span', { text: t })]);
+    container.appendChild(
+      el('div', { className: 'section-block' }, [
+        el('h3', { className: 'plan-heading', text: 'Build by hand' }),
+        el('p', { className: 'section-hint', text: 'Use the build bar at the bottom of the view, in 3D or 2D. Rooms bring their own walls, and walls follow when you move or resize a room.' }),
+        el('ol', { className: 'howto' }, [
+          el('li', { text: 'Room: pick a room type, then drag on the ground. Green means OK; red means that spot isn’t allowed.' }),
+          el('li', { text: 'Select: click a room to select it. Drag it to move it. Drag its orange arrows to push or pull a wall.' }),
+          el('li', { text: 'Door / Window: hover a wall and a preview snaps on. Click to place.' }),
+          el('li', { text: 'Furnish: pick an item and click to drop it. Press R to rotate the selected item.' }),
+          el('li', { text: 'Delete: click a room, wall, door, window or item to remove it. Knock out a wall between new rooms for an open plan.' }),
+        ]),
+      ])
     );
     container.appendChild(
       el('div', { className: 'section-block' }, [
-        el('h3', { className: 'section-title', text: 'Add Rooms' }),
-        el('p', { className: 'section-hint', text: 'Rooms you draw must go inside the house or in the green backyard area. Pick a room type, then drag on the plan. Tip: to move or resize a room, tap it first.' }),
-        roomGrid,
+        el('h3', { className: 'section-title', text: 'Keys (3D view)' }),
+        el('ul', { className: 'keys' }, [
+          tip('Q / E', 'rotate the view'),
+          tip('W A S D', 'move around'),
+          tip('Scroll', 'zoom'),
+          tip('Right-drag', 'pan'),
+          tip('Ctrl+Z', 'undo'),
+          tip('Esc', 'back to Select'),
+        ]),
       ])
-    );
-
-    // Walls
-    const wallGrid = el('div', { className: 'tool-grid' }, [
-      el(
-        'button',
-        {
-          type: 'button',
-          className: `tool-card${this.tool.mode === 'wall' && this.tool.subType === 'exterior' ? ' active' : ''}`,
-          onClick: () => this.setTool({ mode: 'wall', subType: 'exterior' }),
-        },
-        [
-          el('span', { className: 'tool-card-title', text: 'Exterior Wall' }),
-          el('span', { className: 'tool-card-meta', text: 'Thick structural' }),
-        ]
-      ),
-      el(
-        'button',
-        {
-          type: 'button',
-          className: `tool-card${this.tool.mode === 'wall' && this.tool.subType === 'interior' ? ' active' : ''}`,
-          onClick: () => this.setTool({ mode: 'wall', subType: 'interior' }),
-        },
-        [
-          el('span', { className: 'tool-card-title', text: 'Interior Wall' }),
-          el('span', { className: 'tool-card-meta', text: 'Room partition' }),
-        ]
-      ),
-    ]);
-    container.appendChild(
-      el('div', { className: 'section-block' }, [
-        el('h3', { className: 'section-title', text: 'Draw Walls' }),
-        wallGrid,
-      ])
-    );
-
-    // Doors
-    const doorGrid = el(
-      'div',
-      { className: 'tool-grid' },
-      Object.values(DOOR_TYPES).map((d) => {
-        const active = this.tool.mode === 'door' && this.tool.subType === d.id;
-        return el(
-          'button',
-          {
-            type: 'button',
-            className: `tool-card${active ? ' active' : ''}`,
-            onClick: () => this.setTool({ mode: 'door', subType: d.id }),
-          },
-          [
-            el('span', { className: 'tool-card-title', text: d.label }),
-            el('span', { className: 'tool-card-meta', text: `${d.width}' wide` }),
-          ]
-        );
-      })
     );
     container.appendChild(
-      el('div', { className: 'section-block' }, [
-        el('h3', { className: 'section-title', text: 'Place Doors' }),
-        doorGrid,
-      ])
-    );
-
-    // Windows
-    const winGrid = el(
-      'div',
-      { className: 'tool-grid' },
-      Object.values(WINDOW_TYPES).map((w) => {
-        const active = this.tool.mode === 'window' && this.tool.subType === w.id;
-        return el(
-          'button',
-          {
-            type: 'button',
-            className: `tool-card${active ? ' active' : ''}`,
-            onClick: () => this.setTool({ mode: 'window', subType: w.id }),
-          },
-          [
-            el('span', { className: 'tool-card-title', text: w.label }),
-            el('span', { className: 'tool-card-meta', text: `${w.width}' wide` }),
-          ]
-        );
-      })
-    );
-    container.appendChild(
-      el('div', { className: 'section-block' }, [
-        el('h3', { className: 'section-title', text: 'Place Windows' }),
-        winGrid,
-      ])
+      el('button', { type: 'button', className: 'quick-action-btn', text: '✨ Auto-Fill furniture in every room', onClick: () => this.autoFillHouse() })
     );
   }
 
@@ -1262,8 +1295,17 @@ class HomelessWilliamsApp {
     // Next steps
     container.appendChild(
       el('div', { className: 'next-steps' }, [
-        el('button', { type: 'button', className: 'idea-apply-btn', text: 'See it in 3D', onClick: () => { this.setViewMode('3d'); this.closeMobileSheet(); } }),
-        el('button', { type: 'button', className: 'secondary-wide-btn', text: 'Adjust rooms by hand →', onClick: () => this.setTab('build') }),
+        el('button', {
+          type: 'button',
+          className: 'idea-apply-btn',
+          text: this.viewMode === '3d' ? 'See the 2D blueprint' : 'See it in 3D',
+          onClick: () => {
+            this.setViewMode(this.viewMode === '3d' ? '2d' : '3d');
+            this._renderPanelBody();
+            this.closeMobileSheet();
+          },
+        }),
+        el('button', { type: 'button', className: 'secondary-wide-btn', text: 'Build or change rooms by hand →', onClick: () => { this.setTab('build'); this.setTool({ mode: 'room', subType: 'bedroom' }); } }),
       ])
     );
 
@@ -1358,6 +1400,7 @@ class HomelessWilliamsApp {
             this._pushHistory();
             r.type = e.target.value;
             r.floor = ROOM_TYPES[r.type]?.floor || r.floor;
+            rebuildAutoWalls(this.plan);
             this._syncAfterChange(false);
           },
         },

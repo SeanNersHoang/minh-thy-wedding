@@ -99,7 +99,7 @@
 
         <nav class="panel-tabs" role="tablist" aria-label="Tool categories">
           <button type="button" class="panel-tab active" data-tab="plan" role="tab" aria-selected="true">1 · Plan</button>
-          <button type="button" class="panel-tab" data-tab="build" role="tab" aria-selected="false">2 · Adjust</button>
+          <button type="button" class="panel-tab" data-tab="build" role="tab" aria-selected="false">2 · Build</button>
           <button type="button" class="panel-tab" data-tab="furniture" role="tab" aria-selected="false">3 · Furnish</button>
         </nav>
 
@@ -123,6 +123,12 @@
         <!-- Floating Contextual Inspector (Right on Desktop, Compact Action Bar on Mobile) -->
         <section id="inspector" class="inspector" hidden aria-label="Selected Item Inspector"></section>
 
+        <!-- Build bar: tools + item tray (works in 3D and 2D) -->
+        <div id="build-bar" class="build-bar" aria-label="Build tools">
+          <div id="build-tray" class="build-tray" hidden></div>
+          <div id="build-tools" class="build-tools" role="toolbar"></div>
+        </div>
+
         <!-- Bottom Canvas HUD -->
         <div class="canvas-hud" id="canvas-hud">
           <div class="hud-group" id="hud-2d-controls">
@@ -139,9 +145,8 @@
             <button type="button" class="hud-btn active" data-wallmode="cutaway" title="Sims Cutaway Walls">Cutaway</button>
             <button type="button" class="hud-btn" data-wallmode="down" title="Walls Down">Low</button>
             <span class="hud-sep"></span>
-            <button type="button" class="hud-btn" data-cam="se" title="Front-Right View">SE</button>
-            <button type="button" class="hud-btn" data-cam="sw" title="Front-Left View">SW</button>
-            <button type="button" class="hud-btn" data-cam="ne" title="Back-Right View">NE</button>
+            <button type="button" class="hud-btn" data-cam="ne" title="Look from the backyard">Back</button>
+            <button type="button" class="hud-btn" data-cam="se" title="Look from the street">Front</button>
             <button type="button" class="hud-btn" data-cam="top" title="Top-Down 3D">Top</button>
           </div>
         </div>
@@ -160,7 +165,7 @@
       </button>
       <button type="button" class="dock-btn" data-dock="build">
         <span class="dock-ico" aria-hidden="true">⊞</span>
-        <span>Adjust</span>
+        <span>Build</span>
       </button>
       <button type="button" class="dock-btn" data-dock="furniture">
         <span class="dock-ico" aria-hidden="true">🛋</span>

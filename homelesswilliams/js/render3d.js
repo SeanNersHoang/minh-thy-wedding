@@ -5,6 +5,7 @@
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js';
 import { FLOOR_MATERIALS, FURNITURE_BY_ID, WINDOW_TYPES } from './catalog.js';
+import { Build3D } from './build3d.js';
 
 const WALL_FULL_H = 8.5;
 const WALL_CUT_H = 2.1;
@@ -20,8 +21,8 @@ export class Render3D {
     this.active = false;
 
     // Spherical orbit camera state (world coordinates in feet; X=East, Y=Up, Z=South)
-    this.target = new THREE.Vector3(20, 0, 16);
-    this.theta = Math.PI * 0.24; // azimuth around Y
+    this.target = new THREE.Vector3(21, 0, 8);
+    this.theta = Math.PI * 0.84; // azimuth around Y — start looking from the backyard, where additions go
     this.phi = Math.PI * 0.28; // polar angle from Y+
     this.radius = 52;
 
@@ -34,7 +35,30 @@ export class Render3D {
     this.needsRender = true;
 
     this._initScene();
+    this.build = new Build3D(this, this.cb);
     this._bindEvents();
+  }
+
+  setTool(tool) {
+    this.build.setTool(tool);
+  }
+
+  setBuildDepth(depth) {
+    this.build.setBuildDepth(depth);
+  }
+
+  rotateBy(rad) {
+    this.theta += rad;
+    this._updateCamera();
+    this._applyWallCutaway();
+    this.needsRender = true;
+  }
+
+  panBy(dx, dy) {
+    this._panByScreenDelta(dx, dy);
+    this._updateCamera();
+    this._applyWallCutaway();
+    this.needsRender = true;
   }
 
   _initScene() {
@@ -318,8 +342,14 @@ export class Render3D {
     }
 
     if (recenter && Number.isFinite(minX)) {
-      this.target.set((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
-      const span = Math.max(maxX - minX, maxZ - minZ);
+      // Frame the house AND the backyard build area, so there's room to build in view
+      const depth = this.build?.buildDepth || 20;
+      minZ = Math.min(minZ, 2.5 - depth);
+      minX = Math.min(minX, 0);
+      maxX = Math.max(maxX, 42.5);
+      // look a little behind the middle of the house, toward the backyard
+      this.target.set((minX + maxX) / 2, 0, 2.5 + Math.min(4, (maxZ - 34) / 2));
+      const span = Math.max(maxX - minX, maxZ - minZ) * 0.95;
       const portraitBoost = this.camera.aspect < 0.85 ? Math.min(1.85, 0.92 / Math.max(0.42, this.camera.aspect)) : 1;
       this.radius = Math.max(36, span * 1.18 * portraitBoost);
       this._updateCamera();
@@ -341,6 +371,7 @@ export class Render3D {
     }
 
     this._applyWallCutaway();
+    this.build?.afterRebuild();
     this.needsRender = true;
   }
 
@@ -793,6 +824,11 @@ export class Render3D {
         return;
       }
 
+      if (this.pointers.size === 1 && !e.shiftKey && this.build.onPointerDown(e)) {
+        this.drag = { mode: 'build' };
+        return;
+      }
+
       const mode = e.button === 2 || e.shiftKey ? 'pan' : 'orbit';
       this.drag = {
         mode,
@@ -825,7 +861,14 @@ export class Render3D {
         return;
       }
 
-      if (!this.drag) return;
+      if (this.drag?.mode === 'build') {
+        this.build.onPointerMove(e);
+        return;
+      }
+      if (!this.drag) {
+        if (e.target === dom) this.build.onPointerMove(e);
+        return;
+      }
       const dx = e.clientX - this.drag.lastX;
       const dy = e.clientY - this.drag.lastY;
       this.drag.lastX = e.clientX;
@@ -848,6 +891,11 @@ export class Render3D {
     const endPtr = (e) => {
       this.pointers.delete(e.pointerId);
       if (this.pointers.size < 2) this.pinch = null;
+      if (this.drag?.mode === 'build') {
+        this.drag = null;
+        this.build.onPointerUp(e);
+        return;
+      }
       if (this.drag && !this.drag.moved && e.type === 'pointerup') {
         this._pickAt(e.clientX, e.clientY);
       }
@@ -856,6 +904,12 @@ export class Render3D {
     window.addEventListener('pointerup', endPtr);
     window.addEventListener('pointercancel', endPtr);
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
+    dom.addEventListener('pointerleave', () => {
+      if (!this.drag) {
+        this.build.tip.hidden = true;
+        this.build._clearGhost();
+      }
+    });
     dom.addEventListener(
       'wheel',
       (e) => {
