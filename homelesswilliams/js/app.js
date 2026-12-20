@@ -302,6 +302,8 @@ class HomelessWilliamsApp {
         this.closeModal();
       } else if (e.key.toLowerCase() === 'r' && this.selection?.kind === 'furniture') {
         this.rotateSelectedFurniture(90);
+      } else if (e.key.toLowerCase() === 'r' && this.selection?.kind === 'door') {
+        this.cycleSelectedDoorOrientation();
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && this.selection) {
         e.preventDefault();
         this.deleteSelection();
@@ -568,6 +570,7 @@ class HomelessWilliamsApp {
       width,
       type: doorType,
       swing: 1,
+      hinge: -1,
     };
     this.plan.doors.push(door);
     this.selection = { kind: 'door', id: door.id };
@@ -615,6 +618,26 @@ class HomelessWilliamsApp {
     if (!f) return;
     this._pushHistory();
     f.rot = (f.rot + deg + 360) % 360;
+    this._syncAfterChange(false);
+  }
+
+  cycleSelectedDoorOrientation() {
+    if (this.selection?.kind !== 'door') return;
+    const d = this.plan.doors.find((dr) => dr.id === this.selection.id);
+    if (!d) return;
+    this._pushHistory();
+    const curSwing = d.swing >= 0 ? 1 : -1;
+    const curHinge = d.hinge === 1 ? 1 : -1;
+    // Cycle all 4 orientations: (1,-1) -> (-1,-1) -> (-1,1) -> (1,1)
+    if (curSwing === 1 && curHinge === -1) {
+      d.swing = -1;
+    } else if (curSwing === -1 && curHinge === -1) {
+      d.hinge = 1;
+    } else if (curSwing === -1 && curHinge === 1) {
+      d.swing = 1;
+    } else {
+      d.hinge = -1;
+    }
     this._syncAfterChange(false);
   }
 
@@ -1235,13 +1258,37 @@ class HomelessWilliamsApp {
         return;
       }
       const spec = DOOR_TYPES[d.type] || DOOR_TYPES.interior;
-      box.appendChild(head(spec.label, `Width: ${d.width}' · Drag along wall to slide`));
+      const styleSelect = el(
+        'select',
+        {
+          className: 'insp-select',
+          onChange: (e) => {
+            const nextSpec = DOOR_TYPES[e.target.value];
+            if (!nextSpec) return;
+            this._pushHistory();
+            d.type = nextSpec.id;
+            const wall = this.plan.walls.find((w) => w.id === d.wallId);
+            if (wall) {
+              const len = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+              d.width = Math.min(nextSpec.width, Math.max(2.0, len - 0.5));
+            } else {
+              d.width = nextSpec.width;
+            }
+            this._syncAfterChange(false);
+          },
+        },
+        Object.values(DOOR_TYPES).map((dt) =>
+          el('option', { value: dt.id, text: `${dt.label} (${dt.width}')`, selected: d.type === dt.id })
+        )
+      );
+
+      box.appendChild(head(spec.label, `Width: ${d.width}' · Drag along or onto any wall`));
       box.appendChild(
         el('div', { className: 'insp-grid-2' }, [
           el('button', {
             type: 'button',
-            className: 'insp-btn',
-            text: 'Flip Swing',
+            className: 'insp-btn primary',
+            text: '⇅ Flip In / Out',
             onClick: () => {
               this._pushHistory();
               d.swing = d.swing >= 0 ? -1 : 1;
@@ -1250,11 +1297,24 @@ class HomelessWilliamsApp {
           }),
           el('button', {
             type: 'button',
-            className: 'insp-btn danger',
-            text: 'Delete Door',
-            onClick: () => this.deleteSelection(),
+            className: 'insp-btn primary',
+            text: '⇄ Flip Hinge',
+            onClick: () => {
+              this._pushHistory();
+              d.hinge = d.hinge === 1 ? -1 : 1;
+              this._syncAfterChange(false);
+            },
           }),
         ])
+      );
+      box.appendChild(el('div', { className: 'insp-field' }, [el('label', { className: 'insp-label', text: 'Door Style' }), styleSelect]));
+      box.appendChild(
+        el('button', {
+          type: 'button',
+          className: 'insp-btn danger',
+          text: 'Delete Door',
+          onClick: () => this.deleteSelection(),
+        })
       );
       box.hidden = false;
       return;

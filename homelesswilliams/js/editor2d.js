@@ -168,10 +168,10 @@ export class Editor2D {
     return this.options.snap ? snapVal(v, step) : Math.round(v * 20) / 20;
   }
 
-  // Hit-testing priority: resize handle -> furniture -> door/window -> wall -> room
+  // Hit-testing priority: resize handle -> doors & windows -> furniture -> wall -> room
   _hitTest(wx, wy) {
     if (!this.plan) return null;
-    const tol = Math.max(0.55, 11 / this.scale);
+    const tol = Math.max(0.65, 13 / this.scale);
 
     // 1. Resize handles of currently selected room
     if (this.selection && this.selection.kind === 'room') {
@@ -187,7 +187,55 @@ export class Editor2D {
       }
     }
 
-    // 2. Furniture (topmost first, rugs last so furniture on rugs is easy to grab!)
+    // 2. Doors & Windows (checked before furniture so rugs/tables near walls never block grabbing a door!)
+    const wallMap = new Map(this.plan.walls.map((w) => [w.id, w]));
+    for (const d of this.plan.doors) {
+      const wall = wallMap.get(d.wallId);
+      if (!wall) continue;
+      const pos = this._openingCenter(wall, d.offset);
+      if (!pos) continue;
+      const dx = wx - pos.x;
+      const dy = wy - pos.y;
+      const lx = dx * pos.ux + dy * pos.uy;
+      const ly = dx * pos.nx + dy * pos.ny;
+      const half = d.width / 2;
+      const spec = DOOR_TYPES[d.type] || DOOR_TYPES.interior;
+
+      // Threshold strip along the wall
+      const hitThreshold = Math.abs(lx) <= half + 0.45 && Math.abs(ly) <= Math.max(0.85, tol);
+      // Visible swing leaf / arc zone extending into the room
+      const dir = d.swing >= 0 ? 1 : -1;
+      let hitSwing = false;
+      if (spec.style === 'swing') {
+        const inSwingDir = dir > 0 ? ly >= -0.35 && ly <= d.width + 0.4 : ly <= 0.35 && ly >= -(d.width + 0.4);
+        hitSwing = Math.abs(lx) <= half + 0.4 && inSwingDir;
+      } else if (spec.style === 'double') {
+        const inSwingDir = dir > 0 ? ly >= -0.35 && ly <= half + 0.4 : ly <= 0.35 && ly >= -(half + 0.4);
+        hitSwing = Math.abs(lx) <= half + 0.4 && inSwingDir;
+      } else if (spec.style === 'bifold') {
+        hitSwing = Math.abs(lx) <= half + 0.4 && Math.abs(ly) <= 1.1;
+      }
+
+      if (hitThreshold || hitSwing) {
+        return { kind: 'door', id: d.id };
+      }
+    }
+    for (const win of this.plan.windows) {
+      const wall = wallMap.get(win.wallId);
+      if (!wall) continue;
+      const pos = this._openingCenter(wall, win.offset);
+      if (!pos) continue;
+      const dx = wx - pos.x;
+      const dy = wy - pos.y;
+      const lx = dx * pos.ux + dy * pos.uy;
+      const ly = dx * pos.nx + dy * pos.ny;
+      const half = win.width / 2;
+      if (Math.abs(lx) <= half + 0.45 && Math.abs(ly) <= Math.max(0.85, tol)) {
+        return { kind: 'window', id: win.id };
+      }
+    }
+
+    // 3. Furniture (topmost first, rugs last so furniture on rugs is easy to grab!)
     const nonRugs = [];
     const rugs = [];
     for (let i = this.plan.furniture.length - 1; i >= 0; i -= 1) {
@@ -206,25 +254,6 @@ export class Editor2D {
       const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
       if (Math.abs(lx) <= spec.w / 2 + 0.25 && Math.abs(ly) <= spec.d / 2 + 0.25) {
         return { kind: 'furniture', id: f.id };
-      }
-    }
-
-    // 3. Doors & Windows
-    const wallMap = new Map(this.plan.walls.map((w) => [w.id, w]));
-    for (const d of this.plan.doors) {
-      const wall = wallMap.get(d.wallId);
-      if (!wall) continue;
-      const pos = this._openingCenter(wall, d.offset);
-      if (pos && Math.hypot(wx - pos.x, wy - pos.y) <= Math.max(d.width / 2, tol)) {
-        return { kind: 'door', id: d.id };
-      }
-    }
-    for (const win of this.plan.windows) {
-      const wall = wallMap.get(win.wallId);
-      if (!wall) continue;
-      const pos = this._openingCenter(wall, win.offset);
-      if (pos && Math.hypot(wx - pos.x, wy - pos.y) <= Math.max(win.width / 2, tol)) {
-        return { kind: 'window', id: win.id };
       }
     }
 
@@ -466,6 +495,7 @@ export class Editor2D {
           kind: hit.kind,
           id: item.id,
           wall,
+          origWallId: item.wallId,
           origOffset: item.offset,
           moved: false,
         };
@@ -509,6 +539,12 @@ export class Editor2D {
         this.render();
       } else if (this.tool.mode === 'furniture') {
         this.render();
+      } else if (this.tool.mode === 'select') {
+        const hit = this._hitTest(wPt.x, wPt.y);
+        this.canvas.style.cursor =
+          hit && (hit.kind === 'door' || hit.kind === 'window' || hit.kind === 'furniture' || hit.kind === 'room_handle')
+            ? 'grab'
+            : 'default';
       }
       return;
     }
@@ -589,12 +625,29 @@ export class Editor2D {
       const list = this.drag.kind === 'door' ? this.plan.doors : this.plan.windows;
       const item = list.find((it) => it.id === this.drag.id);
       if (!item) return;
-      const hit = pointToSegDist(wPt.x, wPt.y, this.drag.wall.x1, this.drag.wall.y1, this.drag.wall.x2, this.drag.wall.y2);
-      const halfW = item.width / 2 + 0.25;
-      const clamped = Math.max(halfW, Math.min(hit.len - halfW, hit.t * hit.len));
-      item.offset = this._snap(clamped, 0.25);
-      this.drag.moved = true;
-      this.render();
+
+      // Allow dragging a door or window seamlessly onto another nearby wall!
+      let targetWall = this.drag.wall;
+      let hit = pointToSegDist(wPt.x, wPt.y, targetWall.x1, targetWall.y1, targetWall.x2, targetWall.y2);
+      const nearest = this._findClosestWall(wPt.x, wPt.y, 2.0);
+      if (nearest && nearest.wall.id !== targetWall.id && nearest.len >= Math.min(item.width, 2.2) + 0.4) {
+        const nearestDist = pointToSegDist(wPt.x, wPt.y, nearest.wall.x1, nearest.wall.y1, nearest.wall.x2, nearest.wall.y2).dist;
+        if (nearestDist + 0.35 < hit.dist) {
+          targetWall = nearest.wall;
+          this.drag.wall = targetWall;
+          item.wallId = targetWall.id;
+          hit = pointToSegDist(wPt.x, wPt.y, targetWall.x1, targetWall.y1, targetWall.x2, targetWall.y2);
+        }
+      }
+
+      const maxHalf = Math.min(item.width / 2 + 0.2, Math.max(0.25, hit.len / 2 - 0.1));
+      const clamped = Math.max(maxHalf, Math.min(hit.len - maxHalf, hit.t * hit.len));
+      const snapped = this._snap(clamped, 0.25);
+      if (snapped !== item.offset || targetWall.id !== this.drag.origWallId) {
+        item.offset = Math.max(maxHalf, Math.min(hit.len - maxHalf, snapped));
+        this.drag.moved = true;
+        this.render();
+      }
       return;
     }
 
@@ -1004,20 +1057,36 @@ export class Editor2D {
       ctx.stroke();
       ctx.setLineDash([]);
     } else {
-      // Standard hinged swing door
+      // Standard hinged swing door (supports both swing In/Out AND hinge Left/Right!)
       const dir = d.swing >= 0 ? 1 : -1;
-      ctx.lineWidth = 0.16;
+      const hingeSide = d.hinge === 1 ? 1 : -1;
+      const hx = hingeSide * half;
+      ctx.lineWidth = isSel ? 0.22 : 0.16;
       ctx.beginPath();
-      ctx.moveTo(-half, 0);
-      ctx.lineTo(-half, dir * d.width);
+      ctx.moveTo(hx, 0);
+      ctx.lineTo(hx, dir * d.width);
       ctx.stroke();
 
-      ctx.lineWidth = 0.08;
+      ctx.lineWidth = isSel ? 0.12 : 0.08;
       ctx.strokeStyle = isSel ? '#E05D38' : 'rgba(100, 80, 55, 0.55)';
       ctx.beginPath();
-      if (dir > 0) ctx.arc(-half, 0, d.width, 0, Math.PI / 2);
-      else ctx.arc(-half, 0, d.width, -Math.PI / 2, 0);
+      if (hingeSide < 0) {
+        if (dir > 0) ctx.arc(hx, 0, d.width, 0, Math.PI / 2);
+        else ctx.arc(hx, 0, d.width, -Math.PI / 2, 0);
+      } else {
+        if (dir > 0) ctx.arc(hx, 0, d.width, Math.PI / 2, Math.PI);
+        else ctx.arc(hx, 0, d.width, Math.PI, Math.PI * 1.5);
+      }
       ctx.stroke();
+    }
+
+    if (isSel) {
+      ctx.fillStyle = 'rgba(224, 93, 56, 0.18)';
+      ctx.fillRect(-half, -0.36, d.width, 0.72);
+      ctx.fillStyle = '#E05D38';
+      ctx.beginPath();
+      ctx.arc(0, 0, 0.28, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     ctx.restore();
