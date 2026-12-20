@@ -1601,7 +1601,7 @@ window.WEDDING_DATA = {
           note: 'A relaxed post-wedding trip for friends and family joining us after Saigon. Flight times below are Minh & Thy’s flights for reference.',
           expandLabel: 'Expand',
           collapseLabel: 'Collapse',
-          tentative: 'Dinners on Dec 27 & 28 are on your own — exact times may shift slightly!',
+          tentative: 'Complimentary breakfast is included daily (6:30 – 9:30 AM at An Bistro). Dinners on Dec 27 & 28 are on your own — exact times may shift slightly!',
           stay: {
             label: 'Where We’re Staying',
             name: 'Hoi An Memories Resort & Spa',
@@ -1618,7 +1618,7 @@ window.WEDDING_DATA = {
             {
               date: 'Sun · Dec 27',
               title: 'Hội An & Villa Swing Social Dance',
-              desc: 'Explore Hội An at your own pace and enjoy dinner on your own, then join us at the resort around 9:00 PM for a swing social dance inside the main villa.'
+              desc: 'Explore Hội An at your own pace and enjoy dinner on your own, then join us at the resort around 9:00 PM for a swing social dance at M&T’s villa.'
             },
             {
               date: 'Mon · Dec 28',
@@ -1966,7 +1966,7 @@ window.WEDDING_DATA = {
           note: 'Chuyến du lịch thư giãn sau đám cưới dành cho bạn bè và gia đình đồng hành. Giờ bay bên dưới là chuyến bay của Minh & Thy để mọi người tham khảo.',
           expandLabel: 'Mở rộng',
           collapseLabel: 'Thu gọn',
-          tentative: 'Bữa tối ngày 27/12 & 28/12 mọi người tự do ăn uống — khung giờ có thể linh hoạt nhẹ nhé!',
+          tentative: 'Bữa sáng miễn phí được phục vụ mỗi ngày (6:30 – 9:30 tại nhà hàng An Bistro). Bữa tối ngày 27/12 & 28/12 mọi người tự do ăn uống — khung giờ có thể linh hoạt nhẹ nhé!',
           stay: {
             label: 'Nơi Lưu Trú',
             name: 'Hoi An Memories Resort & Spa',
@@ -1983,7 +1983,7 @@ window.WEDDING_DATA = {
             {
               date: 'CN · 27/12',
               title: 'Hội An & Giao Lưu Swing Social Dance tại Villa',
-              desc: 'Tự do khám phá Hội An ban ngày và ăn tối tự túc; sau bữa tối (khoảng 21:00), cùng giao lưu khiêu vũ swing ngay bên trong villa chính tại resort.'
+              desc: 'Tự do khám phá Hội An ban ngày và ăn tối tự túc; sau bữa tối (khoảng 21:00), cùng giao lưu khiêu vũ swing ngay tại villa của Minh & Thy ở resort.'
             },
             {
               date: 'T2 · 28/12',
