@@ -590,6 +590,12 @@ body {
   font-weight: 700;
 }
 
+/* Keep the gold buttons readable on hover (the plain hover turned them dark with dark text) */
+.host-btn-sm--gold:hover {
+  background: var(--gold-bright);
+  filter: brightness(1.08);
+}
+
 .lb-progress {
   display: inline-block;
   margin-left: 10px;
