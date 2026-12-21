@@ -20,7 +20,7 @@ import {
   makeDizzyStars,
   makeGestureHint,
   HINT_STEP_MS
-} from './engine-3d.js?v=28';
+} from './engine-3d.js?v=29';
 
 
 
@@ -3234,8 +3234,8 @@ export function runGardenBloom3D(stage, ctx) {
     title: "Thy's Garden<br />Defense",
     subtitle: 'Thy’s seedlings grow into sunflowers, tomatoes, carrots & lettuce—tap sneaky squirrels before they dig up the garden!',
     legendHtml: `
-      <div><strong>🌱 GROW</strong>Ripe plants<br />harvest (+100)</div>
-      <div><strong>🐿️ SHOO!</strong>Tap squirrels<br />(+25)</div>
+      <div><strong>🌱 PICK</strong>Tap ripe plants<br />(+100)</div>
+      <div><strong>🐿️ SHOO!</strong>Tap squirrels<br />(+60)</div>
       <div><strong>🕳️ DUG UP</strong>Lost plant<br />(-50)</div>
     `,
     startBtnLabel: 'Defend the Garden →',
@@ -3791,7 +3791,7 @@ export function runGardenBloom3D(stage, ctx) {
   // then blows up and the squirrels run away.
   // ---------------------------------------------------------------------------
   const TANK_AT = DURATION - 11; // seconds into the round
-  const TANK_HP = 50; // was 100: about 10 taps a second for its whole 11 s, nobody could beat it
+  const TANK_HP = 40; // was 100, then 50: in 100 simulated playtests only experts beat it at 50
   function makeTank() {
     const g = new THREE.Group();
     const olive = new THREE.MeshStandardMaterial({ color: 0x6b7a3a, roughness: 0.7, flatShading: true });
@@ -4125,7 +4125,7 @@ export function runGardenBloom3D(stage, ctx) {
       const back = sq.group.position.clone().sub(new THREE.Vector3(sq.bed.x, 0, sq.bed.z)).setY(0);
       if (back.lengthSq() < 0.01) back.set(Math.random() - 0.5, 0, 1);
       sq.knock = back.normalize().multiplyScalar(2.6);
-      score += 10;
+      score += 20;
       bumpScore();
       shell.fx.sound.clang();
       setTimeout(() => shell.fx.sound.clatter(), 120);
@@ -4139,12 +4139,32 @@ export function runGardenBloom3D(stage, ctx) {
     sq.fleeDir.copy(away.normalize());
     shooed++;
     if (sq.armored) beaten++;
-    const pts = sq.armored ? 40 : 25;
+    const pts = sq.armored ? 90 : 60; // was 40 / 25: shooing matters more now (Dec 21)
     score += pts;
     particles.burst(sq.group.position.clone().add(new THREE.Vector3(0, 0.6, 0)), 0xd4a373, 5);
     bumpScore();
     shell.fx.sound.squeak();
     shell.fx.sound.pop();
+  }
+
+  // Tap a ripe plant to pick it: points, a gold burst, and a fresh seedling goes in.
+  function pickPlant(b) {
+    const pl = b.plant;
+    if (!pl || pl.growth < 1) return false;
+    harvested++;
+    score += pl.type.pts;
+    particles.burst(new THREE.Vector3(b.x, 1.3, b.z), 0xfde68a, 10);
+    bumpScore();
+    shell.fx.sound.harvest();
+    b.group.remove(pl.root);
+    b.plant = null;
+    if (b.targetedBy) {
+      b.targetedBy.state = 'fleeing';
+      b.targetedBy.fleeDir.copy(b.targetedBy.group.position).setY(0).normalize();
+      b.targetedBy = null;
+    }
+    plantSeedling(b, 0);
+    return true;
   }
 
   // ---------------------------------------------------------------- input
@@ -4207,6 +4227,7 @@ export function runGardenBloom3D(stage, ctx) {
       });
       const sq = bed && squirrels.find((q) => q.bed === bed && q.state !== 'fleeing' && q.group.position.distanceTo(bed.group.position) < 2.2);
       if (sq) shoo(sq);
+      else if (bed) pickPlant(bed);
     }
   });
 
@@ -4216,6 +4237,7 @@ export function runGardenBloom3D(stage, ctx) {
     if (num >= 1 && num <= 9) {
       const sq = squirrels.find((s) => s.bed === beds[num - 1] && s.state !== 'fleeing' && s.state !== 'gather');
       if (sq) shoo(sq);
+      else pickPlant(beds[num - 1]);
     }
   };
   window.addEventListener('keydown', onKey);
@@ -4320,7 +4342,7 @@ export function runGardenBloom3D(stage, ctx) {
           }
         }
       }
-      // Plants grow; ripe plants harvest themselves and a new seedling goes in
+      // Plants grow; ripe plants wait for a tap (pickPlant), then a new seedling goes in
       beds.forEach((b) => {
         if (b.plant) {
           const pl = b.plant;
@@ -4337,22 +4359,14 @@ export function runGardenBloom3D(stage, ctx) {
             pl.root.scale.setScalar(1 + Math.sin(pl.shake * 7) * 0.04);
             pl.root.rotation.z = Math.sin(pl.shake * 26) * 0.09;
           } else if (pl.growth >= 1) {
+            // Ripe: it waits for a tap (owner, Dec 21: guests pick the plants themselves, so
+            // tapping matters). It bobs and sparkles gold so it's clear it's ready.
             pl.ripeTimer += dt;
-            pl.root.scale.setScalar(1 + Math.sin(pl.ripeTimer * 7) * 0.04);
-            if (pl.ripeTimer > 0.45) {
-              harvested++;
-              score += pl.type.pts;
-              particles.burst(new THREE.Vector3(b.x, 1.3, b.z), 0xfde68a, 5);
-              bumpScore();
-              shell.fx.sound.harvest();
-              b.group.remove(pl.root);
-              b.plant = null;
-              if (b.targetedBy) {
-                b.targetedBy.state = 'fleeing';
-                b.targetedBy.fleeDir.copy(b.targetedBy.group.position).setY(0).normalize();
-                b.targetedBy = null;
-              }
-              plantSeedling(b, 0);
+            pl.root.scale.setScalar(1.06 + Math.sin(pl.ripeTimer * 7) * 0.06);
+            pl.sparkleT = (pl.sparkleT || 0) - dt;
+            if (pl.sparkleT <= 0) {
+              pl.sparkleT = 0.55;
+              particles.burst(new THREE.Vector3(b.x, 1.2, b.z), 0xffe066, 3);
             }
           }
         } else if (b.emptyTimer > 0) {

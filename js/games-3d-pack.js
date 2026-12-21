@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=28';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=29';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -1357,8 +1357,8 @@ function runCrossStreet3D(stage, ctx) {
   window.addEventListener('keydown', onKey);
 
   function hitBy(dir) {
-    // Hit by any vehicle: honk, a puff of smoke and a spin, then back at the
-    // starting curb, dazed. Rows already walked this pass don't score again.
+    // Hit by any vehicle: honk, a puff of smoke and a spin, then back one lane,
+    // dazed. Rows already walked this pass don't score again.
     shake = 0.3;
     knockT = 0.5;
     // the mâm quả flies out of their hands and everything spills on the road
@@ -1437,10 +1437,11 @@ function runCrossStreet3D(stage, ctx) {
       guest.rotation.y += dt * 26;
       if (knockT <= 0) {
         particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0xd6d3d1, 10);
-        row = 0;
-        col = 0;
+        // back one lane, not all the way to the curb (owner, Dec 21: first-timers were hit
+        // every ~5 s and spent the round walking back)
+        row = Math.max(0, row - 1);
         hopT = 0;
-        guest.position.set(0, 0, 0);
+        guest.position.set(col * 1.8, 0, -row * ROW_SIZE);
         guest.rotation.y = Math.PI; // face GEM Center again
         invuln = 1.0;
         holdTray(); // a fresh tray at the curb
@@ -1762,7 +1763,7 @@ function buildDanceSetting(scene, variant) {
 // 4. SWING INTO IT — DANCE-FLOOR RHYTHM (GEM Center Castor Hall Grand Stage 3D!)
 // ============================================================================
 function runRhythm3D(stage, ctx) {
-  const DURATION = ctx.duration || 20;
+  const DURATION = ctx.duration || 30;
   const L = pickLang(ctx, {
     en: {
       title: 'Swing<br />Into It',
@@ -2030,8 +2031,7 @@ function runRhythm3D(stage, ctx) {
   let rafId = 0;
   let alive = true;
 
-  function spawnBeat(idx) {
-    const lane = BEAT_PATTERN[idx % BEAT_PATTERN.length];
+  function spawnNote(lane) {
     const mesh = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.48, 0),
       new THREE.MeshStandardMaterial({
@@ -2045,6 +2045,22 @@ function runRhythm3D(stage, ctx) {
     mesh.position.set(LANE_X[lane], 0.48, SPAWN_Z);
     scene.add(mesh);
     notes.push({ lane, mesh, hit: false, missed: false });
+  }
+
+  // The music stays the same on every beat (same tempo, melody and groove); only how many
+  // notes there are to tap changes (owner, Dec 21: "send them less notes and more notes by
+  // the end"). Through the round: every other beat → every beat → plus off-beats →
+  // plus some two-ring chords at the end.
+  function spawnBeat(idx, k) {
+    const lane = BEAT_PATTERN[idx % BEAT_PATTERN.length];
+    const ifAlive = (fn) => () => { if (alive && phase === 'playing') fn(); };
+    if (k < 0.25) {
+      if (idx % 2 === 0) spawnNote(lane);
+    } else {
+      spawnNote(lane);
+      if (k >= 0.55 && idx % 2 === 1) setTimeout(ifAlive(() => spawnNote((lane + 2) % 3)), BEAT_MS / 2);
+      if (k >= 0.8 && idx % 4 === 0) spawnNote((lane + 2) % 3);
+    }
 
     if (ctx.playTone) {
       ctx.playTone(MELODY[idx % MELODY.length] * 0.5, 0.09, 'triangle', 0.075, 0);
@@ -2203,7 +2219,7 @@ function runRhythm3D(stage, ctx) {
         const idx = Math.floor((now - startTime) / BEAT_MS);
         if (idx > beatCount) {
           beatCount = idx;
-          spawnBeat(idx);
+          spawnBeat(idx, elapsed / DURATION);
         }
       }
 

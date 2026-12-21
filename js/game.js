@@ -230,11 +230,10 @@
   // run (`par`) earns the full GAME_MAX. `sec` is each game's own round length.
   // When a round gets longer, raise its par by the same ratio so the best score
   // stays 200 (Dec 2026: crossing 20→30 s, His & Hers 15→30, Timber! 22→30,
-  // garden 36→45; Swing stays 20 s).
-  // Dec 21 playtest: a near-perfect test player hit the old pars with time to spare in
-  // every game, so strong guests all scored 200. Pars now sit at about that player's
-  // score (crossing 1200→1500, His & Hers 4800→9000, Swing 3600→5600, Timber! 5500→7500,
-  // garden 4000→5500), so scores spread out and only a near-perfect run gets the full 200.
+  // garden 36→45; Swing 20→30 on Dec 21).
+  // Dec 21: pars tuned with simulated playtests (first-timer / casual / good / expert
+  // players) so about only the expert level gets the full 200 and the rest spread out
+  // below it. Retune the same way after any scoring or length change.
   // --------------------------------------------------------------------------
   const QUESTION_SEC = 15; // owner, Dec 21: "Each quiz should be 15s" (was 10)
   // SCORING (normalised): a question is worth up to 100, a mini-game up to 200 (= 2 questions).
@@ -248,16 +247,16 @@
 
   const SHOW_PLAN = [
     { type: 'quiz', blockKey: 'b0', outro: { en: 'Show me how you get it done!', vi: 'Giờ thì cho xem bạn qua đường thế nào!' } },
-    { type: 'game', key: 'cross', emoji: '🛵', run: 'runCrossStreet3D', sec: 30, par: 1500, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
+    { type: 'game', key: 'cross', emoji: '🛵', run: 'runCrossStreet3D', sec: 30, par: 3000, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
     { type: 'quiz', blockKey: 'b1' },
     { type: 'quiz', blockKey: 'b2' },
     { type: 'game', key: 'hishers', emoji: '💐', run: 'runValentineSort3D', sec: 30, par: 9000, name: { en: 'His & Hers', vi: 'Quà của chàng, quà của nàng' } },
     { type: 'quiz', blockKey: 'b3' },
-    { type: 'game', key: 'swing', emoji: '🎵', run: 'runRhythm3D', sec: 20, par: 5600, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } },
+    { type: 'game', key: 'swing', emoji: '🎵', run: 'runRhythm3D', sec: 30, par: 9000, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } },
     { type: 'quiz', blockKey: 'b4' },
-    { type: 'game', key: 'timber', emoji: '🪓', run: 'runWoodChop3DV2', sec: 30, par: 7500, name: { en: 'Timber!', vi: 'Timber!' } },
+    { type: 'game', key: 'timber', emoji: '🪓', run: 'runWoodChop3DV2', sec: 30, par: 10000, name: { en: 'Timber!', vi: 'Timber!' } },
     { type: 'quiz', blockKey: 'b5' },
-    { type: 'game', key: 'garden', emoji: '🌻', run: 'runGardenBloom3D', sec: 45, par: 5500, name: { en: 'Thy’s Garden Defense', vi: 'Thy Giữ Vườn' } }
+    { type: 'game', key: 'garden', emoji: '🌻', run: 'runGardenBloom3D', sec: 45, par: 6000, name: { en: 'Thy’s Garden Defense', vi: 'Thy Giữ Vườn' } }
   ];
   const MINI_LIST = SHOW_PLAN.filter((r) => r.type === 'game');
   const quizCount = (r) => QUIZ_BLOCKS[r.blockKey].questions.length;
