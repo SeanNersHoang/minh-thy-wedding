@@ -14,7 +14,7 @@ import {
   makePerson,
   makeGestureHint,
   HINT_STEP_MS
-} from './engine-3d.js?v=31';
+} from './engine-3d.js?v=32';
 
 // ----------------------------------------------------------------------------
 // San Francisco backdrop: grassy headland, the bay, the Golden Gate Bridge,

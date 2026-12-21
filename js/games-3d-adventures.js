@@ -21,7 +21,7 @@ import {
   makeGestureHint,
   HINT_STEP_MS,
   makeSquirrel
-} from './engine-3d.js?v=31';
+} from './engine-3d.js?v=32';
 
 
 

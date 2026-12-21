@@ -945,10 +945,11 @@ export function makePine(height = 4, color = 0x1f5a35) {
 // Round fluffy broadleaf tree (cluster of spheres)
 // The garden game's squirrel (Thy's Garden Defense), shared so other games can reuse the
 // exact same critter (Swing Into It's backyard party guests). Faces +z, about 1.2 tall.
-export function makeSquirrel() {
+// coat: { fur, belly } colours (default the garden game's red-brown squirrel)
+export function makeSquirrel(coat = {}) {
   const g = new THREE.Group();
-  const furMat = new THREE.MeshStandardMaterial({ color: 0x9a5b2c, roughness: 0.75 });
-  const bellyMat = new THREE.MeshStandardMaterial({ color: 0xe6c8a2, roughness: 0.8 });
+  const furMat = new THREE.MeshStandardMaterial({ color: coat.fur ?? 0x9a5b2c, roughness: 0.75 });
+  const bellyMat = new THREE.MeshStandardMaterial({ color: coat.belly ?? 0xe6c8a2, roughness: 0.8 });
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), furMat);
   body.scale.set(0.9, 1.0, 1.25);
   body.position.set(0, 0.36, 0);
