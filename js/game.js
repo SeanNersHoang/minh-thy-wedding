@@ -250,7 +250,7 @@
     { type: 'game', key: 'cross', emoji: '🛵', run: 'runCrossStreet3D', sec: 30, par: 3000, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
     { type: 'quiz', blockKey: 'b1' },
     { type: 'quiz', blockKey: 'b2' },
-    { type: 'game', key: 'hishers', emoji: '💐', run: 'runValentineSort3D', sec: 30, par: 9000, name: { en: 'His & Hers', vi: 'Quà của chàng, quà của nàng' } },
+    { type: 'game', key: 'hishers', emoji: '💐', run: 'runValentineSort3D', sec: 30, par: 2900, name: { en: 'His & Hers', vi: 'Quà của chàng, quà của nàng' } },
     { type: 'quiz', blockKey: 'b3' },
     { type: 'game', key: 'swing', emoji: '🎵', run: 'runRhythm3D', sec: 30, par: 9000, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } },
     { type: 'quiz', blockKey: 'b4' },
@@ -315,8 +315,8 @@
       continue: 'Continue →',
       seeFinal: 'See my final score →',
       exit: 'Exit',
-      nextGameDesc: (sec) => `${sec}-second mini-game`,
-      nextQuizDesc: (n) => `${n} question${n === 1 ? '' : 's'} · ${QUESTION_SEC}s ${n === 1 ? '' : 'each'}`.trim(),
+      nextGameDesc: (sec) => `${sec}-second mini-game · up to ${GAME_MAX} pts`,
+      nextQuizDesc: (n) => `${n} question${n === 1 ? '' : 's'} · ${QUESTION_SEC}s · up to ${Q_MAX} pts ${n === 1 ? '' : 'each'}`.trim(),
       allRight: 'Trick question: every answer is right! 😄',
       credits: '🎬 Watch our thank-you film',
       miniAgain: '🎮 Play the mini-games again',
@@ -404,8 +404,8 @@
       continue: 'Tiếp tục →',
       seeFinal: 'Xem điểm cuối cùng →',
       exit: 'Thoát',
-      nextGameDesc: (sec) => `Trò chơi nhỏ ${sec} giây`,
-      nextQuizDesc: (n) => (n === 1 ? `1 câu hỏi · ${QUESTION_SEC} giây` : `${n} câu hỏi · mỗi câu ${QUESTION_SEC} giây`),
+      nextGameDesc: (sec) => `Trò chơi nhỏ ${sec} giây · tối đa ${GAME_MAX} điểm`,
+      nextQuizDesc: (n) => (n === 1 ? `1 câu hỏi · ${QUESTION_SEC} giây · tối đa ${Q_MAX} điểm` : `${n} câu hỏi · mỗi câu ${QUESTION_SEC} giây, tối đa ${Q_MAX} điểm`),
       allRight: 'Câu đố mẹo: đáp án nào cũng đúng! 😄',
       credits: '🎬 Xem phim cảm ơn của tụi mình',
       miniAgain: '🎮 Chơi lại các trò chơi nhỏ',
@@ -1148,7 +1148,9 @@
     // "Nice job!" only for a decent round (not for +3), else a plain "Round complete!"
     const nice = points >= roundMax(round) * 0.4;
     $('#inter-title').textContent = round.outro ? L(round.outro) : great ? t('great') : nice ? t('nice') : t('roundDone');
-    $('#inter-points').textContent = `+${fmt(points)} ${t('ptsShort')}`;
+    // "170 / 200 pts": guests see each round's maximum (owner, Dec 21: games are worth up
+    // to 200, quiz questions 100 each)
+    $('#inter-points').innerHTML = `${fmt(points)}<span class="inter-max"> / ${fmt(roundMax(round))} ${escapeHtml(t('ptsShort'))}</span>`;
     $('#inter-summary').textContent = summary || '';
     $('#inter-total').textContent = t('total', fmt(run.totalScore));
     renderRankLine($('#inter-rank'));
@@ -1531,7 +1533,7 @@
         (b) => `
         <div class="breakdown-row">
           <span>${escapeHtml(roundName(SHOW_PLAN[b.idx]))}</span>
-          <strong>+${fmt(b.points)}</strong>
+          <strong>${fmt(b.points)}<span class="breakdown-max"> / ${fmt(roundMax(SHOW_PLAN[b.idx]))}</span></strong>
         </div>`
       )
       .join('');

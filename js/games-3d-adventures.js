@@ -20,7 +20,7 @@ import {
   makeDizzyStars,
   makeGestureHint,
   HINT_STEP_MS
-} from './engine-3d.js?v=29';
+} from './engine-3d.js?v=30';
 
 
 
@@ -4147,12 +4147,40 @@ export function runGardenBloom3D(stage, ctx) {
     shell.fx.sound.pop();
   }
 
+  // A soft gold glow behind a ripe plant (one per bed, made on first use)
+  let haloTex = null;
+  function ripeHalo(b) {
+    if (b.halo) return b.halo;
+    if (!haloTex) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g2 = c.getContext('2d');
+      const grad = g2.createRadialGradient(64, 64, 4, 64, 64, 62);
+      grad.addColorStop(0, 'rgba(255,240,170,1)');
+      grad.addColorStop(0.35, 'rgba(255,214,90,0.7)');
+      grad.addColorStop(1, 'rgba(255,200,60,0)');
+      g2.fillStyle = grad;
+      g2.fillRect(0, 0, 128, 128);
+      haloTex = new THREE.CanvasTexture(c);
+    }
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.position.set(0, 0.9, 0);
+    halo.visible = false;
+    b.group.add(halo);
+    b.halo = halo;
+    return halo;
+  }
+  function hideHalo(b) {
+    if (b.halo) b.halo.visible = false;
+  }
+
   // Tap a ripe plant to pick it: points, a gold burst, and a fresh seedling goes in.
   function pickPlant(b) {
     const pl = b.plant;
     if (!pl || pl.growth < 1) return false;
     harvested++;
     score += pl.type.pts;
+    hideHalo(b);
     particles.burst(new THREE.Vector3(b.x, 1.3, b.z), 0xfde68a, 10);
     bumpScore();
     shell.fx.sound.harvest();
@@ -4344,6 +4372,7 @@ export function runGardenBloom3D(stage, ctx) {
       }
       // Plants grow; ripe plants wait for a tap (pickPlant), then a new seedling goes in
       beds.forEach((b) => {
+        if (!b.plant || b.plant.growth < 1) hideHalo(b); // dug up, squashed or picked
         if (b.plant) {
           const pl = b.plant;
           const beingDug = b.targetedBy && b.targetedBy.state === 'digging';
@@ -4363,10 +4392,17 @@ export function runGardenBloom3D(stage, ctx) {
             // tapping matters). It bobs and sparkles gold so it's clear it's ready.
             pl.ripeTimer += dt;
             pl.root.scale.setScalar(1.06 + Math.sin(pl.ripeTimer * 7) * 0.06);
+            // owner, Dec 21: ripe plants glow and sparkle — a warm halo that pulses behind
+            // the plant plus frequent gold sparkles
+            const halo = ripeHalo(b);
+            halo.visible = true;
+            const pulse = 0.5 + 0.5 * Math.sin(pl.ripeTimer * 5);
+            halo.material.opacity = 0.35 + pulse * 0.35;
+            halo.scale.setScalar((TALL ? 2.3 : 2.0) * (0.92 + pulse * 0.14));
             pl.sparkleT = (pl.sparkleT || 0) - dt;
             if (pl.sparkleT <= 0) {
-              pl.sparkleT = 0.55;
-              particles.burst(new THREE.Vector3(b.x, 1.2, b.z), 0xffe066, 3);
+              pl.sparkleT = 0.3;
+              particles.burst(new THREE.Vector3(b.x + (Math.random() - 0.5) * 0.8, 1.0 + Math.random() * 0.8, b.z + (Math.random() - 0.5) * 0.6), Math.random() < 0.5 ? 0xffe066 : 0xfff6c8, 4);
             }
           }
         } else if (b.emptyTimer > 0) {

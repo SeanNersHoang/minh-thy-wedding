@@ -6,7 +6,7 @@
  * Files: village.html, css/village.css, js/village.js (game), js/village-world.js
  * (island + models), js/village-data.js (items, furniture, text), js/village-audio.js.
  */
-import { THREE, installPostFX, makeChibi, toonify } from './engine-3d.js?v=29';
+import { THREE, installPostFX, makeChibi, toonify } from './engine-3d.js?v=30';
 import * as D from './village-data.js?v=2';
 import * as W from './village-world.js?v=2';
 import { makeAudio } from './village-audio.js?v=1';
