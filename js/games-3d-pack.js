@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=29';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=30';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -1357,8 +1357,8 @@ function runCrossStreet3D(stage, ctx) {
   window.addEventListener('keydown', onKey);
 
   function hitBy(dir) {
-    // Hit by any vehicle: honk, a puff of smoke and a spin, then back one lane,
-    // dazed. Rows already walked this pass don't score again.
+    // Hit by any vehicle: honk, a puff of smoke and a spin, then back to the nearest
+    // safe area (curb or middle island), dazed. Rows already walked this pass don't score again.
     shake = 0.3;
     knockT = 0.5;
     // the mâm quả flies out of their hands and everything spills on the road
@@ -1437,9 +1437,9 @@ function runCrossStreet3D(stage, ctx) {
       guest.rotation.y += dt * 26;
       if (knockT <= 0) {
         particles.burst(guest.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0xd6d3d1, 10);
-        // back one lane, not all the way to the curb (owner, Dec 21: first-timers were hit
-        // every ~5 s and spent the round walking back)
-        row = Math.max(0, row - 1);
+        // back to the nearest safe area behind them (owner, Dec 21): hit in the first three
+        // lanes → the starting curb; in the far three lanes → the middle island (row 4)
+        row = row > 4 ? 4 : 0;
         hopT = 0;
         guest.position.set(col * 1.8, 0, -row * ROW_SIZE);
         guest.rotation.y = Math.PI; // face GEM Center again

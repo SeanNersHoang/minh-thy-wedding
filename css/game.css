@@ -843,6 +843,18 @@ input {
   margin: 4px 0 8px;
 }
 
+.inter-points .inter-max {
+  font-size: 0.5em;
+  color: var(--forest-muted);
+  white-space: nowrap;
+}
+
+.breakdown-max {
+  font-weight: 400;
+  color: var(--forest-muted);
+  font-size: 0.85em;
+}
+
 .inter-summary {
   margin: 0 auto 22px;
   max-width: 500px;
