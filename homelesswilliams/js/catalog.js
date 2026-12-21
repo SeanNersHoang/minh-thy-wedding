@@ -180,6 +180,10 @@ export const FLOOR_MATERIALS = {
   carpet: { label: 'Soft Carpet', base: '#DBD5CC', accent: '#CFC8BD' },
   concrete: { label: 'Garage Concrete', base: '#C5C7C4', accent: '#B2B5B1' },
   deck: { label: 'Cedar Deck', base: '#B98759', accent: '#9B6D43' },
+  pavers: { label: 'Stone Pavers', base: '#D7CFC2', accent: '#B9AE9D' },
+  flagstone: { label: 'Flagstone', base: '#C9BBA6', accent: '#A8977F' },
+  gravel: { label: 'Gravel', base: '#CFC6B8', accent: '#9E9488' },
+  turf: { label: 'Lawn / Turf', base: '#8DB86A', accent: '#76A157' },
 };
 
 export const DOOR_TYPES = {
@@ -205,7 +209,8 @@ export const FURNITURE_CATEGORIES = [
   { id: 'living', label: 'Living' },
   { id: 'dining', label: 'Dining' },
   { id: 'office', label: 'Office & Utility' },
-  { id: 'garage', label: 'Garage & Patio' },
+  { id: 'garage', label: 'Garage' },
+  { id: 'outdoor', label: 'Patio & Yard' },
 ];
 
 export const FURNITURE_CATALOG = [
@@ -256,7 +261,31 @@ export const FURNITURE_CATALOG = [
   // Garage & Patio
   { id: 'car', name: 'Parked Car', category: 'garage', w: 6.4, d: 14.8, h: 4.8, color: '#4C7394', accent: '#2A3844', shape: 'car' },
   { id: 'workbench', name: 'Workbench', category: 'garage', w: 5.5, d: 2.2, h: 3.0, color: '#8E6743', accent: '#525B63', shape: 'table' },
-  { id: 'patio_set', name: 'Patio Lounge', category: 'garage', w: 6.5, d: 5.2, h: 2.4, color: '#7D8B77', accent: '#D8C9B1', shape: 'patio_set' },
+  { id: 'patio_set', name: 'Patio Lounge', category: 'outdoor', w: 6.5, d: 5.2, h: 2.4, color: '#7D8B77', accent: '#D8C9B1', shape: 'patio_set' },
+
+  // Patio & Yard
+  { id: 'patio_cover', name: 'Covered Patio Roof', category: 'outdoor', w: 20, d: 12, h: 9, color: '#ECE7DD', accent: '#F7F5F0', shape: 'patio_cover' },
+  { id: 'pergola', name: 'Cedar Pergola', category: 'outdoor', w: 14, d: 12, h: 9, color: '#9A6E48', accent: '#7D5838', shape: 'pergola' },
+  { id: 'pergola_small', name: 'Small Pergola', category: 'outdoor', w: 10, d: 10, h: 9, color: '#9A6E48', accent: '#7D5838', shape: 'pergola' },
+  { id: 'outdoor_sectional', name: 'Outdoor Sectional', category: 'outdoor', w: 9, d: 7, h: 2.6, color: '#DDD5C5', accent: '#5E7F86', shape: 'sectional' },
+  { id: 'outdoor_sofa', name: 'Outdoor Sofa', category: 'outdoor', w: 7, d: 3, h: 2.6, color: '#DDD5C5', accent: '#5E7F86', shape: 'sofa' },
+  { id: 'outdoor_dining', name: 'Outdoor Dining (8)', category: 'outdoor', w: 8, d: 4.6, h: 2.6, color: '#8B6B4E', accent: '#3E4A44', shape: 'dining_rect' },
+  { id: 'bistro_set', name: 'Bistro Table (2)', category: 'outdoor', w: 3.4, d: 3.4, h: 2.6, color: '#3E4A44', accent: '#C9B48F', shape: 'dining_round' },
+  { id: 'umbrella', name: 'Patio Umbrella', category: 'outdoor', w: 9, d: 9, h: 8, color: '#D96C4A', accent: '#ECE5D8', shape: 'umbrella' },
+  { id: 'grill_island', name: 'BBQ Island', category: 'outdoor', w: 9, d: 3, h: 3.1, color: '#9B9186', accent: '#3B4046', shape: 'grill' },
+  { id: 'bar_counter', name: 'Outdoor Bar + Stools', category: 'outdoor', w: 7, d: 3.6, h: 3.6, color: '#9B9186', accent: '#3E4A44', shape: 'bar' },
+  { id: 'outdoor_fireplace', name: 'Outdoor Fireplace', category: 'outdoor', w: 6, d: 2.6, h: 7.5, color: '#A39A8E', accent: '#E0702F', shape: 'fireplace' },
+  { id: 'fire_pit', name: 'Fire Pit', category: 'outdoor', w: 4.5, d: 4.5, h: 1.3, color: '#8C8379', accent: '#E0702F', shape: 'firepit' },
+  { id: 'adirondack', name: 'Adirondack Chair', category: 'outdoor', w: 2.6, d: 3, h: 3, color: '#E7E2D6', accent: '#D6CFBF', shape: 'chair' },
+  { id: 'lounger', name: 'Chaise Lounger', category: 'outdoor', w: 2.4, d: 6.5, h: 1.4, color: '#E9E4D9', accent: '#8D9C8A', shape: 'lounger' },
+  { id: 'hot_tub', name: 'Hot Tub', category: 'outdoor', w: 7.5, d: 7.5, h: 3, color: '#6E5D4E', accent: '#6FC3D6', shape: 'hottub' },
+  { id: 'privacy_screen', name: 'Privacy Screen', category: 'outdoor', w: 8, d: 0.6, h: 6.5, color: '#9A7452', accent: '#7D5838', shape: 'screen' },
+  { id: 'light_post', name: 'String-Light Post', category: 'outdoor', w: 0.8, d: 0.8, h: 10, color: '#3F3A35', accent: '#FFE7A3', shape: 'lightpost' },
+  { id: 'raised_bed', name: 'Raised Garden Bed', category: 'outdoor', w: 8, d: 3, h: 1.6, color: '#8E6A47', accent: '#5C8A47', shape: 'planter' },
+  { id: 'fruit_tree', name: 'Fruit Tree', category: 'outdoor', w: 5, d: 5, h: 10, color: '#5E9152', accent: '#E8A33C', shape: 'tree' },
+  { id: 'garden_bench', name: 'Garden Bench', category: 'outdoor', w: 5, d: 2, h: 2.8, color: '#8E6A47', accent: '#6E5238', shape: 'bench' },
+  { id: 'play_set', name: 'Swing & Play Set', category: 'outdoor', w: 12, d: 7, h: 9, color: '#B47D4E', accent: '#3E8E7E', shape: 'playset' },
+  { id: 'trampoline', name: 'Trampoline', category: 'outdoor', w: 10, d: 10, h: 3, color: '#2F3437', accent: '#4C7EA8', shape: 'trampoline' },
 ];
 
 export const FURNITURE_BY_ID = Object.fromEntries(

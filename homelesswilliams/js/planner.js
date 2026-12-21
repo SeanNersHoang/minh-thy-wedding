@@ -9,6 +9,8 @@
 import { ORIGINAL_FOOTPRINT, createOriginalHousePlan } from './house-data.js';
 import { applyAutoFillToRoom } from './autofill.js';
 import { rebuildAutoWalls } from './autowalls.js';
+import { PROPERTY_LINES, hitsBackyardObstacle } from './site.js';
+import { addPatioIdea, PATIO_IDEAS } from './patios.js';
 
 export const HOUSE_BACK_Y = 2.5; // main back wall (Bedroom 1 / Bath / Dining)
 export const LOT_MIN_X = 0;
@@ -23,6 +25,7 @@ export const DEFAULT_PLANNER_OPTIONS = {
   laundry: 'none', // 'none' | 'addition' | 'garage' | 'closet'
   office: false,
   maxDepth: DEFAULT_MAX_DEPTH,
+  patio: 'none', // one of PATIO_IDEAS ids
 };
 
 // -----------------------------------------------------------------------------
@@ -54,6 +57,9 @@ export function isInsideHouse(x, y) {
 
 // A room is allowed if every part of it is inside the existing house or the backyard build zone.
 export function isRoomAllowed(room, maxDepth = DEFAULT_MAX_DEPTH) {
+  if (room.w <= 0 || room.h <= 0) return false;
+  if (hitsBackyardObstacle(room)) return false;
+  if (room.type === 'patio') return isPatioAllowed(room);
   const zone = backyardZoneRects(maxDepth);
   const inset = 0.05;
   const xs = [];
@@ -72,8 +78,23 @@ export function isRoomAllowed(room, maxDepth = DEFAULT_MAX_DEPTH) {
   return true;
 }
 
+// Patios and decks are outdoors: they can go anywhere in the backyard inside the fences,
+// as long as they stay out of the house and clear of the shed.
+export function isPatioAllowed(room) {
+  if (room.x < PROPERTY_LINES.west + 0.5 - 0.01 || room.x + room.w > PROPERTY_LINES.east - 0.5 + 0.01) return false;
+  if (room.y < PROPERTY_LINES.back + 0.5 - 0.01 || room.y + room.h > 12.5 + 0.01) return false;
+  for (let x = room.x + 0.25; x < room.x + room.w; x += 0.5) {
+    for (let y = room.y + 0.25; y < room.y + room.h; y += 0.5) {
+      if (isInsideHouse(x, y)) return false;
+    }
+  }
+  return true;
+}
+
 // Explain *why* a room position is not allowed, in plain words.
 export function whyNotAllowed(room, maxDepth = DEFAULT_MAX_DEPTH) {
+  if (hitsBackyardObstacle(room)) return 'That runs into the shed at the back of the yard. Keep it in front of the shed or to its side.';
+  if (room.type === 'patio') return 'Patios and decks go in the backyard, inside your fences and outside the house.';
   if (room.x < LOT_MIN_X - 0.01 || room.x + room.w > LOT_MAX_X + 0.01) {
     return 'Additions can’t go past the sides of the house. Build into the backyard (top of the plan) instead.';
   }
@@ -163,6 +184,7 @@ export function normalizeOptions(opts = {}) {
   o.maxDepth = Math.max(8, Math.min(40, Math.round(Number(o.maxDepth) || DEFAULT_MAX_DEPTH)));
   if (!['none', 'addition', 'garage', 'closet'].includes(o.laundry)) o.laundry = 'none';
   o.office = Boolean(o.office);
+  if (o.patio !== 'none' && !PATIO_IDEAS.some((p) => p.id === o.patio)) o.patio = 'none';
   return o;
 }
 
@@ -318,6 +340,13 @@ export function generateAddition(rawOpts) {
 
   for (const r of newRooms) applyAutoFillToRoom(plan, r.id, 0);
 
+  // Back patio idea, laid out behind whatever the house now looks like
+  let patio = null;
+  if (opts.patio !== 'none') {
+    patio = addPatioIdea(plan, opts.patio);
+    if (patio) notes.push(...patio.notes);
+  }
+
   const addedSqFt = Math.round(newRooms.reduce((s, r) => s + r.w * r.h, 0) + (D > 0 ? HALL.w * D : 0));
   const width = D > 0 ? Math.max(...[...newRooms.map((r) => r.x + r.w), HALL.x + HALL.w]) - Math.min(...[...newRooms.map((r) => r.x), HALL.x]) : 0;
   const fits = D <= opts.maxDepth + 1e-6;
@@ -333,7 +362,7 @@ export function generateAddition(rawOpts) {
   plan.meta = {
     name: D > 0 ? `${opts.beds} Bed / ${bathLabel} Bath Backyard Addition` : laundry !== 'none' ? 'Original House + Laundry' : 'Original House (Current)',
     description: D > 0 ? `Adds ${parts.join(', ')} behind the house (+${addedSqFt} sf).` : 'No addition.',
-    proposalId: D > 0 || laundry !== 'none' ? 'planner' : 'original',
+    proposalId: D > 0 || laundry !== 'none' || patio ? 'planner' : 'original',
     planner: opts,
   };
 
@@ -348,6 +377,7 @@ export function generateAddition(rawOpts) {
       roomsAdded: newRooms.map((r) => ({ name: r.name, w: r.w, h: r.h })),
       notes,
       summary: parts,
+      patio: patio ? { title: patio.title, sqft: patio.sqft, yardLeft: patio.yardLeft } : null,
     },
   };
 }

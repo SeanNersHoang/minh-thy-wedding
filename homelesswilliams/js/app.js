@@ -13,6 +13,7 @@ import {
 import { createOriginalHousePlan, clonePlan } from './house-data.js';
 import { applyAutoFillToRoom, applyAutoFillWholeHouse } from './autofill.js';
 import { ADDITION_PROPOSALS, buildProposalWithBonus } from './advisor.js';
+import { PATIO_IDEAS } from './patios.js';
 import {
   generateAddition,
   normalizeOptions,
@@ -674,8 +675,8 @@ class HomelessWilliamsApp {
   // ---------------------------------------------------------------------------
   addRoom(x, y, w, h, roomType) {
     const depth = this._buildDepth();
-    if (!isRoomAllowed({ x, y, w, h }, depth)) {
-      this.notify(whyNotAllowed({ x, y, w, h }, depth), 4200);
+    if (!isRoomAllowed({ x, y, w, h, type: roomType }, depth)) {
+      this.notify(whyNotAllowed({ x, y, w, h, type: roomType }, depth), 4200);
       return;
     }
     this._pushHistory();
@@ -710,8 +711,8 @@ class HomelessWilliamsApp {
     const r = this.plan.rooms.find((rm) => rm.id === id);
     if (!r) return;
     const depth = this._buildDepth();
-    if (!isRoomAllowed(rect, depth)) {
-      this.notify(whyNotAllowed(rect, depth), 4200);
+    if (!isRoomAllowed({ ...rect, type: r.type }, depth)) {
+      this.notify(whyNotAllowed({ ...rect, type: r.type }, depth), 4200);
       return;
     }
     this._pushHistory();
@@ -1255,6 +1256,48 @@ class HomelessWilliamsApp {
       ])
     );
 
+    // Back patio ideas (laid out behind the house or the new addition, around the shed and trees)
+    container.appendChild(
+      el('div', { className: 'plan-card' }, [
+        el('div', { className: 'plan-row-text' }, [
+          el('span', { className: 'plan-row-label', text: 'Back patio' }),
+          el('span', { className: 'plan-row-hint', text: 'Pick one to see it in your yard. It goes behind the addition, around the shed.' }),
+        ]),
+        el(
+          'div',
+          { className: 'patio-grid' },
+          [
+            el(
+              'button',
+              {
+                type: 'button',
+                className: `patio-card none${opts.patio === 'none' ? ' active' : ''}`,
+                'aria-pressed': String(opts.patio === 'none'),
+                onClick: () => this.applyPlanner({ patio: 'none' }),
+              },
+              [el('span', { className: 'choice-title', text: 'No new patio' }), el('span', { className: 'choice-sub', text: 'Keep the yard as it is' })]
+            ),
+            ...PATIO_IDEAS.map((p) =>
+              el(
+                'button',
+                {
+                  type: 'button',
+                  className: `patio-card${opts.patio === p.id ? ' active' : ''}`,
+                  'aria-pressed': String(opts.patio === p.id),
+                  onClick: () => this.applyPlanner({ patio: p.id }),
+                },
+                [
+                  el('span', { className: 'choice-title', text: p.title }),
+                  el('span', { className: 'choice-sub', text: p.blurb }),
+                  el('span', { className: 'patio-tags' }, p.tags.map((t) => el('span', { className: 'metric-tag', text: t }))),
+                ]
+              )
+            ),
+          ]
+        ),
+      ])
+    );
+
     // Result
     if (report) {
       const resultKids = [];
@@ -1277,8 +1320,8 @@ class HomelessWilliamsApp {
           fixes.appendChild(el('button', { type: 'button', className: 'fix-btn', text: `My lot allows ${Math.ceil(report.depth)}\u2032`, onClick: () => this.applyPlanner({ maxDepth: Math.ceil(report.depth) }) }));
           resultKids.push(fixes);
         }
-      } else if (opts.laundry !== 'none') {
-        resultKids.push(el('div', { className: 'fit-badge ok', text: '✓ No addition needed' }));
+      } else if (opts.laundry !== 'none' || report.patio) {
+        resultKids.push(el('div', { className: 'fit-badge ok', text: report.patio ? '✓ Patio fits in your backyard' : '✓ No addition needed' }));
       } else {
         resultKids.push(el('p', { className: 'section-hint', text: 'This is your house as it is today. Add a bedroom, a bathroom or laundry above to see the addition.' }));
       }

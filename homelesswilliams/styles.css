@@ -1638,3 +1638,45 @@ select {
     bottom: calc(var(--dock-h) + 58px);
   }
 }
+
+/* Back patio ideas */
+.patio-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.patio-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 11px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.patio-card:hover {
+  border-color: var(--accent);
+}
+
+.patio-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.patio-card.none {
+  padding: 8px 11px;
+}
+
+.patio-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}

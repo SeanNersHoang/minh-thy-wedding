@@ -6,7 +6,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js';
 import { FLOOR_MATERIALS, FURNITURE_BY_ID, WINDOW_TYPES } from './catalog.js';
 import { Build3D } from './build3d.js';
-import { NEIGHBORS, STREET, SIDE_FENCES, REAR_FENCE, OUR_FRONT } from './site.js';
+import { NEIGHBORS, BACK_NEIGHBORS, STREET, BACK_STREET, SIDE_FENCES, REAR_FENCE, OTHER_FENCES, OUR_FRONT, BACKYARD, NEIGHBOR_YARD } from './site.js';
 
 const WALL_FULL_H = 8.5;
 const WALL_CUT_H = 2.1;
@@ -67,9 +67,9 @@ export class Render3D {
   _initScene() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#DCEAF2');
-    this.scene.fog = new THREE.Fog('#DCEAF2', 95, 220);
+    this.scene.fog = new THREE.Fog('#DCEAF2', 140, 340);
 
-    this.camera = new THREE.PerspectiveCamera(42, 1, 0.5, 320);
+    this.camera = new THREE.PerspectiveCamera(42, 1, 0.5, 520);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -119,11 +119,11 @@ export class Render3D {
 
   _buildYardEnvironment() {
     // Lush lawn plane
-    const lawnGeo = new THREE.PlaneGeometry(260, 260);
+    const lawnGeo = new THREE.PlaneGeometry(420, 440);
     const lawnMat = new THREE.MeshLambertMaterial({ color: '#9CC07A' });
     const lawn = new THREE.Mesh(lawnGeo, lawnMat);
     lawn.rotation.x = -Math.PI / 2;
-    lawn.position.set(20, -0.18, 16);
+    lawn.position.set(20, -0.18, -40);
     lawn.receiveShadow = true;
     this.envGroup.add(lawn);
 
@@ -140,10 +140,10 @@ export class Render3D {
 
     this._buildNeighborhood();
 
-    // Trees: far backyard and along the street (clear of the build area and neighbors)
+    this._buildBackyardToday();
+
+    // Front-yard and street trees
     const treeCoords = [
-      [6, -30, 1.1],
-      [36, -30, 1.0],
       [-16, 47, 0.9],
       [7, 40.5, 0.7],
       [66, 47, 0.95],
@@ -186,6 +186,19 @@ export class Render3D {
       this.envGroup.add(this._flatLabel(n.label + ' \u00B7 NO BUILDING', n.x + n.w / 2, n.y - 3, 24, '#7A6F62'));
     }
 
+    // The three houses behind the back fence, and the street they face
+    for (const n of BACK_NEIGHBORS) {
+      this.envGroup.add(this._makeNeighborHouse(n));
+      this.envGroup.add(this._flatLabel(n.label, n.x + n.w / 2, n.y + n.h + 4, 22, '#7A6F62'));
+      flat(12, n.y - BACK_STREET.sidewalkY2, '#C8CBC6', n.x + n.w - 8, (n.y + BACK_STREET.sidewalkY2) / 2, -0.13);
+    }
+    flat(roadLen, BACK_STREET.sidewalkY2 - BACK_STREET.sidewalkY1, '#D9D5CC', 20, (BACK_STREET.sidewalkY1 + BACK_STREET.sidewalkY2) / 2, -0.11);
+    flat(roadLen, BACK_STREET.roadY2 - BACK_STREET.roadY1, '#5B6168', 20, (BACK_STREET.roadY1 + BACK_STREET.roadY2) / 2, -0.12);
+
+    // Over-the-fence structures and trees in the neighbors' yards
+    for (const st of NEIGHBOR_YARD.structures) this.envGroup.add(this._makeYardStructure(st));
+    for (const t of NEIGHBOR_YARD.trees) this.envGroup.add(this._makeSiteTree(t));
+
     // Wood fences on the property lines
     const fenceMat = new THREE.MeshLambertMaterial({ color: '#B89C78' });
     const addFence = (len, x, z, alongX) => {
@@ -195,7 +208,125 @@ export class Render3D {
       this.envGroup.add(fence);
     };
     for (const f of SIDE_FENCES) addFence(f.y2 - f.y1, f.x, (f.y1 + f.y2) / 2, false);
+    for (const f of OTHER_FENCES) addFence(f.y2 - f.y1, f.x, (f.y1 + f.y2) / 2, false);
     addFence(REAR_FENCE.x2 - REAR_FENCE.x1, (REAR_FENCE.x1 + REAR_FENCE.x2) / 2, REAR_FENCE.y, true);
+  }
+
+  // What is in the backyard today: the concrete pad, the dirt garden, the shed at the back, trees and shrubs
+  _buildBackyardToday() {
+    const pad = (r, color, y) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.h), new THREE.MeshLambertMaterial({ color }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(r.x + r.w / 2, y, r.y + r.h / 2);
+      m.receiveShadow = true;
+      this.envGroup.add(m);
+    };
+    pad(BACKYARD.concrete, '#D3CEC3', -0.15);
+    pad(BACKYARD.dirt, '#9C7F5E', -0.16);
+    this.envGroup.add(this._makeYardStructure({ ...BACKYARD.shed, kind: 'shed' }));
+    this.envGroup.add(this._flatLabel('SHED', BACKYARD.shed.x + BACKYARD.shed.w / 2, BACKYARD.shed.y + BACKYARD.shed.h + 1.6, 6, '#6B5A45'));
+    for (const t of BACKYARD.trees) this.envGroup.add(this._makeSiteTree(t));
+    const h = BACKYARD.hedge;
+    const shrubMat = new THREE.MeshLambertMaterial({ color: '#557F48' });
+    for (let z = h.y + 1.5; z < h.y + h.h; z += 3) {
+      const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5, 1), shrubMat);
+      b.position.set(h.x + h.w / 2, 1.2, z);
+      b.scale.y = 0.9;
+      b.castShadow = true;
+      this.envGroup.add(b);
+    }
+  }
+
+  // Shed, greenhouse or pergola seen in a yard
+  _makeYardStructure(st) {
+    const g = new THREE.Group();
+    const cx = st.x + st.w / 2;
+    const cz = st.y + st.h / 2;
+    if (st.kind === 'pergola') {
+      const wood = new THREE.MeshLambertMaterial({ color: '#8A6A4C' });
+      for (const [px, pz] of [[st.x + 0.4, st.y + 0.4], [st.x + st.w - 0.4, st.y + 0.4], [st.x + 0.4, st.y + st.h - 0.4], [st.x + st.w - 0.4, st.y + st.h - 0.4]]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 8, 0.5), wood);
+        post.position.set(px, 4, pz);
+        post.castShadow = true;
+        g.add(post);
+      }
+      for (let x = st.x; x <= st.x + st.w; x += 1.4) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.5, st.h + 1), wood);
+        slat.position.set(x, 8.2, cz);
+        slat.castShadow = true;
+        g.add(slat);
+      }
+    } else if (st.kind === 'greenhouse') {
+      const glassMat = new THREE.MeshLambertMaterial({ color: '#BFDDE3', transparent: true, opacity: 0.75 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(st.w, 6, st.h), glassMat);
+      body.position.set(cx, 3, cz);
+      g.add(body);
+    } else {
+      // garden shed: walls + low gable roof
+      const H = 7;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(st.w, H, st.h), new THREE.MeshLambertMaterial({ color: '#8E8A80' }));
+      body.position.set(cx, H / 2, cz);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      g.add(body);
+      const shape = new THREE.Shape();
+      shape.moveTo(-st.w / 2 - 0.5, 0);
+      shape.lineTo(st.w / 2 + 0.5, 0);
+      shape.lineTo(0, 2.2);
+      shape.closePath();
+      const roof = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(shape, { depth: st.h + 1, bevelEnabled: false }),
+        new THREE.MeshLambertMaterial({ color: '#56616B' })
+      );
+      roof.position.set(cx, H, st.y - 0.5);
+      roof.castShadow = true;
+      g.add(roof);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(4, 6, 0.2), new THREE.MeshLambertMaterial({ color: '#6E6A62' }));
+      door.position.set(cx, 3, st.y + st.h + 0.1);
+      g.add(door);
+    }
+    g.position.y = -0.18;
+    return g;
+  }
+
+  // A real tree from the photos: round canopy, a palm, or a purple maple
+  _makeSiteTree(t) {
+    const g = new THREE.Group();
+    if (t.kind === 'palm') {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.7, t.h, 7), new THREE.MeshLambertMaterial({ color: '#8C7458' }));
+      trunk.position.y = t.h / 2;
+      trunk.castShadow = true;
+      g.add(trunk);
+      const frondMat = new THREE.MeshLambertMaterial({ color: '#5F8F45', side: THREE.DoubleSide });
+      for (let i = 0; i < 8; i += 1) {
+        const frond = new THREE.Mesh(new THREE.PlaneGeometry(1.4, t.r * 1.6), frondMat);
+        frond.position.set(0, t.h, 0);
+        frond.rotation.order = 'YXZ';
+        frond.rotation.y = (i / 8) * Math.PI * 2;
+        frond.rotation.x = -Math.PI / 2 + 0.55;
+        frond.translateY(t.r * 0.75);
+        frond.castShadow = true;
+        g.add(frond);
+      }
+    } else {
+      const trunkH = t.h * 0.42;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.65, trunkH, 7), new THREE.MeshLambertMaterial({ color: '#6E5240' }));
+      trunk.position.y = trunkH / 2;
+      trunk.castShadow = true;
+      g.add(trunk);
+      const color = t.kind === 'maple' ? '#6E3B4E' : '#58884C';
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(t.r, 1), new THREE.MeshLambertMaterial({ color }));
+      crown.position.y = t.h - t.r * 0.8;
+      crown.scale.y = 0.85;
+      crown.castShadow = true;
+      g.add(crown);
+      const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(t.r * 0.7, 1), new THREE.MeshLambertMaterial({ color: t.kind === 'maple' ? '#80485C' : '#6A9B5B' }));
+      crown2.position.set(t.r * 0.45, t.h - t.r * 1.1, t.r * 0.3);
+      crown2.castShadow = true;
+      g.add(crown2);
+    }
+    g.position.set(t.x, -0.18, t.y);
+    return g;
   }
 
   // A hipped roof over an x/z rectangle: ridge along the longer side, all four sides slope down.
@@ -234,13 +365,16 @@ export class Render3D {
   _makeNeighborHouse(n) {
     const g = new THREE.Group();
     const wallMat = new THREE.MeshLambertMaterial({ color: n.wall });
-    const roofMat = new THREE.MeshLambertMaterial({ color: n.roof, side: THREE.DoubleSide });
+    const blockRoofMat = new THREE.MeshLambertMaterial({ color: n.roof, side: THREE.DoubleSide });
+    const roofMat = blockRoofMat;
     const trimMat = new THREE.MeshLambertMaterial({ color: n.trim || '#FFFFFF' });
     const glass = new THREE.MeshLambertMaterial({ color: '#9FBFCF' });
     const H = n.wallH || 9;
     const over = 1.2;
 
     for (const b of n.blocks) {
+      const H = b.wallH || n.wallH || 9;
+      const roofMat = b.roofColor ? new THREE.MeshLambertMaterial({ color: b.roofColor, side: THREE.DoubleSide }) : blockRoofMat;
       const body = new THREE.Mesh(new THREE.BoxGeometry(b.w, H, b.h), wallMat);
       body.position.set(b.x + b.w / 2, H / 2, b.y + b.h / 2);
       body.castShadow = true;
@@ -269,26 +403,43 @@ export class Render3D {
       g.add(roof);
     }
 
-    // Street-facing windows and front door on the front block
-    const front = n.blocks.reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a));
-    const fz = front.y + front.h + 0.12;
-    for (const wx of n.windows || []) {
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(5, 4.2, 0.25), trimMat);
-      frame.position.set(wx, 5, fz);
-      g.add(frame);
-      const win = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.6, 0.3), glass);
-      win.position.set(wx, 5, fz + 0.05);
-      g.add(win);
+    // Windows on both long faces of the main block (one row per story), front door on the street side
+    const main = n.blocks[0];
+    const north = n.streetSide === 'north';
+    const front = north ? main : n.blocks.reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a));
+    const streetZ = north ? front.y - 0.12 : front.y + front.h + 0.12;
+    const yardZ = north ? main.y + main.h + 0.12 : main.y - 0.12;
+    const stories = H > 14 ? [5, 14] : [5];
+    for (const z of [streetZ, yardZ]) {
+      for (const wy of stories) {
+        for (const wx of n.windows || []) {
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(5, 4.2, 0.25), trimMat);
+          frame.position.set(wx, wy, z);
+          g.add(frame);
+          const win = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.6, 0.3), glass);
+          win.position.set(wx, wy, z + (north === (z === streetZ) ? -0.05 : 0.05));
+          g.add(win);
+        }
+      }
     }
+    const fz = streetZ;
     if (n.door) {
       const door = new THREE.Mesh(new THREE.BoxGeometry(3.2, 7, 0.3), new THREE.MeshLambertMaterial({ color: '#5A4A3C' }));
       door.position.set(n.door.x, 3.5, fz + 0.05);
       g.add(door);
     }
+    if (n.deck) {
+      const d = n.deck;
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(d.w, 1.2, d.h), new THREE.MeshLambertMaterial({ color: '#9B7350' }));
+      deck.position.set(d.x + d.w / 2, 0.6, d.y + d.h / 2);
+      deck.castShadow = true;
+      deck.receiveShadow = true;
+      g.add(deck);
+    }
     // Side windows on the wall that faces this house, so the neighbor reads as lived-in from the backyard
     const facingX = n.id === 'west' ? n.x + n.w + 0.12 : n.x - 0.12;
     const sideBlock = n.blocks[0];
-    for (let z = sideBlock.y + 6; z < sideBlock.y + sideBlock.h - 3; z += 10) {
+    for (let z = sideBlock.y + 6; n.id !== undefined && !north && z < sideBlock.y + sideBlock.h - 3; z += 10) {
       const win = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 3.6), glass);
       win.position.set(facingX, 5.2, z);
       g.add(win);
@@ -381,7 +532,7 @@ export class Render3D {
         ctx.lineTo(128, y);
         ctx.stroke();
       }
-    } else if (key === 'tile' || key === 'tile_warm') {
+    } else if (key === 'tile' || key === 'tile_warm' || key === 'pavers') {
       ctx.strokeStyle = spec.accent;
       ctx.lineWidth = 2;
       for (let i = 0; i <= 128; i += 32) {
@@ -958,6 +1109,197 @@ export class Render3D {
             addBox(0.55, 1.2, 1.2, wx, 0.6, wz, wheelMat);
           }
         }
+        break;
+      }
+
+      case 'patio_cover': {
+        // Solid roof on posts, sloping gently away from the house (the house side is local -z)
+        const H = 8.6;
+        const postMat = new THREE.MeshLambertMaterial({ color: spec.accent });
+        const nx = Math.max(2, Math.round(spec.w / 9) + 1);
+        for (let i = 0; i < nx; i += 1) {
+          const px = -spec.w / 2 + 0.5 + (i * (spec.w - 1)) / (nx - 1);
+          addBox(0.55, H, 0.55, px, H / 2, spec.d / 2 - 0.5, postMat);
+        }
+        const roof = addBox(spec.w + 1, 0.4, spec.d + 0.8, 0, H + 0.25, 0, mainMat);
+        roof.rotation.x = 0.04;
+        addBox(spec.w + 1, 0.7, 0.3, 0, H - 0.1, spec.d / 2 + 0.35, postMat);
+        // a ceiling fan
+        addBox(3.4, 0.08, 0.35, 0, H - 0.9, 0, woodMat);
+        addBox(0.35, 0.08, 3.4, 0, H - 0.9, 0, woodMat);
+        break;
+      }
+
+      case 'pergola': {
+        const H = 8.6;
+        const beamMat = new THREE.MeshLambertMaterial({ color: spec.accent });
+        for (const [px, pz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          addBox(0.6, H, 0.6, px * (spec.w / 2 - 0.5), H / 2, pz * (spec.d / 2 - 0.5), beamMat);
+        }
+        addBox(spec.w + 1.2, 0.7, 0.4, 0, H, -spec.d / 2 + 0.5, beamMat);
+        addBox(spec.w + 1.2, 0.7, 0.4, 0, H, spec.d / 2 - 0.5, beamMat);
+        for (let x = -spec.w / 2; x <= spec.w / 2 + 0.01; x += 1.2) addBox(0.22, 0.5, spec.d + 1.2, x, H + 0.55, 0, mainMat);
+        break;
+      }
+
+      case 'umbrella': {
+        addBox(0.18, 7.2, 0.18, 0, 3.6, 0, new THREE.MeshLambertMaterial({ color: '#4A4A48' }));
+        const canopy = new THREE.Mesh(new THREE.ConeGeometry(spec.w / 2, 1.6, 8), mainMat);
+        canopy.position.y = 7.4;
+        canopy.castShadow = true;
+        canopy.userData = { pickKind: 'furniture', pickId: f.id };
+        g.add(canopy);
+        this.pickables.push(canopy);
+        break;
+      }
+
+      case 'grill': {
+        addBox(spec.w, 2.9, spec.d, 0, 1.45, 0, mainMat);
+        addBox(spec.w + 0.3, 0.2, spec.d + 0.3, 0, 3.0, 0, new THREE.MeshLambertMaterial({ color: '#E9E3D8' }));
+        addBox(3.0, 0.9, spec.d * 0.7, -spec.w / 2 + 2.2, 3.5, 0, accMat);
+        addBox(1.6, 0.4, 1.4, spec.w / 2 - 1.4, 3.15, 0, new THREE.MeshLambertMaterial({ color: '#B8C2C8' }));
+        break;
+      }
+
+      case 'bar': {
+        addBox(spec.w, 3.4, 1.4, 0, 1.7, -spec.d / 2 + 0.7, mainMat);
+        addBox(spec.w + 0.3, 0.2, 1.9, 0, 3.5, -spec.d / 2 + 0.9, new THREE.MeshLambertMaterial({ color: '#E9E3D8' }));
+        for (let i = 0; i < 3; i += 1) addBox(1.1, 2.4, 1.1, -spec.w / 2 + 1.3 + i * ((spec.w - 2.6) / 2), 1.2, spec.d / 2 - 0.6, accMat);
+        break;
+      }
+
+      case 'fireplace': {
+        addBox(spec.w, spec.h - 1, spec.d, 0, (spec.h - 1) / 2, 0, mainMat);
+        addBox(spec.w * 0.45, spec.h + 1, spec.d * 0.8, 0, (spec.h + 1) / 2, -0.1, mainMat);
+        addBox(spec.w * 0.5, 1.6, 0.2, 0, 1.6, spec.d / 2 + 0.05, new THREE.MeshLambertMaterial({ color: '#2B2522' }));
+        addBox(spec.w * 0.35, 0.6, 0.3, 0, 1.2, spec.d / 2 + 0.1, new THREE.MeshLambertMaterial({ color: spec.accent, emissive: '#7A2A08' }));
+        break;
+      }
+
+      case 'firepit': {
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(spec.w / 2, spec.w / 2 + 0.2, 1.2, 16), mainMat);
+        ring.position.y = 0.6;
+        ring.castShadow = true;
+        ring.userData = { pickKind: 'furniture', pickId: f.id };
+        g.add(ring);
+        this.pickables.push(ring);
+        const fire = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.6, 7), new THREE.MeshLambertMaterial({ color: spec.accent, emissive: '#8A3208' }));
+        fire.position.y = 1.7;
+        fire.userData = { pickKind: 'furniture', pickId: f.id };
+        g.add(fire);
+        this.pickables.push(fire);
+        break;
+      }
+
+      case 'lounger': {
+        addBox(spec.w, 0.9, spec.d, 0, 0.55, 0, mainMat);
+        const back = addBox(spec.w, 0.35, 2.2, 0, 1.5, -spec.d / 2 + 1.0, accMat);
+        back.rotation.x = 0.7;
+        break;
+      }
+
+      case 'hottub': {
+        addBox(spec.w, spec.h, spec.d, 0, spec.h / 2, 0, mainMat);
+        addBox(spec.w - 1.0, 0.12, spec.d - 1.0, 0, spec.h + 0.02, 0, new THREE.MeshLambertMaterial({ color: spec.accent, emissive: '#0E3540' }));
+        break;
+      }
+
+      case 'screen': {
+        for (let x = -spec.w / 2 + 0.3; x <= spec.w / 2; x += 0.9) addBox(0.6, spec.h, 0.25, x, spec.h / 2, 0, mainMat);
+        addBox(0.35, spec.h + 0.3, 0.35, -spec.w / 2, (spec.h + 0.3) / 2, 0, accMat);
+        addBox(0.35, spec.h + 0.3, 0.35, spec.w / 2, (spec.h + 0.3) / 2, 0, accMat);
+        break;
+      }
+
+      case 'lightpost': {
+        addBox(0.35, spec.h, 0.35, 0, spec.h / 2, 0, mainMat);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), new THREE.MeshLambertMaterial({ color: spec.accent, emissive: '#806020' }));
+        bulb.position.y = spec.h - 0.4;
+        g.add(bulb);
+        break;
+      }
+
+      case 'planter': {
+        addBox(spec.w, spec.h, spec.d, 0, spec.h / 2, 0, mainMat);
+        addBox(spec.w - 0.4, 0.2, spec.d - 0.4, 0, spec.h + 0.02, 0, new THREE.MeshLambertMaterial({ color: '#5B4532' }));
+        for (let x = -spec.w / 2 + 0.9; x < spec.w / 2; x += 1.5) {
+          const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), accMat);
+          leaf.position.set(x, spec.h + 0.45, 0);
+          g.add(leaf);
+        }
+        break;
+      }
+
+      case 'tree': {
+        addBox(0.5, 4.5, 0.5, 0, 2.25, 0, woodMat);
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(spec.w / 2, 1), mainMat);
+        crown.position.y = 6.6;
+        crown.castShadow = true;
+        crown.userData = { pickKind: 'furniture', pickId: f.id };
+        g.add(crown);
+        this.pickables.push(crown);
+        for (let i = 0; i < 6; i += 1) {
+          const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), accMat);
+          const a = (i / 6) * Math.PI * 2;
+          fruit.position.set(Math.cos(a) * spec.w * 0.42, 6.2 + (i % 2) * 0.9, Math.sin(a) * spec.w * 0.42);
+          g.add(fruit);
+        }
+        break;
+      }
+
+      case 'bench': {
+        addBox(spec.w, 0.3, spec.d, 0, 1.5, 0, mainMat);
+        addBox(spec.w, 1.3, 0.25, 0, 2.5, -spec.d / 2 + 0.15, mainMat);
+        addBox(0.3, 1.4, spec.d, -spec.w / 2 + 0.3, 0.7, 0, accMat);
+        addBox(0.3, 1.4, spec.d, spec.w / 2 - 0.3, 0.7, 0, accMat);
+        break;
+      }
+
+      case 'playset': {
+        const beam = new THREE.MeshLambertMaterial({ color: spec.color });
+        // swing beam with A-frame legs
+        addBox(spec.w * 0.6, 0.5, 0.5, -spec.w * 0.2, 8.2, 0, beam);
+        for (const lx of [-spec.w / 2 + 0.4, spec.w * 0.1]) {
+          for (const lz of [-1, 1]) {
+            const leg = addBox(0.4, 8.6, 0.4, lx, 4.2, lz * 1.6, beam);
+            leg.rotation.x = lz * 0.2;
+          }
+        }
+        for (const sx of [-spec.w * 0.36, -spec.w * 0.06]) {
+          addBox(0.08, 5.6, 0.08, sx - 0.7, 5.4, 0, accMat);
+          addBox(0.08, 5.6, 0.08, sx + 0.7, 5.4, 0, accMat);
+          addBox(1.7, 0.2, 0.8, sx, 2.5, 0, accMat);
+        }
+        // fort with slide
+        addBox(4, 0.4, 4, spec.w / 2 - 2.2, 4.5, 0, beam);
+        addBox(4, 2.6, 4, spec.w / 2 - 2.2, 7.9, 0, accMat).scale.set(1, 0.3, 1);
+        for (const [fx, fz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) addBox(0.4, 7.5, 0.4, spec.w / 2 - 2.2 + fx * 1.8, 3.75, fz * 1.8, beam);
+        const slide = addBox(1.6, 0.25, 6, spec.w / 2 - 2.2, 2.4, spec.d / 2 - 0.2, new THREE.MeshLambertMaterial({ color: '#E2B23C' }));
+        slide.rotation.x = 0.7;
+        break;
+      }
+
+      case 'trampoline': {
+        const mat = new THREE.Mesh(new THREE.CylinderGeometry(spec.w / 2, spec.w / 2, 0.3, 24), mainMat);
+        mat.position.y = 3;
+        mat.userData = { pickKind: 'furniture', pickId: f.id };
+        g.add(mat);
+        this.pickables.push(mat);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(spec.w / 2, 0.25, 6, 28), accMat);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 3.1;
+        g.add(rim);
+        for (let i = 0; i < 6; i += 1) {
+          const a = (i / 6) * Math.PI * 2;
+          addBox(0.25, 3, 0.25, Math.cos(a) * (spec.w / 2 - 0.2), 1.5, Math.sin(a) * (spec.w / 2 - 0.2), accMat);
+        }
+        break;
+      }
+
+      case 'patio_set': {
+        addBox(spec.w * 0.75, 1.2, 2.4, 0, 0.6, -spec.d / 2 + 1.2, mainMat);
+        addBox(spec.w * 0.75, 1.3, 0.6, 0, 1.6, -spec.d / 2 + 0.3, accMat);
+        addBox(2.6, 1.0, 2.0, 0, 0.5, spec.d / 2 - 1.2, woodMat);
         break;
       }
 

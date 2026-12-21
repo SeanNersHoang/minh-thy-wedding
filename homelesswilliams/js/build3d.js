@@ -367,7 +367,7 @@ export class Build3D {
     if (d?.type === 'room') {
       d.x2 = snap(g.x);
       d.y2 = snap(g.y);
-      const rect = { x: Math.min(d.x1, d.x2), y: Math.min(d.y1, d.y2), w: Math.abs(d.x2 - d.x1), h: Math.abs(d.y2 - d.y1) };
+      const rect = { x: Math.min(d.x1, d.x2), y: Math.min(d.y1, d.y2), w: Math.abs(d.x2 - d.x1), h: Math.abs(d.y2 - d.y1), type: this.tool.subType };
       const chk = this._roomCheck(rect);
       this._ghostRoom(rect, chk.ok);
       const label = ROOM_TYPES[this.tool.subType]?.label || 'Room';
@@ -416,7 +416,7 @@ export class Build3D {
       d.dy = dy;
       if (d.kind === 'room') {
         const r = this.r3d.plan.rooms.find((rm) => rm.id === d.id);
-        const rect = { x: d.origX + dx, y: d.origY + dy, w: r.w, h: r.h };
+        const rect = { x: d.origX + dx, y: d.origY + dy, w: r.w, h: r.h, type: r.type };
         const chk = this._roomCheck(rect);
         this._ghostRoom(rect, chk.ok);
         this._showTip(e.clientX, e.clientY, chk.ok ? `Move ${r.name}` : chk.why, !chk.ok);

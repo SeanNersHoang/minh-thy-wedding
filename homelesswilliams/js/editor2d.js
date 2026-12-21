@@ -2,7 +2,7 @@
 
 import { ROOM_TYPES, FURNITURE_BY_ID, DOOR_TYPES, WINDOW_TYPES } from './catalog.js';
 import { backyardZoneRects, HOUSE_BACK_Y, DEFAULT_MAX_DEPTH } from './planner.js';
-import { NEIGHBORS, STREET, PROPERTY_LINES, OUR_FRONT } from './site.js';
+import { NEIGHBORS, BACK_NEIGHBORS, STREET, BACK_STREET, PROPERTY_LINES, OUR_FRONT, BACKYARD, NEIGHBOR_YARD, REAR_FENCE } from './site.js';
 import { ORIGINAL_FOOTPRINT, ORIGINAL_DIMENSION_CALLOUTS } from './house-data.js';
 
 const HANDLE_KEYS = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
@@ -125,7 +125,7 @@ export class Editor2D {
     if (!Number.isFinite(minX)) return { minX: 0, minY: 0, maxX: 42.5, maxY: 34 };
     if (this.options.showYard) {
       // Always keep the whole backyard build area + the street label in view
-      minY = Math.min(minY, HOUSE_BACK_Y - this.options.buildDepth - 2.2);
+      minY = Math.min(minY, HOUSE_BACK_Y - this.options.buildDepth - 2.2, PROPERTY_LINES.back - 1.5);
       maxY = Math.max(maxY, STREET.roadY1 + 4);
       // show a slice of each neighbor's house so it's clear the sides are taken
       minX = Math.min(minX, NEIGHBORS[0].x + NEIGHBORS[0].w - 8);
@@ -963,6 +963,11 @@ export class Editor2D {
     const depth = this.options.buildDepth;
     const zones = backyardZoneRects(depth);
     ctx.save();
+    // What is in the backyard today (under the build area): concrete pad and dirt garden
+    ctx.fillStyle = 'rgba(185, 178, 165, 0.32)';
+    ctx.fillRect(BACKYARD.concrete.x, BACKYARD.concrete.y, BACKYARD.concrete.w, BACKYARD.concrete.h);
+    ctx.fillStyle = 'rgba(156, 127, 94, 0.22)';
+    ctx.fillRect(BACKYARD.dirt.x, BACKYARD.dirt.y, BACKYARD.dirt.w, BACKYARD.dirt.h);
     ctx.fillStyle = 'rgba(76, 154, 104, 0.12)';
     for (const z of zones) ctx.fillRect(z.x, z.y, z.w, z.h);
     // dashed outline of the build area
@@ -1026,8 +1031,67 @@ export class Editor2D {
     ctx.fillStyle = '#8A7356';
     ctx.font = '700 0.8px Inter, system-ui, sans-serif';
     ctx.fillText('REAR PROPERTY LINE', 21.25, PROPERTY_LINES.back + 1.1);
+    // the neighbors share the same rear line
+    ctx.strokeStyle = 'rgba(184, 156, 120, 0.7)';
+    ctx.setLineDash([0.9, 0.5]);
+    ctx.beginPath();
+    ctx.moveTo(REAR_FENCE.x1, PROPERTY_LINES.back);
+    ctx.lineTo(PROPERTY_LINES.west, PROPERTY_LINES.back);
+    ctx.moveTo(PROPERTY_LINES.east, PROPERTY_LINES.back);
+    ctx.lineTo(REAR_FENCE.x2, PROPERTY_LINES.back);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-    for (const n of NEIGHBORS) {
+    // The shed that stays, trees and shrubs
+    const sh = BACKYARD.shed;
+    ctx.fillStyle = '#8E8A80';
+    ctx.fillRect(sh.x, sh.y, sh.w, sh.h);
+    ctx.strokeStyle = '#56616B';
+    ctx.lineWidth = 0.25;
+    ctx.strokeRect(sh.x, sh.y, sh.w, sh.h);
+    ctx.beginPath();
+    ctx.moveTo(sh.x + sh.w / 2, sh.y);
+    ctx.lineTo(sh.x + sh.w / 2, sh.y + sh.h);
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 0.9px Inter, system-ui, sans-serif';
+    ctx.fillText('SHED', sh.x + sh.w / 2, sh.y + sh.h / 2 - 0.5);
+    ctx.font = '600 0.62px Inter, system-ui, sans-serif';
+    ctx.fillText('stays', sh.x + sh.w / 2, sh.y + sh.h / 2 + 0.6);
+    for (const st of NEIGHBOR_YARD.structures) {
+      ctx.fillStyle = st.kind === 'greenhouse' ? 'rgba(170, 210, 220, 0.5)' : 'rgba(120, 110, 100, 0.25)';
+      ctx.fillRect(st.x, st.y, st.w, st.h);
+    }
+    const drawTree = (t) => {
+      ctx.fillStyle = t.kind === 'maple' ? 'rgba(110, 59, 78, 0.45)' : t.kind === 'palm' ? 'rgba(95, 143, 69, 0.4)' : 'rgba(88, 136, 76, 0.42)';
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(50, 90, 45, 0.6)';
+      ctx.lineWidth = 0.15;
+      ctx.stroke();
+      ctx.fillStyle = '#6E5240';
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    for (const t of BACKYARD.trees) drawTree(t);
+    for (const t of NEIGHBOR_YARD.trees) drawTree(t);
+    const hg = BACKYARD.hedge;
+    ctx.fillStyle = 'rgba(85, 127, 72, 0.45)';
+    for (let z = hg.y + 1.5; z < hg.y + hg.h; z += 3) {
+      ctx.beginPath();
+      ctx.arc(hg.x + hg.w / 2, z, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // The three houses behind the back fence and the street they face
+    ctx.fillStyle = '#D9D5CC';
+    ctx.fillRect(-120, BACK_STREET.sidewalkY1, 300, BACK_STREET.sidewalkY2 - BACK_STREET.sidewalkY1);
+    ctx.fillStyle = '#6B7178';
+    ctx.fillRect(-120, BACK_STREET.roadY1, 300, BACK_STREET.roadY2 - BACK_STREET.roadY1);
+
+    for (const n of [...NEIGHBORS, ...BACK_NEIGHBORS]) {
       for (const b of n.blocks) {
         ctx.fillStyle = 'rgba(95, 100, 108, 0.22)';
         ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -1065,6 +1129,14 @@ export class Editor2D {
         }
       }
       ctx.stroke();
+      if (n.streetSide === 'north') {
+        // back neighbor: label along its back wall, facing our yard
+        const m = n.blocks[0];
+        ctx.fillStyle = '#4F4740';
+        ctx.font = '700 1.1px Inter, system-ui, sans-serif';
+        ctx.fillText(n.label, m.x + m.w / 2, m.y + m.h - 2.4);
+        continue;
+      }
       // label near the edge that faces this house, reading along the side
       const lx = n.id === 'west' ? n.x + n.w - 3.2 : n.x + 3.2;
       ctx.save();
@@ -1500,6 +1572,62 @@ export class Editor2D {
         ctx.strokeStyle = isSel ? '#E05D38' : spec.accent;
         ctx.lineWidth = isSel ? 0.16 : 0.1;
         ctx.strokeRect(-hw + 0.2, -hd + 0.2, spec.w - 0.4, spec.d - 0.4);
+        break;
+      }
+
+      case 'patio_cover':
+      case 'pergola': {
+        // overhead: see-through so the furniture under it stays visible
+        ctx.fillStyle = spec.shape === 'pergola' ? 'rgba(154, 110, 72, 0.10)' : 'rgba(120, 110, 95, 0.12)';
+        ctx.fillRect(-hw, -hd, spec.w, spec.d);
+        ctx.strokeStyle = isSel ? '#E05D38' : spec.shape === 'pergola' ? 'rgba(125, 88, 56, 0.7)' : 'rgba(90, 80, 70, 0.6)';
+        ctx.lineWidth = isSel ? 0.16 : 0.1;
+        ctx.setLineDash(spec.shape === 'pergola' ? [] : [0.6, 0.35]);
+        ctx.strokeRect(-hw, -hd, spec.w, spec.d);
+        ctx.setLineDash([]);
+        if (spec.shape === 'pergola') {
+          ctx.lineWidth = 0.06;
+          for (let x = -hw + 1.2; x < hw; x += 1.2) {
+            ctx.beginPath();
+            ctx.moveTo(x, -hd);
+            ctx.lineTo(x, hd);
+            ctx.stroke();
+          }
+        }
+        ctx.fillStyle = '#6E5840';
+        for (const [px, py] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]]) ctx.fillRect(px - 0.3, py - 0.3, 0.6, 0.6);
+        break;
+      }
+
+      case 'umbrella':
+      case 'firepit':
+      case 'trampoline':
+      case 'tree': {
+        const see = spec.shape === 'umbrella' || spec.shape === 'tree';
+        ctx.fillStyle = spec.color;
+        ctx.globalAlpha = see ? 0.35 : 0.9;
+        ctx.beginPath();
+        ctx.arc(0, 0, hw, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.stroke();
+        if (spec.shape === 'firepit' || spec.shape === 'trampoline') {
+          ctx.fillStyle = spec.accent;
+          ctx.beginPath();
+          ctx.arc(0, 0, hw * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      }
+
+      case 'hottub': {
+        ctx.fillStyle = spec.color;
+        this._roundRect(ctx, -hw, -hd, spec.w, spec.d, 0.6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = spec.accent;
+        this._roundRect(ctx, -hw + 0.5, -hd + 0.5, spec.w - 1, spec.d - 1, 0.8);
+        ctx.fill();
         break;
       }
 
