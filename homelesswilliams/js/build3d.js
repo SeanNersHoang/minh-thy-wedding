@@ -113,7 +113,7 @@ export class Build3D {
     const yardLabel = this._groundLabel('BACKYARD \u00B7 YOU CAN BUILD HERE', 21.25, top + 2.2, 26, OK_COLOR);
     yardLabel.rotation.z = Math.PI; // reads the right way up when looking from the backyard
     this.helpers.add(yardLabel);
-    this.helpers.add(this._groundLabel('FRONT \u00B7 STREET \u00B7 NO BUILDING', 21.25, 40.5, 24, '#7A6F62'));
+    this.helpers.add(this._groundLabel('FRONT YARD \u00B7 NO BUILDING', 21.25, 40.5, 20, '#7A6F62'));
 
     // 1-foot grid over the buildable area (shown while a build tool is active)
     const size = 60;

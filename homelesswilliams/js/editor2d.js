@@ -2,6 +2,7 @@
 
 import { ROOM_TYPES, FURNITURE_BY_ID, DOOR_TYPES, WINDOW_TYPES } from './catalog.js';
 import { backyardZoneRects, HOUSE_BACK_Y, DEFAULT_MAX_DEPTH } from './planner.js';
+import { NEIGHBORS, STREET, PROPERTY_LINES } from './site.js';
 import { ORIGINAL_FOOTPRINT, ORIGINAL_DIMENSION_CALLOUTS } from './house-data.js';
 
 const HANDLE_KEYS = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
@@ -125,9 +126,10 @@ export class Editor2D {
     if (this.options.showYard) {
       // Always keep the whole backyard build area + the street label in view
       minY = Math.min(minY, HOUSE_BACK_Y - this.options.buildDepth - 2.2);
-      maxY = Math.max(maxY, 37.5);
-      minX = Math.min(minX, -2.5);
-      maxX = Math.max(maxX, 45);
+      maxY = Math.max(maxY, STREET.roadY1 + 4);
+      // show a slice of each neighbor's house so it's clear the sides are taken
+      minX = Math.min(minX, NEIGHBORS[0].x + NEIGHBORS[0].w - 8);
+      maxX = Math.max(maxX, NEIGHBORS[1].x + 8);
     }
     return { minX, minY, maxX, maxY };
   }
@@ -140,7 +142,8 @@ export class Editor2D {
     const padY = this.width < 600 ? 52 : 84;
     const availW = Math.max(120, this.width - padX * 2);
     const availH = Math.max(120, this.height - padY * 2);
-    this.scale = Math.max(6, Math.min(34, Math.min(availW / bw, availH / bh)));
+    this.scale = Math.max(4, Math.min(34, Math.min(availW / bw, availH / bh)));
+    this.minScale = this.scale * 0.7; // don't let people zoom out into empty space
     const cx = (b.minX + b.maxX) / 2;
     const cy = (b.minY + b.maxY) / 2;
     this.panX = this.width / 2 - cx * this.scale;
@@ -154,7 +157,7 @@ export class Editor2D {
     const sy = clientY != null ? clientY - rect.top : this.height / 2;
     const wx = (sx - this.panX) / this.scale;
     const wy = (sy - this.panY) / this.scale;
-    this.scale = Math.max(5, Math.min(55, this.scale * factor));
+    this.scale = Math.max(this.minScale || 5, Math.min(55, this.scale * factor));
     this.panX = sx - wx * this.scale;
     this.panY = sy - wy * this.scale;
     this.render();
@@ -348,7 +351,8 @@ export class Editor2D {
       'wheel',
       (e) => {
         e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+        const factor = Math.exp(-Math.max(-60, Math.min(60, px)) * 0.0012);
         this.zoomBy(factor, e.clientX, e.clientY);
       },
       { passive: false }
@@ -531,7 +535,7 @@ export class Editor2D {
       const midX = (pts[0].sx + pts[1].sx) / 2;
       const midY = (pts[0].sy + pts[1].sy) / 2;
       const factor = dist / this.pinchStart.dist;
-      const newScale = Math.max(5, Math.min(55, this.pinchStart.scale * factor));
+      const newScale = Math.max(this.minScale || 5, Math.min(55, this.pinchStart.scale * factor));
       const worldMidX = (this.pinchStart.midX - this.pinchStart.panX) / this.pinchStart.scale;
       const worldMidY = (this.pinchStart.midY - this.pinchStart.panY) / this.pinchStart.scale;
       this.scale = newScale;
@@ -980,19 +984,53 @@ export class Editor2D {
     ctx.font = '700 0.95px Inter, system-ui, sans-serif';
     ctx.fillText(`BACKYARD \u2014 YOU CAN BUILD HERE (up to ${depth}\u2032 behind the house)`, 21.25, top - 0.9);
 
-    // Front / street
+    // Public street out front
+    ctx.fillStyle = '#D9D5CC';
+    ctx.fillRect(-120, STREET.sidewalkY1, 300, STREET.sidewalkY2 - STREET.sidewalkY1);
+    ctx.fillStyle = '#6B7178';
+    ctx.fillRect(-120, STREET.roadY1, 300, STREET.roadY2 - STREET.roadY1);
+    ctx.fillStyle = '#F2D46B';
+    const midY = (STREET.roadY1 + STREET.roadY2) / 2;
+    for (let x = -118; x < 178; x += 12) ctx.fillRect(x, midY - 0.2, 6, 0.4);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 1.3px Inter, system-ui, sans-serif';
+    ctx.fillText('PUBLIC STREET \u00B7 NO BUILDING', 21.25, STREET.roadY1 + 2.4);
     ctx.fillStyle = '#7A6F62';
     ctx.font = '700 0.9px Inter, system-ui, sans-serif';
-    ctx.fillText('FRONT OF HOUSE \u00B7 STREET (no building)', 21.25, 36.6);
+    ctx.fillText('FRONT YARD \u00B7 NO BUILDING', 21.25, 40);
 
-    // Sides
-    ctx.font = '600 0.7px Inter, system-ui, sans-serif';
-    ctx.fillStyle = '#9A8F82';
-    for (const [x, rot] of [[-1.3, -Math.PI / 2], [43.8, Math.PI / 2]]) {
+    // Side property lines (fences) + neighbor houses
+    ctx.strokeStyle = '#B89C78';
+    ctx.lineWidth = 0.22;
+    ctx.setLineDash([0.9, 0.5]);
+    for (const x of [PROPERTY_LINES.west, PROPERTY_LINES.east]) {
+      ctx.beginPath();
+      ctx.moveTo(x, -26);
+      ctx.lineTo(x, STREET.sidewalkY1);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    for (const n of NEIGHBORS) {
+      ctx.fillStyle = 'rgba(140, 107, 90, 0.16)';
+      ctx.fillRect(n.x, n.y, n.w, n.h);
+      ctx.strokeStyle = 'rgba(90, 80, 70, 0.55)';
+      ctx.lineWidth = 0.3;
+      ctx.strokeRect(n.x, n.y, n.w, n.h);
+      // roof ridge
+      ctx.beginPath();
+      ctx.moveTo(n.x + n.w / 2, n.y);
+      ctx.lineTo(n.x + n.w / 2, n.y + n.h);
+      ctx.stroke();
+      // label near the edge that faces this house, reading along the side
+      const lx = n.id === 'west' ? n.x + n.w - 3.2 : n.x + 3.2;
       ctx.save();
-      ctx.translate(x, 18);
-      ctx.rotate(rot);
-      ctx.fillText('SIDE YARD \u00B7 no building', 0, 0);
+      ctx.translate(lx, n.y + n.h / 2);
+      ctx.rotate(n.id === 'west' ? -Math.PI / 2 : Math.PI / 2);
+      ctx.fillStyle = '#6E6257';
+      ctx.font = '700 1.1px Inter, system-ui, sans-serif';
+      ctx.fillText(n.id === 'west' ? 'NEIGHBOR (WEST)' : 'NEIGHBOR (EAST)', 0, -0.7);
+      ctx.font = '600 0.8px Inter, system-ui, sans-serif';
+      ctx.fillText('no building on this side', 0, 0.8);
       ctx.restore();
     }
     ctx.restore();

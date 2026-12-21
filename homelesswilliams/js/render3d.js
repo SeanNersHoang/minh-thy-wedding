@@ -6,10 +6,13 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js';
 import { FLOOR_MATERIALS, FURNITURE_BY_ID, WINDOW_TYPES } from './catalog.js';
 import { Build3D } from './build3d.js';
+import { NEIGHBORS, STREET, SIDE_FENCES } from './site.js';
 
 const WALL_FULL_H = 8.5;
 const WALL_CUT_H = 2.1;
 const WALL_DOWN_H = 1.1;
+const MIN_RADIUS = 16;
+const MAX_RADIUS = 92; // far enough to see the neighbors and the street, no further
 
 export class Render3D {
   constructor(container, callbacks) {
@@ -125,11 +128,11 @@ export class Render3D {
     this.envGroup.add(lawn);
 
     // Subtle concrete driveway in front of the garage (x=30..42.5, z=34..56)
-    const driveGeo = new THREE.PlaneGeometry(13.5, 22);
+    const driveGeo = new THREE.PlaneGeometry(13.5, 19.5);
     const driveMat = new THREE.MeshLambertMaterial({ color: '#C8CBC6' });
     const drive = new THREE.Mesh(driveGeo, driveMat);
     drive.rotation.x = -Math.PI / 2;
-    drive.position.set(36.25, -0.13, 45);
+    drive.position.set(36.25, -0.13, 43.75);
     drive.receiveShadow = true;
     this.envGroup.add(drive);
 
@@ -141,22 +144,113 @@ export class Render3D {
     walk.receiveShadow = true;
     this.envGroup.add(walk);
 
-    // Stylized Sims-like perimeter trees (placed far outside any addition zone)
+    this._buildNeighborhood();
+
+    // Trees: far backyard and along the street (clear of the build area and neighbors)
     const treeCoords = [
-      [-24, -18, 1.15],
-      [-26, 22, 1.0],
-      [-20, 42, 0.9],
-      [58, -16, 1.2],
-      [60, 18, 1.05],
-      [56, 44, 0.95],
-      [10, -26, 1.1],
-      [34, -26, 1.0],
+      [6, -30, 1.1],
+      [36, -30, 1.0],
+      [-16, 47, 0.9],
+      [26, 61.5, 0.8],
+      [66, 47, 0.95],
     ];
     for (const [tx, tz, sc] of treeCoords) {
       const tree = this._makeTree(sc);
       tree.position.set(tx, -0.18, tz);
       this.envGroup.add(tree);
     }
+  }
+
+  _buildNeighborhood() {
+    const flat = (w, d, color, x, z, y = -0.12) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ color }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, y, z);
+      m.receiveShadow = true;
+      this.envGroup.add(m);
+      return m;
+    };
+
+    // Public street + sidewalk out front
+    const roadLen = 260;
+    flat(roadLen, STREET.sidewalkY2 - STREET.sidewalkY1, '#D9D5CC', 20, (STREET.sidewalkY1 + STREET.sidewalkY2) / 2, -0.11);
+    flat(roadLen, STREET.roadY2 - STREET.roadY1, '#5B6168', 20, (STREET.roadY1 + STREET.roadY2) / 2, -0.12);
+    const midZ = (STREET.roadY1 + STREET.roadY2) / 2;
+    for (let x = -100; x < 140; x += 12) flat(6, 0.45, '#F2D46B', x, midZ, -0.1);
+    // curb
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(roadLen, 0.5, 0.5), new THREE.MeshLambertMaterial({ color: '#BDB8AE' }));
+    curb.position.set(20, 0.05, STREET.roadY1);
+    this.envGroup.add(curb);
+    this.envGroup.add(this._flatLabel(STREET.label + ' \u00B7 NO BUILDING', 21, midZ, 30, '#FFFFFF'));
+
+    // Neighbor houses (simple gabled boxes) with their own driveways
+    for (const n of NEIGHBORS) {
+      const g = new THREE.Group();
+      const wallH = 9;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(n.w, wallH, n.h), new THREE.MeshLambertMaterial({ color: n.wall }));
+      body.position.set(0, wallH / 2, 0);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      g.add(body);
+      // gable roof running front-to-back
+      const roofH = 6;
+      const shape = new THREE.Shape();
+      shape.moveTo(-n.w / 2 - 1, 0);
+      shape.lineTo(n.w / 2 + 1, 0);
+      shape.lineTo(0, roofH);
+      shape.closePath();
+      const roofGeo = new THREE.ExtrudeGeometry(shape, { depth: n.h + 2, bevelEnabled: false });
+      const roof = new THREE.Mesh(roofGeo, new THREE.MeshLambertMaterial({ color: n.roof }));
+      roof.position.set(0, wallH, -n.h / 2 - 1);
+      roof.castShadow = true;
+      g.add(roof);
+      // front door + windows facing the street
+      const trim = new THREE.MeshLambertMaterial({ color: '#4A5560' });
+      const door = new THREE.Mesh(new THREE.BoxGeometry(3, 7, 0.3), trim);
+      door.position.set(-n.w / 4, 3.5, n.h / 2 + 0.1);
+      g.add(door);
+      const glass = new THREE.MeshLambertMaterial({ color: '#A9CBDA' });
+      for (const wx of [n.w / 8, n.w / 3]) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(4, 3.6, 0.3), glass);
+        win.position.set(wx, 4.6, n.h / 2 + 0.1);
+        g.add(win);
+      }
+      g.position.set(n.x + n.w / 2, -0.18, n.y + n.h / 2);
+      this.envGroup.add(g);
+      flat(11, STREET.sidewalkY1 - (n.y + n.h), '#C8CBC6', n.x + n.w - 7, (n.y + n.h + STREET.sidewalkY1) / 2, -0.13);
+      this.envGroup.add(this._flatLabel(n.label + ' \u00B7 NO BUILDING', n.x + n.w / 2, n.y - 3, 24, '#7A6F62'));
+    }
+
+    // Side fences on the property lines
+    const fenceMat = new THREE.MeshLambertMaterial({ color: '#B89C78' });
+    for (const f of SIDE_FENCES) {
+      const len = f.y2 - f.y1;
+      const fence = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.5, len), fenceMat);
+      fence.position.set(f.x, 2.6, (f.y1 + f.y2) / 2);
+      fence.castShadow = true;
+      this.envGroup.add(fence);
+    }
+  }
+
+  _flatLabel(text, x, z, widthFt, color) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = color;
+    ctx.font = '700 50px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 512, 50);
+    const tex = new THREE.CanvasTexture(canvas);
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(widthFt, (widthFt * 96) / 1024),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.rotation.z = Math.PI; // reads the right way up from the default backyard view
+    m.position.set(x, -0.04, z);
+    return m;
   }
 
   _makeTree(scale = 1) {
@@ -267,7 +361,7 @@ export class Render3D {
   }
 
   zoomBy(factor) {
-    this.radius = Math.max(16, Math.min(125, this.radius / factor));
+    this.radius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, this.radius / factor));
     this._updateCamera();
     this.needsRender = true;
   }
@@ -349,9 +443,9 @@ export class Render3D {
       maxX = Math.max(maxX, 42.5);
       // look a little behind the middle of the house, toward the backyard
       this.target.set((minX + maxX) / 2, 0, 2.5 + Math.min(4, (maxZ - 34) / 2));
-      const span = Math.max(maxX - minX, maxZ - minZ) * 0.95;
+      const span = Math.max(maxX - minX, maxZ - minZ) * 1.12; // wide enough to see the neighbors on both sides
       const portraitBoost = this.camera.aspect < 0.85 ? Math.min(1.85, 0.92 / Math.max(0.42, this.camera.aspect)) : 1;
-      this.radius = Math.max(36, span * 1.18 * portraitBoost);
+      this.radius = Math.min(MAX_RADIUS, Math.max(36, span * 1.18 * portraitBoost));
       this._updateCamera();
     }
 
@@ -851,7 +945,7 @@ export class Render3D {
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         const midX = (pts[0].x + pts[1].x) / 2;
         const midY = (pts[0].y + pts[1].y) / 2;
-        this.radius = Math.max(16, Math.min(125, this.pinch.radius * (this.pinch.dist / Math.max(10, dist))));
+        this.radius = Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, this.pinch.radius * (this.pinch.dist / Math.max(10, dist))));
         this._panByScreenDelta(midX - this.pinch.midX, midY - this.pinch.midY);
         this.pinch.midX = midX;
         this.pinch.midY = midY;
@@ -914,7 +1008,9 @@ export class Render3D {
       'wheel',
       (e) => {
         e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        // Proportional to how far the wheel / trackpad moved, so trackpads don't zoom in jumps
+        const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+        const factor = Math.exp(-Math.max(-60, Math.min(60, px)) * 0.0012);
         this.zoomBy(factor);
       },
       { passive: false }
