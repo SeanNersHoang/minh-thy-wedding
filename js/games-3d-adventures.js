@@ -19,8 +19,9 @@ import {
   makeChibi,
   makeDizzyStars,
   makeGestureHint,
-  HINT_STEP_MS
-} from './engine-3d.js?v=30';
+  HINT_STEP_MS,
+  makeSquirrel
+} from './engine-3d.js?v=31';
 
 
 
@@ -3670,39 +3671,7 @@ export function runGardenBloom3D(stage, ctx) {
 
   // ------------------------------------------------------------- squirrels
   function makeSquirrelMesh() {
-    const g = new THREE.Group();
-    const furMat = new THREE.MeshStandardMaterial({ color: 0x9a5b2c, roughness: 0.75 });
-    const bellyMat = new THREE.MeshStandardMaterial({ color: 0xe6c8a2, roughness: 0.8 });
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), furMat);
-    body.scale.set(0.9, 1.0, 1.25);
-    body.position.set(0, 0.36, 0);
-    g.add(body);
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), bellyMat);
-    belly.position.set(0, 0.32, 0.2);
-    g.add(belly);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), furMat);
-    head.position.set(0, 0.62, 0.3);
-    g.add(head);
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-    [-0.08, 0.08].forEach((ex) => {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.15, 6), furMat);
-      ear.position.set(ex, 0.83, 0.26);
-      g.add(ear);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), eyeMat);
-      eye.position.set(ex, 0.66, 0.49);
-      g.add(eye);
-    });
-    const tail1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), furMat);
-    tail1.scale.set(0.7, 1.3, 0.8);
-    tail1.position.set(0, 0.62, -0.38);
-    tail1.rotation.x = 0.4;
-    g.add(tail1);
-    const tail2 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), furMat);
-    tail2.scale.set(0.7, 1.2, 0.85);
-    tail2.position.set(0, 0.98, -0.3);
-    tail2.rotation.x = -0.35;
-    g.add(tail2);
-    shadowize(g, true, false);
+    const g = makeSquirrel(); // shared with Swing Into It's backyard party (engine-3d.js)
     // Big invisible hit area so squirrels are easy to tap on a phone
     const hit = new THREE.Mesh(new THREE.SphereGeometry(TALL ? 1.1 : 0.85, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.y = 0.5;

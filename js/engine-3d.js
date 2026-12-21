@@ -943,6 +943,51 @@ export function makePine(height = 4, color = 0x1f5a35) {
 }
 
 // Round fluffy broadleaf tree (cluster of spheres)
+// The garden game's squirrel (Thy's Garden Defense), shared so other games can reuse the
+// exact same critter (Swing Into It's backyard party guests). Faces +z, about 1.2 tall.
+export function makeSquirrel() {
+  const g = new THREE.Group();
+  const furMat = new THREE.MeshStandardMaterial({ color: 0x9a5b2c, roughness: 0.75 });
+  const bellyMat = new THREE.MeshStandardMaterial({ color: 0xe6c8a2, roughness: 0.8 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), furMat);
+  body.scale.set(0.9, 1.0, 1.25);
+  body.position.set(0, 0.36, 0);
+  g.add(body);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), bellyMat);
+  belly.position.set(0, 0.32, 0.2);
+  g.add(belly);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), furMat);
+  head.position.set(0, 0.62, 0.3);
+  g.add(head);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  [-0.08, 0.08].forEach((ex) => {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.15, 6), furMat);
+    ear.position.set(ex, 0.83, 0.26);
+    g.add(ear);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), eyeMat);
+    eye.position.set(ex, 0.66, 0.49);
+    g.add(eye);
+  });
+  const tail = new THREE.Group(); // pivot at the base so the tail can wag
+  tail.position.set(0, 0.45, -0.3);
+  g.add(tail);
+  const tail1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), furMat);
+  tail1.scale.set(0.7, 1.3, 0.8);
+  tail1.position.set(0, 0.17, -0.08);
+  tail1.rotation.x = 0.4;
+  tail.add(tail1);
+  const tail2 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), furMat);
+  tail2.scale.set(0.7, 1.2, 0.85);
+  tail2.position.set(0, 0.53, 0);
+  tail2.rotation.x = -0.35;
+  tail.add(tail2);
+  g.userData.head = head;
+  g.userData.tail = tail;
+  g.userData.fur = furMat;
+  shadowize(g, true, false);
+  return g;
+}
+
 export function makeFluffyTree(size = 1.6, color = 0x2f7a43) {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * size, 0.24 * size, 1.8 * size, 7), _std(0x6b4a30));

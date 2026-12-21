@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=30';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, makeSquirrel, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=31';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -1568,6 +1568,9 @@ function plankTexture(base, alt, rx, ry) {
 }
 
 function runwayMaterial(variant) {
+  if (variant === 'backyard') {
+    return new THREE.MeshStandardMaterial({ map: plankTexture('#e3c49a', '#d6b385', 4, 10), roughness: 0.7 });
+  }
   if (variant === 'swing') {
     const checks = canvasTexture(64, (g, n) => {
       for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) {
@@ -1584,6 +1587,168 @@ function runwayMaterial(variant) {
     return new THREE.MeshStandardMaterial({ map: plankTexture('#d8b585', '#cfa974', 4, 10), roughness: 0.75 });
   }
   return new THREE.MeshStandardMaterial({ color: 0x14301f, metalness: 0.5, roughness: 0.22 });
+}
+
+// Swing Into It's default setting (owner, Dec 21): a party in Minh & Thy's own backyard,
+// after the HomelessWilliams plan — concrete pad behind the house where everyone dances,
+// lawn and garden beyond it, wooden fences, the shed in the back corner, two big trees at
+// the back fence, the palm by the house and a hedge along the side fence; string lights,
+// balloons, a snack table and speakers for the party. The guests are squirrels.
+function buildBackyardParty(scene) {
+  const group = new THREE.Group();
+  scene.add(group);
+  const add = (geo, mat, x, y, z, parent = group) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  };
+  const M = (color, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.85 }, extra));
+  // lawn everywhere, the concrete pad around the dance floor, a dirt garden strip at the back
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(90, 110), M(0x7fb069));
+  lawn.rotation.x = -Math.PI / 2;
+  lawn.position.set(0, -0.03, -14);
+  lawn.receiveShadow = true;
+  group.add(lawn);
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(22, 20), M(0xd9d3c7, { roughness: 0.95 }));
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.set(0, -0.015, -2);
+  pad.receiveShadow = true;
+  group.add(pad);
+  const dirt = new THREE.Mesh(new THREE.PlaneGeometry(9, 14), M(0x8a6a4a));
+  dirt.rotation.x = -Math.PI / 2;
+  dirt.position.set(-8.5, -0.012, -22);
+  dirt.receiveShadow = true;
+  group.add(dirt);
+  // a few raised beds in the dirt garden with leafy plants
+  [[-10, -18], [-7, -18], [-10, -24], [-7, -24]].forEach(([x, z]) => {
+    add(new THREE.BoxGeometry(2.2, 0.45, 1.4), M(0xb07a4a), x, 0.22, z);
+    for (let i = 0; i < 3; i++) add(new THREE.SphereGeometry(0.32, 8, 6), M(0x4f9d4a), x - 0.6 + i * 0.6, 0.6, z);
+  });
+
+  // wooden fences: back fence and both side fences, vertical boards with a top rail
+  const fenceMat = M(0xb98b5e);
+  const fenceDark = M(0x9c7048);
+  const fence = (x1, z1, x2, z2) => {
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    const n = Math.round(len / 0.5);
+    const ang = Math.atan2(z2 - z1, x2 - x1);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      const b = add(new THREE.BoxGeometry(0.46, 2.0, 0.08), i % 2 ? fenceMat : fenceDark, x1 + (x2 - x1) * t, 1.0, z1 + (z2 - z1) * t);
+      b.rotation.y = -ang;
+    }
+    const rail = add(new THREE.BoxGeometry(len, 0.12, 0.14), fenceDark, (x1 + x2) / 2, 2.0, (z1 + z2) / 2);
+    rail.rotation.y = -ang;
+  };
+  fence(-13, -34, 13, -34);
+  fence(-13, -34, -13, 8);
+  fence(13, -34, 13, 8);
+  // neighbours' roofs peeking over the fences
+  const roofMat = M(0x5b6169);
+  [[-9, -44, 7], [6, -46, 8], [21, -30, 7], [-21, -22, 7]].forEach(([x, z, r]) => {
+    const roof = add(new THREE.ConeGeometry(r, 3.2, 4), roofMat, x, 3.2, z);
+    roof.rotation.y = Math.PI / 4;
+    add(new THREE.BoxGeometry(r * 1.3, 2.4, r * 1.3), M(0xe2d6c0), x, 1.2, z);
+  });
+
+  // the shed in the back corner
+  const shed = new THREE.Group();
+  shed.position.set(9, 0, -28);
+  group.add(shed);
+  add(new THREE.BoxGeometry(4.2, 2.6, 3.6), M(0xa9bfd0), 0, 1.3, 0, shed);
+  add(new THREE.BoxGeometry(1.2, 1.9, 0.08), M(0xf4f0e8), -0.6, 0.95, 1.82, shed);
+  const shedRoof = add(new THREE.ConeGeometry(3.3, 1.3, 4), M(0x4c5259), 0, 3.25, 0, shed);
+  shedRoof.rotation.y = Math.PI / 4;
+  shedRoof.scale.set(1.0, 1, 0.85);
+
+  // trees: two big ones at the back fence, the palm by the house, a hedge on the side fence
+  [[-6, -37, 2.6], [3, -39, 3.1]].forEach(([x, z, sz]) => {
+    const t = makeFluffyTree(sz, 0x3f8a4b);
+    t.position.set(x, 0, z);
+    group.add(t);
+  });
+  const palm = makePalm(6.5);
+  palm.position.set(11, 0, -3);
+  group.add(palm);
+  for (let z = -32; z <= -10; z += 1.6) add(new THREE.SphereGeometry(0.95, 8, 6), M(0x3d7d42), -12.2, 0.8, z).scale.set(0.8, 1, 1);
+
+  // party: string lights zig-zagging between posts over the dance floor
+  const postMat = M(0x6b4a2f);
+  for (let z = 4; z >= -28; z -= 8) {
+    [-7.2, 7.2].forEach((x) => add(new THREE.CylinderGeometry(0.08, 0.1, 5.2, 8), postMat, x, 2.6, z));
+  }
+  for (let z = 4; z > -28; z -= 8) {
+    group.add(makeStringLights([-7.2, 5.1, z], [7.2, 5.1, z - 8], 18, 0.8));
+    group.add(makeStringLights([7.2, 5.1, z], [-7.2, 5.1, z - 8], 18, 0.8));
+  }
+  // balloons tied along the back fence
+  const balloonCols = [0xf472b6, 0xfacc15, 0x38bdf8, 0xf87171, 0xa78bfa, 0xfdf6ee];
+  for (let x = -11, i = 0; x <= 11; x += 2.75, i++) {
+    for (let k = 0; k < 3; k++) {
+      const bx = x + (k - 1) * 0.35, by = 2.9 + (k % 2) * 0.35, bz = -33.7;
+      const balloon = add(new THREE.SphereGeometry(0.32, 12, 10), M(balloonCols[(i * 3 + k) % balloonCols.length], { roughness: 0.3 }), bx, by, bz);
+      balloon.scale.set(1, 1.18, 1);
+      add(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 3), M(0xffffff), (bx + x) / 2, 2.3, bz);
+    }
+  }
+  // snack table with a cake and drinks, a cooler, and speakers either side
+  const table = new THREE.Group();
+  table.position.set(-9.5, 0, -6);
+  group.add(table);
+  add(new THREE.BoxGeometry(3.2, 0.9, 1.3), M(0xfdf6ee), 0, 0.45, 0, table);
+  add(new THREE.CylinderGeometry(0.4, 0.4, 0.35, 16), M(0xfbcfe8), -0.7, 1.08, 0, table);
+  add(new THREE.CylinderGeometry(0.28, 0.28, 0.25, 16), M(0xfdf6ee), -0.7, 1.38, 0, table);
+  [0.2, 0.55, 0.9, 1.25].forEach((x, i) => add(new THREE.CylinderGeometry(0.09, 0.08, 0.3, 10), M([0xfb923c, 0xf472b6, 0x60a5fa, 0xfacc15][i], { roughness: 0.3 }), x, 1.05, 0.15, table));
+  add(new THREE.BoxGeometry(1.0, 0.7, 0.7), M(0x2563eb), 9.2, 0.35, -8);
+  add(new THREE.BoxGeometry(1.04, 0.14, 0.74), M(0xf4f0e8), 9.2, 0.75, -8);
+  [-8.6, 8.6].forEach((x) => {
+    const sp = new THREE.Group();
+    sp.position.set(x, 0, -30);
+    group.add(sp);
+    add(new THREE.BoxGeometry(1.2, 2.2, 1.0), M(0x1f2937), 0, 1.1, 0, sp);
+    [0.6, 1.5].forEach((y) => {
+      const cone = add(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 18), M(0x4b5563), 0, y, 0.52, sp);
+      cone.rotation.x = Math.PI / 2;
+    });
+  });
+  shadowize(group, true, true);
+  lawn.castShadow = false;
+  pad.castShadow = false;
+  dirt.castShadow = false;
+  return group;
+}
+
+// A squirrel party guest (the garden game's squirrel) in a party hat, some with sunglasses
+// or a bow tie.
+function makePartySquirrel(rnd) {
+  const sq = makeSquirrel();
+  const hatCols = [0xf472b6, 0xfacc15, 0x38bdf8, 0xa78bfa, 0xf87171, 0x34d399];
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.34, 12), new THREE.MeshStandardMaterial({ color: hatCols[Math.floor(rnd() * hatCols.length)], roughness: 0.5 }));
+  hat.position.set(0.02, 0.98, 0.28);
+  hat.rotation.z = -0.15;
+  sq.add(hat);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0xfdf6ee }));
+  pom.position.set(-0.005, 1.15, 0.28);
+  sq.add(pom);
+  if (rnd() < 0.3) {
+    const shades = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.03), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.2 }));
+    shades.position.set(0, 0.67, 0.5);
+    sq.add(shades);
+  } else if (rnd() < 0.4) {
+    const bow = new THREE.Group();
+    bow.position.set(0, 0.47, 0.42);
+    const bowMat = new THREE.MeshStandardMaterial({ color: [0xdc2626, 0x1e3a8a, 0xfacc15][Math.floor(rnd() * 3)] });
+    [-0.06, 0.06].forEach((x) => {
+      const w = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 4), bowMat);
+      w.position.x = x;
+      w.rotation.z = (x < 0 ? -1 : 1) * Math.PI / 2;
+      bow.add(w);
+    });
+    sq.add(bow);
+  }
+  shadowize(sq, true, false);
+  return sq;
 }
 
 function buildDanceSetting(scene, variant) {
@@ -1804,7 +1969,7 @@ function runRhythm3D(stage, ctx) {
   const NOTE_SPEED = 14.5;
 
   const shell = createFullScreen3D(stage, ctx, {
-    badge: 'Castor Hall Dance Floor',
+    badge: 'Backyard Party',
     title: L.title,
     subtitle: L.subtitle,
     legendHtml: L.legend,
@@ -1843,11 +2008,15 @@ function runRhythm3D(stage, ctx) {
   const DV = (() => {
     try {
       const v = new URLSearchParams(window.location.search).get('dance');
-      if (['classic', 'ballroom', 'garden', 'swing'].includes(v)) return v;
+      if (['classic', 'ballroom', 'garden', 'swing', 'backyard'].includes(v)) return v;
     } catch (_) {}
-    return 'ballroom'; // owner's pick
+    return 'backyard'; // owner, Dec 21: a party in our backyard (was 'ballroom')
   })();
-  buildDanceSetting(scene, DV);
+  const BACKYARD = DV === 'backyard';
+  if (BACKYARD) {
+    buildBackyardParty(scene);
+    if (scene.fog) scene.fog.density = 0.016;
+  } else buildDanceSetting(scene, DV);
 
   scene.add(new THREE.HemisphereLight(0xffe2c4, 0x1a0c1c, 1.05));
   const warmFill = new THREE.PointLight(0xffb86b, 5, 30, 1.4);
@@ -1863,14 +2032,14 @@ function runRhythm3D(stage, ctx) {
   scene.add(runway);
 
   // Golden side rails & glowing lane dividers
-  const railMat = new THREE.MeshBasicMaterial({ color: 0xe0b354 });
+  const railMat = new THREE.MeshBasicMaterial({ color: BACKYARD ? 0x8b5e34 : 0xe0b354 });
   [-3.0, 3.0].forEach((x) => {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 40), railMat);
     rail.position.set(x, 0.08, -13);
     scene.add(rail);
   });
   [-0.88, 0.88].forEach((x) => {
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 40), new THREE.MeshBasicMaterial({ color: 0x2e7d54 }));
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 40), new THREE.MeshBasicMaterial({ color: BACKYARD ? 0xa0703f : 0x2e7d54 }));
     line.rotation.x = -Math.PI / 2;
     line.position.set(x, 0.02, -13);
     scene.add(line);
@@ -1886,7 +2055,7 @@ function runRhythm3D(stage, ctx) {
 
   // Scrolling golden dancefloor bars + pulsing side equalizer towers
   const eqTowers = [];
-  for (let z = -2; z >= -28; z -= 4.2) {
+  for (let z = -2; z >= (BACKYARD ? 0 : -28); z -= 4.2) {
     [-4.3, 4.3].forEach((x) => {
       const p = new THREE.Mesh(
         new THREE.BoxGeometry(0.14, 2.2, 0.14),
@@ -1911,7 +2080,21 @@ function runRhythm3D(stage, ctx) {
   const skins = [0xf6d2b0, 0xf1c6a0, 0xe0b08a, 0xc99470, 0xa8754f];
   const ties = [0x7f1d1d, 0xbe185d, 0xe0b354, 0x1e3a5f, 0x14532d];
   const crowd = [];
-  for (let z = -1.5, i = 0; z >= -26; z -= 2.2, i++) {
+  if (BACKYARD) {
+    // squirrel guests dancing along both sides of the floor (owner, Dec 21)
+    for (let z = -1.0; z >= -27; z -= 1.9) {
+      [-1, 1].forEach((side, j) => {
+        const sq = makePartySquirrel(rnd);
+        const back = rnd() < 0.5;
+        sq.position.set(side * (4.2 + (back ? 1.0 : 0) + rnd() * 0.3), 0, z + j * 0.5 + (rnd() - 0.5) * 0.5);
+        sq.rotation.y = side < 0 ? 1.2 + (rnd() - 0.5) * 0.5 : -1.2 + (rnd() - 0.5) * 0.5;
+        sq.scale.setScalar(1.55 + rnd() * 0.25);
+        scene.add(sq);
+        crowd.push({ mesh: sq, phase: rnd() * Math.PI * 2, tail: sq.userData.tail, squirrel: true, baseRy: sq.rotation.y });
+      });
+    }
+  }
+  for (let z = -1.5, i = 0; !BACKYARD && z >= -26; z -= 2.2, i++) {
     [-1, 1].forEach((side, j) => {
       const woman = rnd() < 0.5;
       const outfit = woman ? pick(['dress', 'dress', 'gown', 'aodai', 'aodai']) : pick(['shirt', 'suit', 'suit', 'suspenders']);
@@ -1943,7 +2126,7 @@ function runRhythm3D(stage, ctx) {
   // Round banquet tables with white cloths and candles further out
   const clothMat = new THREE.MeshStandardMaterial({ color: 0xfdf6ee, roughness: 0.9 });
   const flameMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
-  for (let z = -4; z >= -26; z -= 7) {
+  for (let z = -4; !BACKYARD && z >= -26; z -= 7) {
     [-9.2, 9.2].forEach((x) => {
       const table = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 1.0, 20), clothMat);
       table.position.set(x, 0.5, z);
@@ -1980,7 +2163,7 @@ function runRhythm3D(stage, ctx) {
   const spots = [-3.2, 3.2].map((x) => {
     const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 14, 14, 1, true), spotMat);
     cone.position.set(x, 6.5, -24);
-    scene.add(cone);
+    if (!BACKYARD) scene.add(cone);
     return cone;
   });
 
@@ -2049,8 +2232,7 @@ function runRhythm3D(stage, ctx) {
 
   // The music stays the same on every beat (same tempo, melody and groove); only how many
   // notes there are to tap changes (owner, Dec 21: "send them less notes and more notes by
-  // the end"). Through the round: every other beat → every beat → plus off-beats →
-  // plus some two-ring chords at the end.
+  // the end"). Through the round: every other beat → every beat → plus a few off-beats.
   function spawnBeat(idx, k) {
     const lane = BEAT_PATTERN[idx % BEAT_PATTERN.length];
     const ifAlive = (fn) => () => { if (alive && phase === 'playing') fn(); };
@@ -2058,8 +2240,11 @@ function runRhythm3D(stage, ctx) {
       if (idx % 2 === 0) spawnNote(lane);
     } else {
       spawnNote(lane);
-      if (k >= 0.55 && idx % 2 === 1) setTimeout(ifAlive(() => spawnNote((lane + 2) % 3)), BEAT_MS / 2);
-      if (k >= 0.8 && idx % 4 === 0) spawnNote((lane + 2) % 3);
+      // a gentle build (owner, Dec 21: "the end is a bit hard … I still want the players to
+      // succeed"): an extra off-beat note on every 4th beat from halfway, every other beat in
+      // the last fifth; no two-ring chords
+      const offEvery = k >= 0.8 ? 2 : 4;
+      if (k >= 0.5 && idx % offEvery === 1) setTimeout(ifAlive(() => spawnNote((lane + 2) % 3)), BEAT_MS / 2);
     }
 
     if (ctx.playTone) {
@@ -2175,6 +2360,14 @@ function runRhythm3D(stage, ctx) {
     // Guests bob and sway to the beat (more when your combo is hot)
     const groove = combo >= 5 ? 1.6 : 1;
     crowd.forEach((c) => {
+      if (c.squirrel) {
+        // squirrels hop on the beat, sway and wag their tails
+        c.mesh.position.y = Math.abs(Math.sin(t * 6.98 + c.phase)) * 0.22 * groove;
+        c.mesh.rotation.z = Math.sin(t * 3.49 + c.phase) * 0.1 * groove;
+        c.mesh.rotation.y = c.baseRy + Math.sin(t * 1.75 + c.phase) * 0.25;
+        if (c.tail) c.tail.rotation.z = Math.sin(t * 7 + c.phase) * 0.35 * groove;
+        return;
+      }
       c.mesh.position.y = Math.abs(Math.sin(t * 6.98 + c.phase)) * 0.12 * groove;
       c.mesh.rotation.z = Math.sin(t * 3.49 + c.phase) * 0.06 * groove;
     });
