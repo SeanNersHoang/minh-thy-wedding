@@ -236,7 +236,7 @@
   // score (crossing 1200→1500, His & Hers 4800→9000, Swing 3600→5600, Timber! 5500→7500,
   // garden 4000→5500), so scores spread out and only a near-perfect run gets the full 200.
   // --------------------------------------------------------------------------
-  const QUESTION_SEC = 10;
+  const QUESTION_SEC = 15; // owner, Dec 21: "Each quiz should be 15s" (was 10)
   // SCORING (normalised): a question is worth up to 100, a mini-game up to 200 (= 2 questions).
   // Question: right = 100 × speed. Speed is 1.0 for the first GRACE seconds (time to read),
   // then slides down to 0.5 at the buzzer, so knowing the answer always beats being fast.
@@ -1165,7 +1165,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // QUIZ ROUND: 10s per question. Correct = 200 (accuracy) + up to 200 (speed).
+  // QUIZ ROUND: QUESTION_SEC (15 s) per question. Correct = up to 100, by speed.
   // Progress is saved after every answer; leaving mid-question counts it as
   // timed out, so reloading can't be used to peek at answers.
   // --------------------------------------------------------------------------
