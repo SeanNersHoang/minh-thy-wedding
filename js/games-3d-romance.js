@@ -14,7 +14,7 @@ import {
   makePerson,
   makeGestureHint,
   HINT_STEP_MS
-} from './engine-3d.js?v=28';
+} from './engine-3d.js?v=29';
 
 // ----------------------------------------------------------------------------
 // San Francisco backdrop: grassy headland, the bay, the Golden Gate Bridge,
@@ -656,13 +656,47 @@ export function runValentineSort3D(stage, ctx) {
         break;
       }
       case 'truffles': {
-        // Open box of round chocolate truffles
-        add(new THREE.BoxGeometry(1.3, 0.25, 0.95), M(0xb91c1c), 0, 0.3);
-        add(new THREE.BoxGeometry(1.3, 0.7, 0.08), M(0xb91c1c), 0, 0.7, -0.47, -0.3);
-        [[-0.4, -0.2], [0, -0.2], [0.4, -0.2], [-0.4, 0.2], [0, 0.2], [0.4, 0.2]].forEach(([x, z], i) => {
-          add(new THREE.SphereGeometry(0.16, 12, 10), M(i % 2 ? 0x3b1e0a : 0x6b3d1b, { roughness: 0.35 }), x, 0.52, z);
+        // A chocolate bar (owner, Dec 21: the old open box of truffles didn't read as
+        // chocolate): upright, a grid of squares with a bite out of the top corner, the
+        // bottom still in its red wrapper with a gold foil edge peeking out.
+        const choc = M(0x5b2e12, { roughness: 0.35 });
+        const chocHi = M(0x6f3a18, { roughness: 0.3 });
+        const bar = new THREE.Group();
+        bar.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.3, 0.1), choc));
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 3; c++) {
+            if (r === 3 && c === 2) continue; // the bite
+            const sq = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.27, 0.06), chocHi);
+            sq.position.set(-0.29 + c * 0.29, 0.47 - r * 0.31 + 0.0, 0.07);
+            bar.add(sq);
+          }
+        }
+        // crumbs where the bite was taken out of the top corner
+        [[0.3, 0.6], [0.42, 0.5], [0.22, 0.66]].forEach(([x, y]) => {
+          const crumb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), choc);
+          crumb.position.set(x, y, 0.04);
+          bar.add(crumb);
         });
-        g.rotation.x = 0.45; // tip the open box toward you so the chocolates show
+        // wrapper over the bottom half, gold foil just above it
+        const foil = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.1, 0.13), M(0xe8b923, { metalness: 0.7, roughness: 0.25 }));
+        foil.position.set(0, -0.05, 0);
+        bar.add(foil);
+        const wrap = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.62, 0.15), M(0xc81e3a, { roughness: 0.5 }));
+        wrap.position.set(0, -0.38, 0);
+        bar.add(wrap);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.97, 0.14, 0.16), M(0xf5d27a, { metalness: 0.4, roughness: 0.35 }));
+        band.position.set(0, -0.38, 0);
+        bar.add(band);
+        const heart = new THREE.Shape();
+        heart.moveTo(0, -0.06);
+        heart.bezierCurveTo(-0.13, 0.03, -0.07, 0.13, 0, 0.06);
+        heart.bezierCurveTo(0.07, 0.13, 0.13, 0.03, 0, -0.06);
+        const hm = new THREE.Mesh(new THREE.ShapeGeometry(heart), M(0xc81e3a));
+        hm.position.set(0, -0.38, 0.081);
+        bar.add(hm);
+        bar.position.set(0, 0.8, 0);
+        bar.rotation.set(-0.12, 0, 0.12);
+        g.add(bar);
         break;
       }
       case 'cookies': {
@@ -688,9 +722,48 @@ export function runValentineSort3D(stage, ctx) {
         break;
       }
       case 'hammer': {
-        add(new THREE.CylinderGeometry(0.07, 0.09, 1.3, 10), M(0xd4a373), 0, 0.7);
-        add(new THREE.BoxGeometry(0.75, 0.24, 0.24), M(0x9ca3af, { metalness: 0.6, roughness: 0.3 }), 0.05, 1.38);
-        add(new THREE.CylinderGeometry(0.12, 0.12, 0.1, 12), M(0x9ca3af, { metalness: 0.6 }), -0.37, 1.38, 0, 0, 0, Math.PI / 2);
+        // A claw hammer (owner, Dec 21: the old one didn't look like a hammer): tilted so
+        // the outline reads, wooden handle with a red rubber grip, steel head with a round
+        // striking face on one side and a curved split claw on the other.
+        const h = new THREE.Group();
+        const steel = M(0x8a9099, { metalness: 0.75, roughness: 0.28 });
+        h.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 1.0, 12), M(0xd4a373, { roughness: 0.6 })));
+        h.children[0].position.y = 0.35;
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.115, 0.6, 14), M(0xdc2626, { roughness: 0.7 }));
+        grip.position.y = -0.38;
+        h.add(grip);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 8), M(0x1f2937, { roughness: 0.6 }));
+        cap.position.y = -0.68;
+        cap.scale.set(1, 0.5, 1);
+        h.add(cap);
+        // head: a block over the top of the handle
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.2), steel);
+        head.position.set(0.05, 0.92, 0);
+        h.add(head);
+        // striking side: neck + round face
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.2, 14), steel);
+        neck.rotation.z = Math.PI / 2;
+        neck.position.set(-0.25, 0.92, 0);
+        h.add(neck);
+        const face = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 18), M(0xb6bcc4, { metalness: 0.8, roughness: 0.2 }));
+        face.rotation.z = Math.PI / 2;
+        face.position.set(-0.4, 0.92, 0);
+        h.add(face);
+        // claw: two prongs that curve down and back from the far side of the head
+        [-0.06, 0.06].forEach((z) => {
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 5) * 1.25; // radians along the curve
+            const seg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.09), steel);
+            seg.position.set(0.28 + Math.sin(a) * 0.4, 0.92 - (1 - Math.cos(a)) * 0.4, z);
+            seg.rotation.z = -a;
+            seg.scale.setScalar(1 - i * 0.08);
+            h.add(seg);
+          }
+        });
+        h.scale.setScalar(1.2);
+        h.position.set(0, 0.85, 0);
+        h.rotation.set(0, -0.5, -0.3);
+        g.add(h);
         break;
       }
       case 'saw': {
@@ -739,6 +812,24 @@ export function runValentineSort3D(stage, ctx) {
     flyT = 0;
   }
   spawnGift();
+  // Test hook (?debug=1): show one gift on the table, e.g. window.__hishers.show('hammer')
+  if (new URLSearchParams(window.location.search).get('debug') === '1') {
+    window.__hishers = {
+      show(shape) {
+        const tpl = GIFTS.find((x) => x.shape === shape);
+        if (!tpl) return false;
+        if (currentMesh) scene.remove(currentMesh);
+        currentTpl = tpl;
+        currentMesh = buildGiftMesh(tpl);
+        currentMesh.position.set(0, table.scale.y < 1 ? 0.7 : 1.1, 2.4);
+        shadowize(currentMesh, true, false);
+        scene.add(currentMesh);
+        flyVelX = 0;
+        flyT = 0;
+        return true;
+      }
+    };
+  }
 
   // ------------------------------------------------------------ reactions
   // Happy: jump with both arms up, a little sway and floating hearts.
