@@ -2,7 +2,7 @@
 
 import { ROOM_TYPES, FURNITURE_BY_ID, DOOR_TYPES, WINDOW_TYPES } from './catalog.js';
 import { backyardZoneRects, HOUSE_BACK_Y, DEFAULT_MAX_DEPTH } from './planner.js';
-import { NEIGHBORS, STREET, PROPERTY_LINES } from './site.js';
+import { NEIGHBORS, STREET, PROPERTY_LINES, OUR_FRONT } from './site.js';
 import { ORIGINAL_FOOTPRINT, ORIGINAL_DIMENSION_CALLOUTS } from './house-data.js';
 
 const HANDLE_KEYS = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
@@ -999,36 +999,80 @@ export class Editor2D {
     ctx.font = '700 0.9px Inter, system-ui, sans-serif';
     ctx.fillText('FRONT YARD \u00B7 NO BUILDING', 21.25, 40);
 
-    // Side property lines (fences) + neighbor houses
+    // Our driveway and front walk, plus each neighbor's driveway and lawn
+    const pave = (r, color) => {
+      if (!r) return;
+      ctx.fillStyle = color;
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+    };
+    pave(OUR_FRONT.driveway, 'rgba(190, 192, 186, 0.45)');
+    pave(OUR_FRONT.walkway, 'rgba(205, 198, 186, 0.5)');
+    for (const n of NEIGHBORS) {
+      pave(n.driveway, 'rgba(190, 192, 186, 0.45)');
+      pave(n.lawn, 'rgba(147, 184, 114, 0.28)');
+    }
+
+    // Property lines (fences): both sides and across the back
     ctx.strokeStyle = '#B89C78';
     ctx.lineWidth = 0.22;
     ctx.setLineDash([0.9, 0.5]);
-    for (const x of [PROPERTY_LINES.west, PROPERTY_LINES.east]) {
-      ctx.beginPath();
-      ctx.moveTo(x, -26);
-      ctx.lineTo(x, STREET.sidewalkY1);
-      ctx.stroke();
-    }
+    ctx.beginPath();
+    ctx.moveTo(PROPERTY_LINES.west, STREET.sidewalkY1);
+    ctx.lineTo(PROPERTY_LINES.west, PROPERTY_LINES.back);
+    ctx.lineTo(PROPERTY_LINES.east, PROPERTY_LINES.back);
+    ctx.lineTo(PROPERTY_LINES.east, STREET.sidewalkY1);
+    ctx.stroke();
     ctx.setLineDash([]);
+    ctx.fillStyle = '#8A7356';
+    ctx.font = '700 0.8px Inter, system-ui, sans-serif';
+    ctx.fillText('REAR PROPERTY LINE', 21.25, PROPERTY_LINES.back + 1.1);
+
     for (const n of NEIGHBORS) {
-      ctx.fillStyle = 'rgba(140, 107, 90, 0.16)';
-      ctx.fillRect(n.x, n.y, n.w, n.h);
-      ctx.strokeStyle = 'rgba(90, 80, 70, 0.55)';
+      for (const b of n.blocks) {
+        ctx.fillStyle = 'rgba(95, 100, 108, 0.22)';
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+      }
+      ctx.strokeStyle = 'rgba(70, 72, 78, 0.6)';
       ctx.lineWidth = 0.3;
-      ctx.strokeRect(n.x, n.y, n.w, n.h);
-      // roof ridge
+      for (const b of n.blocks) ctx.strokeRect(b.x, b.y, b.w, b.h);
+      // roof lines (hips and ridges) like the satellite view
+      ctx.lineWidth = 0.18;
       ctx.beginPath();
-      ctx.moveTo(n.x + n.w / 2, n.y);
-      ctx.lineTo(n.x + n.w / 2, n.y + n.h);
+      for (const b of n.blocks) {
+        if (b.roof === 'gable') {
+          ctx.moveTo(b.x + b.w / 2, b.y);
+          ctx.lineTo(b.x + b.w / 2, b.y + b.h);
+        } else if (b.w >= b.h) {
+          const zc = b.y + b.h / 2;
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(b.x + b.h / 2, zc);
+          ctx.lineTo(b.x, b.y + b.h);
+          ctx.moveTo(b.x + b.h / 2, zc);
+          ctx.lineTo(b.x + b.w - b.h / 2, zc);
+          ctx.moveTo(b.x + b.w, b.y);
+          ctx.lineTo(b.x + b.w - b.h / 2, zc);
+          ctx.lineTo(b.x + b.w, b.y + b.h);
+        } else {
+          const xc = b.x + b.w / 2;
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(xc, b.y + b.w / 2);
+          ctx.lineTo(b.x + b.w, b.y);
+          ctx.moveTo(xc, b.y + b.w / 2);
+          ctx.lineTo(xc, b.y + b.h - b.w / 2);
+          ctx.moveTo(b.x, b.y + b.h);
+          ctx.lineTo(xc, b.y + b.h - b.w / 2);
+          ctx.lineTo(b.x + b.w, b.y + b.h);
+        }
+      }
       ctx.stroke();
       // label near the edge that faces this house, reading along the side
       const lx = n.id === 'west' ? n.x + n.w - 3.2 : n.x + 3.2;
       ctx.save();
-      ctx.translate(lx, n.y + n.h / 2);
+      ctx.translate(lx, n.blocks[0].y + n.blocks[0].h / 2);
       ctx.rotate(n.id === 'west' ? -Math.PI / 2 : Math.PI / 2);
-      ctx.fillStyle = '#6E6257';
+      ctx.fillStyle = '#4F4740';
       ctx.font = '700 1.1px Inter, system-ui, sans-serif';
-      ctx.fillText(n.id === 'west' ? 'NEIGHBOR (WEST)' : 'NEIGHBOR (EAST)', 0, -0.7);
+      ctx.fillText(n.label, 0, -0.7);
       ctx.font = '600 0.8px Inter, system-ui, sans-serif';
       ctx.fillText('no building on this side', 0, 0.8);
       ctx.restore();

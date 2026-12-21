@@ -6,7 +6,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js';
 import { FLOOR_MATERIALS, FURNITURE_BY_ID, WINDOW_TYPES } from './catalog.js';
 import { Build3D } from './build3d.js';
-import { NEIGHBORS, STREET, SIDE_FENCES } from './site.js';
+import { NEIGHBORS, STREET, SIDE_FENCES, REAR_FENCE, OUR_FRONT } from './site.js';
 
 const WALL_FULL_H = 8.5;
 const WALL_CUT_H = 2.1;
@@ -127,22 +127,16 @@ export class Render3D {
     lawn.receiveShadow = true;
     this.envGroup.add(lawn);
 
-    // Subtle concrete driveway in front of the garage (x=30..42.5, z=34..56)
-    const driveGeo = new THREE.PlaneGeometry(13.5, 19.5);
-    const driveMat = new THREE.MeshLambertMaterial({ color: '#C8CBC6' });
-    const drive = new THREE.Mesh(driveGeo, driveMat);
-    drive.rotation.x = -Math.PI / 2;
-    drive.position.set(36.25, -0.13, 43.75);
-    drive.receiveShadow = true;
-    this.envGroup.add(drive);
-
-    // Front walkway to the entry door (x=15..20, z=26.5..48)
-    const walkGeo = new THREE.PlaneGeometry(4.2, 18);
-    const walk = new THREE.Mesh(walkGeo, new THREE.MeshLambertMaterial({ color: '#D8D3C8' }));
-    walk.rotation.x = -Math.PI / 2;
-    walk.position.set(17.5, -0.13, 35.5);
-    walk.receiveShadow = true;
-    this.envGroup.add(walk);
+    // Our own concrete driveway to the garage and the front walk to the entry door (from the photos)
+    const ourFlat = (r, color) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.h), new THREE.MeshLambertMaterial({ color }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(r.x + r.w / 2, -0.13, r.y + r.h / 2);
+      m.receiveShadow = true;
+      this.envGroup.add(m);
+    };
+    ourFlat(OUR_FRONT.driveway, '#C8CBC6');
+    ourFlat(OUR_FRONT.walkway, '#D8D3C8');
 
     this._buildNeighborhood();
 
@@ -151,7 +145,7 @@ export class Render3D {
       [6, -30, 1.1],
       [36, -30, 1.0],
       [-16, 47, 0.9],
-      [26, 61.5, 0.8],
+      [7, 40.5, 0.7],
       [66, 47, 0.95],
     ];
     for (const [tx, tz, sc] of treeCoords) {
@@ -183,53 +177,142 @@ export class Render3D {
     this.envGroup.add(curb);
     this.envGroup.add(this._flatLabel(STREET.label + ' \u00B7 NO BUILDING', 21, midZ, 30, '#FFFFFF'));
 
-    // Neighbor houses (simple gabled boxes) with their own driveways
+    // Neighbor houses, rebuilt from the reference photos: stucco walls, hipped/gabled roofs,
+    // front porch, windows, driveway and lawn.
     for (const n of NEIGHBORS) {
-      const g = new THREE.Group();
-      const wallH = 9;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(n.w, wallH, n.h), new THREE.MeshLambertMaterial({ color: n.wall }));
-      body.position.set(0, wallH / 2, 0);
-      body.castShadow = true;
-      body.receiveShadow = true;
-      g.add(body);
-      // gable roof running front-to-back
-      const roofH = 6;
-      const shape = new THREE.Shape();
-      shape.moveTo(-n.w / 2 - 1, 0);
-      shape.lineTo(n.w / 2 + 1, 0);
-      shape.lineTo(0, roofH);
-      shape.closePath();
-      const roofGeo = new THREE.ExtrudeGeometry(shape, { depth: n.h + 2, bevelEnabled: false });
-      const roof = new THREE.Mesh(roofGeo, new THREE.MeshLambertMaterial({ color: n.roof }));
-      roof.position.set(0, wallH, -n.h / 2 - 1);
-      roof.castShadow = true;
-      g.add(roof);
-      // front door + windows facing the street
-      const trim = new THREE.MeshLambertMaterial({ color: '#4A5560' });
-      const door = new THREE.Mesh(new THREE.BoxGeometry(3, 7, 0.3), trim);
-      door.position.set(-n.w / 4, 3.5, n.h / 2 + 0.1);
-      g.add(door);
-      const glass = new THREE.MeshLambertMaterial({ color: '#A9CBDA' });
-      for (const wx of [n.w / 8, n.w / 3]) {
-        const win = new THREE.Mesh(new THREE.BoxGeometry(4, 3.6, 0.3), glass);
-        win.position.set(wx, 4.6, n.h / 2 + 0.1);
-        g.add(win);
-      }
-      g.position.set(n.x + n.w / 2, -0.18, n.y + n.h / 2);
-      this.envGroup.add(g);
-      flat(11, STREET.sidewalkY1 - (n.y + n.h), '#C8CBC6', n.x + n.w - 7, (n.y + n.h + STREET.sidewalkY1) / 2, -0.13);
+      this.envGroup.add(this._makeNeighborHouse(n));
+      if (n.driveway) flat(n.driveway.w, n.driveway.h, '#C8CBC6', n.driveway.x + n.driveway.w / 2, n.driveway.y + n.driveway.h / 2, -0.13);
+      if (n.lawn) flat(n.lawn.w, n.lawn.h, '#93B872', n.lawn.x + n.lawn.w / 2, n.lawn.y + n.lawn.h / 2, -0.14);
       this.envGroup.add(this._flatLabel(n.label + ' \u00B7 NO BUILDING', n.x + n.w / 2, n.y - 3, 24, '#7A6F62'));
     }
 
-    // Side fences on the property lines
+    // Wood fences on the property lines
     const fenceMat = new THREE.MeshLambertMaterial({ color: '#B89C78' });
-    for (const f of SIDE_FENCES) {
-      const len = f.y2 - f.y1;
-      const fence = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.5, len), fenceMat);
-      fence.position.set(f.x, 2.6, (f.y1 + f.y2) / 2);
+    const addFence = (len, x, z, alongX) => {
+      const fence = new THREE.Mesh(new THREE.BoxGeometry(alongX ? len : 0.35, 5.5, alongX ? 0.35 : len), fenceMat);
+      fence.position.set(x, 2.6, z);
       fence.castShadow = true;
       this.envGroup.add(fence);
+    };
+    for (const f of SIDE_FENCES) addFence(f.y2 - f.y1, f.x, (f.y1 + f.y2) / 2, false);
+    addFence(REAR_FENCE.x2 - REAR_FENCE.x1, (REAR_FENCE.x1 + REAR_FENCE.x2) / 2, REAR_FENCE.y, true);
+  }
+
+  // A hipped roof over an x/z rectangle: ridge along the longer side, all four sides slope down.
+  _hipRoofGeometry(x0, z0, x1, z1, h) {
+    const w = x1 - x0;
+    const d = z1 - z0;
+    const v = [];
+    const tri = (a, b, c) => v.push(...a, ...b, ...c);
+    const quad = (a, b, c, e) => {
+      tri(a, b, c);
+      tri(a, c, e);
+    };
+    if (w >= d) {
+      const zc = (z0 + z1) / 2;
+      const r0 = [x0 + d / 2, h, zc];
+      const r1 = [x1 - d / 2, h, zc];
+      quad([x0, 0, z1], [x1, 0, z1], r1, r0); // front slope
+      quad([x1, 0, z0], [x0, 0, z0], r0, r1); // back slope
+      tri([x0, 0, z0], [x0, 0, z1], r0); // west hip
+      tri([x1, 0, z1], [x1, 0, z0], r1); // east hip
+    } else {
+      const xc = (x0 + x1) / 2;
+      const r0 = [xc, h, z0 + w / 2];
+      const r1 = [xc, h, z1 - w / 2];
+      quad([x1, 0, z1], [x1, 0, z0], r0, r1); // east slope
+      quad([x0, 0, z0], [x0, 0, z1], r1, r0); // west slope
+      tri([x0, 0, z1], [x1, 0, z1], r1); // front hip
+      tri([x1, 0, z0], [x0, 0, z0], r0); // back hip
     }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  _makeNeighborHouse(n) {
+    const g = new THREE.Group();
+    const wallMat = new THREE.MeshLambertMaterial({ color: n.wall });
+    const roofMat = new THREE.MeshLambertMaterial({ color: n.roof, side: THREE.DoubleSide });
+    const trimMat = new THREE.MeshLambertMaterial({ color: n.trim || '#FFFFFF' });
+    const glass = new THREE.MeshLambertMaterial({ color: '#9FBFCF' });
+    const H = n.wallH || 9;
+    const over = 1.2;
+
+    for (const b of n.blocks) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(b.w, H, b.h), wallMat);
+      body.position.set(b.x + b.w / 2, H / 2, b.y + b.h / 2);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      g.add(body);
+      // white fascia under the roof edge
+      const fascia = new THREE.Mesh(new THREE.BoxGeometry(b.w + over * 2, 0.6, b.h + over * 2), trimMat);
+      fascia.position.set(b.x + b.w / 2, H - 0.1, b.y + b.h / 2);
+      g.add(fascia);
+
+      let roof;
+      if (b.roof === 'gable') {
+        // ridge runs front-to-back; the gable end faces the back yard
+        const shape = new THREE.Shape();
+        shape.moveTo(-b.w / 2 - over, 0);
+        shape.lineTo(b.w / 2 + over, 0);
+        shape.lineTo(0, b.roofH);
+        shape.closePath();
+        roof = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: b.h + over * 2, bevelEnabled: false }), roofMat);
+        roof.position.set(b.x + b.w / 2, H + 0.2, b.y - over);
+      } else {
+        roof = new THREE.Mesh(this._hipRoofGeometry(b.x - over, b.y - over, b.x + b.w + over, b.y + b.h + over, b.roofH), roofMat);
+        roof.position.y = H + 0.2;
+      }
+      roof.castShadow = true;
+      g.add(roof);
+    }
+
+    // Street-facing windows and front door on the front block
+    const front = n.blocks.reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a));
+    const fz = front.y + front.h + 0.12;
+    for (const wx of n.windows || []) {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(5, 4.2, 0.25), trimMat);
+      frame.position.set(wx, 5, fz);
+      g.add(frame);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.6, 0.3), glass);
+      win.position.set(wx, 5, fz + 0.05);
+      g.add(win);
+    }
+    if (n.door) {
+      const door = new THREE.Mesh(new THREE.BoxGeometry(3.2, 7, 0.3), new THREE.MeshLambertMaterial({ color: '#5A4A3C' }));
+      door.position.set(n.door.x, 3.5, fz + 0.05);
+      g.add(door);
+    }
+    // Side windows on the wall that faces this house, so the neighbor reads as lived-in from the backyard
+    const facingX = n.id === 'west' ? n.x + n.w + 0.12 : n.x - 0.12;
+    const sideBlock = n.blocks[0];
+    for (let z = sideBlock.y + 6; z < sideBlock.y + sideBlock.h - 3; z += 10) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 3.6), glass);
+      win.position.set(facingX, 5.2, z);
+      g.add(win);
+    }
+    // Porch / entry stoop with posts
+    if (n.porch) {
+      const p = n.porch;
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.6, p.h), new THREE.MeshLambertMaterial({ color: '#CFC8BC' }));
+      slab.position.set(p.x + p.w / 2, 0.3, p.y + p.h / 2);
+      slab.receiveShadow = true;
+      g.add(slab);
+      for (const px of [p.x + 0.4, p.x + p.w - 0.4]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, H - 0.6, 0.5), trimMat);
+        post.position.set(px, (H - 0.6) / 2 + 0.6, p.y + p.h - 0.4);
+        post.castShadow = true;
+        g.add(post);
+      }
+      const cover = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.8, 0.4, p.h + 0.6), roofMat);
+      cover.position.set(p.x + p.w / 2, H + 0.1, p.y + p.h / 2);
+      cover.castShadow = true;
+      g.add(cover);
+    }
+    g.position.y = -0.18;
+    return g;
   }
 
   _flatLabel(text, x, z, widthFt, color) {
