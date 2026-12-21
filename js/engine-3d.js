@@ -230,7 +230,7 @@ export function createFullScreen3D(stage, ctx, opts) {
     <div class="fs3d-viewport"></div>
 
     <header class="fs3d-top">
-      <button type="button" class="fs3d-back-btn" id="fs3d-exit">← ${ctx.isPlaytest ? 'Studio' : 'Lobby'}</button>
+      <button type="button" class="fs3d-back-btn" id="fs3d-exit">← ${ctx.isPlaytest ? 'Studio' : ctx.lang === 'vi' ? 'Thoát' : 'Exit'}</button>
       <div class="fs3d-stats">
         <span class="fs3d-pill">${statEmoji} <strong id="fs3d-stat">0</strong></span>
         <span class="fs3d-pill fs3d-pill--gold">★ <strong id="fs3d-score">0</strong></span>
@@ -301,6 +301,7 @@ export function createFullScreen3D(stage, ctx, opts) {
   function showBanner() {}
 
   function setHud(score, statVal, timeLeftSec) {
+    if (ctx.onScore) ctx.onScore(score); // the show keeps the score so far, in case the guest leaves
     root.querySelector('#fs3d-score').textContent = score.toLocaleString();
     root.querySelector('#fs3d-stat').textContent = statVal;
     root.querySelector('#fs3d-time').textContent = `${Math.max(0, Math.ceil(timeLeftSec))}s`;

@@ -14,7 +14,7 @@ import {
   makePerson,
   makeGestureHint,
   HINT_STEP_MS
-} from './engine-3d.js?v=27';
+} from './engine-3d.js?v=28';
 
 // ----------------------------------------------------------------------------
 // San Francisco backdrop: grassy headland, the bay, the Golden Gate Bridge,
@@ -990,7 +990,16 @@ export function runValentineSort3D(stage, ctx) {
       shell.setHud(score, `${streak}x`, left);
       if (left <= 0) {
         phase = 'finished';
-        shell.complete(score, ctx.lang === 'vi' ? `Valentine vui vẻ! Bạn đã chia ${sorted} món quà cho Thy & Minh!` : `Happy Valentine’s! You sorted ${sorted} gifts between Thy & Minh!`);
+        shell.complete(
+          score,
+          sorted
+            ? ctx.lang === 'vi'
+              ? `Valentine vui vẻ! Bạn đã chia ${sorted} món quà cho Thy & Minh!`
+              : `Happy Valentine’s! You sorted ${sorted} gift${sorted === 1 ? '' : 's'} between Thy & Minh!`
+            : ctx.lang === 'vi'
+            ? 'Lần này chưa món quà nào đến đúng người!'
+            : 'No gifts reached the right person this time!'
+        );
       }
     }
 

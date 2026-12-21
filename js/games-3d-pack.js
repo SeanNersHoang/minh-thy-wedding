@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=27';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=28';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -260,6 +260,7 @@ function createFullScreen3D(stage, ctx, opts) {
   function showBanner() {}
 
   function setHud(score, statVal, timeLeftSec) {
+    if (ctx.onScore) ctx.onScore(score); // the show keeps the score so far, in case the guest leaves
     root.querySelector('#fs3d-score').textContent = score.toLocaleString();
     root.querySelector('#fs3d-stat').textContent = statVal;
     root.querySelector('#fs3d-time').textContent = `${Math.max(0, Math.ceil(timeLeftSec))}s`;
@@ -1040,7 +1041,7 @@ function runCrossStreet3D(stage, ctx) {
       beep: 'BEEP BEEP! Back to the start 🔙',
       busier: 'Rush hour is building! 🛵',
       peak: 'Peak rush hour! 🚦',
-      summary: (n) => `Saigon traffic pro! You crossed the boulevard ${n} time${n === 1 ? '' : 's'}!`
+      summary: (n) => (n ? `Saigon traffic pro! You crossed the boulevard ${n} time${n === 1 ? '' : 's'}!` : 'The traffic won this time! No crossings yet.')
     },
     vi: {
       title: 'Qua Đường<br />Giờ Cao Điểm',
@@ -1056,7 +1057,7 @@ function runCrossStreet3D(stage, ctx) {
       beep: 'BÍP BÍP! Quay lại vạch xuất phát 🔙',
       busier: 'Xe bắt đầu đông rồi! 🛵',
       peak: 'Cao điểm rồi! 🚦',
-      summary: (n) => `Cao thủ qua đường Sài Gòn! Bạn đã băng qua ${n} lần!`
+      summary: (n) => (n ? `Cao thủ qua đường Sài Gòn! Bạn đã băng qua ${n} lần!` : 'Lần này xe cộ thắng rồi! Bạn chưa băng qua được lần nào.')
     }
   });
 
@@ -1777,7 +1778,7 @@ function runRhythm3D(stage, ctx) {
       great: 'GREAT!',
       miss: 'FEEL THE BEAT!',
       open: 'DANCE FLOOR OPEN!',
-      summary: (h, m) => `Dance-floor star! ${h} beats hit with a ${m}x max combo!`
+      summary: (h, m) => (h ? `Dance-floor star! ${h} beats hit with a ${m}x max combo!` : 'The beat got away this time! No beats hit.')
     },
     vi: {
       title: 'Nhảy Swing<br />Thôi!',
@@ -1793,7 +1794,7 @@ function runRhythm3D(stage, ctx) {
       great: 'TUYỆT!',
       miss: 'BẮT NHỊP NÀO!',
       open: 'SÀN NHẢY ĐÃ MỞ!',
-      summary: (h, m) => `Ngôi sao sàn nhảy! Trúng ${h} nhịp, combo cao nhất x${m}!`
+      summary: (h, m) => (h ? `Ngôi sao sàn nhảy! Trúng ${h} nhịp, combo cao nhất x${m}!` : 'Lần này nhịp nhạc chạy mất rồi! Chưa trúng nhịp nào.')
     }
   });
   const LANE_X = [-1.75, 0, 1.75];
