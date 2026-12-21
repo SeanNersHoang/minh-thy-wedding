@@ -20,7 +20,7 @@ import {
   makeDizzyStars,
   makeGestureHint,
   HINT_STEP_MS
-} from './engine-3d.js?v=27';
+} from './engine-3d.js?v=28';
 
 
 
@@ -3791,7 +3791,7 @@ export function runGardenBloom3D(stage, ctx) {
   // then blows up and the squirrels run away.
   // ---------------------------------------------------------------------------
   const TANK_AT = DURATION - 11; // seconds into the round
-  const TANK_HP = 100;
+  const TANK_HP = 50; // was 100: about 10 taps a second for its whole 11 s, nobody could beat it
   function makeTank() {
     const g = new THREE.Group();
     const olive = new THREE.MeshStandardMaterial({ color: 0x6b7a3a, roughness: 0.7, flatShading: true });
@@ -4006,15 +4006,16 @@ export function runGardenBloom3D(stage, ctx) {
     const frac = tank.hp / TANK_HP;
     // the paint scorches darker as it's damaged
     scorchTank((1 - frac) * 0.7);
-    if (tank.hp === 75 || tank.hp === 50 || tank.hp === 25) {
-      // a chunk flies off: emblems first, then the barrel bends, then wheels
+    // a chunk flies off at 3/4, 1/2 and 1/4 health: emblems first, then the barrel bends, then wheels
+    const q3 = Math.round(TANK_HP * 0.75), q2 = Math.round(TANK_HP * 0.5), q1 = Math.round(TANK_HP * 0.25);
+    if (tank.hp === q3 || tank.hp === q2 || tank.hp === q1) {
       const g = tank.g;
-      if (tank.hp === 75) knockOff(tank.emblems.splice(0, 2), g.position);
-      if (tank.hp === 50) {
+      if (tank.hp === q3) knockOff(tank.emblems.splice(0, 2), g.position);
+      if (tank.hp === q2) {
         knockOff(tank.emblems.splice(0), g.position);
         tank.barrel.rotation.z = 0.35; // bent barrel
       }
-      if (tank.hp === 25) knockOff(tank.wheels.splice(0, 3), g.position);
+      if (tank.hp === q1) knockOff(tank.wheels.splice(0, 3), g.position);
       particles.burst(point, 0xff9f43, 12);
       shell.fx.sound.boom();
       shell.fx.sound.clatter();

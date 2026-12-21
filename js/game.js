@@ -231,8 +231,12 @@
   // When a round gets longer, raise its par by the same ratio so the best score
   // stays 200 (Dec 2026: crossing 20→30 s, His & Hers 15→30, Timber! 22→30,
   // garden 36→45; Swing stays 20 s).
+  // Dec 21 playtest: a near-perfect test player hit the old pars with time to spare in
+  // every game, so strong guests all scored 200. Pars now sit at about that player's
+  // score (crossing 1200→1500, His & Hers 4800→9000, Swing 3600→5600, Timber! 5500→7500,
+  // garden 4000→5500), so scores spread out and only a near-perfect run gets the full 200.
   // --------------------------------------------------------------------------
-  const QUESTION_SEC = 10;
+  const QUESTION_SEC = 15; // owner, Dec 21: "Each quiz should be 15s" (was 10)
   // SCORING (normalised): a question is worth up to 100, a mini-game up to 200 (= 2 questions).
   // Question: right = 100 × speed. Speed is 1.0 for the first GRACE seconds (time to read),
   // then slides down to 0.5 at the buzzer, so knowing the answer always beats being fast.
@@ -244,16 +248,16 @@
 
   const SHOW_PLAN = [
     { type: 'quiz', blockKey: 'b0', outro: { en: 'Show me how you get it done!', vi: 'Giờ thì cho xem bạn qua đường thế nào!' } },
-    { type: 'game', key: 'cross', emoji: '🛵', run: 'runCrossStreet3D', sec: 30, par: 1200, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
+    { type: 'game', key: 'cross', emoji: '🛵', run: 'runCrossStreet3D', sec: 30, par: 1500, name: { en: 'Rush Hour Crossing', vi: 'Qua Đường Giờ Cao Điểm' } },
     { type: 'quiz', blockKey: 'b1' },
     { type: 'quiz', blockKey: 'b2' },
-    { type: 'game', key: 'hishers', emoji: '💐', run: 'runValentineSort3D', sec: 30, par: 4800, name: { en: 'His & Hers', vi: 'Quà của chàng, quà của nàng' } },
+    { type: 'game', key: 'hishers', emoji: '💐', run: 'runValentineSort3D', sec: 30, par: 9000, name: { en: 'His & Hers', vi: 'Quà của chàng, quà của nàng' } },
     { type: 'quiz', blockKey: 'b3' },
-    { type: 'game', key: 'swing', emoji: '🎵', run: 'runRhythm3D', sec: 20, par: 3600, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } },
+    { type: 'game', key: 'swing', emoji: '🎵', run: 'runRhythm3D', sec: 20, par: 5600, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } },
     { type: 'quiz', blockKey: 'b4' },
-    { type: 'game', key: 'timber', emoji: '🪓', run: 'runWoodChop3DV2', sec: 30, par: 5500, name: { en: 'Timber!', vi: 'Timber!' } },
+    { type: 'game', key: 'timber', emoji: '🪓', run: 'runWoodChop3DV2', sec: 30, par: 7500, name: { en: 'Timber!', vi: 'Timber!' } },
     { type: 'quiz', blockKey: 'b5' },
-    { type: 'game', key: 'garden', emoji: '🌻', run: 'runGardenBloom3D', sec: 45, par: 4000, name: { en: 'Thy’s Garden Defense', vi: 'Thy Giữ Vườn' } }
+    { type: 'game', key: 'garden', emoji: '🌻', run: 'runGardenBloom3D', sec: 45, par: 5500, name: { en: 'Thy’s Garden Defense', vi: 'Thy Giữ Vườn' } }
   ];
   const MINI_LIST = SHOW_PLAN.filter((r) => r.type === 'game');
   const quizCount = (r) => QUIZ_BLOCKS[r.blockKey].questions.length;
@@ -305,6 +309,7 @@
       roundDone: 'Round complete!',
       great: 'Amazing round!',
       nice: 'Nice job!',
+      leftEarly: 'Left early: the points so far count.',
       total: (pts) => `Total: ${pts} pts`,
       rank: (r, n) => `You’re #${r} of ${n} right now`,
       upNext: 'Up next',
@@ -393,6 +398,7 @@
       roundDone: 'Xong vòng!',
       great: 'Vòng chơi tuyệt vời!',
       nice: 'Giỏi lắm!',
+      leftEarly: 'Rời sớm: giữ số điểm đã có.',
       total: (pts) => `Tổng: ${pts} điểm`,
       rank: (r, n) => `Bạn đang hạng ${r}/${n}`,
       upNext: 'Tiếp theo',
@@ -1031,9 +1037,32 @@
     registerCleanup(() => clearInterval(poll));
   }
 
+  // A mini-game the guest left (Exit, reload, closed the tab) counts the points they had
+  // when they left, like a quiz question left open counts as timed out. Otherwise Exit →
+  // Continue restarted the game from scratch and a bad run could be retried.
+  function gameRaw() {
+    return Math.max(0, Number(state.run.inGame && state.run.inGame.raw) || 0);
+  }
+  function gamePts(round, raw) {
+    return Math.round(GAME_MAX * Math.min(1, Math.max(0, Number(raw) || 0) / round.par));
+  }
+  function settleLeftGame() {
+    const run = state.run;
+    if (!run || !run.inGame || run.inGame.idx !== run.roundIndex) return false;
+    const round = SHOW_PLAN[run.roundIndex];
+    const raw = gameRaw();
+    run.inGame = null;
+    recordRound(gamePts(round, raw), t('leftEarly'));
+    return true;
+  }
+
   function launchRound() {
     runCleanups();
     const run = state.run;
+    if (settleLeftGame() && run.done) {
+      showResults();
+      return;
+    }
     const round = SHOW_PLAN[run.roundIndex];
     if (!round) {
       showResults();
@@ -1052,28 +1081,42 @@
       return;
     }
 
+    run.inGame = { idx: run.roundIndex, raw: 0 };
+    saveRun();
     syncRun(); // shows "playing <game>" next to this player's name
+    let lastSave = 0;
     const ctx3d = {
       sfx,
       playTone,
       registerCleanup,
       lang: state.lang,
       duration: gameSec(round),
-      finishRound: (raw, summary) => {
-        const pts = Math.round(GAME_MAX * Math.min(1, Math.max(0, Number(raw) || 0) / round.par));
-        completeRound(pts, summary);
+      // the score so far, saved about once a second so a reload still counts it
+      onScore: (raw) => {
+        if (!run.inGame || run.inGame.idx !== run.roundIndex || raw === run.inGame.raw) return;
+        run.inGame.raw = raw;
+        const now = Date.now();
+        if (now - lastSave > 1000) {
+          lastSave = now;
+          saveRun();
+        }
       },
-      onExit: exitToLobby
+      finishRound: (raw, summary) => {
+        run.inGame = null;
+        completeRound(gamePts(round, raw), summary);
+      },
+      onExit: () => {
+        // leaving mid-game keeps the points so far and moves on (no restarts)
+        settleLeftGame();
+        exitToLobby();
+      }
     };
     waitFor3DPack(round.run, (g) => g[round.run](stage, ctx3d));
   }
 
-  function completeRound(points, summary) {
-    runCleanups();
-    document.body.classList.remove('is-playing-3d');
+  function recordRound(points, summary) {
     const run = state.run;
     const idx = run.roundIndex;
-    const round = SHOW_PLAN[idx];
     run.breakdown.push({ idx, points, summary: summary || '' });
     run.totalScore += points;
     run.roundIndex = idx + 1;
@@ -1084,6 +1127,14 @@
     }
     saveRun();
     syncRun();
+  }
+
+  function completeRound(points, summary) {
+    runCleanups();
+    document.body.classList.remove('is-playing-3d');
+    const run = state.run;
+    const round = SHOW_PLAN[run.roundIndex];
+    recordRound(points, summary);
 
     if (run.done) {
       // straight to the results; the thank-you film is optional, from a button there
@@ -1095,7 +1146,9 @@
     const great = points >= roundMax(round) * 0.9;
     if (great) fireConfetti(50);
     $('#inter-badge').textContent = roundName(round);
-    $('#inter-title').textContent = round.outro ? L(round.outro) : great ? t('great') : points > 0 ? t('nice') : t('roundDone');
+    // "Nice job!" only for a decent round (not for +3), else a plain "Round complete!"
+    const nice = points >= roundMax(round) * 0.4;
+    $('#inter-title').textContent = round.outro ? L(round.outro) : great ? t('great') : nice ? t('nice') : t('roundDone');
     $('#inter-points').textContent = `+${fmt(points)} ${t('ptsShort')}`;
     $('#inter-summary').textContent = summary || '';
     $('#inter-total').textContent = t('total', fmt(run.totalScore));
@@ -1112,7 +1165,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // QUIZ ROUND: 10s per question. Correct = 200 (accuracy) + up to 200 (speed).
+  // QUIZ ROUND: QUESTION_SEC (15 s) per question. Correct = up to 100, by speed.
   // Progress is saved after every answer; leaving mid-question counts it as
   // timed out, so reloading can't be used to peek at answers.
   // --------------------------------------------------------------------------
