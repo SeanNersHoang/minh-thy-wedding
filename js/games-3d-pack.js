@@ -543,9 +543,8 @@ function buildAlleyBackdrop(scene, ROW_SIZE, ROAD_ROWS) {
 
   // The finish (owner, Dec 21: the old gate "looks like a wall"): GEM Center's doors stand
   // open with warm light inside, a red carpet runs out to a freestanding flower arch at
-  // the front of the far curb, and the guest walks through the arch onto the carpet,
-  // where a relative in áo dài takes the tray (the 囍 banner, lanterns and the relative
-  // are added in runCrossing3D).
+  // the front of the far curb, and the guest walks through the arch onto the carpet
+  // (the 囍 banner and lanterns are added in runCrossStreet3D).
   {
     const ARCH_Z = -8 * ROW_SIZE + ROW_SIZE / 2 - 0.25;
     const FL = [0xf6c1cf, 0xffffff, 0xe0559a, 0xf9d7e0, 0xffe08a];
@@ -1148,11 +1147,8 @@ function runCrossStreet3D(stage, ctx) {
   // Old Saigon apartment blocks on three sides, wires, parked bikes, the flower gate
   const district = buildAlleyBackdrop(scene, ROW_SIZE, ROAD_ROWS);
 
-  // The finish: a red 囍 banner and two lanterns hang in the flower arch, and a relative
-  // in áo dài waits on the red carpet to receive the guest's mâm quả with a bow.
+  // The finish: a red 囍 banner and two lanterns hang in the flower arch.
   const ARCH_Z = -8 * ROW_SIZE + ROW_SIZE / 2 - 0.25;
-  const DOOR_Z = -8 * ROW_SIZE - ROW_SIZE / 2 - 0.05;
-  const HOME = new THREE.Vector3(0, 0, DOOR_Z + 0.75);
   {
     const c = document.createElement('canvas');
     c.width = c.height = 256;
@@ -1196,29 +1192,6 @@ function runCrossStreet3D(stage, ctx) {
     scene.add(L);
     return L;
   });
-  const relative = makePerson({ who: 'guest', dress: true, outfit: 'aodai', hairStyle: 'bun', top: 0xb3262d, bottom: 0xf6efe0, accent: 0xe0b354 });
-  relative.rotation.order = 'YXZ';
-  relative.position.copy(HOME);
-  relative.scale.setScalar(1.05);
-  shadowize(relative, true, false);
-  scene.add(relative);
-  let relState = 'wait'; // wait → meet (takes the tray, bows) → inside (carries it in) → back
-  let relT = 0;
-  let relTray = null;
-  const relFrom = new THREE.Vector3();
-  const relTo = new THREE.Vector3();
-  function relArms(hold) {
-    (relative.userData.arms || []).forEach((arm) => {
-      arm.rotation.x = hold ? -1.42 : 0;
-      arm.rotation.z = hold ? arm.userData.side * 0.1 : 0;
-    });
-  }
-  function relGo(state, to) {
-    relState = state;
-    relT = 0;
-    relFrom.copy(relative.position);
-    relTo.copy(to);
-  }
 
 
   // The street: worn asphalt lanes and concrete curbs (the far curb is GEM Center's)
@@ -1299,7 +1272,6 @@ function runCrossStreet3D(stage, ctx) {
   holdTray();
   const spills = []; // dropped trays tumbling or lying on the road
   const MAX_SPILLS = 6;
-  guest.rotation.order = 'YXZ'; // so the bow at the finish tilts them forward
   guest.rotation.y = Math.PI; // walk away from the camera, toward GEM Center
   guest.scale.setScalar(1.05);
   shadowize(guest, true, false);
@@ -1359,7 +1331,7 @@ function runCrossStreet3D(stage, ctx) {
   let phase = 'ready';
   let row = 0;
   let col = 0;
-  const CELEBRATE_SEC = 1.15; // handing over the tray with a bow, then back to the curb
+  const CELEBRATE_SEC = 0.75; // jumping for joy on the carpet, then back to the curb
   let celebrateT = 0;
   let zoomAcc = 0;
   let knockT = 0; // spinning after a bump, before reappearing at the curb
@@ -1401,13 +1373,6 @@ function runCrossStreet3D(stage, ctx) {
         const at = new THREE.Vector3(x, x === 0 ? 4.4 : 3.5, ARCH_Z);
         [0xf5d27a, 0xf472b6, 0xef4444, 0x4ade80, 0xffffff].forEach((c) => particles.burst(at, c, 8));
       });
-      // the relative hurries over on the carpet to receive the tray
-      if (relTray) {
-        relative.remove(relTray);
-        relTray = null;
-      }
-      relGo('meet', new THREE.Vector3(col * 1.8, 0, -8 * ROW_SIZE - 1.2));
-      relative.rotation.y = 0;
       celebrateT = CELEBRATE_SEC;
     }
   }
@@ -1586,59 +1551,12 @@ function runCrossStreet3D(stage, ctx) {
     }
     if (celebrateT > 0) {
       celebrateT -= dt;
-      const t = CELEBRATE_SEC - celebrateT;
-      // hand the tray over once the relative is in front of the guest
-      if (tray && t > 0.28) {
-        guest.remove(tray);
-        relTray = tray;
-        tray = null;
-        relTray.position.set(0, 0.92, 0.6);
-        relTray.rotation.set(0, 0, 0);
-        relative.add(relTray);
-        relArms(true);
-        (guest.userData.arms || []).forEach((arm) => { arm.rotation.x = 0; arm.rotation.z = 0; });
-        shell.fx.sound.chime(3);
-      }
-      // then both bow, and the guest gives a happy little hop
-      const bow = t > 0.3 && t < 0.85 ? Math.sin(((t - 0.3) / 0.55) * Math.PI) * 0.42 : 0;
-      guest.rotation.x = bow;
-      relative.rotation.x = bow * 0.8;
-      guest.position.y = t > 0.85 ? Math.abs(Math.sin((t - 0.85) * 10.5)) * 0.6 : 0;
+      guest.position.y = Math.abs(Math.sin(celebrateT * 12)) * 0.9;
+      guest.rotation.y = Math.sin(celebrateT * 20) * 0.4; // turns to cheer at the camera
       if (celebrateT <= 0) {
         row = 0;
         maxRowThisPass = 0;
-        guest.rotation.x = 0;
         guest.rotation.y = Math.PI; // face GEM Center again
-        if (!tray) holdTray(); // a fresh tray for the next trip
-      }
-    }
-    // the relative: meet the guest, then carry the tray inside and come back out
-    relT += dt;
-    if (relState === 'meet') {
-      const k = Math.min(1, relT / 0.26);
-      relative.position.lerpVectors(relFrom, relTo, k * (2 - k));
-      if (relT > CELEBRATE_SEC) {
-        relative.rotation.x = 0;
-        relative.rotation.y = Math.PI;
-        relGo('inside', new THREE.Vector3(0, 0, DOOR_Z - 0.5));
-      }
-    } else if (relState === 'inside' || relState === 'back') {
-      const k = Math.min(1, relT / 1.1);
-      relative.position.lerpVectors(relFrom, relTo, k);
-      relative.position.y = Math.abs(Math.sin(relT * 9)) * 0.06;
-      if (k >= 1) {
-        if (relState === 'inside') {
-          if (relTray) {
-            relative.remove(relTray);
-            relTray = null;
-          }
-          relArms(false);
-          relative.rotation.y = 0;
-          relGo('back', HOME);
-        } else {
-          relState = 'wait';
-          relative.position.y = 0;
-        }
       }
     }
     lanterns.forEach((L, i) => { L.rotation.z = Math.sin(performance.now() / 700 + i * 1.7) * 0.06; });
