@@ -265,9 +265,9 @@
     { type: 'quiz', blockKey: 'b2' },
     { type: 'game', key: 'hishers', emoji: '💐', run: 'runValentineSort3D', sec: 30, par: 2900, name: { en: 'His & Hers', vi: 'Quà của chàng, quà của nàng' } },
     { type: 'quiz', blockKey: 'b3' },
-    { type: 'game', key: 'swing', emoji: '🎵', run: 'runRhythm3D', sec: 30, par: 9000, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } },
+    { type: 'game', key: 'swing', emoji: '🎵', run: 'runRhythm3D', sec: 30, par: 6000, name: { en: 'Swing Into It', vi: 'Nhảy Swing Thôi!' } },
     { type: 'quiz', blockKey: 'b4' },
-    { type: 'game', key: 'timber', emoji: '🪓', run: 'runWoodChop3DV2', sec: 30, par: 10000, name: { en: 'Timber!', vi: 'Timber!' } },
+    { type: 'game', key: 'timber', emoji: '🪓', run: 'runWoodChop3DV2', sec: 30, par: 9000, name: { en: 'Timber!', vi: 'Timber!' } },
     { type: 'quiz', blockKey: 'b5' },
     { type: 'game', key: 'garden', emoji: '🌻', run: 'runGardenBloom3D', sec: 45, par: 6000, name: { en: 'Thy’s Garden Defense', vi: 'Thy Giữ Vườn' } }
   ];

@@ -1348,7 +1348,9 @@ function runCrossStreet3D(stage, ctx) {
   let alive = true;
 
   function stepMove(dRow, dCol) {
-    if (phase !== 'playing' || celebrateT > 0 || knockT > 0) return;
+    // dazed after a hit: no moving until the stars stop (playtests, Dec 21: mashing forward
+    // scored as well as careful play, because a hit cost almost no time)
+    if (phase !== 'playing' || celebrateT > 0 || knockT > 0 || dizzyT > 0) return;
     const nextRow = Math.max(0, Math.min(8, row + dRow));
     const nextCol = Math.max(-2, Math.min(2, col + dCol));
     if (nextRow === row && nextCol === col) return;
@@ -1547,7 +1549,7 @@ function runCrossStreet3D(stage, ctx) {
         guest.rotation.y = Math.PI; // face GEM Center again
         invuln = 1.0;
         holdTray(); // a fresh tray at the curb
-        dizzyT = 1.1;
+        dizzyT = 1.3;
       }
     }
     if (celebrateT > 0) {
