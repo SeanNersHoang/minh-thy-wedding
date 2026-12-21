@@ -961,6 +961,7 @@ export function makeSquirrel(coat = {}) {
   head.position.set(0, 0.62, 0.3);
   g.add(head);
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const eyes = [];
   [-0.08, 0.08].forEach((ex) => {
     const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.15, 6), furMat);
     ear.position.set(ex, 0.83, 0.26);
@@ -968,6 +969,7 @@ export function makeSquirrel(coat = {}) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), eyeMat);
     eye.position.set(ex, 0.66, 0.49);
     g.add(eye);
+    eyes.push(eye);
   });
   const tail = new THREE.Group(); // pivot at the base so the tail can wag
   tail.position.set(0, 0.45, -0.3);
@@ -985,6 +987,7 @@ export function makeSquirrel(coat = {}) {
   g.userData.head = head;
   g.userData.tail = tail;
   g.userData.fur = furMat;
+  g.userData.eyes = eyes;
   shadowize(g, true, false);
   return g;
 }
@@ -1277,12 +1280,13 @@ function makeCloud(scale = 1) {
   return g;
 }
 
-function addCozySky(scene) {
+// opts (scene.userData.cozySky): { top, low, clouds } to paint another time of day
+function addCozySky(scene, opts = {}) {
   const skyGeo = new THREE.SphereGeometry(190, 24, 16);
   const pos = skyGeo.attributes.position;
   const colors = [];
-  const top = new THREE.Color(COZY.skyTop);
-  const low = new THREE.Color(COZY.skyLow);
+  const top = new THREE.Color(opts.top ?? COZY.skyTop);
+  const low = new THREE.Color(opts.low ?? COZY.skyLow);
   const tmp = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const y = Math.max(0, pos.getY(i) / 190);
@@ -1294,6 +1298,7 @@ function addCozySky(scene) {
   sky.material.userData.cozy = true;
   sky.userData.cozyDone = true;
   scene.add(sky);
+  if (opts.clouds === false) return;
   [[-60, 46, -150, 9], [40, 56, -160, 11], [95, 36, -140, 7], [-120, 40, -120, 8], [10, 70, -170, 8]].forEach(([x, y, z, s]) => {
     const c = makeCloud(s);
     c.position.set(x, y, z);
@@ -1344,14 +1349,15 @@ function cozifyScene(scene, state) {
       if (o.isMesh && o.material && o.material.side === THREE.BackSide && o.geometry && o.geometry.type === 'SphereGeometry') o.visible = false;
       if (o.isMesh && o.geometry && o.geometry.type === 'CircleGeometry' && o.material && o.material.isMeshBasicMaterial && o.position.z < -100) o.visible = false;
     });
-    addCozySky(scene);
+    addCozySky(scene, scene.userData.cozySky);
     scene.background = new THREE.Color(scene.userData.cozyFog || COZY.fog);
     if (scene.fog) {
       scene.fog.color = new THREE.Color(scene.userData.cozyFog || COZY.fog);
       // keep most of the depth haze: far things soften into the pale storybook sky
       if (scene.fog.density !== undefined) scene.fog.density *= 0.85;
     }
-    scene.traverse((o) => {
+    // a scene with its own time of day (scene.userData.keepLights) keeps its lights
+    if (!scene.userData.keepLights) scene.traverse((o) => {
       if (o.isHemisphereLight) {
         o.color.set(0xfff6e0);
         o.groundColor.set(0x8a9a6a);

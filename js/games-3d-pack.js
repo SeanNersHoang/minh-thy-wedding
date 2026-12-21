@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, makeSquirrel, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=32';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, makeSquirrel, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=33';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -375,7 +375,7 @@ function makeBatcher() {
     cyl: (rt, rb, h, seg, x, y, z, color, o) => add(new THREE.CylinderGeometry(rt, rb, h, seg), x, y, z, color, o),
     cone: (r, h, seg, x, y, z, color, o) => add(new THREE.ConeGeometry(r, h, seg), x, y, z, color, o),
     ball: (r, x, y, z, color, o) => add(new THREE.SphereGeometry(r, 10, 8), x, y, z, color, o),
-    build(scene) {
+    build(scene, opts = {}) {
       groups.forEach((gr) => {
         let n = 0;
         gr.parts.forEach((p) => (n += p.attributes.position.count));
@@ -395,6 +395,7 @@ function makeBatcher() {
         const mat = new THREE.MeshStandardMaterial({ color: gr.color, roughness: 0.85, emissive: gr.emissive, emissiveIntensity: gr.ei });
         const mesh = new THREE.Mesh(geo, mat);
         mesh.receiveShadow = true;
+        mesh.castShadow = !!opts.cast;
         scene.add(mesh);
       });
     }
@@ -1691,95 +1692,183 @@ function runwayMaterial(variant) {
   return new THREE.MeshStandardMaterial({ color: 0x14301f, metalness: 0.5, roughness: 0.22 });
 }
 
-// Swing Into It's default setting (owner, Dec 21): a party in Minh & Thy's own backyard,
-// after the HomelessWilliams plan — concrete pad behind the house where everyone dances,
-// lawn and garden beyond it, wooden fences, the shed in the back corner, two big trees at
-// the back fence, the palm by the house and a hedge along the side fence; string lights,
-// balloons, a snack table and speakers for the party. The guests are squirrels.
+// Swing Into It's backyard party at dusk (owner, Dec 21: "a party in my backyard", then
+// "add more objects and render shadow so it looks like a proper backyard … set this
+// during dusk"). Modelled on Minh's yard (the HomelessWilliams app): lawn, patio, raised
+// beds, wooden fences, a shed, a palm, hedges. Static parts are batched one mesh per
+// colour; the fire pit, lanterns and bulbs animate in update(t).
 function buildBackyardParty(scene) {
+  const B = makeBatcher();
   const group = new THREE.Group();
   scene.add(group);
-  const add = (geo, mat, x, y, z, parent = group) => {
-    const m = new THREE.Mesh(geo, mat);
+  let seed = 7171;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const flat = (w, d, x, z, color, y = -0.012) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color, roughness: 0.95 }));
+    m.rotation.x = -Math.PI / 2;
     m.position.set(x, y, z);
-    parent.add(m);
+    m.receiveShadow = true;
+    group.add(m);
     return m;
   };
-  const M = (color, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.85 }, extra));
-  // lawn everywhere, the concrete pad around the dance floor, a dirt garden strip at the back
-  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(90, 110), M(0x7fb069));
-  lawn.rotation.x = -Math.PI / 2;
-  lawn.position.set(0, -0.03, -14);
-  lawn.receiveShadow = true;
-  group.add(lawn);
-  const pad = new THREE.Mesh(new THREE.PlaneGeometry(22, 20), M(0xd9d3c7, { roughness: 0.95 }));
-  pad.rotation.x = -Math.PI / 2;
-  pad.position.set(0, -0.015, -2);
-  pad.receiveShadow = true;
-  group.add(pad);
-  const dirt = new THREE.Mesh(new THREE.PlaneGeometry(9, 14), M(0x8a6a4a));
-  dirt.rotation.x = -Math.PI / 2;
-  dirt.position.set(-8.5, -0.012, -22);
-  dirt.receiveShadow = true;
-  group.add(dirt);
-  // a few raised beds in the dirt garden with leafy plants
-  [[-10, -18], [-7, -18], [-10, -24], [-7, -24]].forEach(([x, z]) => {
-    add(new THREE.BoxGeometry(2.2, 0.45, 1.4), M(0xb07a4a), x, 0.22, z);
-    for (let i = 0; i < 3; i++) add(new THREE.SphereGeometry(0.32, 8, 6), M(0x4f9d4a), x - 0.6 + i * 0.6, 0.6, z);
-  });
+  // ground: lawn, a concrete patio under the dance floor, the dirt garden at the back left
+  flat(90, 110, 0, -14, 0x7aa860, -0.03);
+  flat(14, 16, 0, 0, 0xd4cdc0, -0.02);
+  flat(9, 13, -8.4, -22, 0x8a6a4a);
+  // stepping stones across the lawn to the shed and the fire pit
+  [[6.4, -10], [7.2, -12], [7.6, -14.5], [8.4, -20], [8.8, -22.5], [9, -25]].forEach(([x, z]) => B.cyl(0.42, 0.42, 0.05, 10, x, 0.0, z, 0xbdb6a8));
 
-  // wooden fences: back fence and both side fences, vertical boards with a top rail
-  const fenceMat = M(0xb98b5e);
-  const fenceDark = M(0x9c7048);
+  // raised beds with veggies (tomato cages, lettuce, a sunflower row)
+  [[-10, -18], [-7, -18], [-10, -24], [-7, -24]].forEach(([x, z], i) => {
+    B.box(2.3, 0.45, 1.4, x, 0.22, z, 0xa8744a);
+    B.box(2.1, 0.06, 1.2, x, 0.44, z, 0x5c4330);
+    for (let k = 0; k < 3; k++) {
+      const px = x - 0.65 + k * 0.65;
+      if (i % 2 === 0) {
+        B.ball(0.3, px, 0.7, z, 0x4f9d4a);
+        B.ball(0.07, px + 0.15, 0.78, z + 0.2, 0xe2483c);
+        B.ball(0.07, px - 0.12, 0.62, z + 0.22, 0xe2483c);
+        B.cyl(0.2, 0.14, 0.8, 6, px, 0.85, z, 0x9ca3af);
+      } else {
+        B.ball(0.26, px, 0.58, z, pick([0x8fce6a, 0x6fb35a]), { sy: 0.6 });
+      }
+    }
+  });
+  for (let x = -11.5; x <= -5.5; x += 1.0) {
+    B.cyl(0.03, 0.03, 2.2, 5, x, 1.1, -27.5, 0x4d7c3a);
+    B.cyl(0.26, 0.26, 0.06, 12, x, 2.22, -27.4, 0xf4c430, { rx: 1.2 });
+    B.ball(0.13, x, 2.24, -27.33, 0x6b3e1f, { sz: 0.5 });
+  }
+  // garden bits: a gnome, a wheelbarrow, a watering can, a birdbath
+  B.cone(0.14, 0.42, 8, -5.6, 0.62, -20.6, 0xd9363e);
+  B.cyl(0.13, 0.17, 0.34, 8, -5.6, 0.2, -20.6, 0x2f6fb0);
+  B.ball(0.11, -5.6, 0.42, -20.5, 0xf6c596);
+  B.cone(0.12, 0.2, 8, -5.6, 0.3, -20.45, 0xf2f2ee);
+  B.box(1.0, 0.35, 0.7, -5.4, 0.55, -26, 0x3f7f6a, { rz: 0.1 });
+  B.cyl(0.18, 0.18, 0.08, 10, -4.9, 0.18, -26, 0x1f2937, { rz: Math.PI / 2 });
+  B.box(1.2, 0.05, 0.05, -6.0, 0.45, -25.75, 0x6b4a2f, { rz: 0.25 });
+  B.box(1.2, 0.05, 0.05, -6.0, 0.45, -26.25, 0x6b4a2f, { rz: 0.25 });
+  B.cyl(0.14, 0.16, 0.3, 10, -8.6, 0.15, -20.8, 0x6aa3c8);
+  B.cyl(0.03, 0.03, 0.4, 5, -8.4, 0.28, -20.8, 0x6aa3c8, { rz: -0.9 });
+  B.cyl(0.12, 0.18, 0.9, 10, 10.6, 0.45, -12.5, 0xcfc6b6);
+  B.cyl(0.55, 0.3, 0.16, 14, 10.6, 0.95, -12.5, 0xcfc6b6);
+  B.cyl(0.46, 0.46, 0.02, 14, 10.6, 1.03, -12.5, 0x7fb7d4);
+
+  // wooden fences: back and both sides, boards with a top rail, flowers along their feet
   const fence = (x1, z1, x2, z2) => {
     const len = Math.hypot(x2 - x1, z2 - z1);
     const n = Math.round(len / 0.5);
     const ang = Math.atan2(z2 - z1, x2 - x1);
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n;
-      const b = add(new THREE.BoxGeometry(0.46, 2.0, 0.08), i % 2 ? fenceMat : fenceDark, x1 + (x2 - x1) * t, 1.0, z1 + (z2 - z1) * t);
-      b.rotation.y = -ang;
+      B.box(0.46, 2.0, 0.08, x1 + (x2 - x1) * t, 1.0, z1 + (z2 - z1) * t, i % 2 ? 0xb98b5e : 0xa77a4f, { ry: -ang });
     }
-    const rail = add(new THREE.BoxGeometry(len, 0.12, 0.14), fenceDark, (x1 + x2) / 2, 2.0, (z1 + z2) / 2);
-    rail.rotation.y = -ang;
+    B.box(len, 0.12, 0.14, (x1 + x2) / 2, 2.0, (z1 + z2) / 2, 0x8c6340, { ry: -ang });
+    B.box(len, 0.1, 0.1, (x1 + x2) / 2, 0.5, (z1 + z2) / 2, 0x8c6340, { ry: -ang });
   };
   fence(-13, -34, 13, -34);
   fence(-13, -34, -13, 8);
   fence(13, -34, 13, 8);
-  // neighbours' roofs peeking over the fences
-  const roofMat = M(0x5b6169);
+  for (let z = -8; z >= -33; z -= 0.9) {
+    if (z > -16 && z < -10) continue; // the bench sits here
+    B.ball(0.32, 12.4, 0.28, z, 0x4f8f46);
+    if (rnd() < 0.7) B.ball(0.1, 12.2, 0.55, z + (rnd() - 0.5) * 0.4, pick([0xf472b6, 0xfde047, 0xffffff, 0xa78bfa, 0xfb923c]));
+  }
+  // party bunting along both side fences
+  const flags = [0xf472b6, 0xfacc15, 0x38bdf8, 0xf87171, 0xa78bfa, 0x34d399];
+  [-12.85, 12.85].forEach((x) => {
+    for (let z = 6, i = 0; z > -33; z -= 0.75, i++) B.cone(0.2, 0.42, 3, x, 1.75, z, flags[i % flags.length], { rx: Math.PI, sx: 0.25 });
+  });
+  // neighbours' houses peeking over the fences, with warm windows
   [[-9, -44, 7], [6, -46, 8], [21, -30, 7], [-21, -22, 7]].forEach(([x, z, r]) => {
-    const roof = add(new THREE.ConeGeometry(r, 3.2, 4), roofMat, x, 3.2, z);
-    roof.rotation.y = Math.PI / 4;
-    add(new THREE.BoxGeometry(r * 1.3, 2.4, r * 1.3), M(0xe2d6c0), x, 1.2, z);
+    B.cone(r, 3.2, 4, x, 4.0, z, 0x4b4f58, { ry: Math.PI / 4 });
+    B.box(r * 1.3, 2.8, r * 1.3, x, 1.4, z, 0xd9ccb6);
+    const fx = x > 12 ? x - r * 0.66 : x < -12 ? x + r * 0.66 : x;
+    const fz = Math.abs(x) > 12 ? z : z + r * 0.66;
+    [-1.5, 1.5].forEach((d) => B.box(Math.abs(x) > 12 ? 0.05 : 1.0, 0.8, Math.abs(x) > 12 ? 1.0 : 0.05, Math.abs(x) > 12 ? fx : fx + d, 2.1, Math.abs(x) > 12 ? fz + d : fz, 0xffd58a, { emissive: 0xffb54d, ei: 1 }));
   });
 
-  // the shed in the back corner
-  const shed = new THREE.Group();
-  shed.position.set(9, 0, -28);
-  group.add(shed);
-  add(new THREE.BoxGeometry(4.2, 2.6, 3.6), M(0xa9bfd0), 0, 1.3, 0, shed);
-  add(new THREE.BoxGeometry(1.2, 1.9, 0.08), M(0xf4f0e8), -0.6, 0.95, 1.82, shed);
-  const shedRoof = add(new THREE.ConeGeometry(3.3, 1.3, 4), M(0x4c5259), 0, 3.25, 0, shed);
-  shedRoof.rotation.y = Math.PI / 4;
-  shedRoof.scale.set(1.0, 1, 0.85);
+  // the shed in the back corner, light on inside
+  B.box(4.2, 2.6, 3.6, 9, 1.3, -28, 0xa9bfd0);
+  B.box(1.2, 1.9, 0.08, 8.4, 0.95, -26.18, 0xf4f0e8);
+  B.box(0.9, 0.7, 0.06, 10, 1.6, -26.17, 0xffd58a, { emissive: 0xffb54d, ei: 1 });
+  B.cone(3.3, 1.3, 4, 9, 3.25, -28, 0x4c5259, { ry: Math.PI / 4, sz: 0.85 });
 
-  // trees: two big ones at the back fence, the palm by the house, a hedge on the side fence
+  // hedge along the left fence, two big trees at the back, the palm by the house
+  for (let z = -32; z <= -10; z += 1.6) B.ball(0.95, -12.2, 0.8, z, 0x3d7d42, { sx: 0.8 });
+  const fairy = [];
   [[-6, -37, 2.6], [3, -39, 3.1]].forEach(([x, z, sz]) => {
     const t = makeFluffyTree(sz, 0x3f8a4b);
     t.position.set(x, 0, z);
     group.add(t);
+    for (let i = 0; i < 26; i++) fairy.push([x + (rnd() - 0.5) * sz * 2.2, sz * 1.6 + rnd() * sz * 1.4, z + sz * 0.6 + rnd() * 0.6]);
   });
   const palm = makePalm(6.5);
   palm.position.set(11, 0, -3);
   group.add(palm);
-  for (let z = -32; z <= -10; z += 1.6) add(new THREE.SphereGeometry(0.95, 8, 6), M(0x3d7d42), -12.2, 0.8, z).scale.set(0.8, 1, 1);
 
-  // party: string lights zig-zagging between posts over the dance floor
-  const postMat = M(0x6b4a2f);
-  for (let z = 4; z >= -28; z -= 8) {
-    [-7.2, 7.2].forEach((x) => add(new THREE.CylinderGeometry(0.08, 0.1, 5.2, 8), postMat, x, 2.6, z));
+  // patio set by the palm: round table, umbrella, chairs
+  B.cyl(0.75, 0.75, 0.06, 18, 8.6, 0.95, -6.5, 0xf4f0e8);
+  B.cyl(0.05, 0.05, 0.95, 6, 8.6, 0.48, -6.5, 0x374151);
+  B.cyl(0.05, 0.05, 2.6, 6, 8.6, 1.3, -6.5, 0x374151);
+  B.cone(1.7, 0.6, 8, 8.6, 2.6, -6.5, 0xd9363e);
+  B.cone(1.72, 0.58, 8, 8.6, 2.59, -6.5, 0xf4f0e8, { ry: Math.PI / 8 });
+  [[7.5, -6.5], [9.7, -6.5], [8.6, -5.4], [8.6, -7.6]].forEach(([x, z]) => {
+    B.box(0.55, 0.06, 0.55, x, 0.5, z, 0x2f6fb0);
+    B.box(0.55, 0.55, 0.06, x + (x - 8.6) * 0.5, 0.78, z + (z + 6.5) * 0.5, 0x2f6fb0, { ry: Math.atan2(x - 8.6, z + 6.5) });
+    [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]].forEach(([dx, dz]) => B.box(0.04, 0.5, 0.04, x + dx, 0.25, z + dz, 0x1e3a8a));
+  });
+  B.cyl(0.05, 0.05, 0.22, 8, 8.4, 1.09, -6.3, 0xfb923c);
+  B.cyl(0.05, 0.05, 0.22, 8, 8.9, 1.09, -6.7, 0xf472b6);
+
+  // the grill by the snack table, coals glowing
+  B.ball(0.5, -8.2, 1.05, -12, 0x1f2937, { sy: 0.7 });
+  B.cyl(0.47, 0.47, 0.05, 14, -8.2, 1.1, -12, 0xff7a2f, { emissive: 0xff5a1f, ei: 1.2 });
+  [[-0.3, -0.25], [0.3, -0.25], [0, 0.35]].forEach(([dx, dz]) => B.cyl(0.03, 0.03, 0.8, 5, -8.2 + dx, 0.4, -12 + dz, 0x111827));
+  B.box(0.5, 0.04, 0.2, -8.2, 1.14, -11.85, 0x9ca3af);
+  // picnic blanket with a basket
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) B.box(0.55, 0.02, 0.55, -9.3 + i * 0.55, 0.01, -2.4 + k * 0.55, (i + k) % 2 ? 0xf4f0e8 : 0xd9363e);
+  B.box(0.6, 0.38, 0.42, -8.6, 0.2, -1.7, 0xb07a3e);
+  B.box(0.05, 0.3, 0.42, -8.6, 0.5, -1.7, 0x8a5a2b, { rz: 0 });
+  // gift table
+  B.box(2.0, 0.85, 1.0, -9.5, 0.42, -8.4, 0xf4f0e8);
+  [[-0.6, 0x60a5fa, 0.45], [0, 0xf472b6, 0.6], [0.55, 0xfacc15, 0.4]].forEach(([dx, c, h]) => {
+    B.box(0.45, h, 0.45, -9.5 + dx, 0.85 + h / 2, -8.4, c);
+    B.box(0.47, 0.06, 0.08, -9.5 + dx, 0.85 + h, -8.4, 0xffffff);
+  });
+  // snack table with a cake and drinks, a cooler, the speakers
+  B.box(3.2, 0.9, 1.3, -9.5, 0.45, -5, 0xfdf6ee);
+  B.cyl(0.4, 0.4, 0.35, 16, -10.2, 1.08, -5, 0xfbcfe8);
+  B.cyl(0.28, 0.28, 0.25, 16, -10.2, 1.38, -5, 0xfdf6ee);
+  [0.2, 0.55, 0.9, 1.25].forEach((dx, i) => B.cyl(0.09, 0.08, 0.3, 10, -9.5 + dx, 1.05, -4.85, [0xfb923c, 0xf472b6, 0x60a5fa, 0xfacc15][i]));
+  B.box(1.0, 0.7, 0.7, 9.2, 0.35, -9.6, 0x2563eb);
+  B.box(1.04, 0.14, 0.74, 9.2, 0.75, -9.6, 0xf4f0e8);
+  [-8.6, 8.6].forEach((x) => {
+    B.box(1.2, 2.2, 1.0, x, 1.1, -30, 0x1f2937);
+    [0.6, 1.5].forEach((y) => B.cyl(0.34, 0.34, 0.06, 18, x, y, -29.48, 0x4b5563, { rx: Math.PI / 2 }));
+  });
+  // a wooden bench by the right fence
+  B.box(2.4, 0.08, 0.6, 11.9, 0.55, -13, 0x8c6340, { ry: Math.PI / 2 });
+  B.box(2.4, 0.5, 0.08, 12.25, 0.85, -13, 0x8c6340, { ry: Math.PI / 2 });
+  [-1, 1].forEach((d) => B.box(0.5, 0.55, 0.08, 11.9, 0.27, -13 + d * 1.0, 0x6b4a2f, { ry: Math.PI / 2 }));
+
+  // fire pit with two Adirondack chairs
+  const FP = [8.2, -17.5];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    B.box(0.42, 0.34, 0.3, FP[0] + Math.cos(a) * 0.8, 0.17, FP[1] + Math.sin(a) * 0.8, i % 2 ? 0x8b8f96 : 0x9fa3a9, { ry: -a });
   }
+  B.cyl(0.62, 0.62, 0.05, 14, FP[0], 0.1, FP[1], 0x3b2a22);
+  [0, 1.1, 2.2].forEach((a) => B.cyl(0.08, 0.08, 0.9, 6, FP[0], 0.2, FP[1], 0x6b4423, { rz: Math.PI / 2, ry: a }));
+  [[FP[0] - 1.7, FP[1] + 0.6, 1.9], [FP[0] + 0.2, FP[1] + 1.8, 3.0]].forEach(([x, z, ry]) => {
+    B.box(0.75, 0.08, 0.7, x, 0.42, z, 0xe8dcc6, { ry, rx: -0.1 });
+    B.box(0.75, 0.85, 0.08, x - Math.sin(ry) * 0.38, 0.8, z - Math.cos(ry) * 0.38, 0xe8dcc6, { ry, rx: 0.25 });
+    [-1, 1].forEach((sd) => B.box(0.08, 0.06, 0.8, x + Math.cos(ry) * sd * 0.42, 0.62, z - Math.sin(ry) * sd * 0.42, 0xe8dcc6, { ry }));
+  });
+
+  // string lights zig-zagging between posts over the dance floor
+  for (let z = 4; z >= -28; z -= 8) [-7.2, 7.2].forEach((x) => B.cyl(0.08, 0.1, 5.2, 8, x, 2.6, z, 0x6b4a2f));
   for (let z = 4; z > -28; z -= 8) {
     group.add(makeStringLights([-7.2, 5.1, z], [7.2, 5.1, z - 8], 18, 0.8));
     group.add(makeStringLights([7.2, 5.1, z], [-7.2, 5.1, z - 8], 18, 0.8));
@@ -1788,76 +1877,298 @@ function buildBackyardParty(scene) {
   const balloonCols = [0xf472b6, 0xfacc15, 0x38bdf8, 0xf87171, 0xa78bfa, 0xfdf6ee];
   for (let x = -11, i = 0; x <= 11; x += 2.75, i++) {
     for (let k = 0; k < 3; k++) {
-      const bx = x + (k - 1) * 0.35, by = 2.9 + (k % 2) * 0.35, bz = -33.7;
-      const balloon = add(new THREE.SphereGeometry(0.32, 12, 10), M(balloonCols[(i * 3 + k) % balloonCols.length], { roughness: 0.3 }), bx, by, bz);
-      balloon.scale.set(1, 1.18, 1);
-      add(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 3), M(0xffffff), (bx + x) / 2, 2.3, bz);
+      const bx = x + (k - 1) * 0.35;
+      B.ball(0.32, bx, 2.9 + (k % 2) * 0.35, -33.7, balloonCols[(i * 3 + k) % balloonCols.length], { sy: 1.18 });
+      B.cyl(0.008, 0.008, 0.9, 3, (bx + x) / 2, 2.3, -33.7, 0xffffff);
     }
   }
-  // snack table with a cake and drinks, a cooler, and speakers either side
-  const table = new THREE.Group();
-  table.position.set(-9.5, 0, -6);
-  group.add(table);
-  add(new THREE.BoxGeometry(3.2, 0.9, 1.3), M(0xfdf6ee), 0, 0.45, 0, table);
-  add(new THREE.CylinderGeometry(0.4, 0.4, 0.35, 16), M(0xfbcfe8), -0.7, 1.08, 0, table);
-  add(new THREE.CylinderGeometry(0.28, 0.28, 0.25, 16), M(0xfdf6ee), -0.7, 1.38, 0, table);
-  [0.2, 0.55, 0.9, 1.25].forEach((x, i) => add(new THREE.CylinderGeometry(0.09, 0.08, 0.3, 10), M([0xfb923c, 0xf472b6, 0x60a5fa, 0xfacc15][i], { roughness: 0.3 }), x, 1.05, 0.15, table));
-  add(new THREE.BoxGeometry(1.0, 0.7, 0.7), M(0x2563eb), 9.2, 0.35, -8);
-  add(new THREE.BoxGeometry(1.04, 0.14, 0.74), M(0xf4f0e8), 9.2, 0.75, -8);
-  [-8.6, 8.6].forEach((x) => {
-    const sp = new THREE.Group();
-    sp.position.set(x, 0, -30);
-    group.add(sp);
-    add(new THREE.BoxGeometry(1.2, 2.2, 1.0), M(0x1f2937), 0, 1.1, 0, sp);
-    [0.6, 1.5].forEach((y) => {
-      const cone = add(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 18), M(0x4b5563), 0, y, 0.52, sp);
-      cone.rotation.x = Math.PI / 2;
-    });
+  B.build(group, { cast: true });
+
+  // glowing things (not batched so they can flicker): fairy lights in the trees,
+  // paper lanterns on the light lines, the fire and its light
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe2a0 });
+  const fairyGeo = new THREE.SphereGeometry(0.07, 6, 5);
+  fairy.forEach(([x, y, z]) => {
+    const b = new THREE.Mesh(fairyGeo, glowMat);
+    b.position.set(x, y, z);
+    group.add(b);
   });
-  shadowize(group, true, true);
-  lawn.castShadow = false;
-  pad.castShadow = false;
-  dirt.castShadow = false;
-  return group;
+  const lanterns = [];
+  [[-7.2, -4], [7.2, -12], [-7.2, -20], [7.2, 4], [7.2, -28], [-7.2, -28]].forEach(([x, z], i) => {
+    const L = makeLantern(0.28);
+    L.position.set(x * 0.55, 4.25, z - 4);
+    L.children[0].material = new THREE.MeshStandardMaterial({ color: [0xe64a3b, 0xf59e0b, 0xf472b6][i % 3], emissive: [0xc92a1e, 0xd97706, 0xdb2777][i % 3], emissiveIntensity: 0.9 });
+    group.add(L);
+    lanterns.push(L);
+  });
+  const flames = [];
+  [[0, 0.75, 0xffb43c], [0.15, 0.55, 0xff7a1f], [-0.17, 0.5, 0xff8a2a], [0.02, 0.4, 0xffe08a]].forEach(([dx, h, c], i) => {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.22 - i * 0.03, h, 8), new THREE.MeshBasicMaterial({ color: c }));
+    f.position.set(FP[0] + dx, 0.25 + h / 2, FP[1] + (i % 2 ? 0.1 : -0.08));
+    f.userData.h = h;
+    f.userData.noOutline = true;
+    group.add(f);
+    flames.push(f);
+  });
+  const fireLight = new THREE.PointLight(0xff8a3c, 6, 9, 1.6);
+  fireLight.position.set(FP[0], 1.3, FP[1]);
+  group.add(fireLight);
+  // a moon and a few early stars
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(5, 18, 12), new THREE.MeshBasicMaterial({ color: 0xfff4d6, fog: false }));
+  moon.position.set(-34, 66, -150);
+  scene.add(moon);
+  const starPos = [];
+  for (let i = 0; i < 90; i++) {
+    const a = rnd() * Math.PI * 2;
+    const el = 0.45 + rnd() * 0.5;
+    starPos.push(Math.cos(a) * Math.cos(el) * 180, Math.sin(el) * 180, -Math.abs(Math.sin(a)) * Math.cos(el) * 180);
+  }
+  const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3)), new THREE.PointsMaterial({ color: 0xfff6e0, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.8 }));
+  scene.add(stars);
+
+  shadowize(palm, true, true);
+  group.children.forEach((c) => { if (c.isGroup && c !== palm && c.children.some((m) => m.isMesh && !m.material.isMeshBasicMaterial)) shadowize(c, true, true); });
+  return {
+    update(t) {
+      flames.forEach((f, i) => {
+        const k = 0.8 + 0.25 * Math.sin(t * (9 + i * 2.3) + i) + 0.1 * Math.sin(t * 23 + i * 3);
+        f.scale.set(1, k, 1);
+        f.position.y = 0.25 + (f.userData.h * k) / 2;
+      });
+      fireLight.intensity = 5.2 + Math.sin(t * 11) * 0.9 + Math.sin(t * 27) * 0.5;
+      lanterns.forEach((L, i) => { L.rotation.z = Math.sin(t * 1.3 + i * 1.7) * 0.08; });
+      glowMat.color.setHSL(0.11, 1, 0.78 + Math.sin(t * 2.2) * 0.06);
+    }
+  };
 }
 
-// A squirrel party guest (the garden game's squirrel) in a party hat, some with sunglasses
-// or a bow tie.
-// Coats so the crowd doesn't all look the same (owner: "some of them should be gray and black")
+// Squirrel party guests (owner, Dec 21: "less squirrels. But have them wear clothes. Have
+// many types so they're varied. They get happier and dance more the better we do"). Built
+// on the garden game's squirrel (`makeSquirrel`) in a mix of coats, each in a different
+// outfit, with little arms (`arms`) and a face that goes flat → smile → big open grin with
+// happy ^ ^ eyes (`setMood`).
 const SQUIRREL_COATS = [
   { w: 0.38, fur: 0x9a5b2c, belly: 0xe6c8a2 }, // red-brown (the garden game's)
   { w: 0.3, fur: 0x8e9196, belly: 0xf1efe8 }, // eastern gray
   { w: 0.17, fur: 0x2e2a28, belly: 0x5a504a }, // black
   { w: 0.15, fur: 0xc4762f, belly: 0xf3d6ad } // ginger fox squirrel
 ];
-function makePartySquirrel(rnd) {
+const SQUIRREL_OUTFITS = ['suit', 'dress', 'hawaiian', 'overalls', 'aodai', 'hoodie', 'tutu', 'sweater', 'tee', 'sailor', 'stripes', 'tux'];
+function makePartySquirrel(rnd, index = 0) {
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
   let r = rnd();
   const coat = SQUIRREL_COATS.find((c) => (r -= c.w) < 0) || SQUIRREL_COATS[0];
   const sq = makeSquirrel(coat);
-  const hatCols = [0xf472b6, 0xfacc15, 0x38bdf8, 0xa78bfa, 0xf87171, 0x34d399];
-  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.34, 12), new THREE.MeshStandardMaterial({ color: hatCols[Math.floor(rnd() * hatCols.length)], roughness: 0.5 }));
-  hat.position.set(0.02, 0.98, 0.28);
-  hat.rotation.z = -0.15;
-  sq.add(hat);
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0xfdf6ee }));
-  pom.position.set(-0.005, 1.15, 0.28);
-  sq.add(pom);
-  if (rnd() < 0.3) {
-    const shades = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.03), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.2 }));
-    shades.position.set(0, 0.67, 0.5);
-    sq.add(shades);
-  } else if (rnd() < 0.4) {
-    const bow = new THREE.Group();
-    bow.position.set(0, 0.47, 0.42);
-    const bowMat = new THREE.MeshStandardMaterial({ color: [0xdc2626, 0x1e3a8a, 0xfacc15][Math.floor(rnd() * 3)] });
-    [-0.06, 0.06].forEach((x) => {
-      const w = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 4), bowMat);
+  const M = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.7 }, extra || {}));
+  const add = (geo, mat, x, y, z, parent = sq) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  };
+  // a top that wraps the body (the open bottom hides under the body)
+  const shell = (color, len = 0.78) => {
+    const m = add(new THREE.SphereGeometry(0.3, 16, 12, 0, Math.PI * 2, 0, Math.PI * len), M(color), 0, 0.37, 0);
+    m.scale.set(0.97, 1.06, 1.37);
+    return m;
+  };
+  const front = (geo, color, y, z = 0.405, rx = -0.25) => {
+    const m = add(geo, M(color), 0, y, z);
+    m.rotation.x = rx;
+    return m;
+  };
+  const ring = (r0, color, y, tube = 0.03) => {
+    const m = add(new THREE.TorusGeometry(r0, tube, 6, 18), M(color), 0, y, 0.02);
+    m.rotation.x = Math.PI / 2;
+    m.scale.set(1, 1.3, 1);
+    return m;
+  };
+  const skirt = (color, rTop, rBot, h, y) => {
+    const m = add(new THREE.CylinderGeometry(rTop, rBot, h, 18, 1, true), M(color, { side: THREE.DoubleSide }), 0, y, 0);
+    m.scale.set(1, 1, 1.25);
+    return m;
+  };
+  const bowTie = (color, y = 0.53, z = 0.36) => {
+    const g = new THREE.Group();
+    g.position.set(0, y, z);
+    const mat = M(color);
+    [-0.055, 0.055].forEach((x) => {
+      const w = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.09, 4), mat);
       w.position.x = x;
       w.rotation.z = (x < 0 ? -1 : 1) * Math.PI / 2;
-      bow.add(w);
+      g.add(w);
     });
-    sq.add(bow);
+    sq.add(g);
+  };
+  const bright = [0xf472b6, 0xfacc15, 0x38bdf8, 0xa78bfa, 0xf87171, 0x34d399, 0xfb923c, 0x60a5fa];
+  const outfit = SQUIRREL_OUTFITS[index % SQUIRREL_OUTFITS.length];
+  let head = pick(['party', 'party', 'beanie', 'cap', 'crown', 'bow', 'none']);
+  let sleeve = null;
+  if (outfit === 'suit' || outfit === 'tux') {
+    const c = outfit === 'tux' ? 0x1c1c24 : pick([0x1e3a5f, 0x3f3f46, 0x7c5c3c, 0x14532d]);
+    shell(c);
+    front(new THREE.BoxGeometry(0.16, 0.2, 0.02), 0xfdfcf8, 0.46, 0.395);
+    if (outfit === 'tux') bowTie(0x111111, 0.55, 0.4);
+    else front(new THREE.BoxGeometry(0.045, 0.2, 0.02), pick([0x7f1d1d, 0xbe185d, 0xe0b354]), 0.44, 0.41);
+    sleeve = c;
+    head = outfit === 'tux' ? 'tophat' : 'fedora';
+  } else if (outfit === 'dress') {
+    const c = pick([0xf9a8d4, 0xfde68a, 0xa7f3d0, 0xc4b5fd, 0xfca5a5]);
+    shell(c, 0.6);
+    skirt(c, 0.28, 0.36, 0.3, 0.16);
+    ring(0.27, 0xffffff, 0.33, 0.02);
+    head = 'bow';
+  } else if (outfit === 'hawaiian') {
+    const c = pick([0x0e7490, 0xf97316, 0x2563eb, 0xdb2777]);
+    shell(c);
+    for (let i = 0; i < 14; i++) {
+      const a = rnd() * Math.PI * 2;
+      const el = 0.1 + rnd() * 1.0;
+      add(new THREE.SphereGeometry(0.035, 6, 5), M(pick([0xfef08a, 0xffffff, 0xfda4af])), Math.cos(a) * Math.sin(el) * 0.3, 0.37 + Math.cos(el) * 0.31, Math.sin(a) * Math.sin(el) * 0.4);
+    }
+    head = pick(['shades', 'straw']);
+  } else if (outfit === 'overalls') {
+    shell(pick([0xfde68a, 0xfecaca, 0xffffff]));
+    const denim = 0x3b5b92;
+    skirt(denim, 0.3, 0.33, 0.24, 0.14);
+    front(new THREE.BoxGeometry(0.22, 0.2, 0.03), denim, 0.38, 0.4, -0.1);
+    [-0.08, 0.08].forEach((x) => {
+      const s = add(new THREE.BoxGeometry(0.035, 0.3, 0.02), M(denim), x, 0.52, 0.3);
+      s.rotation.x = 0.7;
+    });
+    head = 'cap';
+  } else if (outfit === 'aodai') {
+    const c = pick([0xdc2626, 0xfacc15, 0x2563eb, 0xf9a8d4, 0xfcf3e6]);
+    shell(c, 0.9);
+    const p1 = add(new THREE.BoxGeometry(0.24, 0.34, 0.02), M(c), 0, 0.18, 0.42);
+    p1.rotation.x = 0.15;
+    const p2 = add(new THREE.BoxGeometry(0.24, 0.34, 0.02), M(c), 0, 0.18, -0.42);
+    p2.rotation.x = -0.15;
+    ring(0.13, 0xe0b354, 0.53, 0.02);
+    head = 'khan';
+  } else if (outfit === 'hoodie') {
+    const c = pick([0x6b7280, 0x16a34a, 0x7c3aed, 0xea580c]);
+    shell(c);
+    const hood = add(new THREE.TorusGeometry(0.17, 0.06, 8, 16, Math.PI), M(c), 0, 0.64, 0.18);
+    hood.rotation.set(0.2, 0, Math.PI * 0.0);
+    hood.rotation.x = -0.6;
+    front(new THREE.BoxGeometry(0.2, 0.09, 0.03), c, 0.3, 0.395, -0.05);
+    sleeve = c;
+    head = 'none';
+  } else if (outfit === 'tutu') {
+    shell(0xf9a8d4, 0.65);
+    const tutu = add(new THREE.CylinderGeometry(0.5, 0.52, 0.07, 22), M(0xfbcfe8), 0, 0.2, 0);
+    tutu.scale.set(1, 1, 1.15);
+    head = 'tiara';
+  } else if (outfit === 'sweater') {
+    const c = pick([0xb91c1c, 0x15803d, 0x92400e, 0x1d4ed8]);
+    shell(c);
+    ring(0.24, 0xfdf6ee, 0.25, 0.025);
+    const sc = pick([0xfacc15, 0xf472b6, 0x38bdf8]);
+    const scarf = add(new THREE.TorusGeometry(0.17, 0.055, 8, 18), M(sc), 0, 0.51, 0.25);
+    scarf.rotation.x = Math.PI / 2 - 0.25;
+    const tail = add(new THREE.BoxGeometry(0.08, 0.22, 0.04), M(sc), 0.1, 0.4, 0.41);
+    tail.rotation.set(-0.2, 0, 0.15);
+    sleeve = c;
+    head = 'beanie';
+  } else if (outfit === 'tee') {
+    const c = pick(bright);
+    shell(c);
+    const badge = front(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 14), pick([0xffffff, 0x111827, 0xfacc15]), 0.43, 0.395, Math.PI / 2 - 0.25);
+    badge.scale.set(1, 1, 1);
+    sleeve = c;
+  } else if (outfit === 'sailor') {
+    shell(0xf8fafc);
+    const col = add(new THREE.BoxGeometry(0.34, 0.03, 0.22), M(0x1e3a8a), 0, 0.6, 0.05);
+    col.rotation.x = -0.35;
+    bowTie(0xdc2626, 0.5, 0.39);
+    head = 'sailorcap';
+  } else if (outfit === 'stripes') {
+    const c = pick(bright);
+    shell(0xfdf6ee);
+    [0.24, 0.36, 0.48].forEach((y, i) => ring(0.28 - i * 0.03, c, y, 0.035));
   }
+  // headwear
+  const hatMat = M(pick(bright), { roughness: 0.5 });
+  if (head === 'party') {
+    const hat = add(new THREE.ConeGeometry(0.13, 0.34, 12), hatMat, 0.02, 0.98, 0.28);
+    hat.rotation.z = -0.15;
+    add(new THREE.SphereGeometry(0.05, 8, 6), M(0xfdf6ee), -0.005, 1.15, 0.28);
+  } else if (head === 'beanie') {
+    add(new THREE.SphereGeometry(0.19, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), hatMat, 0, 0.72, 0.3);
+    add(new THREE.SphereGeometry(0.05, 8, 6), M(0xfdf6ee), 0, 0.92, 0.3);
+  } else if (head === 'cap' || head === 'sailorcap') {
+    add(new THREE.SphereGeometry(0.17, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), head === 'sailorcap' ? M(0xffffff) : hatMat, 0, 0.76, 0.3);
+    if (head === 'cap') add(new THREE.BoxGeometry(0.2, 0.02, 0.14), hatMat, 0, 0.77, 0.47);
+  } else if (head === 'crown') {
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      add(new THREE.SphereGeometry(0.04, 6, 5), M(pick([0xf472b6, 0xffffff, 0xfde047, 0xa78bfa])), Math.cos(a) * 0.15, 0.8, 0.3 + Math.sin(a) * 0.15);
+    }
+  } else if (head === 'bow') {
+    const bm = M(pick([0xdc2626, 0xf472b6, 0xfacc15, 0x38bdf8]));
+    [-0.06, 0.06].forEach((x) => {
+      const w = add(new THREE.ConeGeometry(0.05, 0.11, 4), bm, 0.09 + x, 0.83, 0.33);
+      w.rotation.z = (x < 0 ? -1 : 1) * Math.PI / 2;
+    });
+  } else if (head === 'tophat' || head === 'fedora') {
+    const c = head === 'tophat' ? 0x111111 : pick([0x7c5c3c, 0x3f3f46, 0xd6c7a1]);
+    add(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 16), M(c), 0, 0.8, 0.3);
+    add(new THREE.CylinderGeometry(0.11, 0.12, head === 'tophat' ? 0.24 : 0.12, 14), M(c), 0, head === 'tophat' ? 0.92 : 0.86, 0.3);
+    add(new THREE.CylinderGeometry(0.122, 0.122, 0.03, 14), M(head === 'tophat' ? 0xb91c1c : 0x111111), 0, 0.84, 0.3);
+  } else if (head === 'straw') {
+    add(new THREE.CylinderGeometry(0.24, 0.24, 0.02, 16), M(0xe8c872), 0, 0.8, 0.3);
+    add(new THREE.CylinderGeometry(0.11, 0.12, 0.1, 14), M(0xe8c872), 0, 0.85, 0.3);
+  } else if (head === 'tiara') {
+    add(new THREE.TorusGeometry(0.1, 0.015, 6, 14, Math.PI), M(0xfde68a, { emissive: 0xb08a2a, emissiveIntensity: 0.4 }), 0, 0.78, 0.36);
+  } else if (head === 'khan') {
+    const k = add(new THREE.TorusGeometry(0.15, 0.05, 8, 18), M(0xe0b354), 0, 0.78, 0.3);
+    k.rotation.x = Math.PI / 2;
+  }
+  if (head === 'shades' || (head !== 'tiara' && rnd() < 0.15)) {
+    add(new THREE.BoxGeometry(0.26, 0.06, 0.03), M(0x111827, { roughness: 0.2 }), 0, 0.67, 0.5);
+  }
+  // little arms on shoulder pivots, so they can wave and dance
+  const armMat = M(sleeve || coat.fur);
+  const pawMat = M(coat.fur);
+  const arms = [-1, 1].map((sd) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(sd * 0.2, 0.5, 0.24);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.12, 4, 8), armMat);
+    arm.position.y = -0.09;
+    pivot.add(arm);
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), pawMat);
+    paw.position.y = -0.18;
+    pivot.add(paw);
+    pivot.userData.side = sd;
+    sq.add(pivot);
+    return pivot;
+  });
+  // face: flat mouth → smile → open grin, and happy ^ ^ eyes when it's going great
+  const mouthMat = new THREE.MeshBasicMaterial({ color: 0x2a1a14 });
+  const flatMouth = add(new THREE.BoxGeometry(0.07, 0.014, 0.01), mouthMat, 0, 0.58, 0.505);
+  const smile = add(new THREE.TorusGeometry(0.045, 0.012, 6, 12, Math.PI), mouthMat, 0, 0.6, 0.5);
+  smile.rotation.z = Math.PI;
+  const grin = add(new THREE.SphereGeometry(0.06, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M(0x5b1a1a), 0, 0.585, 0.475);
+  grin.scale.set(1, 0.9, 0.6);
+  grin.rotation.x = -0.35;
+  const happyEyes = [-0.08, 0.08].map((ex) => {
+    const e = add(new THREE.TorusGeometry(0.028, 0.01, 6, 10, Math.PI), mouthMat, ex, 0.65, 0.49);
+    return e;
+  });
+  [flatMouth, smile, grin, ...happyEyes].forEach((m) => { m.userData.cozyDone = true; m.userData.noOutline = true; });
+  let level = -1;
+  sq.userData.arms = arms;
+  sq.userData.setMood = (lv) => {
+    if (lv === level) return;
+    level = lv;
+    flatMouth.visible = lv === 0;
+    smile.visible = lv === 1;
+    grin.visible = lv === 2;
+    happyEyes.forEach((e) => { e.visible = lv === 2; });
+    (sq.userData.eyes || []).forEach((e) => { e.visible = lv !== 2; });
+  };
+  sq.userData.setMood(0);
   shadowize(sq, true, false);
   return sq;
 }
@@ -2124,13 +2435,32 @@ function runRhythm3D(stage, ctx) {
     return 'backyard'; // owner, Dec 21: a party in our backyard (was 'ballroom')
   })();
   const BACKYARD = DV === 'backyard';
+  let party = null;
   if (BACKYARD) {
-    buildBackyardParty(scene);
-    if (scene.fog) scene.fog.density = 0.016;
+    // dusk (owner, Dec 21): violet sky fading to a peach horizon, a low warm sun from the
+    // side casting long shadows, the string lights, lanterns and fire pit glowing
+    scene.userData.cozySky = { top: 0x2c2f66, low: 0xf0a07a, clouds: false };
+    scene.userData.cozyFog = 0xc49590;
+    scene.userData.keepLights = true;
+    party = buildBackyardParty(scene);
+    if (scene.fog) scene.fog.density = 0.017;
+    renderer.shadowMap.enabled = true; // phones too: the owner wants real shadows here
   } else buildDanceSetting(scene, DV);
 
-  scene.add(new THREE.HemisphereLight(0xffe2c4, 0x1a0c1c, 1.05));
-  const warmFill = new THREE.PointLight(0xffb86b, 5, 30, 1.4);
+  scene.add(BACKYARD ? new THREE.HemisphereLight(0xb4a8dc, 0x4a3530, 1.05) : new THREE.HemisphereLight(0xffe2c4, 0x1a0c1c, 1.05));
+  if (BACKYARD) {
+    const sun = new THREE.DirectionalLight(0xffa36b, 1.55);
+    sun.position.set(-26, 11, -30);
+    sun.target.position.set(0, 0, -10);
+    sun.castShadow = true;
+    const big = !isPortrait();
+    sun.shadow.mapSize.set(big ? 2048 : 1024, big ? 2048 : 1024);
+    Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 90 });
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.03;
+    scene.add(sun, sun.target);
+  }
+  const warmFill = new THREE.PointLight(0xffb86b, BACKYARD ? 7 : 5, 30, 1.4);
   warmFill.position.set(0, 4.5, 2.5);
   scene.add(warmFill);
   const stageLight = new THREE.PointLight(0xf5d27a, 3.6, 55);
@@ -2140,6 +2470,7 @@ function runRhythm3D(stage, ctx) {
   // Glossy dark emerald dance runway
   const runway = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.2, 40), runwayMaterial(DV));
   runway.position.set(0, -0.1, -13);
+  runway.receiveShadow = BACKYARD;
   scene.add(runway);
 
   // Golden side rails & glowing lane dividers
@@ -2192,18 +2523,17 @@ function runRhythm3D(stage, ctx) {
   const ties = [0x7f1d1d, 0xbe185d, 0xe0b354, 0x1e3a5f, 0x14532d];
   const crowd = [];
   if (BACKYARD) {
-    // squirrel guests dancing along both sides of the floor (owner, Dec 21)
-    for (let z = -1.0; z >= -27; z -= 1.9) {
-      [-1, 1].forEach((side, j) => {
-        const sq = makePartySquirrel(rnd);
-        const back = rnd() < 0.5;
-        sq.position.set(side * (4.2 + (back ? 1.0 : 0) + rnd() * 0.3), 0, z + j * 0.5 + (rnd() - 0.5) * 0.5);
-        sq.rotation.y = side < 0 ? 1.2 + (rnd() - 0.5) * 0.5 : -1.2 + (rnd() - 0.5) * 0.5;
-        sq.scale.setScalar(1.55 + rnd() * 0.25);
-        scene.add(sq);
-        crowd.push({ mesh: sq, phase: rnd() * Math.PI * 2, tail: sq.userData.tail, squirrel: true, baseRy: sq.rotation.y });
-      });
-    }
+    // a dozen squirrel guests along both sides of the floor, each in a different outfit
+    // (owner, Dec 21: "less squirrels. But have them wear clothes")
+    const spots = [[-1, -1.2], [1, -2.6], [-1, -5.6], [1, -7.4], [-1, -10.4], [1, -12.2], [-1, -15.4], [1, -17.4], [-1, -20.6], [1, -22.6], [-1, -25.8], [1, -27.4]];
+    spots.forEach(([side, z], i) => {
+      const sq = makePartySquirrel(rnd, i);
+      sq.position.set(side * (4.35 + rnd() * 0.5), 0, z);
+      sq.rotation.y = side < 0 ? 0.75 : -0.75; // facing the dance floor and the camera
+      sq.scale.setScalar(1.85 + rnd() * 0.2);
+      scene.add(sq);
+      crowd.push({ mesh: sq, phase: rnd() * Math.PI * 2, tail: sq.userData.tail, squirrel: true, baseRy: sq.rotation.y, spinAt: i % 4 });
+    });
   }
   for (let z = -1.5, i = 0; !BACKYARD && z >= -26; z -= 2.2, i++) {
     [-1, 1].forEach((side, j) => {
@@ -2320,6 +2650,19 @@ function runRhythm3D(stage, ctx) {
   let combo = 0;
   let maxCombo = 0;
   let hits = 0;
+  // the squirrels' mood follows how well you play (owner: "they get happier and dance
+  // more the better we do"): accuracy (recent hits vs misses) plus the combo
+  let acc = 0.45;
+  let vibe = 0.3;
+  let droop = 0;
+  let forceVibe = null;
+  if (new URLSearchParams(window.location.search).get('debug') === '1') {
+    window.__swing = { vibe: (v) => { forceVibe = v; }, state: () => ({ vibe, acc, combo }) };
+  }
+  const feel = (v) => {
+    acc = acc * 0.8 + v * 0.2;
+    if (v === 0) droop = 0.5;
+  };
   let beatCount = -1;
   let startTime = 0;
   let rafId = 0;
@@ -2396,6 +2739,7 @@ function runRhythm3D(stage, ctx) {
       maxCombo = Math.max(maxCombo, combo);
       const mult = combo >= 10 ? 3 : combo >= 5 ? 2 : 1;
       const isPerfect = bestDist <= 1.2;
+      feel(isPerfect ? 1 : 0.75);
       const pts = Math.round((isPerfect ? 60 : 35) * mult);
       score += pts;
       const at = new THREE.Vector3(LANE_X[lane], 0.5, HIT_Z);
@@ -2414,6 +2758,7 @@ function runRhythm3D(stage, ctx) {
       }
     } else {
       combo = 0;
+      feel(0);
       missRing(lane);
       shell.fx.sound.miss();
     }
@@ -2470,13 +2815,50 @@ function runRhythm3D(stage, ctx) {
     });
     // Guests bob and sway to the beat (more when your combo is hot)
     const groove = combo >= 5 ? 1.6 : 1;
+    if (BACKYARD) {
+      const target = forceVibe != null ? forceVibe : phase === 'playing' ? Math.min(1, 0.1 + 0.6 * acc + 0.3 * Math.min(1, combo / 12)) : 0.3;
+      vibe += (target - vibe) * Math.min(1, dt * 1.6);
+      droop = Math.max(0, droop - dt);
+      if (party) party.update(t);
+    }
+    const beatPos = now / BEAT_MS; // beats since page load; the groove follows the music
     crowd.forEach((c) => {
       if (c.squirrel) {
-        // squirrels hop on the beat, sway and wag their tails
-        c.mesh.position.y = Math.abs(Math.sin(t * 6.98 + c.phase)) * 0.22 * groove;
-        c.mesh.rotation.z = Math.sin(t * 3.49 + c.phase) * 0.1 * groove;
-        c.mesh.rotation.y = c.baseRy + Math.sin(t * 1.75 + c.phase) * 0.25;
-        if (c.tail) c.tail.rotation.z = Math.sin(t * 7 + c.phase) * 0.35 * groove;
+        // calm sway when it's going badly, hops and arm pumps when it's good, and at the
+        // top big jumps with both arms up and a spin now and then
+        const m = vibe;
+        const sq = c.mesh;
+        sq.userData.setMood(m > 0.72 ? 2 : m > 0.4 ? 1 : 0);
+        const b = beatPos + c.phase * 0.08;
+        const hop = Math.abs(Math.sin(b * Math.PI));
+        sq.position.y = hop * (0.03 + 0.42 * m * m) * (1 - droop);
+        sq.rotation.z = Math.sin(b * Math.PI * 0.5) * (0.05 + 0.12 * m);
+        sq.rotation.x = droop * 0.35;
+        let ry = c.baseRy + Math.sin(b * 0.5 + c.phase) * (0.1 + 0.2 * m);
+        if (m > 0.8) {
+          // every 8 beats, each on its own beat, a full spin
+          const k = (b + c.spinAt * 2) % 8;
+          if (k < 1) ry += k * Math.PI * 2;
+        }
+        sq.rotation.y = ry;
+        sq.scale.y = sq.scale.x * (1 - hop * 0.06 * m);
+        if (c.tail) c.tail.rotation.z = Math.sin(b * Math.PI + c.phase) * (0.12 + 0.4 * m);
+        (sq.userData.arms || []).forEach((arm, i) => {
+          const sd = arm.userData.side;
+          if (m > 0.72) {
+            // both arms up, waving
+            arm.rotation.x = -0.4;
+            arm.rotation.z = sd * (2.5 + Math.sin(b * Math.PI + i) * 0.35);
+          } else if (m > 0.4) {
+            // pumping one arm at a time on the beat
+            const up = (Math.floor(b) + i) % 2 === 0 ? hop : 0;
+            arm.rotation.x = -0.3 - up * 1.6;
+            arm.rotation.z = sd * (0.3 + up * 0.5);
+          } else {
+            arm.rotation.x = 0.15 + Math.sin(b * Math.PI * 0.5 + i) * 0.1;
+            arm.rotation.z = sd * 0.18;
+          }
+        });
         return;
       }
       c.mesh.position.y = Math.abs(Math.sin(t * 6.98 + c.phase)) * 0.12 * groove;
@@ -2540,6 +2922,7 @@ function runRhythm3D(stage, ctx) {
         if (!n.missed && n.mesh.position.z > HIT_Z + 2.6) {
           n.missed = true;
           combo = 0;
+          feel(0);
           missRing(n.lane);
         }
         if (n.mesh.position.z > 9) {

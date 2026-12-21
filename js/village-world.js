@@ -2,7 +2,7 @@
  * Little Lotus Village — the island: terrain, water, buildings and every model
  * (trees, rocks, crops, decor, bugs, tools). Pure building code, no game rules.
  */
-import { THREE, toonify } from './engine-3d.js?v=32';
+import { THREE, toonify } from './engine-3d.js?v=33';
 import { CROPS, BUGS } from './village-data.js?v=2';
 
 // ---------------------------------------------------------------- materials
