@@ -72,6 +72,11 @@
             en: ['Minh to the San Francisco Bay Area, Thy to Seattle', 'Minh to Seattle, Thy to the Bay Area', 'Both to New York', 'Minh to Texas, Thy to Boston'],
             vi: ['Minh đến vùng Vịnh San Francisco, Thy đến Seattle', 'Minh đến Seattle, Thy đến vùng Vịnh', 'Cả hai đến New York', 'Minh đến Texas, Thy đến Boston']
           }
+        },
+        {
+          id: 'languages',
+          q: { en: 'Combined, how many languages can Minh and Thy speak?', vi: 'Cộng lại, Minh và Thy nói được bao nhiêu thứ tiếng?' },
+          answers: { en: ['4', '2', '3', '6'], vi: ['4', '2', '3', '6'] }
         }
       ]
     },
@@ -158,6 +163,16 @@
           }
         },
         {
+          id: 'outdoors',
+          q: { en: 'What outdoor activity do Minh and Thy enjoy?', vi: 'Minh và Thy thích hoạt động ngoài trời nào?' },
+          answers: { en: ['Backpacking', 'Skating', 'Stargazing', 'Climbing'], vi: ['Đi phượt cắm trại', 'Trượt patin', 'Ngắm sao', 'Leo núi'] }
+        },
+        {
+          id: 'never-together',
+          q: { en: 'Which of these have they NEVER done together?', vi: 'Việc nào hai người CHƯA từng làm cùng nhau?' },
+          answers: { en: ['Paint', 'Play board games', 'Ski', 'Snorkel'], vi: ['Vẽ tranh', 'Chơi board game', 'Trượt tuyết', 'Lặn với ống thở'] }
+        },
+        {
           id: 'minh-hobby',
           q: {
             en: 'Besides their shared hobbies, what does Minh love to do on his own?',
@@ -182,9 +197,7 @@
             en: 'Before the proposal trip, who promised Minh the fall leaves would be perfect?',
             vi: 'Trước chuyến đi cầu hôn, ai đã hứa với Minh rằng lá mùa thu sẽ đẹp hoàn hảo?'
           },
-          answers: { en: ['AI', 'AI', 'AI', 'AI'], vi: ['AI', 'AI', 'AI', 'AI'] },
-          allCorrect: true,
-          fixed: true
+          answers: { en: ['Gemma Nye', 'Jean-Claude', 'Chad GPT', 'Marcus Muse'], vi: ['Gemma Nye', 'Jean-Claude', 'Chad GPT', 'Marcus Muse'] }
         },
         {
           id: 'proposal',
