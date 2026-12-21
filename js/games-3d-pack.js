@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, makeSquirrel, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=31';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, makeSquirrel, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=32';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -541,19 +541,70 @@ function buildAlleyBackdrop(scene, ROW_SIZE, ROAD_ROWS) {
   // Paving behind the start curb, up to the camera
   B.box(WALL_X * 2, 0.3, NEAR_Z - ROW_SIZE * 1.5, 0, -0.15, (NEAR_Z + ROW_SIZE * 1.5) / 2, 0xb9b1a2);
 
-  // The wedding gate (cổng hoa) at GEM Center's door: a flower arch over a red carpet
+  // The finish (owner, Dec 21: the old gate "looks like a wall"): GEM Center's doors stand
+  // open with warm light inside, a red carpet runs out to a freestanding flower arch at
+  // the front of the far curb, and the guest walks through the arch onto the carpet,
+  // where a relative in áo dài takes the tray (the 囍 banner, lanterns and the relative
+  // are added in runCrossing3D).
   {
-    const z = FAR_Z + 0.6;
-    B.box(4.4, 0.02, 1.4, 0, 0.02, FAR_Z + 0.7, 0xa3242a);
-    [-1.9, 1.9].forEach((x) => {
-      B.box(0.35, 3.6, 0.35, x, 1.8, z, 0xf7f1e6);
-      for (let y = 0.4; y < 3.6; y += 0.45) B.ball(0.26, x, y, z + 0.05, pick([0xf6c1cf, 0xffffff, 0xe0559a, 0xf9d7e0]));
+    const ARCH_Z = -8 * ROW_SIZE + ROW_SIZE / 2 - 0.25;
+    const FL = [0xf6c1cf, 0xffffff, 0xe0559a, 0xf9d7e0, 0xffe08a];
+    // red carpet from the door out through the arch, with gold edges
+    const cz = (FAR_Z + ARCH_Z + 0.6) / 2;
+    const cl = ARCH_Z + 0.6 - FAR_Z;
+    B.box(2.6, 0.03, cl, 0, 0.02, cz, 0xb3262d);
+    [-1.33, 1.33].forEach((x) => B.box(0.07, 0.035, cl, x, 0.025, cz, 0xe0b354));
+    // the doorway: a dark wood frame, warm light inside, two red lacquer doors swung open
+    B.box(3.6, 0.3, 0.3, 0, 3.05, FAR_Z + 0.1, 0x5a3a22);
+    [-1.7, 1.7].forEach((x) => B.box(0.22, 3.0, 0.3, x, 1.5, FAR_Z + 0.1, 0x5a3a22));
+    B.box(3.2, 2.9, 0.04, 0, 1.45, FAR_Z - 0.6, 0xffe2a8, { emissive: 0xffd08a, ei: 1.1 });
+    [-1, 1].forEach((sd) => B.box(0.06, 2.9, 0.75, sd * 1.6, 1.45, FAR_Z - 0.22, 0xffe9c2, { emissive: 0xffd08a, ei: 0.6 }));
+    B.box(3.2, 0.04, 0.75, 0, 0.01, FAR_Z - 0.22, 0xf3d9a4, { emissive: 0xffd08a, ei: 0.6 });
+    [-1, 1].forEach((sd) => {
+      // swung open past square, out toward the street
+      const w = 1.55;
+      const hx = sd * 1.58;
+      const dx = sd * -Math.cos(1.9);
+      const dz = Math.sin(1.9);
+      const ry = Math.atan2(-dz, dx);
+      const cx = hx + dx * w / 2;
+      const zz = FAR_Z + 0.25 + dz * w / 2;
+      B.box(w, 2.8, 0.09, cx, 1.42, zz, 0xa3242a, { ry });
+      B.box(w * 0.7, 0.08, 0.1, cx, 2.2, zz, 0xe0b354, { ry });
+      B.box(w * 0.7, 0.08, 0.1, cx, 0.7, zz, 0xe0b354, { ry });
+      B.ball(0.12, cx, 1.42, zz, 0xffd56b, { ry }); // a round gold door knocker
     });
-    for (let i = 0; i <= 14; i++) {
-      const a = Math.PI * (i / 14);
-      B.ball(0.3, Math.cos(a) * 1.9, 3.6 + Math.sin(a) * 0.9, z + 0.05, pick([0xf6c1cf, 0xffffff, 0xe0559a, 0xf9d7e0, 0x7fb06a]));
+    // potted kumquat trees either side of the door
+    [-2.5, 2.5].forEach((x) => {
+      B.cyl(0.38, 0.3, 0.55, 12, x, 0.28, FAR_Z + 0.6, 0x8a2a24);
+      B.ball(0.62, x, 1.2, FAR_Z + 0.6, 0x356f3a);
+      for (let i = 0; i < 9; i++) B.ball(0.08, x + (rnd() - 0.5) * 0.9, 0.9 + rnd() * 0.75, FAR_Z + 0.6 + 0.35 + rnd() * 0.25, 0xf59e0b);
+    });
+    // the flower arch: two leafy columns and a round top covered in flowers
+    const AX = 2.55;
+    const TOP = 3.3;
+    [-AX, AX].forEach((x) => {
+      B.box(0.22, TOP, 0.22, x, TOP / 2, ARCH_Z, 0xf7f1e6);
+      B.box(0.6, 0.18, 0.6, x, 0.09, ARCH_Z, 0xd9cdb8);
+      for (let y = 0.35; y < TOP; y += 0.3) {
+        B.ball(0.26, x + (rnd() - 0.5) * 0.12, y, ARCH_Z + (rnd() - 0.5) * 0.12, 0x5e9a52);
+        B.ball(0.17, x + (rnd() - 0.5) * 0.3, y + 0.1, ARCH_Z + 0.2, pick(FL));
+        B.ball(0.15, x + (rnd() - 0.5) * 0.3, y, ARCH_Z - 0.2, pick(FL));
+      }
+    });
+    for (let i = 0; i <= 22; i++) {
+      const a = Math.PI * (i / 22);
+      const x = Math.cos(a) * AX;
+      const y = TOP + Math.sin(a) * 1.05;
+      B.ball(0.3, x, y, ARCH_Z, 0x5e9a52);
+      B.ball(0.21, x + (rnd() - 0.5) * 0.2, y + (rnd() - 0.2) * 0.2, ARCH_Z + 0.22, pick(FL));
+      if (i % 2 === 0) B.ball(0.17, x, y + 0.12, ARCH_Z - 0.2, pick(FL));
     }
-    B.box(3.4, 2.8, 0.08, 0, 1.4, FAR_Z + 0.02, 0x3b2f2a, { emissive: 0xffd79a, ei: 0.7 });
+    // flower stands at the arch's feet
+    [-AX - 0.75, AX + 0.75].forEach((x) => {
+      B.cyl(0.07, 0.12, 1.0, 8, x, 0.5, ARCH_Z, 0xe0b354);
+      for (let i = 0; i < 7; i++) B.ball(0.18, x + (rnd() - 0.5) * 0.45, 1.1 + rnd() * 0.35, ARCH_Z + (rnd() - 0.5) * 0.4, pick(FL));
+    });
   }
 
   // Motorbikes parked along the walls and the middle strip (never in a lane)
@@ -1097,6 +1148,78 @@ function runCrossStreet3D(stage, ctx) {
   // Old Saigon apartment blocks on three sides, wires, parked bikes, the flower gate
   const district = buildAlleyBackdrop(scene, ROW_SIZE, ROAD_ROWS);
 
+  // The finish: a red 囍 banner and two lanterns hang in the flower arch, and a relative
+  // in áo dài waits on the red carpet to receive the guest's mâm quả with a bow.
+  const ARCH_Z = -8 * ROW_SIZE + ROW_SIZE / 2 - 0.25;
+  const DOOR_Z = -8 * ROW_SIZE - ROW_SIZE / 2 - 0.05;
+  const HOME = new THREE.Vector3(0, 0, DOOR_Z + 0.75);
+  {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#b3141e';
+    g.beginPath();
+    g.moveTo(128, 6); g.lineTo(250, 128); g.lineTo(128, 250); g.lineTo(6, 128); g.closePath();
+    g.fill();
+    g.strokeStyle = '#f2c55c';
+    g.lineWidth = 8;
+    g.stroke();
+    g.fillStyle = '#f7cf61';
+    g.font = 'bold 150px "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "WenQuanYi Zen Hei", serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('囍', 128, 138);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
+    banner.position.set(0, 3.75, ARCH_Z + 0.05);
+    scene.add(banner);
+  }
+  const lanterns = [-1.55, 1.55].map((x) => {
+    const L = new THREE.Group();
+    const red = new THREE.MeshStandardMaterial({ color: 0xd0202a, emissive: 0xc0262d, emissiveIntensity: 0.45, roughness: 0.5 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xe0b354, roughness: 0.4, metalness: 0.3 });
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 4), gold);
+    cord.position.y = -0.25;
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), red);
+    body.scale.y = 0.82;
+    body.position.y = -0.78;
+    const capT = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 12), gold);
+    capT.position.y = -0.5;
+    const capB = capT.clone();
+    capB.position.y = -1.06;
+    const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.35, 8), red);
+    tassel.rotation.x = Math.PI;
+    tassel.position.y = -1.27;
+    L.add(cord, body, capT, capB, tassel);
+    L.position.set(x, 4.15, ARCH_Z);
+    scene.add(L);
+    return L;
+  });
+  const relative = makePerson({ who: 'guest', dress: true, outfit: 'aodai', hairStyle: 'bun', top: 0xb3262d, bottom: 0xf6efe0, accent: 0xe0b354 });
+  relative.rotation.order = 'YXZ';
+  relative.position.copy(HOME);
+  relative.scale.setScalar(1.05);
+  shadowize(relative, true, false);
+  scene.add(relative);
+  let relState = 'wait'; // wait → meet (takes the tray, bows) → inside (carries it in) → back
+  let relT = 0;
+  let relTray = null;
+  const relFrom = new THREE.Vector3();
+  const relTo = new THREE.Vector3();
+  function relArms(hold) {
+    (relative.userData.arms || []).forEach((arm) => {
+      arm.rotation.x = hold ? -1.42 : 0;
+      arm.rotation.z = hold ? arm.userData.side * 0.1 : 0;
+    });
+  }
+  function relGo(state, to) {
+    relState = state;
+    relT = 0;
+    relFrom.copy(relative.position);
+    relTo.copy(to);
+  }
+
 
   // The street: worn asphalt lanes and concrete curbs (the far curb is GEM Center's)
   for (let r = -1; r <= 8; r++) {
@@ -1176,6 +1299,7 @@ function runCrossStreet3D(stage, ctx) {
   holdTray();
   const spills = []; // dropped trays tumbling or lying on the road
   const MAX_SPILLS = 6;
+  guest.rotation.order = 'YXZ'; // so the bow at the finish tilts them forward
   guest.rotation.y = Math.PI; // walk away from the camera, toward GEM Center
   guest.scale.setScalar(1.05);
   shadowize(guest, true, false);
@@ -1235,7 +1359,8 @@ function runCrossStreet3D(stage, ctx) {
   let phase = 'ready';
   let row = 0;
   let col = 0;
-  let celebrateT = 0; // jumping for joy at GEM Center before walking back
+  const CELEBRATE_SEC = 1.15; // handing over the tray with a bow, then back to the curb
+  let celebrateT = 0;
   let zoomAcc = 0;
   let knockT = 0; // spinning after a bump, before reappearing at the curb
   let dizzyT = 0;
@@ -1271,9 +1396,19 @@ function runCrossStreet3D(stage, ctx) {
       shell.fx.sound.cheer();
       shell.fx.sound.chime(2);
       shell.fx.sound.pop();
-      const at = new THREE.Vector3(col * 1.8, 2.2, -row * ROW_SIZE - 0.6);
-      [0xf5d27a, 0xf472b6, 0x38bdf8, 0x4ade80, 0xffffff].forEach((c) => particles.burst(at, c, 12));
-      celebrateT = 0.75;
+      // confetti pops from the top of the flower arch
+      [-2.55, 0, 2.55].forEach((x) => {
+        const at = new THREE.Vector3(x, x === 0 ? 4.4 : 3.5, ARCH_Z);
+        [0xf5d27a, 0xf472b6, 0xef4444, 0x4ade80, 0xffffff].forEach((c) => particles.burst(at, c, 8));
+      });
+      // the relative hurries over on the carpet to receive the tray
+      if (relTray) {
+        relative.remove(relTray);
+        relTray = null;
+      }
+      relGo('meet', new THREE.Vector3(col * 1.8, 0, -8 * ROW_SIZE - 1.2));
+      relative.rotation.y = 0;
+      celebrateT = CELEBRATE_SEC;
     }
   }
 
@@ -1383,6 +1518,7 @@ function runCrossStreet3D(stage, ctx) {
   if (new URLSearchParams(window.location.search).get('debug') === '1') {
     window.__cross = {
       hit: (dir = 1) => { if (knockT <= 0) hitBy(dir); },
+      arrive: (c = 0) => { row = 7; col = c; stepMove(1, 0); },
       state: () => ({ difficulty, crossings, maxRowThisPass, visible: guest.visible, invuln, knockT, row, x: guest.position.x, y: guest.position.y, z: guest.position.z, spills: spills.length })
     };
   }
@@ -1450,14 +1586,62 @@ function runCrossStreet3D(stage, ctx) {
     }
     if (celebrateT > 0) {
       celebrateT -= dt;
-      guest.position.y = Math.abs(Math.sin(celebrateT * 12)) * 0.9;
-      guest.rotation.y = Math.sin(celebrateT * 20) * 0.4;
+      const t = CELEBRATE_SEC - celebrateT;
+      // hand the tray over once the relative is in front of the guest
+      if (tray && t > 0.28) {
+        guest.remove(tray);
+        relTray = tray;
+        tray = null;
+        relTray.position.set(0, 0.92, 0.6);
+        relTray.rotation.set(0, 0, 0);
+        relative.add(relTray);
+        relArms(true);
+        (guest.userData.arms || []).forEach((arm) => { arm.rotation.x = 0; arm.rotation.z = 0; });
+        shell.fx.sound.chime(3);
+      }
+      // then both bow, and the guest gives a happy little hop
+      const bow = t > 0.3 && t < 0.85 ? Math.sin(((t - 0.3) / 0.55) * Math.PI) * 0.42 : 0;
+      guest.rotation.x = bow;
+      relative.rotation.x = bow * 0.8;
+      guest.position.y = t > 0.85 ? Math.abs(Math.sin((t - 0.85) * 10.5)) * 0.6 : 0;
       if (celebrateT <= 0) {
         row = 0;
         maxRowThisPass = 0;
+        guest.rotation.x = 0;
         guest.rotation.y = Math.PI; // face GEM Center again
+        if (!tray) holdTray(); // a fresh tray for the next trip
       }
     }
+    // the relative: meet the guest, then carry the tray inside and come back out
+    relT += dt;
+    if (relState === 'meet') {
+      const k = Math.min(1, relT / 0.26);
+      relative.position.lerpVectors(relFrom, relTo, k * (2 - k));
+      if (relT > CELEBRATE_SEC) {
+        relative.rotation.x = 0;
+        relative.rotation.y = Math.PI;
+        relGo('inside', new THREE.Vector3(0, 0, DOOR_Z - 0.5));
+      }
+    } else if (relState === 'inside' || relState === 'back') {
+      const k = Math.min(1, relT / 1.1);
+      relative.position.lerpVectors(relFrom, relTo, k);
+      relative.position.y = Math.abs(Math.sin(relT * 9)) * 0.06;
+      if (k >= 1) {
+        if (relState === 'inside') {
+          if (relTray) {
+            relative.remove(relTray);
+            relTray = null;
+          }
+          relArms(false);
+          relative.rotation.y = 0;
+          relGo('back', HOME);
+        } else {
+          relState = 'wait';
+          relative.position.y = 0;
+        }
+      }
+    }
+    lanterns.forEach((L, i) => { L.rotation.z = Math.sin(performance.now() / 700 + i * 1.7) * 0.06; });
     dizzyStars.visible = dizzyT > 0;
     if (dizzyT > 0) {
       dizzyT -= dt;
@@ -1721,8 +1905,17 @@ function buildBackyardParty(scene) {
 
 // A squirrel party guest (the garden game's squirrel) in a party hat, some with sunglasses
 // or a bow tie.
+// Coats so the crowd doesn't all look the same (owner: "some of them should be gray and black")
+const SQUIRREL_COATS = [
+  { w: 0.38, fur: 0x9a5b2c, belly: 0xe6c8a2 }, // red-brown (the garden game's)
+  { w: 0.3, fur: 0x8e9196, belly: 0xf1efe8 }, // eastern gray
+  { w: 0.17, fur: 0x2e2a28, belly: 0x5a504a }, // black
+  { w: 0.15, fur: 0xc4762f, belly: 0xf3d6ad } // ginger fox squirrel
+];
 function makePartySquirrel(rnd) {
-  const sq = makeSquirrel();
+  let r = rnd();
+  const coat = SQUIRREL_COATS.find((c) => (r -= c.w) < 0) || SQUIRREL_COATS[0];
+  const sq = makeSquirrel(coat);
   const hatCols = [0xf472b6, 0xfacc15, 0x38bdf8, 0xa78bfa, 0xf87171, 0x34d399];
   const hat = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.34, 12), new THREE.MeshStandardMaterial({ color: hatCols[Math.floor(rnd() * hatCols.length)], roughness: 0.5 }));
   hat.position.set(0.02, 0.98, 0.28);
@@ -2236,16 +2429,16 @@ function runRhythm3D(stage, ctx) {
   function spawnBeat(idx, k) {
     const lane = BEAT_PATTERN[idx % BEAT_PATTERN.length];
     const ifAlive = (fn) => () => { if (alive && phase === 'playing') fn(); };
-    if (k < 0.25) {
-      if (idx % 2 === 0) spawnNote(lane);
-    } else {
-      spawnNote(lane);
-      // a gentle build (owner, Dec 21: "the end is a bit hard … I still want the players to
-      // succeed"): an extra off-beat note on every 4th beat from halfway, every other beat in
-      // the last fifth; no two-ring chords
-      const offEvery = k >= 0.8 ? 2 : 4;
-      if (k >= 0.5 && idx % offEvery === 1) setTimeout(ifAlive(() => spawnNote((lane + 2) % 3)), BEAT_MS / 2);
-    }
+    // Charted like a rhythm game (owner, Dec 21: keep the off-beat notes and the chords,
+    // but not "too many things going all the time"): 8-beat phrases that build through the
+    // round, each ending on a rest beat so there's room to breathe. n = a note, c = a
+    // two-ring chord, o = a note plus an off-beat note half a beat later, . = rest.
+    const phrase = Math.floor(idx / 8);
+    const chart = k < 0.25 ? 'n.n.n.n.' : k < 0.5 ? 'nnn.nnn.' : k < 0.8 || phrase % 2 === 1 ? 'cnnonnn.' : 'cnonnco.';
+    const step = chart[idx % 8];
+    if (step !== '.') spawnNote(lane);
+    if (step === 'c') spawnNote((lane + 1 + (phrase % 2)) % 3);
+    if (step === 'o') setTimeout(ifAlive(() => spawnNote((lane + 2) % 3)), BEAT_MS / 2);
 
     if (ctx.playTone) {
       ctx.playTone(MELODY[idx % MELODY.length] * 0.5, 0.09, 'triangle', 0.075, 0);
