@@ -4132,7 +4132,10 @@ export function runGardenBloom3D(stage, ctx) {
       g2.fillRect(0, 0, 128, 128);
       haloTex = new THREE.CanvasTexture(c);
     }
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    // drawn without a depth test so the round glow isn't sliced off by the planter's
+    // walls and soil (owner, Dec 21: "the glow looks like it's cut off")
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+    halo.renderOrder = 2;
     halo.position.set(0, 0.9, 0);
     halo.visible = false;
     b.group.add(halo);
@@ -4366,7 +4369,7 @@ export function runGardenBloom3D(stage, ctx) {
             const halo = ripeHalo(b);
             halo.visible = true;
             const pulse = 0.5 + 0.5 * Math.sin(pl.ripeTimer * 5);
-            halo.material.opacity = 0.35 + pulse * 0.35;
+            halo.material.opacity = 0.28 + pulse * 0.3;
             halo.scale.setScalar((TALL ? 2.3 : 2.0) * (0.92 + pulse * 0.14));
             pl.sparkleT = (pl.sparkleT || 0) - dt;
             if (pl.sparkleT <= 0) {
