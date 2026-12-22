@@ -157,6 +157,12 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 - The navbar "Games" link appears automatically from Dec 26 (Vietnam time); preview with `index.html?showgames=1`.
 - Private admin page (not linked, noindex): `admin-cb5d9a.html` — hosting links, test play, room manager, high scores.
 
+## Wedding planner's page (`ngan/`)
+
+- `ngan/index.html` (minhthywedding.com/ngan, noindex, not linked anywhere) + `css/ngan.css` + `js/ngan.js`, for the planner on the night: a link to host.html, the first dance song (`assets/audio/first-dance.mp3`, the owner's own 0.90x trimmed cut of Mill House Stomp, 2:54) and the Spotify dance playlist. Vietnamese first, English next to it. Every link opens a new tab so the song keeps playing.
+- The owner turned down (Dec 22) extra links to the life story film and the practice room, and song cues by the playlist.
+- host.js saves its last non-TEST room in `localStorage.minhThyLastHostRoom`; for 12 hours the page's game link reopens that room, so closing the tab doesn't lose the scores.
+
 ## Little Lotus Village (Làng Sen Nhỏ) — the endless cozy game
 
 - Owner (Dec 17): "a game … similar to the minigames … but this one plays forever. A combination of Stardew Valley and Animal Crossing." Then (Dec 18): "more like a homey game where you work on your house and on your garden. There should be no NPC and you go into and out of the house seamlessly." Original characters, art and names; not a copy of either game.

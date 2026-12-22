@@ -239,6 +239,10 @@
     roomCode = forceNew ? Sync.generateRoomCode() : urlRoom || savedRoom || Sync.generateRoomCode();
     try {
       sessionStorage.setItem('minhThyHostRoom', roomCode);
+      // The planner's page (ngan/) uses this to reopen the same room after the tab is closed
+      if (!roomCode.startsWith('TEST')) {
+        localStorage.setItem('minhThyLastHostRoom', JSON.stringify({ code: roomCode, at: Date.now() }));
+      }
     } catch (_) {}
 
     // Keep the room code in the address bar so a refresh or bookmark reopens it
