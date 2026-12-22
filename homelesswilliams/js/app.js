@@ -125,16 +125,22 @@ class HomelessWilliamsApp {
   }
 
   _persistActive(pushToCloud = true) {
+    const json = JSON.stringify(this.plan);
+    // Selecting something also lands here, so only a real change counts as an edit to sync.
+    const changed = this.lastPlanJson !== undefined && json !== this.lastPlanJson;
+    this.lastPlanJson = json;
     try {
-      localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(this.plan));
+      localStorage.setItem(STORAGE_KEY_ACTIVE, json);
     } catch {
       // Quota exceeded or private mode — non-fatal
     }
-    if (pushToCloud && this.cloud && this.cloudUser) {
-      const s = this.computeStats();
-      const summary = `${s.beds} Bed · ${s.baths} Bath · ${s.livingSqFt} sf`;
-      this.cloud.scheduleActiveSave(this.plan, summary);
-    }
+    // Recorded even when offline or not signed in yet, so the edit syncs later instead of being replaced.
+    if (pushToCloud && changed) this.cloud?.markEdited();
+  }
+
+  _planSummary() {
+    const s = this.computeStats();
+    return `${s.beds} Bed · ${s.baths} Bath · ${s.livingSqFt} sf`;
   }
 
   _loadSlots() {
@@ -282,6 +288,11 @@ class HomelessWilliamsApp {
   _initCloudSync() {
     this.cloud = new CloudSync({
       validatePlan: (p) => validatePlanShape(p),
+      getActivePlan: () => ({
+        plan: clonePlan(this.plan),
+        name: this.plan.meta?.name || 'My Plan',
+        summary: this._planSummary(),
+      }),
       onStatusChange: (status, user, errorMsg) => {
         this.cloudStatus = status;
         this.cloudUser = user;
@@ -298,6 +309,7 @@ class HomelessWilliamsApp {
         }
       },
       onRemoteActivePlan: (remotePlan, showToast) => {
+        if (JSON.stringify(remotePlan) === this.lastPlanJson) return;
         this.plan = clonePlan(remotePlan);
         this.selection = null;
         this._persistActive(false);
@@ -313,17 +325,15 @@ class HomelessWilliamsApp {
         }
       },
       onInitialCloudSeedNeeded: async () => {
-        const s = this.computeStats();
-        const summary = `${s.beds} Bed · ${s.baths} Bath · ${s.livingSqFt} sf`;
-        await this.cloud.savePlanDoc('active', this.plan, this.plan.meta?.name || 'My Plan', summary, true);
+        await this.cloud.pushActive();
         // Also migrate any existing local snapshots into the user's cloud account!
         const localSlots = this._loadSlots();
         for (const slot of localSlots.slice(0, 8)) {
-          await this.cloud.savePlanDoc(slot.id, slot.plan, slot.name, slot.summary || '', false);
+          await this.cloud.savePlanDoc(slot.id, slot.plan, slot.name, slot.summary || '');
         }
         this.notify('Uploaded your current layouts to cloud sync!');
       },
-      onNotify: (msg) => this.notify(msg),
+      onNotify: (msg, ms) => this.notify(msg, ms),
     });
   }
 
@@ -331,16 +341,19 @@ class HomelessWilliamsApp {
     const btn = this.dom.btnCloud;
     const lbl = this.dom.cloudLabel;
     if (!btn || !lbl) return;
-    btn.classList.remove('synced', 'syncing', 'error');
+    btn.classList.remove('synced', 'syncing', 'error', 'offline');
     if (this.cloudStatus === 'synced') {
       btn.classList.add('synced');
       lbl.textContent = 'Synced';
     } else if (this.cloudStatus === 'syncing') {
       btn.classList.add('syncing');
       lbl.textContent = 'Syncing…';
+    } else if (this.cloudStatus === 'offline') {
+      btn.classList.add('offline');
+      lbl.textContent = 'Offline';
     } else if (this.cloudStatus === 'error') {
       btn.classList.add('error');
-      lbl.textContent = this.cloudUser ? 'Offline' : 'Sync';
+      lbl.textContent = this.cloudUser ? 'Not synced' : 'Sync';
     } else {
       lbl.textContent = 'Sign In';
     }
@@ -1683,6 +1696,8 @@ class HomelessWilliamsApp {
         ? 'cloud-badge synced'
         : this.cloudStatus === 'syncing'
         ? 'cloud-badge syncing'
+        : this.cloudStatus === 'offline'
+        ? 'cloud-badge offline'
         : this.cloudStatus === 'error'
         ? 'cloud-badge error'
         : 'cloud-badge';
@@ -1691,6 +1706,8 @@ class HomelessWilliamsApp {
         ? 'Synced ✓'
         : this.cloudStatus === 'syncing'
         ? 'Syncing…'
+        : this.cloudStatus === 'offline'
+        ? 'Offline'
         : this.cloudStatus === 'error'
         ? 'Setup Needed'
         : 'Local Only';
@@ -1727,7 +1744,10 @@ class HomelessWilliamsApp {
           ]),
           el('p', {
             className: 'section-hint',
-            text: 'Edits auto-sync in real time to every device signed into this account.',
+            text:
+              this.cloudStatus === 'offline'
+                ? "No connection. Changes are saved on this device and sync when you're back online."
+                : 'Edits auto-sync in real time to every device signed into this account.',
           }),
           this.cloudError ? el('p', { className: 'cloud-error-note', text: this.cloudError }) : null,
           el('div', { className: 'insp-grid-2' }, [
@@ -1736,10 +1756,8 @@ class HomelessWilliamsApp {
               className: 'insp-btn primary',
               text: 'Sync Now',
               onClick: async () => {
-                const s = this.computeStats();
-                const summary = `${s.beds} Bed · ${s.baths} Bath · ${s.livingSqFt} sf`;
-                const ok = await this.cloud.savePlanDoc('active', this.plan, this.plan.meta?.name || 'Active Plan', summary, true);
-                if (ok) this.notify('Synced to cloud!');
+                const ok = await this.cloud.pushActive();
+                this.notify(ok ? 'Synced to cloud!' : 'Saved on this device. It syncs when you have a connection.');
               },
             }),
             el('button', {
@@ -1785,8 +1803,14 @@ class HomelessWilliamsApp {
         this._updateHeaderStats();
 
         if (this.cloudUser) {
-          const ok = await this.cloud.savePlanDoc(slotId, snap.plan, name, summary, false);
-          this.notify(ok ? `Saved "${name}" to cloud!` : `Saved "${name}" locally`);
+          const result = await this.cloud.savePlanDoc(slotId, snap.plan, name, summary);
+          this.notify(
+            result === 'saved'
+              ? `Saved "${name}" to cloud!`
+              : result === 'queued'
+              ? `Saved "${name}". It uploads when you're back online.`
+              : `Saved "${name}" locally`
+          );
         } else {
           this.notify(`Saved "${name}" on this device`);
         }
@@ -1945,3 +1969,10 @@ class HomelessWilliamsApp {
 window.addEventListener('DOMContentLoaded', () => {
   new HomelessWilliamsApp();
 });
+
+// Saves the app on the device so it opens without a connection (see sw.js).
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  // On the Home Screen: ask the phone not to clear saved plans when space runs low.
+  if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => {});
+}

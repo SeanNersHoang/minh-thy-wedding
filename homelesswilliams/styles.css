@@ -263,6 +263,10 @@ select {
   background: #FBBF24;
 }
 
+.cloud-btn.offline .cloud-dot {
+  background: #94A3B8;
+}
+
 .cloud-btn.error .cloud-dot {
   background: #F87171;
 }
