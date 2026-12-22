@@ -133,9 +133,14 @@ export function makeLabelSprite(text, bgColor = 'rgba(10,61,31,0.92)', textColor
 export function createParticlePool(scene) {
   const items = [];
   const geo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+  const matCache = new Map();
 
   function burst(pos, colorHex, count = 14) {
-    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    let mat = matCache.get(colorHex);
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      matCache.set(colorHex, mat);
+    }
     for (let i = 0; i < count; i++) {
       const m = new THREE.Mesh(geo, mat);
       m.position.copy(pos);
@@ -267,6 +272,16 @@ export function createFullScreen3D(stage, ctx, opts) {
   stage.innerHTML = '';
   stage.appendChild(root);
 
+  root.querySelector('#fs3d-exit').addEventListener('click', () => {
+    if (ctx.onExit) ctx.onExit();
+  });
+  root.querySelector('#fs3d-replay-btn').addEventListener('click', () => {
+    if (ctx.onReplay) ctx.onReplay();
+  });
+  root.querySelector('#fs3d-next-btn').addEventListener('click', () => {
+    if (ctx.onNextGame) ctx.onNextGame();
+  });
+
   const viewport = root.querySelector('.fs3d-viewport');
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(bgHex);
@@ -275,7 +290,14 @@ export function createFullScreen3D(stage, ctx, opts) {
   const camera = new THREE.PerspectiveCamera(baseFov, window.innerWidth / window.innerHeight, 0.1, 240);
   applyResponsiveFov(camera, baseFov, minAspect);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  } catch (err) {
+    document.body.classList.remove('is-playing-3d');
+    root.remove();
+    throw err;
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = !isPortrait();
@@ -286,7 +308,15 @@ export function createFullScreen3D(stage, ctx, opts) {
   installGameStyle(scene, renderer, root);
   installPostFX(scene, renderer, root);
 
+  let disposed = false;
+  const safeBaseRender = renderer.render.bind(renderer);
+  renderer.render = (s, c) => {
+    if (disposed) return;
+    safeBaseRender(s, c);
+  };
+
   const onResize = () => {
+    if (disposed) return;
     camera.aspect = window.innerWidth / window.innerHeight;
     applyResponsiveFov(camera, baseFov, minAspect);
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -300,9 +330,10 @@ export function createFullScreen3D(stage, ctx, opts) {
   // No pop-up text in the games any more (show, don't tell); kept as a no-op.
   function showBanner() {}
 
+  const numLocale = ctx.lang === 'vi' ? 'vi-VN' : 'en-US';
   function setHud(score, statVal, timeLeftSec) {
     if (ctx.onScore) ctx.onScore(score); // the show keeps the score so far, in case the guest leaves
-    root.querySelector('#fs3d-score').textContent = score.toLocaleString();
+    root.querySelector('#fs3d-score').textContent = score.toLocaleString(numLocale);
     root.querySelector('#fs3d-stat').textContent = statVal;
     root.querySelector('#fs3d-time').textContent = `${Math.max(0, Math.ceil(timeLeftSec))}s`;
     root.querySelector('#fs3d-progress-fill').style.width = `${Math.max(0, Math.min(100, (timeLeftSec / duration) * 100))}%`;
@@ -315,7 +346,7 @@ export function createFullScreen3D(stage, ctx, opts) {
     root.querySelector('#fs3d-progress').hidden = true;
 
     if (ctx.isPlaytest) {
-      root.querySelector('#fs3d-end-score').textContent = `${score.toLocaleString()} pts`;
+      root.querySelector('#fs3d-end-score').textContent = `${score.toLocaleString(numLocale)} pts`;
       root.querySelector('#fs3d-end-summary').textContent = summaryText;
       root.querySelector('#fs3d-end-overlay').hidden = false;
     } else {
@@ -324,17 +355,9 @@ export function createFullScreen3D(stage, ctx, opts) {
     }
   }
 
-  root.querySelector('#fs3d-exit').addEventListener('click', () => {
-    if (ctx.onExit) ctx.onExit();
-  });
-  root.querySelector('#fs3d-replay-btn').addEventListener('click', () => {
-    if (ctx.onReplay) ctx.onReplay();
-  });
-  root.querySelector('#fs3d-next-btn').addEventListener('click', () => {
-    if (ctx.onNextGame) ctx.onNextGame();
-  });
-
   function dispose() {
+    if (disposed) return;
+    disposed = true;
     clearTimeout(countdownTimer);
     document.body.classList.remove('is-playing-3d');
     clearTimeout(bannerTimer);
@@ -413,9 +436,19 @@ function audio() {
   return _audio;
 }
 
-function makeSoundKit() {
+function soundAllowed(ctx) {
+  if (ctx && typeof ctx.isSoundEnabled === 'function') return !!ctx.isSoundEnabled();
+  try {
+    return localStorage.getItem('minhThyGameSound') !== 'off';
+  } catch (_) {
+    return true;
+  }
+}
+
+function makeSoundKit(checkEnabled = () => soundAllowed()) {
   // a tone with an attack/decay envelope and an optional pitch slide
   function tone(freq, dur = 0.12, type = 'sine', vol = 0.1, delay = 0, slideTo = null) {
+    if (!checkEnabled()) return;
     const a = audio();
     if (!a) return;
     const t = a.currentTime + delay;
@@ -435,6 +468,7 @@ function makeSoundKit() {
   }
   // a burst of filtered noise (whooshes, thunks, crashes, scratches)
   function noise(dur = 0.2, vol = 0.1, delay = 0, { type = 'bandpass', freq = 1000, freqTo = null, q = 1 } = {}) {
+    if (!checkEnabled()) return;
     const a = audio();
     if (!a) return;
     const t = a.currentTime + delay;
@@ -460,7 +494,7 @@ function makeSoundKit() {
 
   const kit = {
     wake() {
-      audio();
+      if (checkEnabled()) audio();
     },
     // ---- general ----
     // 3-2-1 countdown beep (go() is the higher "start" note after it)
@@ -668,8 +702,9 @@ function makeSoundKit() {
     },
     // looping background sounds
     loop(name, vol = 1) {
+      if (!checkEnabled()) return { level() {}, stop() {} };
       const a = audio();
-      if (!a) return null;
+      if (!a) return { level() {}, stop() {} };
       const out = a.createGain();
       out.gain.value = 0;
       out.connect(_master);
@@ -801,8 +836,10 @@ export function installShellFx(root, ctx) {
   let iconTimer = null;
   let shakeTimer = null;
 
-  const sound = makeSoundKit();
+  const sound = makeSoundKit(() => soundAllowed(ctx));
   const loops = [];
+  // Unlock AudioContext immediately while inside the Start/Continue user gesture (iOS Safari)
+  sound.wake();
   // tapping anywhere wakes the audio up (phones need a gesture)
   root.addEventListener('pointerdown', () => sound.wake(), { passive: true });
 
@@ -858,7 +895,7 @@ export function installShellFx(root, ctx) {
     dispose() {
       clearTimeout(iconTimer);
       clearTimeout(shakeTimer);
-      loops.forEach((h) => h.stop());
+      loops.splice(0).forEach((h) => h.stop());
     }
   };
 }
@@ -888,7 +925,7 @@ export function applySunsetLook(scene, renderer, opts = {}) {
   const { fogDensity = 0.012, sunPos = [16, 26, -34], shadowExtent = 16, sky = true, skySunPos = [0, 20, -150] } = opts;
   scene.background = new THREE.Color(SUNSET.fog);
   scene.fog = new THREE.FogExp2(SUNSET.fog, fogDensity);
-  renderer.shadowMap.enabled = true;
+  if (!isPortrait()) renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const hemi = new THREE.HemisphereLight(0xffe9c7, 0x1b4d32, 0.95);
@@ -1213,7 +1250,7 @@ function cozyColor(c) {
   return new THREE.Color().setHSL(hsl.h, s, l);
 }
 
-const _toonCache = new Map();
+const _toonCache = new WeakMap();
 function toToon(mat) {
   if (!mat || mat.userData.cozy) return mat;
   if (_toonCache.has(mat)) return _toonCache.get(mat);
@@ -1238,6 +1275,7 @@ function toToon(mat) {
 
 const _outlineMat = new THREE.MeshBasicMaterial({ color: COZY.outline, side: THREE.BackSide });
 _outlineMat.userData.cozy = true;
+_outlineMat.userData.shared = true;
 
 function addOutline(mesh) {
   const geo = mesh.geometry;
@@ -1381,7 +1419,7 @@ function cozifyScene(scene, state) {
       o.material.emissive.set(0x000000);
     }
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (m && m.isMeshToonMaterial && !m.transparent && o.visible) addOutline(o);
+    if (m && m.isMeshToonMaterial && !m.transparent && o.visible && !o.isInstancedMesh) addOutline(o);
   });
 }
 
@@ -1395,6 +1433,7 @@ export function installGameStyle(scene, renderer, root) {
   renderer.toneMapping = THREE.NoToneMapping;
   addPaperGrain(root);
   const state = {};
+  scene.userData._cozify = () => cozifyScene(scene, state);
   const render = renderer.render.bind(renderer);
   renderer.render = (s, c) => {
     if (s === scene) cozifyScene(scene, state);
@@ -1543,6 +1582,7 @@ export function installPostFX(scene, renderer, root) {
   let renderPass = null;
   let aoPass = null;
   let inside = false;
+  let disposed = false;
   let frames = 0;
   const build = (camera) => {
     const { EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, CopyShader, GTAOPass } = mods;
@@ -1593,6 +1633,7 @@ export function installPostFX(scene, renderer, root) {
     composer.addPass(new ShaderPass(CopyShader)); // colours are already final
   };
   renderer.render = (s, c) => {
+    if (disposed) return;
     if (s !== scene || inside) return base(s, c);
     if (frames++ % 60 === 0) upgradeShadows();
     if (!mods) return base(s, c);
@@ -1606,6 +1647,8 @@ export function installPostFX(scene, renderer, root) {
     }
     renderPass.camera = c;
     if (aoPass) aoPass.camera = c;
+    // Toonify any newly spawned meshes BEFORE tagging FX_DISPLAY (avoids 1-frame dark flash)
+    if (scene.userData._cozify) scene.userData._cozify();
     // every material finishes its colour like on screen (see patchDisplayChunks)
     const aces = renderer.toneMapping === THREE.ACESFilmicToneMapping;
     const expo = renderer.toneMappingExposure.toFixed(3);
@@ -1636,7 +1679,17 @@ export function installPostFX(scene, renderer, root) {
   };
   const dispose = renderer.dispose.bind(renderer);
   renderer.dispose = () => {
-    if (composer) composer.dispose();
+    if (disposed) return;
+    disposed = true;
+    if (composer) {
+      (composer.passes || []).forEach((p) => {
+        try {
+          if (p && p.dispose) p.dispose();
+        } catch (_) {}
+      });
+      composer.dispose();
+      composer = null;
+    }
     dispose();
   };
   if (!skip.has('nocomp')) Promise.all([

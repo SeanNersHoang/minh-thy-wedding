@@ -341,7 +341,7 @@
       seeFinal: 'See my final score →',
       exit: 'Exit',
       nextGameDesc: (sec) => `${sec}-second mini-game · up to ${GAME_MAX} pts`,
-      nextQuizDesc: (n) => `${n} question${n === 1 ? '' : 's'} · ${QUESTION_SEC}s · up to ${Q_MAX} pts ${n === 1 ? '' : 'each'}`.trim(),
+      nextQuizDesc: (n) => `${n} question${n === 1 ? '' : 's'} · ${Q_SEC}s · up to ${Q_MAX} pts ${n === 1 ? '' : 'each'}`.trim(),
       allRight: 'Trick question: every answer is right! 😄',
       credits: '🎬 Watch our thank-you film',
       miniAgain: '🎮 Play the mini-games again',
@@ -432,7 +432,7 @@
       seeFinal: 'Xem điểm cuối cùng →',
       exit: 'Thoát',
       nextGameDesc: (sec) => `Trò chơi nhỏ ${sec} giây · tối đa ${GAME_MAX} điểm`,
-      nextQuizDesc: (n) => (n === 1 ? `1 câu hỏi · ${QUESTION_SEC} giây · tối đa ${Q_MAX} điểm` : `${n} câu hỏi · mỗi câu ${QUESTION_SEC} giây, tối đa ${Q_MAX} điểm`),
+      nextQuizDesc: (n) => (n === 1 ? `1 câu hỏi · ${Q_SEC} giây · tối đa ${Q_MAX} điểm` : `${n} câu hỏi · mỗi câu ${Q_SEC} giây, tối đa ${Q_MAX} điểm`),
       allRight: 'Câu đố mẹo: đáp án nào cũng đúng! 😄',
       credits: '🎬 Xem phim cảm ơn của tụi mình',
       miniAgain: '🎮 Chơi lại các trò chơi nhỏ',
@@ -850,13 +850,15 @@
     $('#topbar-hud').hidden = menu || state.mini;
     $('#topbar-lang').hidden = !menu;
     window.scrollTo(0, 0);
+    requestAnimationFrame(() => window.scrollTo(0, 0));
   }
 
   function updateHud() {
     const run = state.run;
     if (!run) return;
     $('#hud-round').textContent = t('roundOf', Math.min(run.roundIndex + 1, SHOW_PLAN.length), SHOW_PLAN.length);
-    $('#hud-score').textContent = fmt(run.totalScore);
+    const inQuiz = !run.done && run.quiz && run.quiz.round === run.roundIndex ? run.quiz.points || 0 : 0;
+    $('#hud-score').textContent = fmt(run.totalScore + inQuiz);
   }
 
   function applyStaticText() {
@@ -1144,6 +1146,7 @@
       playTone,
       registerCleanup,
       lang: state.lang,
+      isSoundEnabled: () => state.soundEnabled,
       duration: gameSec(round),
       // the score so far, saved about once a second so a reload still counts it
       onScore: (raw) => {
@@ -1165,7 +1168,17 @@
         exitToLobby();
       }
     };
-    waitFor3DPack(round.run, (g) => g[round.run](stage, ctx3d));
+    waitFor3DPack(round.run, (g) => {
+      try {
+        g[round.run](stage, ctx3d);
+      } catch (_) {
+        document.body.classList.remove('is-playing-3d');
+        stage.innerHTML = `
+          <p class="stage-loading">${escapeHtml(t('error3d'))}</p>
+          <div class="stage-actions"><button type="button" class="btn btn-primary" id="btn-retry-3d">${escapeHtml(t('continue'))}</button></div>`;
+        $('#btn-retry-3d', stage).addEventListener('click', () => window.location.reload());
+      }
+    });
   }
 
   function recordRound(points, summary) {
@@ -1254,12 +1267,14 @@
     }
     const qs = run.quiz;
     if (qs.inQuestion !== null && qs.inQuestion !== undefined) {
-      // Left during this question last time: it counts as unanswered.
+      // Left during this question last time: it counts as unanswered (and full timeout ms).
       run.answered++;
+      run.answerMsSum += Q_SEC * 1000;
       qs.qIdx = qs.inQuestion + 1;
       qs.inQuestion = null;
       qs.streak = 0;
       saveRun();
+      syncRun();
     }
 
     let timerId = null;
@@ -1462,6 +1477,7 @@
     runCleanups();
     state.mini = false;
     document.body.classList.remove('is-playing-3d');
+    applyStaticText();
     $('#mini-badge').textContent = t('miniBadge');
     $('#mini-title').textContent = t('miniTitle');
     $('#mini-hint').textContent = t('miniHint');
@@ -1504,6 +1520,7 @@
       playTone,
       registerCleanup,
       lang: state.lang,
+      isSoundEnabled: () => state.soundEnabled,
       duration: gameSec(round),
       finishRound: (raw) => {
         runCleanups();
@@ -1513,10 +1530,18 @@
       },
       onExit: openMiniGames
     };
-    waitFor3DPack(round.run, (g) => g[round.run](stage, ctx3d));
+    waitFor3DPack(round.run, (g) => {
+      try {
+        g[round.run](stage, ctx3d);
+      } catch (_) {
+        document.body.classList.remove('is-playing-3d');
+        openMiniGames();
+      }
+    });
   }
   async function showMiniScore(round, raw, redraw) {
     state.miniLast = { round, raw };
+    applyStaticText();
     const best = miniBests();
     const isBest = !redraw && (best[round.key] == null || raw > best[round.key]);
     if (isBest) {
@@ -1656,6 +1681,28 @@
     $('#podium-lb-title').textContent = ended ? t('winnersBoard') : t('liveBoard', run.room);
     $('#podium-lb-hint').textContent = ended ? t('winnersHint') : t('liveHint');
     if (!room) return;
+    if (ended && Array.isArray(room.winners) && room.winners.length) {
+      const frozen = room.winners.map((p, i) => ({
+        rank: i + 1,
+        name: p.name,
+        score: p.totalScore || 0,
+        isMe: p.id === run.playerId
+      }));
+      if (!frozen.some((r) => r.isMe)) {
+        const all = Sync.getRankedPlayers(room);
+        const meIdx = all.findIndex((p) => p.id === run.playerId);
+        if (meIdx >= 0) {
+          frozen.push({
+            rank: meIdx + 1,
+            name: all[meIdx].name,
+            score: all[meIdx].totalScore || 0,
+            isMe: true
+          });
+        }
+      }
+      renderBoardRows(frozen, $('#leaderboard-list'));
+      return;
+    }
     const ranked = Sync.getRankedPlayers(room);
     renderBoardRows(liveRows(ranked, 10), $('#leaderboard-list'));
   }

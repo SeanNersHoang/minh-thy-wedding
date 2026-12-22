@@ -21,17 +21,19 @@ import {
   makeGestureHint,
   HINT_STEP_MS,
   makeSquirrel
-} from './engine-3d.js?v=33';
+} from './engine-3d.js?v=34';
 
 
 
 // Claw scratches on a log: three slanted glowing streaks on the side facing the
 // camera, faded out by fadeMarks() each frame.
+const _markGeo = new THREE.BoxGeometry(0.06, 0.62, 0.02);
+const _markDark = new THREE.Color(0x3a0a08);
 function addMarks(seg, r, list) {
   const tilt = (Math.random() < 0.5 ? -1 : 1) * 0.5;
   for (let i = 0; i < 3; i++) {
     const m = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, 0.62, 0.02),
+      _markGeo,
       new THREE.MeshBasicMaterial({ color: 0xff3a1a, transparent: true, opacity: 0.95, depthWrite: false })
     );
     m.userData.cozyDone = true;
@@ -46,9 +48,13 @@ function fadeMarks(list, dt) {
     const k = list[i];
     k.t += dt;
     k.m.material.opacity = Math.max(0, 0.95 - k.t * 1.3);
-    k.m.material.color.lerp(new THREE.Color(0x3a0a08), Math.min(1, dt * 3));
+    k.m.material.color.lerp(_markDark, Math.min(1, dt * 3));
     if (k.t > 0.75) {
       k.seg.remove(k.m);
+      k.m.material.dispose();
+      if (k.seg.userData && k.seg.userData.tempSlash && k.seg.children.length === 0 && k.seg.parent) {
+        k.seg.parent.remove(k.seg);
+      }
       list.splice(i, 1);
     }
   }
@@ -1499,8 +1505,8 @@ export function runWoodChop3D(stage, ctx) {
     statEmoji: '🪵',
     duration: DURATION,
     controlsHtml: `
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-left" aria-label="Chop left" style="max-width:190px;font-size:28px;">⬅️ 🪓</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-right" aria-label="Chop right" style="max-width:190px;font-size:28px;">🪓 ➡️</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-left" aria-label="${ctx.lang === 'vi' ? 'Chặt trái' : 'Chop left'}" style="max-width:190px;font-size:28px;">⬅️ 🪓</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-right" aria-label="${ctx.lang === 'vi' ? 'Chặt phải' : 'Chop right'}" style="max-width:190px;font-size:28px;">🪓 ➡️</button>
     `,
     bgHex: 0xf0be86,
     fogDensity: 0.01,
@@ -1644,12 +1650,12 @@ export function runWoodChop3D(stage, ctx) {
     if (st === 2) shell.fx.sound.drum();
     if (st === 3) {
       shell.fx.sound.drum();
-      setTimeout(() => shell.fx.sound.drum(), 180); // a heartbeat
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.drum(); }, 180); // a heartbeat
       shake = Math.max(shake, 0.15);
     }
     if (st === 4) {
       shell.fx.sound.whoosh(0.8);
-      [0, 250, 450, 600, 700].forEach((ms) => setTimeout(() => shell.fx.sound.drum(), ms));
+      [0, 250, 450, 600, 700].forEach((ms) => setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.drum(); }, ms));
     }
     if (st === 5) {
       shell.fx.sound.boom();
@@ -1668,7 +1674,7 @@ export function runWoodChop3D(stage, ctx) {
       // DEMON: wings burst open with a crack of thunder and a villain's laugh
       shell.fx.flash('rgba(160,0,20,0.6)', 500);
       shell.fx.sound.explosion();
-      setTimeout(() => shell.fx.sound.cackle(), 300);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.cackle(); }, 300);
       shell.fx.tint('rgba(110,0,20,0.26)');
       shake = 0.7;
     }
@@ -1676,7 +1682,7 @@ export function runWoodChop3D(stage, ctx) {
       // inferno: he lifts off the ground in a burst of fire
       shell.fx.flash('rgba(255,120,20,0.55)', 400);
       shell.fx.sound.boom();
-      setTimeout(() => shell.fx.sound.cackle(), 250);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.cackle(); }, 250);
       shell.fx.tint('rgba(120,10,0,0.32)');
       shake = 0.6;
     }
@@ -1834,7 +1840,7 @@ export function runWoodChop3D(stage, ctx) {
       clawMarks();
     } else {
       shell.fx.sound.chop();
-      setTimeout(() => shell.fx.sound.whoosh(0.22), 40);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.whoosh(0.22); }, 40);
     }
     if (combo > 0 && combo % 8 === 0) {
       shell.fx.sound.chime(mult);
@@ -1857,7 +1863,7 @@ export function runWoodChop3D(stage, ctx) {
       shell.fx.flash('rgba(255,255,255,0.8)', 380);
       shake = 0.45;
       shell.fx.sound.chime(3);
-      setTimeout(() => shell.fx.sound.giggle(), 150);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.giggle(); }, 150);
       [0xe3b882, 0xffffff, 0xf5d27a].forEach((c) => particles.burst(new THREE.Vector3(at.x, 1.6, at.z + 0.3), c, 18));
       if (mood.kind === 'unhinged') {
         // a red pulse at the edge of the screen, like a racing heartbeat
@@ -1878,7 +1884,7 @@ export function runWoodChop3D(stage, ctx) {
       shake = 0.7;
       shell.fx.sound.boom();
       shell.fx.sound.drum();
-      setTimeout(() => shell.fx.sound.cackle(), 250);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.cackle(); }, 250);
       [0x2a0a12, 0xff2a1a, 0x7a1fa2].forEach((c) => particles.burst(new THREE.Vector3(at.x, 1.4, at.z + 0.3), c, 18));
       scene.traverse((o) => {
         if (o.isHemisphereLight) {
@@ -1897,7 +1903,7 @@ export function runWoodChop3D(stage, ctx) {
     shell.fx.flash('rgba(255,244,200,0.85)', 520);
     shake = 0.5;
     shell.fx.sound.chime(3);
-    setTimeout(() => shell.fx.sound.cheer(), 120);
+    setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.cheer(); }, 120);
     [0xffd54a, 0xffffff, 0xff9f43].forEach((c) => particles.burst(new THREE.Vector3(at.x, 1.6, at.z + 0.3), c, 16));
   }
 
@@ -2218,8 +2224,8 @@ export function runWoodChop3DV2(stage, ctx) {
     statEmoji: '🌲',
     duration: DURATION,
     controlsHtml: `
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-left" aria-label="Chop left" style="max-width:190px;font-size:28px;">⬅️ 🪓</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-right" aria-label="Chop right" style="max-width:190px;font-size:28px;">🪓 ➡️</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-left" aria-label="${ctx.lang === 'vi' ? 'Chặt trái' : 'Chop left'}" style="max-width:190px;font-size:28px;">⬅️ 🪓</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="wc-right" aria-label="${ctx.lang === 'vi' ? 'Chặt phải' : 'Chop right'}" style="max-width:190px;font-size:28px;">🪓 ➡️</button>
     `,
     bgHex: 0xf0be86,
     fogDensity: 0.01,
@@ -2318,12 +2324,12 @@ export function runWoodChop3DV2(stage, ctx) {
     if (st === 2) shell.fx.sound.drum();
     if (st === 3) {
       shell.fx.sound.drum();
-      setTimeout(() => shell.fx.sound.drum(), 180); // a heartbeat
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.drum(); }, 180); // a heartbeat
       shake = Math.max(shake, 0.15);
     }
     if (st === 4) {
       shell.fx.sound.whoosh(0.8);
-      [0, 250, 450, 600, 700].forEach((ms) => setTimeout(() => shell.fx.sound.drum(), ms));
+      [0, 250, 450, 600, 700].forEach((ms) => setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.drum(); }, ms));
     }
     if (st === 5) {
       shell.fx.sound.boom();
@@ -2342,7 +2348,7 @@ export function runWoodChop3DV2(stage, ctx) {
       // DEMON: wings burst open with a crack of thunder and a villain's laugh
       shell.fx.flash('rgba(160,0,20,0.6)', 500);
       shell.fx.sound.explosion();
-      setTimeout(() => shell.fx.sound.cackle(), 300);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.cackle(); }, 300);
       shell.fx.tint('rgba(110,0,20,0.26)');
       shake = 0.7;
     }
@@ -2350,7 +2356,7 @@ export function runWoodChop3DV2(stage, ctx) {
       // inferno: he lifts off the ground in a burst of fire
       shell.fx.flash('rgba(255,120,20,0.55)', 400);
       shell.fx.sound.boom();
-      setTimeout(() => shell.fx.sound.cackle(), 250);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.cackle(); }, 250);
       shell.fx.tint('rgba(120,10,0,0.32)');
       shake = 0.6;
     }
@@ -2555,7 +2561,7 @@ export function runWoodChop3DV2(stage, ctx) {
       c.vel.set(out * (2.4 + Math.random() * 1.2), 4.5 + Math.random(), 0.6);
       c.group.rotation.set(0, out * Math.PI / 2, 0);
       shell.fx.sound.squeak();
-      setTimeout(() => shell.fx.sound.chitter(), 120);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.chitter(); }, 120);
     }
   }
   function sliceCritter(c) {
@@ -2567,6 +2573,7 @@ export function runWoodChop3DV2(stage, ctx) {
     scene.remove(c.group);
     // three claw slashes right through it, a poof, feathers or fur ... and meat
     const slash = new THREE.Group();
+    slash.userData.tempSlash = true;
     slash.position.copy(at).setZ(at.z + 0.2);
     scene.add(slash);
     addMarks(slash, 0.2, marks);
@@ -2865,7 +2872,7 @@ export function runWoodChop3DV2(stage, ctx) {
       clawMarks();
     } else {
       shell.fx.sound.chop();
-      setTimeout(() => shell.fx.sound.whoosh(0.22), 40);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.whoosh(0.22); }, 40);
     }
     if (combo % 8 === 0) {
       shell.fx.sound.chime(mult);
@@ -2911,7 +2918,7 @@ export function runWoodChop3DV2(stage, ctx) {
       shell.fx.flash('rgba(255,255,255,0.8)', 380);
       shake = 0.45;
       shell.fx.sound.chime(3);
-      setTimeout(() => shell.fx.sound.giggle(), 150);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.giggle(); }, 150);
       [0xe3b882, 0xffffff, 0xf5d27a].forEach((c) => particles.burst(new THREE.Vector3(at.x, 1.6, at.z + 0.3), c, 18));
       if (mood.kind === 'unhinged') {
         // a red pulse at the edge of the screen, like a racing heartbeat
@@ -2932,7 +2939,7 @@ export function runWoodChop3DV2(stage, ctx) {
       shake = 0.7;
       shell.fx.sound.boom();
       shell.fx.sound.drum();
-      setTimeout(() => shell.fx.sound.cackle(), 250);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.cackle(); }, 250);
       [0x2a0a12, 0xff2a1a, 0x7a1fa2].forEach((c) => particles.burst(new THREE.Vector3(at.x, 1.4, at.z + 0.3), c, 18));
       scene.traverse((o) => {
         if (o.isHemisphereLight) {
@@ -2951,7 +2958,7 @@ export function runWoodChop3DV2(stage, ctx) {
     shell.fx.flash('rgba(255,244,200,0.85)', 520);
     shake = 0.5;
     shell.fx.sound.chime(3);
-    setTimeout(() => shell.fx.sound.cheer(), 120);
+    setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.cheer(); }, 120);
     [0xffd54a, 0xffffff, 0xff9f43].forEach((c) => particles.burst(new THREE.Vector3(at.x, 1.6, at.z + 0.3), c, 16));
   }
 
@@ -3090,8 +3097,10 @@ export function runWoodChop3DV2(stage, ctx) {
         if (f.a >= Math.PI / 2 - 0.08) {
           f.landed = true;
           shake = 0.4;
-          shell.fx.sound.crash();
-          shell.fx.sound.thud();
+          if (phase === 'playing') {
+            shell.fx.sound.crash();
+            shell.fx.sound.thud();
+          }
           for (let j = 0; j < 4; j++) particles.burst(new THREE.Vector3(T.x + (Math.random() - 0.5) * 2, 0.4, -2 - j * 1.4), j % 2 ? T.k.leaf : 0xc9b08a, 12);
         }
       }
@@ -3108,7 +3117,7 @@ export function runWoodChop3DV2(stage, ctx) {
       const steps = Math.floor(run.t * 8);
       if (steps > run.steps) {
         run.steps = steps;
-        shell.fx.sound.step();
+        if (phase === 'playing') shell.fx.sound.step();
       }
       if (k >= 1) {
         run = null;
@@ -3166,8 +3175,9 @@ export function runWoodChop3DV2(stage, ctx) {
           score,
           ctx.lang === 'vi'
             ? `Timber! Bạn đã đốn ${felled} cây (${chops} khúc gỗ) cho xưởng mộc của Minh!`
-            : `Timber! You felled ${felled} tree${felled === 1 ? '' : 's'} (${chops} logs) for Minh’s workshop!`
+            : `Timber! You felled ${felled} tree${felled === 1 ? '' : 's'} (${chops} log${chops === 1 ? '' : 's'}) for Minh’s workshop!`
         );
+        if (!ctx.isPlaytest) return;
       }
     }
 
@@ -3571,7 +3581,11 @@ export function runGardenBloom3D(stage, ctx) {
           t.scale.setScalar(Math.max(0.001, s));
           t.position.set(x, f * tall * h - 0.06, z);
         });
-        tomMat.color.copy(green).lerp(red, smooth(span(g, 0.8, 1))); // ripen green → red
+        const ripeK = smooth(span(g, 0.8, 1));
+        tomMat.color.copy(green).lerp(red, ripeK); // ripen green → red (update live material in cozy mode too)
+        fruit.forEach(({ t }) => {
+          if (t.material && t.material !== tomMat && t.material.color) t.material.color.copy(green).lerp(red, ripeK);
+        });
       });
     } else if (type.kind === 'carrot') {
       const fronds = [];
@@ -3759,7 +3773,7 @@ export function runGardenBloom3D(stage, ctx) {
   // to destroy: it dents, loses parts, smokes and burns as it takes damage,
   // then blows up and the squirrels run away.
   // ---------------------------------------------------------------------------
-  const TANK_AT = DURATION - 11; // seconds into the round
+  const TANK_AT = Math.max(DURATION * 0.72, DURATION - 11); // seconds into the round (scales cleanly for ?fast=1)
   const TANK_HP = 40; // was 100, then 50: in 100 simulated playtests only experts beat it at 50
   function makeTank() {
     const g = new THREE.Group();
@@ -3884,10 +3898,10 @@ export function runGardenBloom3D(stage, ctx) {
         T.wheels.forEach((w) => (w.rotation.x += spd * dt * 3));
       }
     }
+    if (T.dead) return;
     // engine rumble and a little bounce
     g.position.y = Math.abs(Math.sin(t * 18)) * 0.04;
     if (T.engine) T.engine.level(target ? 1 : 0.35);
-    if (T.dead) return;
     // turret scans side to side; every so often it fires a puff of confetti-acorns
     T.turret.rotation.y = Math.sin(t * 1.3) * 0.45;
     if (dmg > 0.75) T.commander.rotation.y += dt * 9; // the commander panics
@@ -4001,14 +4015,19 @@ export function runGardenBloom3D(stage, ctx) {
     shell.fx.flash('rgba(255, 210, 140, 0.7)', 500);
     shell.fx.shake(650);
     shell.fx.sound.explosion();
-    if (T.engine) T.engine.stop();
-    setTimeout(() => shell.fx.sound.cheer(), 600);
+    if (T.engine) {
+      T.engine.stop();
+      T.engine = null;
+    }
+    setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.cheer(); }, 600);
     // the turret (with the commander) pops off and the hull is left a burnt wreck
     knockOff([T.turret], g.position.clone().add(new THREE.Vector3(0.3, 0, -0.5)));
     scorchTank(0.9);
     shell.fx.tint(null); // the sky clears
     // the tank is gone, but the squirrel army keeps coming (owner, Dec 22)
     tankBeaten = true;
+    score += 500;
+    bumpScore();
   }
   let tankBeaten = false;
   const SCORCH = new THREE.Color(0x26261f);
@@ -4070,7 +4089,7 @@ export function runGardenBloom3D(stage, ctx) {
   }
 
   function shoo(sq) {
-    if (phase !== 'playing' || sq.state === 'fleeing') return;
+    if (phase !== 'playing' || sq.state === 'fleeing' || sq.state === 'victory') return;
     if (sq.armored && sq.hp > 1) {
       // CLANG! First tap knocks the shield off, the second the helmet and breastplate
       sq.hp--;
@@ -4088,11 +4107,14 @@ export function runGardenBloom3D(stage, ctx) {
       score += 20;
       bumpScore();
       shell.fx.sound.clang();
-      setTimeout(() => shell.fx.sound.clatter(), 120);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.clatter(); }, 120);
       return;
     }
     if (sq.bed.targetedBy === sq) sq.bed.targetedBy = null;
-    if (sq.bed.plant) sq.bed.plant.digProgress = 0;
+    if (sq.bed.plant) {
+      sq.bed.plant.digProgress = 0;
+      sq.bed.plant.root.rotation.x = 0;
+    }
     sq.state = 'fleeing';
     const away = sq.group.position.clone().setY(0);
     if (away.lengthSq() < 0.01) away.set(1, 0, 0);
@@ -4126,6 +4148,7 @@ export function runGardenBloom3D(stage, ctx) {
     // drawn without a depth test so the round glow isn't sliced off by the planter's
     // walls and soil (owner, Dec 21: "the glow looks like it's cut off")
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+    halo.raycast = () => {}; // decorative glow must never swallow taps aimed at beds behind it
     halo.renderOrder = 2;
     halo.position.set(0, 0.9, 0);
     halo.visible = false;
@@ -4151,7 +4174,9 @@ export function runGardenBloom3D(stage, ctx) {
     b.plant = null;
     if (b.targetedBy) {
       b.targetedBy.state = 'fleeing';
-      b.targetedBy.fleeDir.copy(b.targetedBy.group.position).setY(0).normalize();
+      const away = b.targetedBy.group.position.clone().setY(0);
+      if (away.lengthSq() < 0.01) away.set(1, 0, 0);
+      b.targetedBy.fleeDir.copy(away.normalize());
       b.targetedBy = null;
     }
     plantSeedling(b, 0);
@@ -4195,18 +4220,16 @@ export function runGardenBloom3D(stage, ctx) {
     pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const targets = squirrels.filter((s) => s.state !== 'fleeing' && !s.cheer).map((s) => s.hit);
-    const hits = raycaster.intersectObjects(targets, false);
-    if (hits.length) {
-      shoo(hits[0].object.userData.squirrel);
+    const targets = squirrels.filter((s) => s.state !== 'fleeing' && s.state !== 'victory' && !s.cheer).map((s) => s.hit);
+    const sqHit = raycaster.intersectObjects(targets, false)[0] || null;
+    const tankHit = tank && !tank.dead ? raycaster.intersectObject(tank.hit, false)[0] || null : null;
+    if (tankHit && (!sqHit || tankHit.distance <= sqHit.distance)) {
+      pingTank(tankHit.point);
       return;
     }
-    if (tank) {
-      const th = raycaster.intersectObject(tank.hit, false)[0];
-      if (th) {
-        pingTank(th.point);
-        return;
-      }
+    if (sqHit) {
+      shoo(sqHit.object.userData.squirrel);
+      return;
     }
     // Missed the squirrel itself? A tap on the bed it's raiding counts too.
     const bedHit = raycaster.intersectObjects(beds.map((b) => b.group), true)[0];
@@ -4216,7 +4239,7 @@ export function runGardenBloom3D(stage, ctx) {
         while (o && o !== b.group) o = o.parent;
         return !!o;
       });
-      const sq = bed && squirrels.find((q) => q.bed === bed && q.state !== 'fleeing' && q.group.position.distanceTo(bed.group.position) < 2.2);
+      const sq = bed && squirrels.find((q) => q.bed === bed && q.state !== 'fleeing' && q.state !== 'victory' && q.group.position.distanceTo(bed.group.position) < 2.2);
       if (sq) shoo(sq);
       else if (bed) pickPlant(bed);
     }
@@ -4315,12 +4338,12 @@ export function runGardenBloom3D(stage, ctx) {
         if (cheerAcc > 0.9) {
           cheerAcc = 0;
           shell.fx.sound.chitter();
-          setTimeout(() => shell.fx.sound.chitter(), 200);
+          setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.chitter(); }, 200);
         }
       }
       if (armorAnnounced && left > 0.8) {
         // every ~4 s at first, down to several a second at the very end
-        const k = Math.min(1, (elapsed - ARMOR_FROM) / (DURATION - ARMOR_FROM - 1));
+        const k = THREE.MathUtils.clamp((elapsed - ARMOR_FROM) / Math.max(0.5, DURATION - ARMOR_FROM - 1), 0, 1);
         const armorInterval = THREE.MathUtils.lerp(4.2, 0.35, Math.pow(k, 1.3));
         armorAcc += dt;
         if (armorAcc >= armorInterval) {
@@ -4388,9 +4411,11 @@ export function runGardenBloom3D(stage, ctx) {
       if (left <= 0) {
         phase = 'finished';
         const endTitle = shell.root.querySelector('#fs3d-end-title');
-        // beat the tank and the garden is saved; otherwise the squirrels win
-        if (tankBeaten) score += 500;
-        if (endTitle) endTitle.textContent = tankBeaten ? 'Garden Saved! 🌱' : 'The Squirrels Win! 🐿️';
+        if (endTitle) {
+          endTitle.textContent = ctx.lang === 'vi'
+            ? (tankBeaten ? 'Cứu được vườn rồi! 🌱' : 'Lũ sóc thắng rồi! 🐿️')
+            : (tankBeaten ? 'Garden Saved! 🌱' : 'The Squirrels Win! 🐿️');
+        }
         shell.complete(
           score,
           ctx.lang === 'vi'
@@ -4400,13 +4425,14 @@ export function runGardenBloom3D(stage, ctx) {
             : `They brought a tank! 🐿️💥 You knocked ${beaten} squirrel${beaten === 1 ? '' : 's'} out of their armor and harvested ${harvested} plant${harvested === 1 ? '' : 's'}.`,
           tankBeaten
         );
+        if (!ctx.isPlaytest) return;
       }
     }
 
-    updateTank(dt, t);
+    if (phase === 'playing') updateTank(dt, t);
 
     // Squirrel behaviour: run to a bed, dig, or flee
-    for (let i = squirrels.length - 1; i >= 0; i--) {
+    for (let i = squirrels.length - 1; phase === 'playing' && i >= 0; i--) {
       const sq = squirrels[i];
       const g = sq.group;
       sq.hopT += dt * 14;
@@ -4432,6 +4458,7 @@ export function runGardenBloom3D(stage, ctx) {
       }
       if (sq.knock) {
         g.position.addScaledVector(sq.knock, dt);
+        if (sq.leapFrom) sq.leapFrom.addScaledVector(sq.knock, dt);
         sq.knock.multiplyScalar(Math.max(0, 1 - dt * 7));
         if (sq.knock.lengthSq() < 0.01) sq.knock = null;
       }
@@ -4553,7 +4580,9 @@ export function runGardenBloom3D(stage, ctx) {
           bumpScore(true);
           shell.fx.sound.crunch();
           sq.state = 'fleeing';
-          sq.fleeDir.copy(g.position).setY(0).normalize();
+          const away = g.position.clone().setY(0);
+          if (away.lengthSq() < 0.01) away.set(1, 0, 0);
+          sq.fleeDir.copy(away.normalize());
         }
       } else if (sq.state === 'victory') {
         // Little victory hops on top of the wrecked bed
@@ -4564,7 +4593,7 @@ export function runGardenBloom3D(stage, ctx) {
         g.rotation.x = 0;
         g.rotation.y = Math.atan2(sq.fleeDir.x, sq.fleeDir.z);
         g.position.y = Math.abs(Math.sin(sq.hopT * 1.4)) * 0.4;
-        if (Math.abs(g.position.x) > 11 || Math.abs(g.position.z) > 10) removeSquirrel(sq);
+        if (Math.abs(g.position.x) > 12 || g.position.z > 10 || g.position.z < -22) removeSquirrel(sq);
       }
     }
 
