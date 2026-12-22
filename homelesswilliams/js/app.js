@@ -1,44 +1,55 @@
-// HomelessWilliams — Main Application Controller
+// HomelessWilliams — Sims 4-Inspired 3D House Addition Game Controller
 // Strictly uses safe DOM creation APIs (createElement / textContent / replaceChildren).
 
 import {
   ROOM_TYPES,
+  EXTERIOR_SWATCHES,
+  EXTERIOR_SWATCH_BY_ID,
+  ROOF_MATERIALS,
+  ROOF_MAT_BY_ID,
+  ROOF_STYLES,
+  INTERIOR_PAINTS,
+  INTERIOR_PAINT_BY_ID,
   FLOOR_MATERIALS,
   DOOR_TYPES,
   WINDOW_TYPES,
   FURNITURE_CATEGORIES,
   FURNITURE_CATALOG,
   FURNITURE_BY_ID,
+  EXTERIOR_CATALOG,
+  EXTERIOR_BY_ID,
 } from './catalog.js';
-import { createOriginalHousePlan, clonePlan } from './house-data.js';
-import { applyAutoFillToRoom, applyAutoFillWholeHouse } from './autofill.js';
-import { ADDITION_PROPOSALS, buildProposalWithBonus } from './advisor.js';
-import { PATIO_IDEAS } from './patios.js';
 import {
-  generateAddition,
-  normalizeOptions,
-  isRoomAllowed,
-  whyNotAllowed,
-  DEFAULT_PLANNER_OPTIONS,
-  CURRENT_BEDS,
-  CURRENT_BATHS,
-} from './planner.js';
-import { Editor2D } from './editor2d.js';
-import { Render3D } from './render3d.js';
+  LOT,
+  validateRoomBounds,
+  computeZoningStats,
+  estimateSingleRoomCost,
+  estimateProjectCost,
+  formatMoney,
+  formatMoneyShort,
+} from './zoning-costs.js';
+import {
+  PRESET_LIST,
+  createOriginalHouse,
+  clonePlan,
+  addPerimeterWallsForRoom,
+} from './presets.js';
+import { applyAutoFillToRoom, applyAutoFillWholeHouse } from './autofill.js';
+import { World3D } from './world3d.js';
 import { CloudSync } from './cloud-sync.js';
-import { rebuildAutoWalls } from './autowalls.js';
 
-const STORAGE_KEY_ACTIVE = 'homelesswilliams_active_v1';
-const STORAGE_KEY_SLOTS = 'homelesswilliams_slots_v1';
+const STORAGE_KEY_ACTIVE = 'homelesswilliams_v2_active';
+const STORAGE_KEY_SLOTS = 'homelesswilliams_v2_slots';
 
-// Helper to build DOM nodes safely
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v == null || v === false) continue;
     if (k === 'className') node.className = v;
     else if (k === 'text') node.textContent = String(v);
-    else if (k.startsWith('on') && typeof v === 'function') {
+    else if (k === 'style' && typeof v === 'object') {
+      Object.assign(node.style, v);
+    } else if (k.startsWith('on') && typeof v === 'function') {
       node.addEventListener(k.slice(2).toLowerCase(), v);
     } else if (k === 'dataset') {
       for (const [dk, dv] of Object.entries(v)) node.dataset[dk] = String(dv);
@@ -53,61 +64,93 @@ function el(tag, attrs = {}, children = []) {
   return node;
 }
 
-let uidCounter = 1;
+let uidSeq = 1;
 function uid(prefix) {
-  uidCounter += 1;
-  return `${prefix}_${Date.now().toString(36)}_${uidCounter}`;
+  uidSeq += 1;
+  return `${prefix}_${Date.now().toString(36)}_${uidSeq}`;
 }
 
-function validatePlanShape(obj) {
-  if (!obj || typeof obj !== 'object') return false;
-  if (!Array.isArray(obj.rooms) || !Array.isArray(obj.walls)) return false;
-  if (!Array.isArray(obj.doors) || !Array.isArray(obj.windows) || !Array.isArray(obj.furniture)) return false;
-  return obj.rooms.every(
-    (r) =>
-      r &&
-      typeof r.id === 'string' &&
-      typeof r.name === 'string' &&
-      Number.isFinite(r.x) &&
-      Number.isFinite(r.y) &&
-      Number.isFinite(r.w) &&
-      Number.isFinite(r.h)
-  );
+// Validate & auto-upgrade older v1 plans (y -> z) seamlessly so Cloud Sync never breaks!
+function normalizePlan(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (!Array.isArray(raw.rooms) || !Array.isArray(raw.walls)) return null;
+  if (!Array.isArray(raw.doors) || !Array.isArray(raw.windows) || !Array.isArray(raw.furniture)) return null;
+
+  const p = clonePlan(raw);
+  p.style = {
+    exterior: 'terracotta_orig',
+    exteriorChanged: false,
+    roofStyle: 'hip',
+    roofMaterial: 'shingle_light',
+    roofPitch: 0.3,
+    roofChanged: false,
+    ...(p.style || {}),
+  };
+  p.exterior = Array.isArray(p.exterior) ? p.exterior : [];
+
+  for (const r of p.rooms) {
+    if (r.z == null && Number.isFinite(r.y)) r.z = r.y;
+    if (!r.floorLevel) r.floorLevel = 1;
+    if (!r.wallPaint) r.wallPaint = 'ivory';
+    if (!FLOOR_MATERIALS[r.floor]) r.floor = 'hardwood_oak';
+  }
+  for (const w of p.walls) {
+    if (w.z1 == null && Number.isFinite(w.y1)) w.z1 = w.y1;
+    if (w.z2 == null && Number.isFinite(w.y2)) w.z2 = w.y2;
+    if (!w.floorLevel) w.floorLevel = 1;
+  }
+  for (const f of p.furniture) {
+    if (f.z == null && Number.isFinite(f.y)) f.z = f.y;
+    if (!f.floorLevel) f.floorLevel = 1;
+  }
+  return p;
 }
 
-class HomelessWilliamsApp {
+class HomelessWilliamsGame {
   constructor() {
     this.plan = this._loadInitialPlan();
-    this.workingDraftBackup = null;
     this.undoStack = [];
     this.redoStack = [];
     this.pendingUndoSnapshot = null;
-    this.viewMode = '2d'; // '2d' | '3d'
-    this.activeTab = 'plan'; // 'plan' | 'build' | 'furniture'
-    this.tool = { mode: 'select', subType: null };
+
+    this.activeTab = 'rooms';
+    this.paintSubTab = 'exterior'; // 'exterior' | 'interior' | 'floor'
+    this.furnCat = 'all';
+    this.tool = { mode: 'select', subType: null, rot: 0 };
     this.selection = null;
-    this.furnitureCategory = 'all';
-    this.furnitureSearch = '';
-    this.advisorPrefs = { keepGarage: 'yes', direction: 'any', bonus: 'none' };
+    this.activeFloor = 1;
+    this.wallMode = 'cutaway';
+    this.showRoof = true;
+    this.cameraView = '3d';
+    this.lightingMode = 'day';
     this.roomAutoFillCount = new Map();
-    this.toastTimer = null;
+
     this.cloudStatus = 'signed_out';
     this.cloudUser = null;
     this.cloudError = '';
     this.cloudSnapshots = [];
+    this.activeModal = null;
+    this.toastTimer = null;
 
     this._cacheDom();
-    this._initEngines();
-    this._initCloudSync();
+    this._initWorld();
+    this._initCloud();
     this._bindUI();
-    this._renderAll(true);
-    this.setViewMode('3d');
+    this._renderDock();
+    this._syncAll(true);
+    this._syncFloatingBarOffsets();
 
-    // Expose read-only inspection helper for verification
+    // Safe read-only & playtest helper hook
     window.__hw = {
-      getStats: () => this.computeStats(),
-      setView: (m) => this.setViewMode(m),
-      loadProposal: (id) => this.loadProposal(id),
+      getStats: () => computeZoningStats(this.plan, ROOM_TYPES),
+      getCosts: () => estimateProjectCost(this.plan, { DOOR_TYPES, WINDOW_TYPES, FURNITURE_BY_ID, EXTERIOR_BY_ID }),
+      loadPreset: (id) => this.loadPreset(id),
+      setFloor: (f) => this.setActiveFloor(f),
+      setWallMode: (m) => this.setWallMode(m),
+      setCameraView: (v) => this.setCameraView(v),
+      setCameraAngle: (a) => this.world.setCameraAngle(a),
+      project3D: (x, y, z) => this.world.project3D(x, y, z),
+      getPlan: () => clonePlan(this.plan),
     };
   }
 
@@ -115,104 +158,103 @@ class HomelessWilliamsApp {
     try {
       const raw = localStorage.getItem(STORAGE_KEY_ACTIVE);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        if (validatePlanShape(parsed)) return parsed;
+        const norm = normalizePlan(JSON.parse(raw));
+        if (norm) return norm;
       }
     } catch {
-      // Ignore corrupt localStorage and fall back to original house
+      // Ignore corrupt cache
     }
-    return createOriginalHousePlan();
+    return createOriginalHouse();
   }
 
-  _persistActive(pushToCloud = true) {
-    const json = JSON.stringify(this.plan);
-    // Selecting something also lands here, so only a real change counts as an edit to sync.
-    const changed = this.lastPlanJson !== undefined && json !== this.lastPlanJson;
-    this.lastPlanJson = json;
+  _persist(pushToCloud = true) {
     try {
-      localStorage.setItem(STORAGE_KEY_ACTIVE, json);
+      localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(this.plan));
     } catch {
-      // Quota exceeded or private mode — non-fatal
+      // Non-fatal
     }
-    // Recorded even when offline or not signed in yet, so the edit syncs later instead of being replaced.
-    if (pushToCloud && changed) this.cloud?.markEdited();
+    if (pushToCloud && this.cloud && this.cloudUser) {
+      const st = computeZoningStats(this.plan, ROOM_TYPES);
+      const summary = `${st.beds} Bed · ${st.baths} Bath · ${st.livingSqFt.toLocaleString()} sf`;
+      this.cloud.scheduleActiveSave(this.plan, summary);
+    }
   }
 
-  _planSummary() {
-    const s = this.computeStats();
-    return `${s.beds} Bed · ${s.baths} Bath · ${s.livingSqFt} sf`;
-  }
-
-  _loadSlots() {
+  _loadLocalSlots() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY_SLOTS);
       if (!raw) return [];
       const arr = JSON.parse(raw);
-      return Array.isArray(arr) ? arr.filter((s) => s && typeof s.name === 'string' && validatePlanShape(s.plan)) : [];
+      return Array.isArray(arr) ? arr.filter((s) => s && typeof s.name === 'string' && normalizePlan(s.plan)) : [];
     } catch {
       return [];
     }
   }
 
-  _saveSlots(slots) {
+  _saveLocalSlots(slots) {
     try {
       localStorage.setItem(STORAGE_KEY_SLOTS, JSON.stringify(slots));
     } catch {
-      this.notify('Could not save to browser storage.');
+      this.notify('Browser storage full — sign in to save to Cloud.');
     }
   }
 
   _cacheDom() {
     this.dom = {
-      planNamePill: document.getElementById('plan-name-pill'),
-      statBeds: document.getElementById('stat-beds'),
-      statBaths: document.getElementById('stat-baths'),
-      statSqft: document.getElementById('stat-sqft'),
-      btnView2d: document.getElementById('btn-view-2d'),
-      btnView3d: document.getElementById('btn-view-3d'),
-      btnUndo: document.getElementById('btn-undo'),
-      btnRedo: document.getElementById('btn-redo'),
-      btnIdeasTop: document.getElementById('btn-ideas-top'),
+      stage: document.getElementById('world-stage'),
+      planTitle: document.getElementById('plan-title'),
+      planSub: document.getElementById('plan-sub'),
+      btnPlans: document.getElementById('btn-plans'),
       btnCloud: document.getElementById('btn-cloud'),
       cloudLabel: document.getElementById('cloud-label'),
-      btnPlans: document.getElementById('btn-plans'),
-      btnPlanHint: document.getElementById('btn-plan-hint'),
-      sidePanel: document.getElementById('side-panel'),
-      btnCloseSheet: document.getElementById('btn-close-sheet'),
-      panelTabs: Array.from(document.querySelectorAll('.panel-tab')),
-      panelBody: document.getElementById('panel-body'),
-      canvas2d: document.getElementById('canvas-2d'),
-      viewport3d: document.getElementById('viewport-3d'),
-      toolBanner: document.getElementById('tool-banner'),
-      toolBannerText: document.getElementById('tool-banner-text'),
-      btnCancelTool: document.getElementById('btn-cancel-tool'),
-      inspector: document.getElementById('inspector'),
-      hud2d: document.getElementById('hud-2d-controls'),
-      hud3d: document.getElementById('hud-3d-controls'),
-      btnZoomOut: document.getElementById('btn-zoom-out'),
+      btnSelect: document.getElementById('btn-tool-select'),
+      btnSledge: document.getElementById('btn-tool-sledge'),
+      btnUndo: document.getElementById('btn-undo'),
+      btnRedo: document.getElementById('btn-redo'),
+      btnFloor: document.getElementById('btn-floor'),
+      btnWalls: document.getElementById('btn-walls'),
+      btnRoof: document.getElementById('btn-roof'),
+      btnCamView: document.getElementById('btn-cam-view'),
+      btnLight: document.getElementById('btn-light'),
+      btnBudget: document.getElementById('btn-budget'),
+      hudCost: document.getElementById('hud-cost'),
+      btnZoning: document.getElementById('btn-zoning'),
+      hudSqft: document.getElementById('hud-sqft'),
+      hudFar: document.getElementById('hud-far'),
       btnZoomIn: document.getElementById('btn-zoom-in'),
-      btnFit: document.getElementById('btn-fit'),
-      btnToggleDims: document.getElementById('btn-toggle-dims'),
-      btnToggleGhost: document.getElementById('btn-toggle-ghost'),
-      dockBtns: Array.from(document.querySelectorAll('.dock-btn')),
-      buildTools: document.getElementById('build-tools'),
-      buildTray: document.getElementById('build-tray'),
+      btnZoomOut: document.getElementById('btn-zoom-out'),
+      camBtns: Array.from(document.querySelectorAll('.cam-btn[data-cam]')),
+      contextBar: document.getElementById('context-bar'),
+      activeToolBar: document.getElementById('active-tool-bar'),
+      activeToolText: document.getElementById('active-tool-text'),
+      btnRotateTool: document.getElementById('btn-rotate-tool'),
+      btnCancelTool: document.getElementById('btn-cancel-tool'),
+      buildDock: document.getElementById('build-dock'),
+      dockTabs: Array.from(document.querySelectorAll('.dock-tab')),
+      btnDockCollapse: document.getElementById('btn-dock-collapse'),
+      dockSubbar: document.getElementById('dock-subbar'),
+      dockStrip: document.getElementById('dock-strip'),
+      liveTooltip: document.getElementById('live-tooltip'),
+      floatLayer: document.getElementById('float-layer'),
       toast: document.getElementById('toast'),
       modalBackdrop: document.getElementById('modal-backdrop'),
       modalTitle: document.getElementById('modal-title'),
-      modalContent: document.getElementById('modal-content'),
+      modalBody: document.getElementById('modal-body'),
       btnModalClose: document.getElementById('btn-modal-close'),
     };
   }
 
-  _initEngines() {
-    this.editor2d = new Editor2D(this.dom.canvas2d, {
+  _initWorld() {
+    this.world = new World3D(this.dom.stage, {
       onSelect: (sel) => this.setSelection(sel),
-      onAddRoom: (x, y, w, h, roomType) => this.addRoom(x, y, w, h, roomType),
-      onAddWall: (x1, y1, x2, y2, kind) => this.addWall(x1, y1, x2, y2, kind),
-      onPlaceDoor: (wallId, offset, doorType) => this.placeDoor(wallId, offset, doorType),
-      onPlaceWindow: (wallId, offset, winType) => this.placeWindow(wallId, offset, winType),
-      onPlaceFurniture: (catalogId, x, y) => this.placeFurniture(catalogId, x, y),
+      onAddRoom: (x, z, w, h, roomType, cx, cy) => this.addRoom(x, z, w, h, roomType, cx, cy),
+      onAddWall: (x1, z1, x2, z2, kind, cx, cy) => this.addWall(x1, z1, x2, z2, kind, cx, cy),
+      onPlaceDoor: (wallId, offset, doorType, cx, cy) => this.placeDoor(wallId, offset, doorType, cx, cy),
+      onPlaceWindow: (wallId, offset, winType, cx, cy) => this.placeWindow(wallId, offset, winType, cx, cy),
+      onPlaceFurniture: (catId, x, z, rot, cx, cy) => this.placeFurniture(catId, x, z, rot, cx, cy),
+      onPlaceExterior: (catId, x, z, rot, cx, cy) => this.placeExterior(catId, x, z, rot, cx, cy),
+      onApplySwatch: (mode, subType, target, cx, cy) => this.applySwatch(mode, subType, target, cx, cy),
+      onSledgeDelete: (target, cx, cy) => this.deleteTarget(target, cx, cy),
       onBeforeMutate: () => {
         this.pendingUndoSnapshot = clonePlan(this.plan);
       },
@@ -220,293 +262,175 @@ class HomelessWilliamsApp {
         this.pendingUndoSnapshot = null;
       },
       onPlanMutated: () => {
-        const bad = this._findDisallowedMove(this.pendingUndoSnapshot);
-        if (bad && this.pendingUndoSnapshot) {
-          this.plan = this.pendingUndoSnapshot;
-          this.pendingUndoSnapshot = null;
-          this._syncAfterChange(false);
-          this.notify(whyNotAllowed(bad, this._buildDepth()), 4200);
-          return;
-        }
-        this._rebuildWallsAfterRoomEdit(this.pendingUndoSnapshot);
         if (this.pendingUndoSnapshot) {
           this._pushHistory(this.pendingUndoSnapshot);
           this.pendingUndoSnapshot = null;
         } else {
           this._pushHistory();
         }
-        this._syncAfterChange(false);
+        this._syncAll(false);
       },
-      onNotify: (msg) => this.notify(msg),
-    });
-
-    this.render3d = new Render3D(this.dom.viewport3d, {
-      onSelect: (sel) => this.setSelection(sel),
-      onAddRoom: (x, y, w, h, roomType) => this.addRoom(x, y, w, h, roomType),
-      onAddWall: (x1, y1, x2, y2, kind) => this.addWall(x1, y1, x2, y2, kind),
-      onPlaceDoor: (wallId, offset, doorType) => this.placeDoor(wallId, offset, doorType),
-      onPlaceWindow: (wallId, offset, winType) => this.placeWindow(wallId, offset, winType),
-      onPlaceFurniture: (catalogId, x, y) => this.placeFurniture(catalogId, x, y),
-      onRoomRect: (id, rect) => this.setRoomRect(id, rect),
-      onMoveFurniture: (id, x, y) => this.moveFurniture(id, x, y),
-      onDelete: (sel) => {
-        this.selection = sel;
-        this.deleteSelection();
-      },
+      onLiveTooltip: (info) => this._renderLiveTooltip(info),
       onNotify: (msg) => this.notify(msg),
     });
   }
 
-  // Rooms drive walls: after a room is moved / resized, rebuild its walls and carry its doors along.
-  _rebuildWallsAfterRoomEdit(before) {
-    if (!before) return;
-    const prev = new Map(before.rooms.map((r) => [r.id, r]));
-    const moves = [];
-    for (const r of this.plan.rooms) {
-      const p = prev.get(r.id);
-      if (!p) continue;
-      if (p.x !== r.x || p.y !== r.y || p.w !== r.w || p.h !== r.h) {
-        moves.push({ from: { x: p.x, y: p.y, w: p.w, h: p.h }, to: { x: r.x, y: r.y, w: r.w, h: r.h } });
-      }
-    }
-    if (moves.length) rebuildAutoWalls(this.plan, { moves });
-  }
-
-  // A room that was moved / resized out of the allowed area (house + backyard) is put back.
-  _findDisallowedMove(before) {
-    if (!before) return null;
-    const prev = new Map(before.rooms.map((r) => [r.id, r]));
-    const depth = this._buildDepth();
-    for (const r of this.plan.rooms) {
-      const p = prev.get(r.id);
-      if (p && p.x === r.x && p.y === r.y && p.w === r.w && p.h === r.h) continue;
-      if (!isRoomAllowed(r, depth)) return r;
-    }
-    return null;
-  }
-
-  _initCloudSync() {
+  _initCloud() {
     this.cloud = new CloudSync({
-      validatePlan: (p) => validatePlanShape(p),
-      getActivePlan: () => ({
-        plan: clonePlan(this.plan),
-        name: this.plan.meta?.name || 'My Plan',
-        summary: this._planSummary(),
-      }),
-      onStatusChange: (status, user, errorMsg) => {
+      validatePlan: (p) => Boolean(normalizePlan(p)),
+      onStatusChange: (status, user, err) => {
         this.cloudStatus = status;
         this.cloudUser = user;
-        this.cloudError = errorMsg || '';
+        this.cloudError = err || '';
         this._updateCloudButton();
-        if (!this.dom.modalBackdrop.hidden) {
-          this._renderPlansModalBody();
-        }
+        if (this.activeModal === 'plans') this._renderPlansModal();
       },
-      onCloudSnapshotsChanged: (snapshots) => {
-        this.cloudSnapshots = snapshots;
-        if (!this.dom.modalBackdrop.hidden) {
-          this._renderPlansModalBody();
-        }
+      onCloudSnapshotsChanged: (snaps) => {
+        this.cloudSnapshots = snaps;
+        if (this.activeModal === 'plans') this._renderPlansModal();
       },
       onRemoteActivePlan: (remotePlan, showToast) => {
-        if (JSON.stringify(remotePlan) === this.lastPlanJson) return;
-        this.plan = clonePlan(remotePlan);
+        const norm = normalizePlan(remotePlan);
+        if (!norm) return;
+        this.plan = norm;
         this.selection = null;
-        this._persistActive(false);
-        this._updateHeaderStats();
-        this.editor2d.setPlan(this.plan, !showToast);
-        this.editor2d.setSelection(null);
-        if (this.viewMode === '3d') {
-          this.render3d.rebuild(this.plan, !showToast);
-        }
-        this._renderInspector();
-        if (showToast) {
-          this.notify('Synced latest layout from another device');
-        }
+        this._persist(false);
+        this._syncAll(!showToast);
+        if (showToast) this.notify('Synced latest layout from another device');
       },
       onInitialCloudSeedNeeded: async () => {
-        await this.cloud.pushActive();
-        // Also migrate any existing local snapshots into the user's cloud account!
-        const localSlots = this._loadSlots();
-        for (const slot of localSlots.slice(0, 8)) {
-          await this.cloud.savePlanDoc(slot.id, slot.plan, slot.name, slot.summary || '');
-        }
-        this.notify('Uploaded your current layouts to cloud sync!');
+        const st = computeZoningStats(this.plan, ROOM_TYPES);
+        const summary = `${st.beds} Bed · ${st.baths} Bath · ${st.livingSqFt.toLocaleString()} sf`;
+        await this.cloud.savePlanDoc('active', this.plan, this.plan.meta?.name || 'My Plan', summary, true);
       },
-      onNotify: (msg, ms) => this.notify(msg, ms),
+      onNotify: (msg) => this.notify(msg),
     });
-  }
-
-  _updateCloudButton() {
-    const btn = this.dom.btnCloud;
-    const lbl = this.dom.cloudLabel;
-    if (!btn || !lbl) return;
-    btn.classList.remove('synced', 'syncing', 'error', 'offline');
-    if (this.cloudStatus === 'synced') {
-      btn.classList.add('synced');
-      lbl.textContent = 'Synced';
-    } else if (this.cloudStatus === 'syncing') {
-      btn.classList.add('syncing');
-      lbl.textContent = 'Syncing…';
-    } else if (this.cloudStatus === 'offline') {
-      btn.classList.add('offline');
-      lbl.textContent = 'Offline';
-    } else if (this.cloudStatus === 'error') {
-      btn.classList.add('error');
-      lbl.textContent = this.cloudUser ? 'Not synced' : 'Sync';
-    } else {
-      lbl.textContent = 'Sign In';
-    }
   }
 
   _bindUI() {
-    // View switcher
-    this.dom.btnView2d.addEventListener('click', () => this.setViewMode('2d'));
-    this.dom.btnView3d.addEventListener('click', () => this.setViewMode('3d'));
+    this.dom.btnPlans.addEventListener('click', () => this.openModal('plans'));
+    this.dom.btnBudget.addEventListener('click', () => this.openModal('budget'));
+    this.dom.btnZoning.addEventListener('click', () => this.openModal('zoning'));
+    this.dom.btnCloud.addEventListener('click', () => {
+      if (!this.cloudUser) this.cloud.signInWithGoogle();
+      else this.openModal('plans');
+    });
 
-    // Undo / Redo / Ideas / Plans
+    this.dom.btnSelect.addEventListener('click', () => this.setTool({ mode: 'select', subType: null }));
+    this.dom.btnSledge.addEventListener('click', () =>
+      this.setTool(this.tool.mode === 'sledge' ? { mode: 'select', subType: null } : { mode: 'sledge', subType: null })
+    );
     this.dom.btnUndo.addEventListener('click', () => this.undo());
     this.dom.btnRedo.addEventListener('click', () => this.redo());
-    this.dom.btnIdeasTop.addEventListener('click', () => {
-      this.setTab('plan');
-      this.openMobileSheet();
-    });
-    this.dom.btnCloud.addEventListener('click', () => {
-      if (!this.cloudUser) {
-        this.cloud.signInWithGoogle();
-      } else {
-        this.openPlansModal();
-      }
-    });
-    this.dom.btnPlans.addEventListener('click', () => this.openPlansModal());
-    this.dom.btnPlanHint.addEventListener('click', () => {
-      this.setTab('plan');
-      this.openMobileSheet();
-      this._updateDockActive('plan');
-    });
 
-    // Sidebar tabs
-    for (const tabBtn of this.dom.panelTabs) {
-      tabBtn.addEventListener('click', () => this.setTab(tabBtn.dataset.tab));
-    }
-
-    this.dom.btnCloseSheet.addEventListener('click', () => this.closeMobileSheet());
-    this.dom.btnCancelTool.addEventListener('click', () => this.setTool({ mode: 'select', subType: null }));
-
-    // 2D HUD controls
-    this.dom.btnZoomIn.addEventListener('click', () => this.editor2d.zoomBy(1.22));
-    this.dom.btnZoomOut.addEventListener('click', () => this.editor2d.zoomBy(1 / 1.22));
-    this.dom.btnFit.addEventListener('click', () => this.editor2d.fitToPlan());
-    this.dom.btnToggleDims.addEventListener('click', () => {
-      const next = !this.editor2d.options.showDimensions;
-      this.editor2d.setOptions({ showDimensions: next });
-      this.dom.btnToggleDims.classList.toggle('active', next);
+    this.dom.btnFloor.addEventListener('click', () => this.setActiveFloor(this.activeFloor === 1 ? 2 : 1));
+    this.dom.btnWalls.addEventListener('click', () => {
+      const next = this.wallMode === 'cutaway' ? 'full' : this.wallMode === 'full' ? 'down' : 'cutaway';
+      this.setWallMode(next);
     });
-    this.dom.btnToggleGhost.addEventListener('click', () => {
-      const next = !this.editor2d.options.showOriginalGhost;
-      this.editor2d.setOptions({ showOriginalGhost: next });
-      this.dom.btnToggleGhost.classList.toggle('active', next);
-    });
-
-    // 3D HUD controls
-    this.dom.hud3d.addEventListener('click', (e) => {
-      const btn = e.target.closest('button');
-      if (!btn) return;
-      if (btn.dataset.wallmode) {
-        this.render3d.setWallMode(btn.dataset.wallmode);
-        this.dom.hud3d.querySelectorAll('[data-wallmode]').forEach((b) => {
-          b.classList.toggle('active', b === btn);
-        });
-      } else if (btn.dataset.cam) {
-        this.render3d.setCameraPreset(btn.dataset.cam);
-      }
-    });
-
-    // Mobile Bottom Dock
-    for (const btn of this.dom.dockBtns) {
-      btn.addEventListener('click', () => {
-        const action = btn.dataset.dock;
-        if (action === 'select') {
-          this.setTool({ mode: 'select', subType: null });
-          this.closeMobileSheet();
-          this._updateDockActive('select');
-        } else if (action === 'build' || action === 'furniture' || action === 'plan') {
-          const alreadyOpen = this.dom.sidePanel.classList.contains('open') && this.activeTab === action;
-          if (alreadyOpen) {
-            this.closeMobileSheet();
-          } else {
-            this.setTab(action);
-            this.openMobileSheet();
-          }
-          this._updateDockActive(action);
-        } else if (action === 'autofill') {
-          this.closeMobileSheet();
-          if (this.selection?.kind === 'room') {
-            this.autoFillSelectedRoom();
-          } else {
-            this.autoFillHouse();
-          }
+    this.dom.btnRoof.addEventListener('click', () => {
+      const visibleNow = this.showRoof && this.wallMode === 'full';
+      if (!visibleNow) {
+        this.showRoof = true;
+        this.world.setShowRoof(true);
+        if (this.wallMode !== 'full') {
+          this.setWallMode('full');
         }
+      } else {
+        this.showRoof = false;
+        this.world.setShowRoof(false);
+      }
+      this.dom.btnRoof.classList.toggle('active', this.showRoof && this.wallMode === 'full');
+    });
+    this.dom.btnCamView.addEventListener('click', () => this.setCameraView(this.cameraView === '3d' ? 'top' : '3d'));
+    this.dom.btnLight.addEventListener('click', () => {
+      this.lightingMode = this.lightingMode === 'day' ? 'golden' : 'day';
+      this.world.setLightingMode(this.lightingMode);
+      this.dom.btnLight.textContent = this.lightingMode === 'day' ? '☀' : '🌇';
+    });
+
+    this.dom.btnZoomIn.addEventListener('click', () => this.world.zoomBy(1.22));
+    this.dom.btnZoomOut.addEventListener('click', () => this.world.zoomBy(1 / 1.22));
+    for (const cb of this.dom.camBtns) {
+      cb.addEventListener('click', () => {
+        this.cameraView = '3d';
+        this.dom.btnCamView.classList.remove('active');
+        this.dom.btnCamView.textContent = 'Top';
+        this.world.setCameraAngle(cb.dataset.cam);
       });
     }
 
-    // Modal close
+      this.dom.dockTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          this.activeTab = tab.dataset.tab;
+          this.dom.buildDock.classList.remove('collapsed');
+          this.dom.btnDockCollapse.textContent = '⌄';
+          this._renderDock();
+          this._syncFloatingBarOffsets();
+        });
+      });
+    this.dom.btnDockCollapse.addEventListener('click', () => {
+      const collapsed = this.dom.buildDock.classList.toggle('collapsed');
+      this.dom.btnDockCollapse.textContent = collapsed ? '⌃' : '⌄';
+      this._syncFloatingBarOffsets();
+    });
+
+    this.dom.btnCancelTool.addEventListener('click', () => this.setTool({ mode: 'select', subType: null }));
+    this.dom.btnRotateTool.addEventListener('click', () => {
+      this.tool.rot = ((this.tool.rot || 0) + 90) % 360;
+      this.world.setTool(this.tool);
+      this.notify(`Rotation: ${this.tool.rot}°`);
+    });
+
     this.dom.btnModalClose.addEventListener('click', () => this.closeModal());
     this.dom.modalBackdrop.addEventListener('click', (e) => {
       if (e.target === this.dom.modalBackdrop) this.closeModal();
     });
 
-    // Keyboard shortcuts
+    window.addEventListener('resize', () => {
+      this.world.resize();
+      this._syncFloatingBarOffsets();
+    });
     window.addEventListener('keydown', (e) => {
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      const k = e.key.toLowerCase();
+      if ((e.metaKey || e.ctrlKey) && k === 'z') {
         e.preventDefault();
         if (e.shiftKey) this.redo();
         else this.undo();
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+      } else if ((e.metaKey || e.ctrlKey) && k === 'y') {
         e.preventDefault();
         this.redo();
       } else if (e.key === 'Escape') {
         this.setTool({ mode: 'select', subType: null });
+        this.setSelection(null);
         this.closeModal();
-      } else if (e.key.toLowerCase() === 'r' && this.selection?.kind === 'furniture') {
-        this.rotateSelectedFurniture(90);
-      } else if (e.key.toLowerCase() === 'r' && this.selection?.kind === 'door') {
-        this.cycleSelectedDoorOrientation();
+      } else if (k === 'k') {
+        this.setTool({ mode: 'sledge', subType: null });
+      } else if (k === 'r') {
+        if (this.tool.mode === 'furniture' || this.tool.mode === 'exterior') {
+          this.tool.rot = ((this.tool.rot || 0) + 90) % 360;
+          this.world.setTool(this.tool);
+        } else if (this.selection?.kind === 'furniture' || this.selection?.kind === 'exterior') {
+          this.rotateSelection(90);
+        } else if (this.selection?.kind === 'door') {
+          this.flipDoor(this.selection.id, 'cycle');
+        }
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && this.selection) {
         e.preventDefault();
-        this.deleteSelection();
-      } else if (this.viewMode === '3d' && !e.metaKey && !e.ctrlKey && ['q', 'e'].includes(e.key.toLowerCase())) {
-        this.render3d.rotateBy(e.key.toLowerCase() === 'q' ? Math.PI / 4 : -Math.PI / 4);
-      } else if (this.viewMode === '3d' && !e.metaKey && !e.ctrlKey && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase())) {
-        e.preventDefault();
-        const k = e.key.toLowerCase();
-        const step = 60;
-        if (k === 'w' || k === 'arrowup') this.render3d.panBy(0, step);
-        else if (k === 's' || k === 'arrowdown') this.render3d.panBy(0, -step);
-        else if (k === 'a' || k === 'arrowleft') this.render3d.panBy(step, 0);
-        else this.render3d.panBy(-step, 0);
-      } else if (e.key === '2') {
-        this.setViewMode('2d');
-      } else if (e.key === '3') {
-        this.setViewMode('3d');
+        this.deleteTarget(this.selection);
       }
-    });
-
-    window.addEventListener('resize', () => {
-      this.editor2d.resize();
-      this.render3d.resize();
     });
   }
 
   // ---------------------------------------------------------------------------
-  // State Mutations & History
+  // History, Sync & Popups
   // ---------------------------------------------------------------------------
   _pushHistory(snapshot = null) {
     this.undoStack.push(snapshot || clonePlan(this.plan));
     if (this.undoStack.length > 40) this.undoStack.shift();
     this.redoStack = [];
-    this._updateUndoRedoButtons();
+    this._updateUndoButtons();
   }
 
   undo() {
@@ -514,9 +438,8 @@ class HomelessWilliamsApp {
     this.redoStack.push(clonePlan(this.plan));
     this.plan = this.undoStack.pop();
     this.selection = null;
-    this._syncAfterChange(false);
-    this._renderPanelBody();
-    this.notify('Undid last change');
+    this._syncAll(false);
+    this.notify('Undid last action');
   }
 
   redo() {
@@ -524,174 +447,199 @@ class HomelessWilliamsApp {
     this.undoStack.push(clonePlan(this.plan));
     this.plan = this.redoStack.pop();
     this.selection = null;
-    this._syncAfterChange(false);
-    this._renderPanelBody();
-    this.notify('Redid change');
+    this._syncAll(false);
+    this.notify('Redid action');
   }
 
-  _updateUndoRedoButtons() {
+  _updateUndoButtons() {
     this.dom.btnUndo.disabled = this.undoStack.length === 0;
     this.dom.btnRedo.disabled = this.redoStack.length === 0;
   }
 
-  _syncAfterChange(refit = false) {
-    this.editor2d.options.buildDepth = this._buildDepth();
-    this.render3d.setBuildDepth(this._buildDepth());
-    this._persistActive();
-    this._updateHeaderStats();
-    this._updateUndoRedoButtons();
-    this.editor2d.setPlan(this.plan, refit);
-    this.editor2d.setSelection(this.selection);
-    if (this.viewMode === '3d') {
-      this.render3d.setSelection(this.selection);
-      this.render3d.rebuild(this.plan, refit);
+  _syncAll(recenter = false) {
+    this._persist(true);
+    this._updateUndoButtons();
+    this._updateTopHud();
+    this.world.setPlan(this.plan, recenter);
+    this.world.setSelection(this.selection);
+    this._renderContextBar();
+    if (this.activeModal === 'budget') this._renderBudgetModal();
+    if (this.activeModal === 'zoning') this._renderZoningModal();
+  }
+
+  _updateTopHud() {
+    const st = computeZoningStats(this.plan, ROOM_TYPES);
+    const costs = estimateProjectCost(this.plan, { DOOR_TYPES, WINDOW_TYPES, FURNITURE_BY_ID, EXTERIOR_BY_ID });
+
+    this.dom.planTitle.textContent = this.plan.meta?.name || '3726 Martin Dr';
+    this.dom.planSub.textContent =
+      this.plan.meta?.mode === 'empty_lot' ? 'Empty Lot Build · 5,000 sf' : 'San Mateo · 5,000 sf lot';
+
+    this.dom.hudCost.textContent = formatMoney(costs.grandTotal);
+    this.dom.hudSqft.textContent = `${st.livingSqFt.toLocaleString()} sf · ${st.beds}B/${st.baths}BA`;
+    this.dom.hudFar.textContent = `FAR ${st.far.toFixed(2)}/0.50`;
+
+    this.dom.btnZoning.classList.remove('warn', 'error');
+    if (!st.compliant) this.dom.btnZoning.classList.add('error');
+    else if (st.triggersSFDDR || st.far >= 0.44) this.dom.btnZoning.classList.add('warn');
+    this.dom.btnRoof.classList.toggle('active', this.showRoof && this.wallMode === 'full');
+  }
+
+  _updateCloudButton() {
+    const btn = this.dom.btnCloud;
+    const lbl = this.dom.cloudLabel;
+    btn.classList.remove('synced', 'syncing', 'error');
+    if (this.cloudStatus === 'synced') {
+      btn.classList.add('synced');
+      lbl.textContent = 'Synced';
+    } else if (this.cloudStatus === 'syncing') {
+      btn.classList.add('syncing');
+      lbl.textContent = 'Syncing…';
+    } else if (this.cloudStatus === 'error') {
+      btn.classList.add('error');
+      lbl.textContent = this.cloudUser ? 'Offline' : 'Sync';
+    } else {
+      lbl.textContent = 'Sign In';
     }
-    this._renderInspector();
   }
 
-  _renderAll(refit = false) {
-    this._renderPanelBody();
-    this._syncAfterChange(refit);
+  _spawnCashPop(amount, clientX, clientY, isRefund = false) {
+    if (!amount || amount === 0) return;
+    const x = clientX || window.innerWidth / 2;
+    const y = clientY || window.innerHeight / 2;
+    const pop = el('div', {
+      className: `cash-pop${isRefund ? ' refund' : ''}`,
+      text: `${isRefund ? '+' : '-'}${formatMoney(Math.abs(amount))}`,
+      style: { left: `${x}px`, top: `${y}px` },
+    });
+    this.dom.floatLayer.appendChild(pop);
+    setTimeout(() => pop.remove(), 1300);
   }
 
-  computeStats() {
-    let beds = 0;
-    let baths = 0;
-    let livingSqFt = 0;
-    let garageSqFt = 0;
-    for (const r of this.plan.rooms) {
-      const spec = ROOM_TYPES[r.type] || ROOM_TYPES.living;
-      const area = r.w * r.h;
-      if (spec.countsAsBed) beds += 1;
-      if (spec.countsAsBath) baths += spec.bathValue ?? 1;
-      if (spec.livingSpace) livingSqFt += area;
-      else if (r.type === 'garage') garageSqFt += area;
+  _renderLiveTooltip(info) {
+    const tip = this.dom.liveTooltip;
+    if (!info) {
+      tip.hidden = true;
+      return;
     }
-    return {
-      beds,
-      baths,
-      livingSqFt: Math.round(livingSqFt),
-      garageSqFt: Math.round(garageSqFt),
-    };
-  }
-
-  _updateHeaderStats() {
-    const s = this.computeStats();
-    this.dom.statBeds.textContent = `${s.beds} Bed`;
-    this.dom.statBaths.textContent = `${s.baths} Bath`;
-    this.dom.statSqft.textContent = `${s.livingSqFt.toLocaleString()} sf`;
-    this.dom.planNamePill.textContent = this.plan.meta?.name || 'Custom Plan';
-    this.dom.btnPlanHint.hidden = this.plan.meta?.proposalId !== 'original' || this.tool.mode !== 'select';
+    tip.textContent = info.text;
+    tip.classList.toggle('invalid', Boolean(info.invalid));
+    tip.style.left = `${Math.min(window.innerWidth - 220, Math.max(10, info.x))}px`;
+    tip.style.top = `${Math.max(54, info.y)}px`;
+    tip.hidden = false;
   }
 
   // ---------------------------------------------------------------------------
-  // View / Tab / Tool Controls
+  // Modes & Tool Controls
   // ---------------------------------------------------------------------------
-  setViewMode(mode) {
-    this.viewMode = mode;
-    const is3d = mode === '3d';
-    this.dom.btnView2d.classList.toggle('active', !is3d);
-    this.dom.btnView2d.setAttribute('aria-selected', String(!is3d));
-    this.dom.btnView3d.classList.toggle('active', is3d);
-    this.dom.btnView3d.setAttribute('aria-selected', String(is3d));
-
-    this.dom.canvas2d.hidden = is3d;
-    this.dom.viewport3d.hidden = !is3d;
-    this.dom.hud2d.hidden = is3d;
-    this.dom.hud3d.hidden = !is3d;
-
-    this._renderBuildBar();
-    if (this.activeTab === 'plan') this._renderPanelBody();
-    if (is3d) {
-      this.render3d.setActive(true);
-      this.render3d.rebuild(this.plan, true);
-    } else {
-      this.render3d.setActive(false);
-      this.editor2d.resize();
-      this.editor2d.render();
-    }
+  setActiveFloor(fl) {
+    this.activeFloor = fl === 2 ? 2 : 1;
+    this.dom.btnFloor.textContent = `${this.activeFloor}F`;
+    this.dom.btnFloor.classList.toggle('active', this.activeFloor === 2);
+    this.world.setActiveFloor(this.activeFloor);
+    this.notify(
+      this.activeFloor === 2
+        ? 'Floor 2 Active — San Mateo 25\' rear setback & SFDDR (>200 sf) apply'
+        : 'Floor 1 Active — Ground level (15\' rear setback)'
+    );
   }
 
-  setTab(tab) {
-    this.activeTab = tab;
-    for (const btn of this.dom.panelTabs) {
-      const isAct = btn.dataset.tab === tab;
-      btn.classList.toggle('active', isAct);
-      btn.setAttribute('aria-selected', String(isAct));
-    }
-    this._renderPanelBody();
+  setWallMode(mode) {
+    this.wallMode = mode;
+    this.world.setWallMode(mode);
+    this.dom.btnWalls.textContent = mode === 'full' ? 'Full' : mode === 'down' ? 'Low' : 'Cut';
+    this.dom.btnRoof.classList.toggle('active', this.showRoof && mode === 'full');
   }
 
-  setTool(tool) {
-    this.tool = tool;
-    this.editor2d.setTool(tool);
-
-    this.render3d.setTool(tool);
-    this._renderBuildBar();
-    this.dom.btnPlanHint.hidden = this.plan.meta?.proposalId !== 'original' || tool.mode !== 'select';
-
-    if (tool.mode === 'select') {
-      this.dom.toolBanner.hidden = true;
-    } else {
-      let msg = 'Tap canvas to place';
-      if (tool.mode === 'room') {
-        const label = ROOM_TYPES[tool.subType]?.label || 'Room';
-        msg = `Adding ${label}: drag on the ground to draw it, or tap to drop one`;
-      } else if (tool.mode === 'wall') {
-        msg = `Drawing ${tool.subType === 'exterior' ? 'Exterior' : 'Interior'} Wall: Drag start to end`;
-      } else if (tool.mode === 'door') {
-        msg = `Placing ${DOOR_TYPES[tool.subType]?.label || 'Door'}: Tap any wall`;
-      } else if (tool.mode === 'window') {
-        msg = `Placing ${WINDOW_TYPES[tool.subType]?.label || 'Window'}: Tap any wall`;
-      } else if (tool.mode === 'furniture') {
-        msg = `Placing ${FURNITURE_BY_ID[tool.subType]?.name || 'Item'}: Tap anywhere in a room`;
-      } else if (tool.mode === 'delete') {
-        msg = 'Delete: tap a room, wall, door, window or item';
-      }
-      this.dom.toolBannerText.textContent = msg;
-      this.dom.toolBanner.hidden = false;
-      this.closeMobileSheet();
-    }
-    this._renderPanelBody();
+  setCameraView(mode) {
+    this.cameraView = mode;
+    this.world.setCameraView(mode);
+    this.dom.btnCamView.textContent = mode === 'top' ? '3D' : 'Top';
+    this.dom.btnCamView.classList.toggle('active', mode === 'top');
   }
 
   setSelection(sel) {
-    if (sel && this.tool.mode === 'delete') {
-      this.selection = sel;
-      this.deleteSelection();
-      return;
-    }
     this.selection = sel;
-    this.editor2d.setSelection(sel);
-    if (this.viewMode === '3d') {
-      this.render3d.setSelection(sel);
+    this.world.setSelection(sel);
+    this._renderContextBar();
+  }
+
+  setTool(tool) {
+    this.tool = { rot: 0, ...tool };
+    this.world.setTool(this.tool);
+
+    this.dom.btnSelect.classList.toggle('active', this.tool.mode === 'select');
+    this.dom.btnSledge.classList.toggle('danger-active', this.tool.mode === 'sledge');
+
+    if (this.tool.mode === 'select') {
+      this.dom.activeToolBar.hidden = true;
+    } else {
+      let msg = 'Click in 3D to build';
+      const showRot = this.tool.mode === 'furniture' || this.tool.mode === 'exterior';
+      if (this.tool.mode === 'room') {
+        const lbl = ROOM_TYPES[this.tool.subType]?.label || 'Room';
+        msg = `Build ${lbl} (${this.activeFloor}F): Drag on the lot or tap to drop`;
+      } else if (this.tool.mode === 'wall') {
+        msg = `Draw ${this.tool.subType === 'exterior' ? 'Exterior' : 'Interior'} Wall: Drag start to end`;
+      } else if (this.tool.mode === 'door') {
+        msg = `Snap ${DOOR_TYPES[this.tool.subType]?.label || 'Door'}: Click any 3D wall`;
+      } else if (this.tool.mode === 'window') {
+        msg = `Snap ${WINDOW_TYPES[this.tool.subType]?.label || 'Window'}: Click any 3D wall`;
+      } else if (this.tool.mode === 'paint_ext') {
+        msg = `Exterior Siding (${EXTERIOR_SWATCH_BY_ID[this.tool.subType]?.label}): Click any exterior wall`;
+      } else if (this.tool.mode === 'paint_roof') {
+        msg = `Roof Material (${ROOF_MAT_BY_ID[this.tool.subType]?.label}): Click the roof (Walls Full)`;
+      } else if (this.tool.mode === 'paint_int') {
+        msg = `Interior Paint (${INTERIOR_PAINT_BY_ID[this.tool.subType]?.label}): Click any room`;
+      } else if (this.tool.mode === 'paint_floor') {
+        msg = `Flooring (${FLOOR_MATERIALS[this.tool.subType]?.label}): Click any room`;
+      } else if (this.tool.mode === 'furniture') {
+        msg = `Place ${FURNITURE_BY_ID[this.tool.subType]?.name}: Click floor (R to rotate)`;
+      } else if (this.tool.mode === 'exterior') {
+        msg = `Place ${EXTERIOR_BY_ID[this.tool.subType]?.name}: Click yard or deck (R to rotate)`;
+      } else if (this.tool.mode === 'sledge') {
+        msg = 'Sledgehammer: Click any room, wall, door, window, or object to demolish';
+      }
+      this.dom.activeToolText.textContent = msg;
+      this.dom.btnRotateTool.hidden = !showRot;
+      this.dom.activeToolBar.hidden = false;
     }
-    this._renderInspector();
+    this._renderDock();
+    this._syncFloatingBarOffsets();
   }
 
-  openMobileSheet() {
-    this.dom.sidePanel.classList.add('open');
-  }
-
-  closeMobileSheet() {
-    this.dom.sidePanel.classList.remove('open');
-  }
-
-  _updateDockActive(key) {
-    for (const b of this.dom.dockBtns) {
-      b.classList.toggle('active', b.dataset.dock === key);
-    }
+  _syncFloatingBarOffsets() {
+    requestAnimationFrame(() => {
+      const dockRect = this.dom.buildDock.getBoundingClientRect();
+      const dockTopFromBottom = Math.max(60, Math.round(window.innerHeight - dockRect.top));
+      const root = document.documentElement;
+      root.style.setProperty('--dock-clear', `${dockTopFromBottom + 10}px`);
+      const toolBarH = this.dom.activeToolBar.hidden ? 0 : Math.ceil(this.dom.activeToolBar.getBoundingClientRect().height) + 10;
+      root.style.setProperty('--toast-clear', `${dockTopFromBottom + 10 + toolBarH}px`);
+    });
   }
 
   // ---------------------------------------------------------------------------
-  // Plan Editing Actions
+  // Build / Decorate / Demolish Actions (with San Mateo Enforcement & Bay Area $)
   // ---------------------------------------------------------------------------
-  addRoom(x, y, w, h, roomType) {
-    const depth = this._buildDepth();
-    if (!isRoomAllowed({ x, y, w, h, type: roomType }, depth)) {
-      this.notify(whyNotAllowed({ x, y, w, h, type: roomType }, depth), 4200);
+  addRoom(x, z, w, h, roomType, clientX, clientY) {
+    const check = validateRoomBounds({ x, z, w, h }, this.activeFloor, roomType);
+    if (!check.ok) {
+      this.notify(check.reason);
       return;
     }
+
+    // Check San Mateo 0.50 FAR cap (patios are exempt!)
+    if (roomType !== 'patio') {
+      const testPlan = clonePlan(this.plan);
+      testPlan.rooms.push({ id: '__test', type: roomType, x, z, w, h, floorLevel: this.activeFloor });
+      const st = computeZoningStats(testPlan, ROOM_TYPES);
+      if (st.exceedsFar) {
+        this.notify(`Blocked: Exceeds San Mateo 0.50 FAR (${st.grossSqFt.toLocaleString()} / 2,500 sf max gross)`);
+        return;
+      }
+    }
+
     this._pushHistory();
     const spec = ROOM_TYPES[roomType] || ROOM_TYPES.bedroom;
     const room = {
@@ -699,1280 +647,913 @@ class HomelessWilliamsApp {
       name: spec.label,
       type: roomType,
       x,
-      y,
+      z,
       w,
       h,
       floor: spec.floor,
+      wallPaint: spec.wallPaint,
+      floorLevel: this.activeFloor,
       isNew: true,
     };
     this.plan.rooms.push(room);
+    if (roomType !== 'patio') {
+      addPerimeterWallsForRoom(this.plan, room, true);
+    }
 
-    // Walls come with the room automatically (and follow it when it moves)
-    rebuildAutoWalls(this.plan);
-
+    const cost = estimateSingleRoomCost(room, this.plan.meta?.mode === 'empty_lot');
+    this._spawnCashPop(cost, clientX, clientY, false);
     this.selection = { kind: 'room', id: room.id };
-    this._syncAfterChange(false);
-    this.notify(`Added ${room.name} (${w}′ × ${h}′). Draw another, or press Esc when you’re done.`);
+    this.setTool({ mode: 'select', subType: null });
+    this._syncAll(false);
+    this.notify(`Built ${room.name} (${w}' × ${h}') — drag white 3D arrows to resize!`);
   }
 
-  _buildDepth() {
-    return this.plan.meta?.planner?.maxDepth || this.plannerDepth || DEFAULT_PLANNER_OPTIONS.maxDepth;
-  }
-
-  // Move / resize a room from the 3D view (walls and doors follow it)
-  setRoomRect(id, rect) {
-    const r = this.plan.rooms.find((rm) => rm.id === id);
-    if (!r) return;
-    const depth = this._buildDepth();
-    if (!isRoomAllowed({ ...rect, type: r.type }, depth)) {
-      this.notify(whyNotAllowed({ ...rect, type: r.type }, depth), 4200);
-      return;
-    }
+  addWall(x1, z1, x2, z2, kind, clientX, clientY) {
     this._pushHistory();
-    const from = { x: r.x, y: r.y, w: r.w, h: r.h };
-    const moved = rect.w === r.w && rect.h === r.h;
-    if (moved) {
-      const dx = rect.x - r.x;
-      const dy = rect.y - r.y;
-      for (const f of this.plan.furniture) {
-        if (f.x >= r.x && f.x <= r.x + r.w && f.y >= r.y && f.y <= r.y + r.h) {
-          f.x += dx;
-          f.y += dy;
-        }
-      }
-    }
-    Object.assign(r, rect);
-    rebuildAutoWalls(this.plan, { moves: [{ from, to: { ...rect } }] });
-    this.selection = { kind: 'room', id };
-    this._syncAfterChange(false);
-    this.notify(moved ? `Moved ${r.name}` : `${r.name} is now ${r.w}\u2032 × ${r.h}\u2032`);
+    const w = {
+      id: uid('w'),
+      x1,
+      z1,
+      x2,
+      z2,
+      kind: kind || 'interior',
+      floorLevel: this.activeFloor,
+      isNew: true,
+      standalone: true,
+    };
+    this.plan.walls.push(w);
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    this._spawnCashPop(len * (w.kind === 'exterior' ? 380 : 185), clientX, clientY, false);
+    this.selection = { kind: 'wall', id: w.id };
+    this._syncAll(false);
   }
 
-  moveFurniture(id, x, y) {
-    const f = this.plan.furniture.find((it) => it.id === id);
-    if (!f) return;
-    this._pushHistory();
-    f.x = x;
-    f.y = y;
-    this.selection = { kind: 'furniture', id };
-    this._syncAfterChange(false);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Build bar (tool row + item tray), like a game's build mode
-  // ---------------------------------------------------------------------------
-  _renderBuildBar() {
-    const tools = [
-      ['select', '↖', 'Select', 'Select & move (drag a room to move it, drag its arrows to resize)'],
-      ['room', '▢', 'Room', 'Draw a room: drag on the ground'],
-      ['wall', '▮', 'Wall', 'Draw a wall'],
-      ['door', '⌂', 'Door', 'Place a door on a wall'],
-      ['window', '◫', 'Window', 'Place a window on a wall'],
-      ['furniture', '🛋', 'Furnish', 'Place furniture'],
-      ['delete', '✕', 'Delete', 'Remove a room, wall, door, window or item'],
-    ];
-    const defaults = { room: 'bedroom', wall: 'interior', door: 'interior', window: 'standard', furniture: 'bed_queen' };
-    const toolsEl = this.dom.buildTools;
-    toolsEl.replaceChildren(
-      ...tools.map(([mode, ico, label, title]) =>
-        el(
-          'button',
-          {
-            type: 'button',
-            className: `bt-btn${this.tool.mode === mode ? ' active' : ''}${mode === 'delete' ? ' danger' : ''}`,
-            title,
-            'aria-pressed': String(this.tool.mode === mode),
-            dataset: { tool: mode },
-            onClick: () => {
-              if (mode === 'select') this.setTool({ mode: 'select', subType: null });
-              else {
-                const keep = this.tool.mode === mode ? this.tool.subType : this.lastSubType?.[mode];
-                this.setTool({ mode, subType: mode === 'delete' ? null : keep || defaults[mode] });
-              }
-            },
-          },
-          [el('span', { className: 'bt-ico', text: ico }), el('span', { className: 'bt-label', text: label })]
-        )
-      ),
-      el('span', { className: 'bt-sep' }),
-      el('button', { type: 'button', className: 'bt-btn small', title: 'Rotate view left (Q)', onClick: () => this.render3d.rotateBy(Math.PI / 4), dataset: { cam: 'left' } }, [el('span', { className: 'bt-ico', text: '⟲' }), el('span', { className: 'bt-label', text: 'Q' })]),
-      el('button', { type: 'button', className: 'bt-btn small', title: 'Rotate view right (E)', onClick: () => this.render3d.rotateBy(-Math.PI / 4), dataset: { cam: 'right' } }, [el('span', { className: 'bt-ico', text: '⟳' }), el('span', { className: 'bt-label', text: 'E' })])
-    );
-    for (const b of toolsEl.querySelectorAll('[data-cam]')) b.hidden = this.viewMode !== '3d';
-    toolsEl.querySelector('.bt-sep').hidden = this.viewMode !== '3d';
-
-    // Item tray for the active tool
-    const tray = this.dom.buildTray;
-    const mode = this.tool.mode;
-    let items = [];
-    if (mode === 'room') {
-      items = Object.values(ROOM_TYPES)
-        .filter((rt) => rt.id !== 'garage')
-        .map((rt) => ({ id: rt.id, title: rt.label, sub: `${rt.defaultW}′ × ${rt.defaultH}′`, swatch: rt.fill2d, border: rt.stroke2d }));
-    } else if (mode === 'wall') {
-      items = [
-        { id: 'exterior', title: 'Outside wall', sub: 'thick', swatch: '#64707D' },
-        { id: 'interior', title: 'Inside wall', sub: 'thin', swatch: '#B9B2A6' },
-      ];
-    } else if (mode === 'door') {
-      items = Object.values(DOOR_TYPES).map((d) => ({ id: d.id, title: d.label, sub: `${d.width}′`, swatch: d.color }));
-    } else if (mode === 'window') {
-      items = Object.values(WINDOW_TYPES).map((w) => ({ id: w.id, title: w.label, sub: `${w.width}′`, swatch: '#9FC5D4' }));
-    } else if (mode === 'furniture') {
-      items = FURNITURE_CATALOG.map((f) => ({ id: f.id, title: f.name, sub: `${f.w}′ × ${f.d}′`, swatch: f.color }));
-    }
-    tray.hidden = items.length === 0;
-    tray.replaceChildren(
-      ...items.map((it) =>
-        el(
-          'button',
-          {
-            type: 'button',
-            className: `tray-item${this.tool.subType === it.id ? ' active' : ''}`,
-            title: it.title,
-            onClick: () => {
-              this.lastSubType = { ...(this.lastSubType || {}), [mode]: it.id };
-              this.setTool({ mode, subType: it.id });
-            },
-          },
-          [
-            (() => {
-              const sw = el('span', { className: 'tray-swatch' });
-              sw.style.background = it.swatch;
-              sw.style.borderColor = it.border || 'rgba(0,0,0,0.12)';
-              return sw;
-            })(),
-            el('span', { className: 'tray-title', text: it.title }),
-            el('span', { className: 'tray-sub', text: it.sub }),
-          ]
-        )
-      )
-    );
-    const act = tray.querySelector('.tray-item.active');
-    if (act && typeof act.scrollIntoView === 'function') act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-
-  addWall(x1, y1, x2, y2, kind) {
-    this._pushHistory();
-    const wall = { id: uid('w'), x1, y1, x2, y2, kind: kind || 'interior', isNew: true };
-    this.plan.walls.push(wall);
-    this.selection = { kind: 'wall', id: wall.id };
-    this._syncAfterChange(false);
-    this.notify(`Added ${wall.kind} wall`);
-  }
-
-  placeDoor(wallId, offset, doorType) {
+  placeDoor(wallId, offset, doorType, clientX, clientY) {
     const wall = this.plan.walls.find((w) => w.id === wallId);
     if (!wall) return;
     const spec = DOOR_TYPES[doorType] || DOOR_TYPES.interior;
-    const len = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
-    const width = Math.min(spec.width, Math.max(2.0, len - 0.6));
-    const clampedOffset = Math.max(width / 2 + 0.2, Math.min(len - width / 2 - 0.2, offset));
+    const len = Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1);
+    const width = Math.min(spec.width, Math.max(2.0, len - 0.5));
+    const clamped = Math.max(width / 2 + 0.2, Math.min(len - width / 2 - 0.2, offset));
 
     this._pushHistory();
-    const door = {
+    const d = {
       id: uid('d'),
       wallId,
-      offset: Math.round(clampedOffset * 4) / 4,
+      offset: Math.round(clamped * 4) / 4,
       width,
       type: doorType,
       swing: 1,
       hinge: -1,
+      isNew: true,
     };
-    this.plan.doors.push(door);
-    this.selection = { kind: 'door', id: door.id };
-    this._syncAfterChange(false);
+    this.plan.doors.push(d);
+    this._spawnCashPop(spec.cost, clientX, clientY, false);
+    this.selection = { kind: 'door', id: d.id };
+    this._syncAll(false);
     this.notify(`Placed ${spec.label}`);
   }
 
-  placeWindow(wallId, offset, winType) {
+  placeWindow(wallId, offset, winType, clientX, clientY) {
     const wall = this.plan.walls.find((w) => w.id === wallId);
     if (!wall) return;
     const spec = WINDOW_TYPES[winType] || WINDOW_TYPES.standard;
-    const len = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
-    const width = Math.min(spec.width, Math.max(2.0, len - 0.6));
-    const clampedOffset = Math.max(width / 2 + 0.2, Math.min(len - width / 2 - 0.2, offset));
+    const len = Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1);
+    const width = Math.min(spec.width, Math.max(2.0, len - 0.5));
+    const clamped = Math.max(width / 2 + 0.2, Math.min(len - width / 2 - 0.2, offset));
 
     this._pushHistory();
     const win = {
       id: uid('win'),
       wallId,
-      offset: Math.round(clampedOffset * 4) / 4,
+      offset: Math.round(clamped * 4) / 4,
       width,
       type: winType,
+      isNew: true,
     };
     this.plan.windows.push(win);
+    this._spawnCashPop(spec.cost, clientX, clientY, false);
     this.selection = { kind: 'window', id: win.id };
-    this._syncAfterChange(false);
-    this.notify(`Placed ${spec.label}`);
+    this._syncAll(false);
+    this.notify(`Placed ${spec.label} Window`);
   }
 
-  placeFurniture(catalogId, x, y) {
+  placeFurniture(catalogId, x, z, rot, clientX, clientY) {
     const spec = FURNITURE_BY_ID[catalogId];
     if (!spec) return;
     this._pushHistory();
-    const item = { id: uid('f'), catalogId, x, y, rot: 0 };
+    const item = { id: uid('f'), catalogId, x, z, rot, floorLevel: this.activeFloor, isNew: true };
     this.plan.furniture.push(item);
+    this._spawnCashPop(spec.cost, clientX, clientY, false);
     this.selection = { kind: 'furniture', id: item.id };
-    this._syncAfterChange(false);
-    this.notify(`Placed ${spec.name}`);
+    this._syncAll(false);
   }
 
-  rotateSelectedFurniture(deg = 90) {
-    if (this.selection?.kind !== 'furniture') return;
-    const f = this.plan.furniture.find((it) => it.id === this.selection.id);
-    if (!f) return;
+  placeExterior(catalogId, x, z, rot, clientX, clientY) {
+    const spec = EXTERIOR_BY_ID[catalogId];
+    if (!spec) return;
+    if (x < LOT.minX || x > LOT.maxX || z < LOT.minZ || z > LOT.maxZ) {
+      this.notify('Place landscaping inside your 3726 Martin Dr lot boundaries.');
+      return;
+    }
     this._pushHistory();
-    f.rot = (f.rot + deg + 360) % 360;
-    this._syncAfterChange(false);
+    const item = { id: uid('ex'), catalogId, x, z, rot, isNew: true };
+    this.plan.exterior.push(item);
+    this._spawnCashPop(spec.cost, clientX, clientY, false);
+    this.selection = { kind: 'exterior', id: item.id };
+    this._syncAll(false);
   }
 
-  cycleSelectedDoorOrientation() {
-    if (this.selection?.kind !== 'door') return;
-    const d = this.plan.doors.find((dr) => dr.id === this.selection.id);
+  applySwatch(mode, subType, target, clientX, clientY) {
+    if (mode === 'paint_ext') {
+      this._pushHistory();
+      if (target?.pickKind === 'wall') {
+        const w = this.plan.walls.find((wl) => wl.id === target.pickId);
+        if (w && w.kind === 'exterior') {
+          w.extSwatch = subType;
+          this.plan.style.exteriorChanged = true;
+          this._spawnCashPop(2400, clientX, clientY, false);
+          this._syncAll(false);
+          this.notify(`Painted exterior wall: ${EXTERIOR_SWATCH_BY_ID[subType]?.label}`);
+          return;
+        }
+      }
+      // Fallback: apply to whole house exterior
+      this.plan.style.exterior = subType;
+      this.plan.style.exteriorChanged = subType !== 'terracotta_orig';
+      for (const w of this.plan.walls) delete w.extSwatch;
+      this._spawnCashPop(EXTERIOR_SWATCH_BY_ID[subType]?.cost || 18500, clientX, clientY, false);
+      this._syncAll(false);
+      this.notify(`Applied ${EXTERIOR_SWATCH_BY_ID[subType]?.label} to house exterior`);
+      return;
+    }
+
+    if (mode === 'paint_roof') {
+      this._pushHistory();
+      this.plan.style.roofMaterial = subType;
+      this.plan.style.roofChanged = subType !== 'shingle_light';
+      this.showRoof = true;
+      this.world.setShowRoof(true);
+      if (this.wallMode !== 'full') this.setWallMode('full');
+      this._spawnCashPop(ROOF_MAT_BY_ID[subType]?.cost || 24000, clientX, clientY, false);
+      this._syncAll(false);
+      this.notify(`Roof material: ${ROOF_MAT_BY_ID[subType]?.label}`);
+      return;
+    }
+
+    if (mode === 'paint_floor' && target?.pickKind === 'room') {
+      const r = this.plan.rooms.find((rm) => rm.id === target.pickId);
+      if (!r) return;
+      this._pushHistory();
+      r.floor = subType;
+      r.floorChanged = true;
+      this._spawnCashPop(Math.round(r.w * r.h * 18), clientX, clientY, false);
+      this._syncAll(false);
+      this.notify(`Floored ${r.name} with ${FLOOR_MATERIALS[subType]?.label}`);
+      return;
+    }
+
+    if (mode === 'paint_int' && target?.pickKind === 'room') {
+      const r = this.plan.rooms.find((rm) => rm.id === target.pickId);
+      if (!r) return;
+      this._pushHistory();
+      r.wallPaint = subType;
+      r.wallPainted = true;
+      this._spawnCashPop(Math.round(r.w * r.h * 6), clientX, clientY, false);
+      this._syncAll(false);
+      this.notify(`Painted ${r.name} interior: ${INTERIOR_PAINT_BY_ID[subType]?.label}`);
+      return;
+    }
+
+    this.notify('Click directly onto a room, wall, or roof to apply swatch.');
+  }
+
+  deleteTarget(target, clientX, clientY) {
+    if (!target) return;
+    this._pushHistory();
+    let refund = 0;
+    if (target.kind === 'room') {
+      const r = this.plan.rooms.find((rm) => rm.id === target.id);
+      if (r) {
+        refund = estimateSingleRoomCost(r, this.plan.meta?.mode === 'empty_lot');
+        // Remove room + any walls exclusively generated for this room
+        this.plan.rooms = this.plan.rooms.filter((rm) => rm.id !== target.id);
+        this.plan.walls = this.plan.walls.filter((w) => !w.id.startsWith(`w_${target.id}_`));
+        const validWalls = new Set(this.plan.walls.map((w) => w.id));
+        this.plan.doors = this.plan.doors.filter((d) => validWalls.has(d.wallId));
+        this.plan.windows = this.plan.windows.filter((w) => validWalls.has(w.wallId));
+      }
+    } else if (target.kind === 'wall') {
+      this.plan.walls = this.plan.walls.filter((w) => w.id !== target.id);
+      this.plan.doors = this.plan.doors.filter((d) => d.wallId !== target.id);
+      this.plan.windows = this.plan.windows.filter((w) => w.wallId !== target.id);
+    } else if (target.kind === 'door') {
+      const d = this.plan.doors.find((it) => it.id === target.id);
+      if (d?.isNew) refund = DOOR_TYPES[d.type]?.cost || 1100;
+      this.plan.doors = this.plan.doors.filter((it) => it.id !== target.id);
+    } else if (target.kind === 'window') {
+      const w = this.plan.windows.find((it) => it.id === target.id);
+      if (w?.isNew) refund = WINDOW_TYPES[w.type]?.cost || 1850;
+      this.plan.windows = this.plan.windows.filter((it) => it.id !== target.id);
+    } else if (target.kind === 'furniture') {
+      const f = this.plan.furniture.find((it) => it.id === target.id);
+      if (f?.isNew) refund = FURNITURE_BY_ID[f.catalogId]?.cost || 500;
+      this.plan.furniture = this.plan.furniture.filter((it) => it.id !== target.id);
+    } else if (target.kind === 'exterior') {
+      const ex = this.plan.exterior.find((it) => it.id === target.id);
+      if (ex?.isNew) refund = EXTERIOR_BY_ID[ex.catalogId]?.cost || 400;
+      this.plan.exterior = this.plan.exterior.filter((it) => it.id !== target.id);
+    }
+
+    if (refund > 0) this._spawnCashPop(refund, clientX, clientY, true);
+    if (this.selection && this.selection.kind === target.kind && this.selection.id === target.id) {
+      this.selection = null;
+    }
+    this._syncAll(false);
+    this.notify('Demolished item');
+  }
+
+  rotateSelection(deg = 90) {
+    if (!this.selection) return;
+    const list = this.selection.kind === 'furniture' ? this.plan.furniture : this.selection.kind === 'exterior' ? this.plan.exterior : null;
+    if (!list) return;
+    const item = list.find((it) => it.id === this.selection.id);
+    if (!item) return;
+    this._pushHistory();
+    item.rot = (item.rot + deg + 360) % 360;
+    this._syncAll(false);
+  }
+
+  flipDoor(doorId, mode) {
+    const d = this.plan.doors.find((dr) => dr.id === doorId);
     if (!d) return;
     this._pushHistory();
-    const curSwing = d.swing >= 0 ? 1 : -1;
-    const curHinge = d.hinge === 1 ? 1 : -1;
-    // Cycle all 4 orientations: (1,-1) -> (-1,-1) -> (-1,1) -> (1,1)
-    if (curSwing === 1 && curHinge === -1) {
-      d.swing = -1;
-    } else if (curSwing === -1 && curHinge === -1) {
-      d.hinge = 1;
-    } else if (curSwing === -1 && curHinge === 1) {
-      d.swing = 1;
-    } else {
-      d.hinge = -1;
+    if (mode === 'swing') d.swing = d.swing >= 0 ? -1 : 1;
+    else if (mode === 'hinge') d.hinge = d.hinge === 1 ? -1 : 1;
+    else {
+      const s = d.swing >= 0 ? 1 : -1;
+      const h = d.hinge === 1 ? 1 : -1;
+      if (s === 1 && h === -1) d.swing = -1;
+      else if (s === -1 && h === -1) d.hinge = 1;
+      else if (s === -1 && h === 1) d.swing = 1;
+      else d.hinge = -1;
     }
-    this._syncAfterChange(false);
+    this._syncAll(false);
   }
 
-  duplicateSelectedFurniture() {
-    if (this.selection?.kind !== 'furniture') return;
-    const f = this.plan.furniture.find((it) => it.id === this.selection.id);
-    if (!f) return;
+  autoFillRoomById(roomId) {
+    const r = this.plan.rooms.find((rm) => rm.id === roomId);
+    if (!r) return;
     this._pushHistory();
-    const copy = { ...f, id: uid('f'), x: f.x + 1.5, y: f.y + 1.5 };
-    this.plan.furniture.push(copy);
-    this.selection = { kind: 'furniture', id: copy.id };
-    this._syncAfterChange(false);
+    const v = this.roomAutoFillCount.get(roomId) || 0;
+    const count = applyAutoFillToRoom(this.plan, roomId, v, true);
+    this.roomAutoFillCount.set(roomId, v + 1);
+    this._syncAll(false);
+    this.notify(`Auto-filled ${r.name} with ${count} pieces (tap again to shuffle)`);
   }
 
-  autoFillSelectedRoom() {
-    if (this.selection?.kind !== 'room') return;
-    const room = this.plan.rooms.find((r) => r.id === this.selection.id);
-    if (!room) return;
+  autoFillWholeHouse() {
     this._pushHistory();
-    const v = this.roomAutoFillCount.get(room.id) || 0;
-    const count = applyAutoFillToRoom(this.plan, room.id, v);
-    this.roomAutoFillCount.set(room.id, v + 1);
-    this._syncAfterChange(false);
-    this.notify(`Auto-filled ${room.name} with ${count} item${count === 1 ? '' : 's'} (tap again for another layout)`);
+    const count = applyAutoFillWholeHouse(this.plan, Math.floor(Math.random() * 4), true);
+    this._syncAll(false);
+    this.notify(`Auto-filled house with ${count} furniture pieces!`);
   }
 
-  autoFillHouse() {
+  loadPreset(presetId) {
+    const found = PRESET_LIST.find((p) => p.id === presetId);
+    if (!found) return;
     this._pushHistory();
-    const count = applyAutoFillWholeHouse(this.plan, Math.floor(Math.random() * 4));
-    this._syncAfterChange(false);
-    this.notify(`Auto-filled entire house with ${count} furniture pieces!`);
-  }
-
-  clearFurnitureInSelectedRoom() {
-    if (this.selection?.kind !== 'room') return;
-    const room = this.plan.rooms.find((r) => r.id === this.selection.id);
-    if (!room) return;
-    this._pushHistory();
-    this.plan.furniture = this.plan.furniture.filter(
-      (f) => !(f.x >= room.x && f.x <= room.x + room.w && f.y >= room.y && f.y <= room.y + room.h)
-    );
-    this._syncAfterChange(false);
-    this.notify(`Cleared furniture in ${room.name}`);
-  }
-
-  deleteSelection() {
-    if (!this.selection) return;
-    const { kind, id } = this.selection;
-    this._pushHistory();
-    if (kind === 'room') {
-      const r = this.plan.rooms.find((rm) => rm.id === id);
-      this.plan.rooms = this.plan.rooms.filter((rm) => rm.id !== id);
-      if (r) {
-        if (r.isNew) {
-          this.plan.furniture = this.plan.furniture.filter((f) => !(f.x > r.x && f.x < r.x + r.w && f.y > r.y && f.y < r.y + r.h));
-        }
-        rebuildAutoWalls(this.plan, { moves: [{ from: { x: r.x, y: r.y, w: r.w, h: r.h }, to: null }] });
-      }
-    } else if (kind === 'wall') {
-      const w = this.plan.walls.find((wl) => wl.id === id);
-      if (w?.auto) {
-        // Knocking out a room's wall makes an opening that stays open (open plan)
-        this.plan.removedWalls = [...(this.plan.removedWalls || []), { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 }];
-      }
-      this.plan.walls = this.plan.walls.filter((w) => w.id !== id);
-      this.plan.doors = this.plan.doors.filter((d) => d.wallId !== id);
-      this.plan.windows = this.plan.windows.filter((win) => win.wallId !== id);
-    } else if (kind === 'door') {
-      this.plan.doors = this.plan.doors.filter((d) => d.id !== id);
-    } else if (kind === 'window') {
-      this.plan.windows = this.plan.windows.filter((win) => win.id !== id);
-    } else if (kind === 'furniture') {
-      this.plan.furniture = this.plan.furniture.filter((f) => f.id !== id);
-    }
+    this.plan = found.build();
     this.selection = null;
-    this._syncAfterChange(false);
-    this.notify('Deleted item');
-  }
-
-  loadProposal(proposalId) {
-    if (!this.workingDraftBackup && this.plan.meta?.proposalId !== proposalId) {
-      this.workingDraftBackup = clonePlan(this.plan);
-    }
-    this._pushHistory();
-    this.plan = buildProposalWithBonus(proposalId, 'none');
-    this.lastReport = null;
-    this.selection = null;
-    this._renderAll(true);
-    this.closeMobileSheet();
-    this.notify(`Loaded: ${this.plan.meta.name}`);
-  }
-
-  loadOriginalHouse() {
-    this._pushHistory();
-    this.plan = createOriginalHousePlan();
-    this.selection = null;
-    this._renderAll(true);
-    this.notify('Loaded Original Current House layout');
+    this.activeFloor = 1;
+    this.dom.btnFloor.textContent = '1F';
+    this.dom.btnFloor.classList.remove('active');
+    this.world.setActiveFloor(1);
+    this.setWallMode('cutaway');
+    this.setTool({ mode: 'select', subType: null });
+    this._syncAll(true);
+    this.notify(`Loaded: ${found.title}`);
   }
 
   // ---------------------------------------------------------------------------
-  // Sidebar Rendering (Build / Furniture / Ideas)
+  // Floating Context Action Bar (Sims 4 Style!)
   // ---------------------------------------------------------------------------
-  _renderPanelBody() {
-    const body = this.dom.panelBody;
-    body.replaceChildren();
-
-    if (this.activeTab === 'build') {
-      this._renderBuildTab(body);
-    } else if (this.activeTab === 'furniture') {
-      this._renderFurnitureTab(body);
-    } else {
-      this._renderPlanTab(body);
-    }
-  }
-
-  _renderBuildTab(container) {
-    const tip = (k, t) => el('li', {}, [el('kbd', { text: k }), el('span', { text: t })]);
-    container.appendChild(
-      el('div', { className: 'section-block' }, [
-        el('h3', { className: 'plan-heading', text: 'Build by hand' }),
-        el('p', { className: 'section-hint', text: 'Use the build bar at the bottom of the view, in 3D or 2D. Rooms bring their own walls, and walls follow when you move or resize a room.' }),
-        el('ol', { className: 'howto' }, [
-          el('li', { text: 'Room: pick a room type, then drag on the ground. Green means OK; red means that spot isn’t allowed.' }),
-          el('li', { text: 'Select: click a room to select it. Drag it to move it. Drag its orange arrows to push or pull a wall.' }),
-          el('li', { text: 'Door / Window: hover a wall and a preview snaps on. Click to place.' }),
-          el('li', { text: 'Furnish: pick an item and click to drop it. Press R to rotate the selected item.' }),
-          el('li', { text: 'Delete: click a room, wall, door, window or item to remove it. Knock out a wall between new rooms for an open plan.' }),
-        ]),
-      ])
-    );
-    container.appendChild(
-      el('div', { className: 'section-block' }, [
-        el('h3', { className: 'section-title', text: 'Keys (3D view)' }),
-        el('ul', { className: 'keys' }, [
-          tip('Q / E', 'rotate the view'),
-          tip('W A S D', 'move around'),
-          tip('Scroll', 'zoom'),
-          tip('Right-drag', 'pan'),
-          tip('Ctrl+Z', 'undo'),
-          tip('Esc', 'back to Select'),
-        ]),
-      ])
-    );
-    container.appendChild(
-      el('button', { type: 'button', className: 'quick-action-btn', text: '✨ Auto-Fill furniture in every room', onClick: () => this.autoFillHouse() })
-    );
-  }
-
-  _renderFurnitureTab(container) {
-    const search = el('input', {
-      type: 'search',
-      className: 'search-input',
-      placeholder: 'Search sofa, island, king bed…',
-      value: this.furnitureSearch,
-      onInput: (e) => {
-        this.furnitureSearch = e.target.value;
-        this._renderFurnitureList(listWrap);
-      },
-    });
-
-    const pills = el(
-      'div',
-      { className: 'pill-row' },
-      FURNITURE_CATEGORIES.map((cat) =>
-        el('button', {
-          type: 'button',
-          className: `filter-pill${this.furnitureCategory === cat.id ? ' active' : ''}`,
-          text: cat.label,
-          onClick: () => {
-            this.furnitureCategory = cat.id;
-            this._renderPanelBody();
-          },
-        })
-      )
-    );
-
-    const listWrap = el('div', { className: 'tool-grid' });
-    this._renderFurnitureList(listWrap);
-
-    container.appendChild(
-      el('div', { className: 'section-block' }, [
-        el('button', {
-          type: 'button',
-          className: 'quick-action-btn',
-          text: this.selection?.kind === 'room' ? '✨ Auto-Fill Selected Room' : '✨ Auto-Fill Whole House',
-          onClick: () => {
-            if (this.selection?.kind === 'room') this.autoFillSelectedRoom();
-            else this.autoFillHouse();
-          },
-        }),
-        search,
-        pills,
-        el('p', { className: 'section-hint', text: 'Pick an item, then tap any spot on the 2D plan to place it.' }),
-        listWrap,
-      ])
-    );
-  }
-
-  _renderFurnitureList(listWrap) {
-    listWrap.replaceChildren();
-    const q = this.furnitureSearch.trim().toLowerCase();
-    const items = FURNITURE_CATALOG.filter((it) => {
-      if (this.furnitureCategory !== 'all' && it.category !== this.furnitureCategory) return false;
-      if (q && !it.name.toLowerCase().includes(q) && !it.category.includes(q)) return false;
-      return true;
-    });
-
-    if (items.length === 0) {
-      listWrap.appendChild(el('p', { className: 'section-hint', text: 'No matching furniture.' }));
-      return;
-    }
-
-    for (const item of items) {
-      const active = this.tool.mode === 'furniture' && this.tool.subType === item.id;
-      listWrap.appendChild(
-        el(
-          'button',
-          {
-            type: 'button',
-            className: `tool-card${active ? ' active' : ''}`,
-            onClick: () => this.setTool({ mode: 'furniture', subType: item.id }),
-          },
-          [
-            el('span', { className: 'tool-card-title', text: item.name }),
-            el('span', { className: 'tool-card-meta', text: `${item.w}' × ${item.d}'` }),
-          ]
-        )
-      );
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Step 1 · Plan: pick what you want, get a buildable backyard layout instantly
-  // ---------------------------------------------------------------------------
-  _plannerOptions() {
-    return normalizeOptions(this.plan.meta?.planner || { ...DEFAULT_PLANNER_OPTIONS, maxDepth: this.plannerDepth || DEFAULT_PLANNER_OPTIONS.maxDepth });
-  }
-
-  applyPlanner(patch) {
-    const opts = normalizeOptions({ ...this._plannerOptions(), ...patch });
-    this.plannerDepth = opts.maxDepth;
-    const handEdited = this.lastGeneratedJson && JSON.stringify(this.plan) !== this.lastGeneratedJson;
-    const { plan, report } = generateAddition(opts);
-    this._pushHistory();
-    this.plan = plan;
-    this.lastReport = report;
-    this.lastGeneratedJson = JSON.stringify(plan);
-    this.selection = null;
-    this.editor2d.setOptions({ buildDepth: opts.maxDepth });
-    this._syncAfterChange(true);
-    this._renderPanelBody();
-    if (handEdited) this.notify('Rebuilt the addition. Your hand edits were replaced (Undo brings them back).', 4200);
-  }
-
-  _renderPlanTab(container) {
-    const opts = this._plannerOptions();
-    const isPlannerPlan = this.plan.meta?.proposalId === 'planner' || this.plan.meta?.proposalId === 'original';
-    const report = isPlannerPlan ? this.lastReport || generateAddition(opts).report : null;
-    const stats = this.computeStats();
-
-    container.appendChild(
-      el('div', { className: 'plan-intro' }, [
-        el('h3', { className: 'plan-heading', text: 'What do you want to add?' }),
-        el('p', { className: 'section-hint', text: `Your house today: ${CURRENT_BEDS} bed · ${CURRENT_BATHS} bath. Pick what you want and the plan updates right away. Additions only go into the backyard (the green area).` }),
-      ])
-    );
-
-    const stepper = (label, hint, value, min, max, step, onChange, fmt = (v) => String(v), deltaLabel = '') =>
-      el('div', { className: 'plan-row' }, [
-        el('div', { className: 'plan-row-text' }, [
-          el('span', { className: 'plan-row-label', text: label }),
-          el('span', { className: 'plan-row-hint', text: hint }),
-        ]),
-        el('div', { className: 'stepper' }, [
-          el('button', { type: 'button', className: 'stepper-btn', 'aria-label': `Fewer ${label.toLowerCase()}`, disabled: value <= min, onClick: () => onChange(Math.max(min, value - step)) }, '−'),
-          el('span', { className: 'stepper-value', 'aria-live': 'polite', text: fmt(value) }),
-          el('button', { type: 'button', className: 'stepper-btn', 'aria-label': `More ${label.toLowerCase()}`, disabled: value >= max, onClick: () => onChange(Math.min(max, value + step)) }, '+'),
-        ]),
-        deltaLabel ? el('span', { className: 'plan-delta', text: deltaLabel }) : null,
-      ]);
-
-    const addBeds = opts.beds - CURRENT_BEDS;
-    const addBaths = opts.baths - CURRENT_BATHS;
-    const fmtBath = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
-    container.appendChild(
-      el('div', { className: 'plan-card' }, [
-        stepper('Bedrooms', 'total, after the addition', opts.beds, CURRENT_BEDS, 6, 1, (v) => this.applyPlanner({ beds: v }), String, addBeds ? `+${addBeds} new` : 'no change'),
-        stepper('Bathrooms', '.5 = half bath (toilet + sink)', opts.baths, CURRENT_BATHS, 4, 0.5, (v) => this.applyPlanner({ baths: v }), fmtBath, addBaths ? `+${fmtBath(addBaths)} new` : 'no change'),
-      ])
-    );
-
-    // Laundry choice as big tappable options
-    const laundryChoices = [
-      ['none', 'No laundry', 'Keep things as they are'],
-      ['addition', 'Laundry room', 'A 6\u2032-deep room in the addition'],
-      ['closet', 'Hall closet', 'Turn the small hall closet into laundry'],
-      ['garage', 'In the garage', 'Washer & dryer on the back wall'],
-    ];
-    container.appendChild(
-      el('div', { className: 'plan-card' }, [
-        el('span', { className: 'plan-row-label', text: 'Laundry' }),
-        el(
-          'div',
-          { className: 'choice-grid' },
-          laundryChoices.map(([val, title, sub]) =>
-            el(
-              'button',
-              {
-                type: 'button',
-                className: `choice-btn${opts.laundry === val ? ' active' : ''}`,
-                'aria-pressed': String(opts.laundry === val),
-                onClick: () => this.applyPlanner({ laundry: val }),
-              },
-              [el('span', { className: 'choice-title', text: title }), el('span', { className: 'choice-sub', text: sub })]
-            )
-          )
-        ),
-        el('label', { className: 'check-row' }, [
-          el('input', { type: 'checkbox', checked: opts.office, onChange: (e) => this.applyPlanner({ office: e.target.checked }) }),
-          el('span', { text: 'Add a home office too' }),
-        ]),
-      ])
-    );
-
-    // Back patio ideas (laid out behind the house or the new addition, around the shed and trees)
-    container.appendChild(
-      el('div', { className: 'plan-card' }, [
-        el('div', { className: 'plan-row-text' }, [
-          el('span', { className: 'plan-row-label', text: 'Back patio' }),
-          el('span', { className: 'plan-row-hint', text: 'Pick one to see it in your yard. It goes behind the addition, around the shed.' }),
-        ]),
-        el(
-          'div',
-          { className: 'patio-grid' },
-          [
-            el(
-              'button',
-              {
-                type: 'button',
-                className: `patio-card none${opts.patio === 'none' ? ' active' : ''}`,
-                'aria-pressed': String(opts.patio === 'none'),
-                onClick: () => this.applyPlanner({ patio: 'none' }),
-              },
-              [el('span', { className: 'choice-title', text: 'No new patio' }), el('span', { className: 'choice-sub', text: 'Keep the yard as it is' })]
-            ),
-            ...PATIO_IDEAS.map((p) =>
-              el(
-                'button',
-                {
-                  type: 'button',
-                  className: `patio-card${opts.patio === p.id ? ' active' : ''}`,
-                  'aria-pressed': String(opts.patio === p.id),
-                  onClick: () => this.applyPlanner({ patio: p.id }),
-                },
-                [
-                  el('span', { className: 'choice-title', text: p.title }),
-                  el('span', { className: 'choice-sub', text: p.blurb }),
-                  el('span', { className: 'patio-tags' }, p.tags.map((t) => el('span', { className: 'metric-tag', text: t }))),
-                ]
-              )
-            ),
-          ]
-        ),
-      ])
-    );
-
-    // Result
-    if (report) {
-      const resultKids = [];
-      if (report.depth > 0) {
-        resultKids.push(
-          el('div', { className: `fit-badge ${report.fits ? 'ok' : 'bad'}`, text: report.fits ? '✓ Fits in your backyard' : '⚠ Too deep for your backyard' }),
-          el('p', { className: 'result-line', text: `Addition: ${report.width}\u2032 wide × ${report.depth}\u2032 deep · +${report.addedSqFt} sq ft` }),
-          el('p', { className: 'result-line strong', text: `Result: ${stats.beds} bed · ${fmtBath(stats.baths)} bath · ${stats.livingSqFt.toLocaleString()} sq ft` }),
-          el('ul', { className: 'result-rooms' }, report.roomsAdded.map((r) => el('li', { text: `${r.name} — ${r.w}\u2032 × ${r.h}\u2032` })))
-        );
-        if (!report.fits) {
-          resultKids.push(el('p', { className: 'result-warn', text: `This needs ${report.depth}\u2032 of backyard, but your limit is ${report.maxDepth}\u2032. Try one of these:` }));
-          const fixes = el('div', { className: 'fix-row' });
-          if (opts.laundry === 'addition') {
-            fixes.appendChild(el('button', { type: 'button', className: 'fix-btn', text: 'Move laundry to the garage', onClick: () => this.applyPlanner({ laundry: 'garage' }) }));
-          }
-          if (opts.office) {
-            fixes.appendChild(el('button', { type: 'button', className: 'fix-btn', text: 'Skip the office', onClick: () => this.applyPlanner({ office: false }) }));
-          }
-          fixes.appendChild(el('button', { type: 'button', className: 'fix-btn', text: `My lot allows ${Math.ceil(report.depth)}\u2032`, onClick: () => this.applyPlanner({ maxDepth: Math.ceil(report.depth) }) }));
-          resultKids.push(fixes);
-        }
-      } else if (opts.laundry !== 'none' || report.patio) {
-        resultKids.push(el('div', { className: 'fit-badge ok', text: report.patio ? '✓ Patio fits in your backyard' : '✓ No addition needed' }));
-      } else {
-        resultKids.push(el('p', { className: 'section-hint', text: 'This is your house as it is today. Add a bedroom, a bathroom or laundry above to see the addition.' }));
-      }
-      for (const n of report.notes) resultKids.push(el('p', { className: 'result-note', text: n }));
-      container.appendChild(el('div', { className: 'plan-card result-card' }, resultKids));
-    } else {
-      container.appendChild(
-        el('div', { className: 'plan-card result-card' }, [
-          el('p', { className: 'section-hint', text: 'You are looking at a hand-edited or ready-made layout. Change anything above to start a fresh plan from your current house.' }),
-        ])
-      );
-    }
-
-    // Next steps
-    container.appendChild(
-      el('div', { className: 'next-steps' }, [
-        el('button', {
-          type: 'button',
-          className: 'idea-apply-btn',
-          text: this.viewMode === '3d' ? 'See the 2D blueprint' : 'See it in 3D',
-          onClick: () => {
-            this.setViewMode(this.viewMode === '3d' ? '2d' : '3d');
-            this._renderPanelBody();
-            this.closeMobileSheet();
-          },
-        }),
-        el('button', { type: 'button', className: 'secondary-wide-btn', text: 'Build or change rooms by hand →', onClick: () => { this.setTab('build'); this.setTool({ mode: 'room', subType: 'bedroom' }); } }),
-      ])
-    );
-
-    // Backyard limit (lot setback)
-    container.appendChild(
-      el('div', { className: 'plan-card subtle' }, [
-        stepper('Backyard limit', 'how far back your lot lets you build', opts.maxDepth, 8, 40, 1, (v) => this.applyPlanner({ maxDepth: v }), (v) => `${v}\u2032`),
-      ])
-    );
-
-    // Ready-made designer layouts (backyard-only)
-    const rear = ADDITION_PROPOSALS.filter((p) => p.direction === 'north');
-    const det = el('details', { className: 'premade' }, [
-      el('summary', { text: 'Or start from a designer layout (3 bed / 2 bath + bigger kitchen)' }),
-      ...rear.map((p) =>
-        el('article', { className: `idea-card${this.plan.meta?.proposalId === p.id ? ' active' : ''}` }, [
-          el('div', { className: 'idea-head' }, [el('h4', { className: 'idea-title', text: p.title })]),
-          el('div', { className: 'idea-metrics' }, [
-            el('span', { className: 'metric-tag', text: `+${p.addedSqFt} sf` }),
-            el('span', { className: 'metric-tag', text: '3 Bed · 2 Bath' }),
-          ]),
-          el('p', { className: 'idea-desc', text: p.summary }),
-          el('button', { type: 'button', className: 'idea-apply-btn', text: 'Use this layout', onClick: () => this.loadProposal(p.id) }),
-        ])
-      ),
-    ]);
-    container.appendChild(det);
-
-    container.appendChild(
-      el('button', {
-        type: 'button',
-        className: 'idea-revert-btn',
-        text: '↩ Start over from my current house',
-        onClick: () => this.applyPlanner({ ...DEFAULT_PLANNER_OPTIONS, maxDepth: opts.maxDepth }),
-      })
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // Contextual Selection Inspector
-  // ---------------------------------------------------------------------------
-  _renderInspector() {
-    const box = this.dom.inspector;
-    box.replaceChildren();
+  _renderContextBar() {
+    const bar = this.dom.contextBar;
+    bar.replaceChildren();
     if (!this.selection) {
-      box.hidden = true;
+      bar.hidden = true;
       return;
     }
 
     const { kind, id } = this.selection;
-
-    const head = (title, sub) =>
-      el('div', { className: 'insp-head' }, [
-        el('div', {}, [
-          el('h3', { className: 'insp-title', text: title }),
-          el('p', { className: 'insp-sub', text: sub }),
-        ]),
-        el('button', {
-          type: 'button',
-          className: 'insp-close',
-          text: '✕',
-          'aria-label': 'Close inspector',
-          onClick: () => this.setSelection(null),
-        }),
-      ]);
-
     if (kind === 'room') {
       const r = this.plan.rooms.find((rm) => rm.id === id);
-      if (!r) {
-        box.hidden = true;
-        return;
-      }
-      const area = Math.round(r.w * r.h);
-
-      const nameInput = el('input', {
-        type: 'text',
-        className: 'insp-input',
-        value: r.name,
-        maxlength: '32',
-        onChange: (e) => {
-          this._pushHistory();
-          r.name = e.target.value.trim() || 'Room';
-          this._syncAfterChange(false);
-        },
-      });
-
-      const typeSelect = el(
+      if (!r) { bar.hidden = true; return; }
+      const typeSel = el(
         'select',
         {
-          className: 'insp-select',
+          className: 'ctx-select',
           onChange: (e) => {
             this._pushHistory();
             r.type = e.target.value;
+            r.name = ROOM_TYPES[r.type]?.label || r.name;
             r.floor = ROOM_TYPES[r.type]?.floor || r.floor;
-            rebuildAutoWalls(this.plan);
-            this._syncAfterChange(false);
+            this._syncAll(false);
           },
         },
-        Object.values(ROOM_TYPES).map((rt) =>
-          el('option', { value: rt.id, text: rt.label, selected: r.type === rt.id })
-        )
+        Object.values(ROOM_TYPES).map((rt) => el('option', { value: rt.id, text: rt.label, selected: r.type === rt.id }))
       );
+      bar.append(
+        el('span', { className: 'ctx-title', text: `${r.name} (${r.w}'×${r.h}' · ${Math.round(r.w * r.h)} sf)` }),
+        el('span', { className: 'ctx-sub', text: 'Drag arrows to resize' }),
+        typeSel,
+        el('button', { type: 'button', className: 'ctx-btn primary', text: '✨ Auto-Fill', onClick: () => this.autoFillRoomById(r.id) }),
+        el('button', { type: 'button', className: 'ctx-btn danger', text: 'Delete', onClick: () => this.deleteTarget(this.selection) }),
+        el('button', { type: 'button', className: 'ctx-btn', text: '✕', onClick: () => this.setSelection(null) })
+      );
+      bar.hidden = false;
+      return;
+    }
 
-      const floorSelect = el(
-        'select',
-        {
-          className: 'insp-select',
-          onChange: (e) => {
+    if (kind === 'furniture' || kind === 'exterior') {
+      const list = kind === 'furniture' ? this.plan.furniture : this.plan.exterior;
+      const item = list.find((it) => it.id === id);
+      const spec = item ? (kind === 'furniture' ? FURNITURE_BY_ID[item.catalogId] : EXTERIOR_BY_ID[item.catalogId]) : null;
+      if (!item || !spec) { bar.hidden = true; return; }
+      bar.append(
+        el('span', { className: 'ctx-title', text: `${spec.name} (${formatMoney(spec.cost)})` }),
+        el('span', { className: 'ctx-sub', text: 'Drag to move' }),
+        el('button', { type: 'button', className: 'ctx-btn primary', text: '↻ Rotate 90°', onClick: () => this.rotateSelection(90) }),
+        el('button', {
+          type: 'button',
+          className: 'ctx-btn',
+          text: 'Duplicate',
+          onClick: () => {
             this._pushHistory();
-            r.floor = e.target.value;
-            this._syncAfterChange(false);
+            const copy = { ...item, id: uid(kind === 'furniture' ? 'f' : 'ex'), x: item.x + 2, z: item.z + 2, isNew: true };
+            list.push(copy);
+            this.selection = { kind, id: copy.id };
+            this._syncAll(false);
           },
-        },
-        Object.entries(FLOOR_MATERIALS).map(([fk, fv]) =>
-          el('option', { value: fk, text: fv.label, selected: (r.floor || 'hardwood') === fk })
-        )
+        }),
+        el('button', { type: 'button', className: 'ctx-btn danger', text: 'Delete', onClick: () => this.deleteTarget(this.selection) }),
+        el('button', { type: 'button', className: 'ctx-btn', text: '✕', onClick: () => this.setSelection(null) })
       );
-
-      box.appendChild(head(r.name, `${r.w}' × ${r.h}' · ${area} sq ft`));
-      box.appendChild(
-        el('button', {
-          type: 'button',
-          className: 'insp-btn primary',
-          text: '✨ Auto-Fill Furniture',
-          onClick: () => this.autoFillSelectedRoom(),
-        })
-      );
-      box.appendChild(el('div', { className: 'insp-field' }, [el('label', { className: 'insp-label', text: 'Room Name' }), nameInput]));
-      box.appendChild(
-        el('div', { className: 'insp-grid-2' }, [
-          el('div', { className: 'insp-field' }, [el('label', { className: 'insp-label', text: 'Type' }), typeSelect]),
-          el('div', { className: 'insp-field' }, [el('label', { className: 'insp-label', text: 'Floor' }), floorSelect]),
-        ])
-      );
-      box.appendChild(
-        el('div', { className: 'insp-grid-2' }, [
-          el('button', {
-            type: 'button',
-            className: 'insp-btn',
-            text: 'Clear Items',
-            onClick: () => this.clearFurnitureInSelectedRoom(),
-          }),
-          el('button', {
-            type: 'button',
-            className: 'insp-btn danger',
-            text: 'Delete Room',
-            onClick: () => this.deleteSelection(),
-          }),
-        ])
-      );
-      box.hidden = false;
-      return;
-    }
-
-    if (kind === 'furniture') {
-      const f = this.plan.furniture.find((it) => it.id === id);
-      const spec = f ? FURNITURE_BY_ID[f.catalogId] : null;
-      if (!f || !spec) {
-        box.hidden = true;
-        return;
-      }
-      box.appendChild(head(spec.name, `${spec.w}' × ${spec.d}' · Rotation ${f.rot}°`));
-      box.appendChild(
-        el('div', { className: 'insp-grid-2' }, [
-          el('button', {
-            type: 'button',
-            className: 'insp-btn primary',
-            text: '↻ Rotate 90°',
-            onClick: () => this.rotateSelectedFurniture(90),
-          }),
-          el('button', {
-            type: 'button',
-            className: 'insp-btn',
-            text: 'Duplicate',
-            onClick: () => this.duplicateSelectedFurniture(),
-          }),
-        ])
-      );
-      box.appendChild(
-        el('button', {
-          type: 'button',
-          className: 'insp-btn danger',
-          text: 'Delete Item',
-          onClick: () => this.deleteSelection(),
-        })
-      );
-      box.hidden = false;
-      return;
-    }
-
-    if (kind === 'wall') {
-      const w = this.plan.walls.find((wl) => wl.id === id);
-      if (!w) {
-        box.hidden = true;
-        return;
-      }
-      const len = Math.hypot(w.x2 - w.x1, w.y2 - w.y1).toFixed(1);
-      box.appendChild(head(`${w.kind === 'exterior' ? 'Exterior' : 'Interior'} Wall`, `Length: ${len}'`));
-      box.appendChild(
-        el('div', { className: 'insp-grid-2' }, [
-          el('button', {
-            type: 'button',
-            className: 'insp-btn',
-            text: w.kind === 'exterior' ? 'Make Interior' : 'Make Exterior',
-            onClick: () => {
-              this._pushHistory();
-              w.kind = w.kind === 'exterior' ? 'interior' : 'exterior';
-              this._syncAfterChange(false);
-            },
-          }),
-          el('button', {
-            type: 'button',
-            className: 'insp-btn danger',
-            text: 'Delete Wall',
-            onClick: () => this.deleteSelection(),
-          }),
-        ])
-      );
-      box.hidden = false;
+      bar.hidden = false;
       return;
     }
 
     if (kind === 'door') {
-      const d = this.plan.doors.find((dr) => dr.id === id);
-      if (!d) {
-        box.hidden = true;
-        return;
-      }
-      const spec = DOOR_TYPES[d.type] || DOOR_TYPES.interior;
-      const styleSelect = el(
-        'select',
-        {
-          className: 'insp-select',
-          onChange: (e) => {
-            const nextSpec = DOOR_TYPES[e.target.value];
-            if (!nextSpec) return;
-            this._pushHistory();
-            d.type = nextSpec.id;
-            const wall = this.plan.walls.find((w) => w.id === d.wallId);
-            if (wall) {
-              const len = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
-              d.width = Math.min(nextSpec.width, Math.max(2.0, len - 0.5));
-            } else {
-              d.width = nextSpec.width;
-            }
-            this._syncAfterChange(false);
-          },
-        },
-        Object.values(DOOR_TYPES).map((dt) =>
-          el('option', { value: dt.id, text: `${dt.label} (${dt.width}')`, selected: d.type === dt.id })
-        )
+      const d = this.plan.doors.find((it) => it.id === id);
+      if (!d) { bar.hidden = true; return; }
+      bar.append(
+        el('span', { className: 'ctx-title', text: `${DOOR_TYPES[d.type]?.label || 'Door'} (${d.width}')` }),
+        el('button', { type: 'button', className: 'ctx-btn primary', text: '⇅ Flip In/Out', onClick: () => this.flipDoor(d.id, 'swing') }),
+        el('button', { type: 'button', className: 'ctx-btn primary', text: '⇄ Flip Hinge', onClick: () => this.flipDoor(d.id, 'hinge') }),
+        el('button', { type: 'button', className: 'ctx-btn danger', text: 'Delete', onClick: () => this.deleteTarget(this.selection) }),
+        el('button', { type: 'button', className: 'ctx-btn', text: '✕', onClick: () => this.setSelection(null) })
       );
-
-      box.appendChild(head(spec.label, `Width: ${d.width}' · Drag along or onto any wall`));
-      box.appendChild(
-        el('div', { className: 'insp-grid-2' }, [
-          el('button', {
-            type: 'button',
-            className: 'insp-btn primary',
-            text: '⇅ Flip In / Out',
-            onClick: () => {
-              this._pushHistory();
-              d.swing = d.swing >= 0 ? -1 : 1;
-              this._syncAfterChange(false);
-            },
-          }),
-          el('button', {
-            type: 'button',
-            className: 'insp-btn primary',
-            text: '⇄ Flip Hinge',
-            onClick: () => {
-              this._pushHistory();
-              d.hinge = d.hinge === 1 ? -1 : 1;
-              this._syncAfterChange(false);
-            },
-          }),
-        ])
-      );
-      box.appendChild(el('div', { className: 'insp-field' }, [el('label', { className: 'insp-label', text: 'Door Style' }), styleSelect]));
-      box.appendChild(
-        el('button', {
-          type: 'button',
-          className: 'insp-btn danger',
-          text: 'Delete Door',
-          onClick: () => this.deleteSelection(),
-        })
-      );
-      box.hidden = false;
+      bar.hidden = false;
       return;
     }
 
-    if (kind === 'window') {
-      const win = this.plan.windows.find((wn) => wn.id === id);
-      if (!win) {
-        box.hidden = true;
-        return;
-      }
-      const spec = WINDOW_TYPES[win.type] || WINDOW_TYPES.standard;
-      box.appendChild(head(spec.label, `Width: ${win.width}' · Drag along wall to slide`));
-      box.appendChild(
-        el('button', {
-          type: 'button',
-          className: 'insp-btn danger',
-          text: 'Delete Window',
-          onClick: () => this.deleteSelection(),
-        })
+    if (kind === 'window' || kind === 'wall') {
+      const label = kind === 'window' ? 'Window' : 'Wall';
+      bar.append(
+        el('span', { className: 'ctx-title', text: label }),
+        el('button', { type: 'button', className: 'ctx-btn danger', text: `Delete ${label}`, onClick: () => this.deleteTarget(this.selection) }),
+        el('button', { type: 'button', className: 'ctx-btn', text: '✕', onClick: () => this.setSelection(null) })
       );
-      box.hidden = false;
+      bar.hidden = false;
     }
   }
 
   // ---------------------------------------------------------------------------
-  // Saved Plans & Cloud Sync Modal
+  // Bottom Sims 4 Build/Buy Dock Rendering
   // ---------------------------------------------------------------------------
-  openPlansModal() {
-    this.dom.modalTitle.textContent = 'Plans & Cloud Sync';
-    this._renderPlansModalBody();
+  _renderDock() {
+    for (const t of this.dom.dockTabs) {
+      t.classList.toggle('active', t.dataset.tab === this.activeTab);
+    }
+
+    const sub = this.dom.dockSubbar;
+    const strip = this.dom.dockStrip;
+    sub.replaceChildren();
+    strip.replaceChildren();
+    sub.hidden = true;
+
+    const addCard = (name, meta, swatchColor, active, onClick, iconText = '') => {
+      strip.appendChild(
+        el(
+          'button',
+          {
+            type: 'button',
+            className: `cat-card${active ? ' active' : ''}`,
+            onClick,
+          },
+          [
+            el('div', { className: 'swatch-box', text: iconText, style: { background: swatchColor } }),
+            el('span', { className: 'cat-name', text: name }),
+            el('span', { className: 'cat-meta', text: meta }),
+          ]
+        )
+      );
+    };
+
+    if (this.activeTab === 'rooms') {
+      sub.hidden = false;
+      sub.append(
+        el('button', {
+          type: 'button',
+          className: `sub-pill${this.activeFloor === 1 ? ' active' : ''}`,
+          text: '1st Floor (15\' Rear Setback)',
+          onClick: () => { this.setActiveFloor(1); this._renderDock(); },
+        }),
+        el('button', {
+          type: 'button',
+          className: `sub-pill${this.activeFloor === 2 ? ' active' : ''}`,
+          text: '2nd Floor (25\' Rear Setback)',
+          onClick: () => { this.setActiveFloor(2); this._renderDock(); },
+        }),
+        el('button', {
+          type: 'button',
+          className: 'sub-pill accent',
+          text: '✨ Auto-Fill Whole House',
+          onClick: () => this.autoFillWholeHouse(),
+        })
+      );
+      for (const r of Object.values(ROOM_TYPES)) {
+        addCard(
+          r.label,
+          `${r.defaultW}'×${r.defaultH}' · ${r.rateLabel}`,
+          r.color,
+          this.tool.mode === 'room' && this.tool.subType === r.id,
+          () => this.setTool({ mode: 'room', subType: r.id })
+        );
+      }
+      return;
+    }
+
+    if (this.activeTab === 'roof') {
+      sub.hidden = false;
+      for (const rs of ROOF_STYLES) {
+        sub.appendChild(
+          el('button', {
+            type: 'button',
+            className: `sub-pill${(this.plan.style?.roofStyle || 'hip') === rs.id ? ' active' : ''}`,
+            text: rs.label,
+            onClick: () => {
+              this._pushHistory();
+              this.plan.style.roofStyle = rs.id;
+              this.showRoof = true;
+              this.world.setShowRoof(true);
+              if (this.wallMode !== 'full') this.setWallMode('full');
+              this._syncAll(false);
+              this._renderDock();
+            },
+          })
+        );
+      }
+      const pitchSlider = el('input', {
+        type: 'range',
+        min: '0.16',
+        max: '0.52',
+        step: '0.02',
+        value: String(this.plan.style?.roofPitch || 0.3),
+        onInput: (e) => {
+          this.plan.style.roofPitch = Number(e.target.value);
+          this.showRoof = true;
+          this.world.setShowRoof(true);
+          if (this.wallMode !== 'full') this.setWallMode('full');
+          this.world.rebuild(false);
+        },
+        onChange: () => this._persist(true),
+      });
+      sub.appendChild(el('label', { className: 'pitch-wrap' }, ['Pitch', pitchSlider]));
+
+      addCard(
+        'Exterior Wall',
+        '$380/ft',
+        '#475569',
+        this.tool.mode === 'wall' && this.tool.subType === 'exterior',
+        () => this.setTool({ mode: 'wall', subType: 'exterior' }),
+        '🧱'
+      );
+      addCard(
+        'Interior Wall',
+        '$185/ft',
+        '#CBD5E1',
+        this.tool.mode === 'wall' && this.tool.subType === 'interior',
+        () => this.setTool({ mode: 'wall', subType: 'interior' }),
+        '│'
+      );
+      for (const rm of ROOF_MATERIALS) {
+        addCard(
+          rm.label,
+          rm.cost === 0 ? 'Original' : formatMoneyShort(rm.cost),
+          rm.base,
+          (this.plan.style?.roofMaterial || 'shingle_light') === rm.id,
+          () => this.applySwatch('paint_roof', rm.id, null)
+        );
+      }
+      return;
+    }
+
+    if (this.activeTab === 'openings') {
+      for (const w of Object.values(WINDOW_TYPES)) {
+        addCard(
+          w.label,
+          `${w.width}' · ${formatMoney(w.cost)}`,
+          '#CBEBF7',
+          this.tool.mode === 'window' && this.tool.subType === w.id,
+          () => this.setTool({ mode: 'window', subType: w.id }),
+          '🪟'
+        );
+      }
+      for (const d of Object.values(DOOR_TYPES)) {
+        addCard(
+          d.label,
+          `${d.width}' · ${formatMoney(d.cost)}`,
+          d.color,
+          this.tool.mode === 'door' && this.tool.subType === d.id,
+          () => this.setTool({ mode: 'door', subType: d.id }),
+          '🚪'
+        );
+      }
+      return;
+    }
+
+    if (this.activeTab === 'paint') {
+      sub.hidden = false;
+      sub.append(
+        el('button', {
+          type: 'button',
+          className: `sub-pill${this.paintSubTab === 'exterior' ? ' active' : ''}`,
+          text: 'Exterior Siding / Stucco',
+          onClick: () => { this.paintSubTab = 'exterior'; this._renderDock(); },
+        }),
+        el('button', {
+          type: 'button',
+          className: `sub-pill${this.paintSubTab === 'interior' ? ' active' : ''}`,
+          text: 'Interior Paint',
+          onClick: () => { this.paintSubTab = 'interior'; this._renderDock(); },
+        }),
+        el('button', {
+          type: 'button',
+          className: `sub-pill${this.paintSubTab === 'floor' ? ' active' : ''}`,
+          text: 'Flooring & Deck',
+          onClick: () => { this.paintSubTab = 'floor'; this._renderDock(); },
+        })
+      );
+      if (this.paintSubTab === 'exterior') {
+        sub.appendChild(
+          el('button', {
+            type: 'button',
+            className: 'sub-pill accent',
+            text: 'Paint All Exterior',
+            onClick: () => {
+              const sw = this.tool.mode === 'paint_ext' ? this.tool.subType : 'modern_white';
+              this.applySwatch('paint_ext', sw, null);
+            },
+          })
+        );
+        for (const s of EXTERIOR_SWATCHES) {
+          addCard(
+            s.label,
+            s.cost === 0 ? 'Original' : formatMoneyShort(s.cost),
+            s.base,
+            this.tool.mode === 'paint_ext' && this.tool.subType === s.id,
+            () => this.setTool({ mode: 'paint_ext', subType: s.id })
+          );
+        }
+      } else if (this.paintSubTab === 'interior') {
+        for (const p of INTERIOR_PAINTS) {
+          addCard(
+            p.label,
+            '$6/sf',
+            p.color,
+            this.tool.mode === 'paint_int' && this.tool.subType === p.id,
+            () => this.setTool({ mode: 'paint_int', subType: p.id })
+          );
+        }
+      } else {
+        for (const fl of Object.values(FLOOR_MATERIALS)) {
+          addCard(
+            fl.label,
+            '$18/sf',
+            fl.base,
+            this.tool.mode === 'paint_floor' && this.tool.subType === fl.id,
+            () => this.setTool({ mode: 'paint_floor', subType: fl.id })
+          );
+        }
+      }
+      return;
+    }
+
+    if (this.activeTab === 'interior') {
+      sub.hidden = false;
+      sub.appendChild(
+        el('button', {
+          type: 'button',
+          className: 'sub-pill accent',
+          text: this.selection?.kind === 'room' ? '✨ Auto-Fill Room' : '✨ Auto-Fill House',
+          onClick: () => {
+            if (this.selection?.kind === 'room') this.autoFillRoomById(this.selection.id);
+            else this.autoFillWholeHouse();
+          },
+        })
+      );
+      for (const c of FURNITURE_CATEGORIES) {
+        sub.appendChild(
+          el('button', {
+            type: 'button',
+            className: `sub-pill${this.furnCat === c.id ? ' active' : ''}`,
+            text: c.label,
+            onClick: () => { this.furnCat = c.id; this._renderDock(); },
+          })
+        );
+      }
+      const items = FURNITURE_CATALOG.filter((it) => this.furnCat === 'all' || it.category === this.furnCat);
+      for (const it of items) {
+        addCard(
+          it.name,
+          `${it.w}'×${it.d}' · ${formatMoney(it.cost)}`,
+          it.color,
+          this.tool.mode === 'furniture' && this.tool.subType === it.id,
+          () => this.setTool({ mode: 'furniture', subType: it.id, rot: 0 })
+        );
+      }
+      return;
+    }
+
+    if (this.activeTab === 'exterior') {
+      for (const ex of EXTERIOR_CATALOG) {
+        addCard(
+          ex.name,
+          `${ex.w}'×${ex.d}' · ${formatMoney(ex.cost)}`,
+          ex.color,
+          this.tool.mode === 'exterior' && this.tool.subType === ex.id,
+          () => this.setTool({ mode: 'exterior', subType: ex.id, rot: 0 })
+        );
+      }
+      return;
+    }
+
+    // Presets Tab (Empty Lot, Current 3726 Martin Dr, ~2,000 sf Single-Story Max-Out, 2-Story Dream, etc.)
+    for (const p of PRESET_LIST) {
+      const isCur = this.plan.meta?.presetId === p.id;
+      strip.appendChild(
+        el(
+          'button',
+          {
+            type: 'button',
+            className: `cat-card preset-card${isCur ? ' active' : ''}`,
+            onClick: () => this.loadPreset(p.id),
+          },
+          [
+            el('span', { className: 'preset-badge', text: p.badge }),
+            el('span', { className: 'cat-name', text: p.title }),
+            el('span', { className: 'preset-desc', text: p.desc }),
+          ]
+        )
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Modals: Bay Area Cost Ledger, San Mateo R1-C Zoning Scorecard, Cloud Plans
+  // ---------------------------------------------------------------------------
+  openModal(which) {
+    this.activeModal = which;
+    if (which === 'budget') this._renderBudgetModal();
+    else if (which === 'zoning') this._renderZoningModal();
+    else this._renderPlansModal();
     this.dom.modalBackdrop.hidden = false;
   }
 
   closeModal() {
+    this.activeModal = null;
     this.dom.modalBackdrop.hidden = true;
   }
 
-  _renderPlansModalBody() {
-    const content = this.dom.modalContent;
-    content.replaceChildren();
+  _renderBudgetModal() {
+    this.dom.modalTitle.textContent = 'Bay Area Construction Estimate (San Mateo)';
+    const body = this.dom.modalBody;
+    body.replaceChildren();
+    const c = estimateProjectCost(this.plan, { DOOR_TYPES, WINDOW_TYPES, FURNITURE_BY_ID, EXTERIOR_BY_ID });
 
-    // 1. Cloud Sync Status Card
-    const badgeClass =
-      this.cloudStatus === 'synced'
-        ? 'cloud-badge synced'
-        : this.cloudStatus === 'syncing'
-        ? 'cloud-badge syncing'
-        : this.cloudStatus === 'offline'
-        ? 'cloud-badge offline'
-        : this.cloudStatus === 'error'
-        ? 'cloud-badge error'
-        : 'cloud-badge';
-    const badgeText =
-      this.cloudStatus === 'synced'
-        ? 'Synced ✓'
-        : this.cloudStatus === 'syncing'
-        ? 'Syncing…'
-        : this.cloudStatus === 'offline'
-        ? 'Offline'
-        : this.cloudStatus === 'error'
-        ? 'Setup Needed'
-        : 'Local Only';
+    const row = (label, val, isTotal = false) =>
+      el('div', { className: `ledger-row${isTotal ? ' total' : ''}` }, [
+        el('span', { text: label }),
+        el('strong', { text: formatMoney(val) }),
+      ]);
 
+    body.append(
+      el('div', {
+        className: 'info-box',
+        text:
+          this.plan.meta?.mode === 'empty_lot'
+            ? 'Empty Lot Mode: Estimates full ground-up San Mateo construction from scratch ($450–$680/sf).'
+            : 'Remodel Mode: Existing 3726 Martin Dr structure is $0. Only NEW additions, remodels, finishes, landscaping & furniture are priced at 2026 Peninsula/San Mateo contractor rates.',
+      }),
+      row('1st Floor Room Additions & Conversions', c.additionsHard),
+      row('Kitchen & Bathroom Wet Construction', c.kitchenBathHard),
+      row('2nd Story Structural Addition', c.secondStoryHard),
+      row('Patio Decks & Custom Walls', c.deckAndWallsHard),
+      row('New Doors & Windows (Installed)', c.openingsHard),
+      row('Exterior Siding & Roof Upgrades', c.exteriorFinishHard),
+      row('San Mateo Permits, Arch & Title 24 (16%+)', c.softCosts),
+      row('Interior Furniture & Flooring/Paint', c.interiorDecorCost),
+      row('Backyard & Exterior Landscaping', c.exteriorDecorCost),
+      row('Estimated Project Total', c.grandTotal, true),
+      el('div', {
+        className: 'info-box',
+        text: 'Tip: Bay Area contractors also recommend keeping a 15–20% contingency reserve for older electrical/plumbing discoveries.',
+      })
+    );
+  }
+
+  _renderZoningModal() {
+    this.dom.modalTitle.textContent = 'San Mateo R1-C Zoning & FAR Scorecard';
+    const body = this.dom.modalBody;
+    body.replaceChildren();
+    const st = computeZoningStats(this.plan, ROOM_TYPES);
+    const farPct = Math.min(100, (st.grossSqFt / LOT.maxGrossSqFt) * 100);
+    const fillClass = st.exceedsFar ? 'far-meter-fill error' : farPct >= 88 ? 'far-meter-fill warn' : 'far-meter-fill';
+
+    const row = (k, v) =>
+      el('div', { className: 'ledger-row' }, [el('span', { text: k }), el('strong', { text: v })]);
+
+    body.append(
+      el('div', { className: 'info-box', text: `${LOT.address} · ${LOT.zoning} · Parcel: 5,000 sf (50' × 100')` }),
+      el('div', {}, [
+        el('div', { className: 'ledger-row' }, [
+          el('span', { text: 'Gross Floor Area (FAR 0.50 max — includes attached garage)' }),
+          el('strong', { text: `${st.grossSqFt.toLocaleString()} / 2,500 sf (${st.far.toFixed(3)})` }),
+        ]),
+        el('div', { className: 'far-meter-track' }, [el('div', { className: fillClass, style: { width: `${farPct}%` } })]),
+      ]),
+      row('1st Floor Living Area', `${st.living1F.toLocaleString()} sf`),
+      row('2nd Floor Living Area', `${st.living2F.toLocaleString()} sf`),
+      row('Total Living Area', `${st.livingSqFt.toLocaleString()} sf (${st.beds} Bed / ${st.baths} Bath)`),
+      row('Attached Garage (Counts in San Mateo FAR)', `${st.garageSqFt.toLocaleString()} sf`),
+      row('Ground Lot Coverage (50% Cap)', `${st.coveragePct.toFixed(1)}%`),
+      row('Remaining Buildable FAR Allowance', `${st.remainingFarSqFt.toLocaleString()} sf`),
+      row('Enforced Setbacks', '5\' Sides (3730/3722) · 15\' Front · 15\' Rear (25\' 2F)'),
+      st.triggersSFDDR
+        ? el('div', {
+            className: 'info-box warn',
+            text: 'Note: 2nd-story additions over 200 sf trigger San Mateo Single-Family Dwelling Design Review (SFDDR) and daylight-plane review.',
+          })
+        : el('div', {
+            className: 'info-box',
+            text: 'Single-story additions avoid 2nd-story SFDDR Design Review and can still comfortably reach ~2,000 sf living area while keeping 25\'+ of backyard!',
+          }),
+      st.violations.length > 0
+        ? el('div', { className: 'info-box error', text: `Zoning warnings: ${st.violations.join(' · ')}` })
+        : el('div', { className: 'info-box', text: '✓ Compliant with San Mateo R1-C FAR, setbacks, and neighbor boundaries! (Tip: A detached ADU up to 800 sf is exempt from FAR under CA law.)' })
+    );
+  }
+
+  _renderPlansModal() {
+    this.dom.modalTitle.textContent = 'Plans, Presets & Cloud Sync';
+    const body = this.dom.modalBody;
+    body.replaceChildren();
+
+    // 1. Cloud Sync Card
     if (!this.cloudUser) {
-      content.appendChild(
-        el('div', { className: 'cloud-card' }, [
-          el('div', { className: 'cloud-card-head' }, [
-            el('strong', { text: 'Multi-Device Cloud Sync' }),
-            el('span', { className: badgeClass, text: badgeText }),
+      body.appendChild(
+        el('div', { className: 'info-box' }, [
+          el('div', { className: 'ledger-row' }, [
+            el('strong', { text: 'Multi-Device Firebase Cloud Sync' }),
+            el('span', { text: this.cloudStatus === 'error' ? 'Error' : 'Local Only' }),
           ]),
-          el('p', {
-            className: 'section-hint',
-            text: 'Sign in with Google to automatically sync your active floor plan and saved layouts across your laptop and phone.',
-          }),
-          this.cloudError ? el('p', { className: 'cloud-error-note', text: this.cloudError }) : null,
-          el('button', {
-            type: 'button',
-            className: 'insp-btn primary',
-            text: 'Sign in with Google',
-            onClick: () => this.cloud.signInWithGoogle(),
-          }),
+          el('p', { text: 'Sign in with Google to sync your 3726 Martin Dr builds live between laptop and phone.' }),
+          this.cloudError ? el('p', { text: this.cloudError, style: { color: '#DC2626' } }) : null,
+          el('button', { type: 'button', className: 'modal-btn primary', text: 'Sign in with Google', onClick: () => this.cloud.signInWithGoogle() }),
         ])
       );
     } else {
-      const accountLine = this.cloudUser.maskedEmail
+      const acct = this.cloudUser.maskedEmail
         ? `${this.cloudUser.displayName} (${this.cloudUser.maskedEmail})`
         : this.cloudUser.displayName;
-      content.appendChild(
-        el('div', { className: `cloud-card${this.cloudStatus === 'synced' ? ' synced' : ''}` }, [
-          el('div', { className: 'cloud-card-head' }, [
-            el('strong', { text: accountLine }),
-            el('span', { className: badgeClass, text: badgeText }),
+      body.appendChild(
+        el('div', { className: 'info-box' }, [
+          el('div', { className: 'ledger-row' }, [
+            el('strong', { text: acct }),
+            el('span', { text: this.cloudStatus === 'synced' ? 'Synced ✓' : 'Syncing…' }),
           ]),
-          el('p', {
-            className: 'section-hint',
-            text:
-              this.cloudStatus === 'offline'
-                ? "No connection. Changes are saved on this device and sync when you're back online."
-                : 'Edits auto-sync in real time to every device signed into this account.',
-          }),
-          this.cloudError ? el('p', { className: 'cloud-error-note', text: this.cloudError }) : null,
-          el('div', { className: 'insp-grid-2' }, [
+          el('div', { className: 'modal-grid-2', style: { marginTop: '8px' } }, [
             el('button', {
               type: 'button',
-              className: 'insp-btn primary',
+              className: 'modal-btn primary',
               text: 'Sync Now',
               onClick: async () => {
-                const ok = await this.cloud.pushActive();
-                this.notify(ok ? 'Synced to cloud!' : 'Saved on this device. It syncs when you have a connection.');
+                const st = computeZoningStats(this.plan, ROOM_TYPES);
+                const ok = await this.cloud.savePlanDoc('active', this.plan, this.plan.meta?.name || 'My Plan', `${st.beds}B/${st.baths}BA · ${st.livingSqFt} sf`, true);
+                if (ok) this.notify('Synced to Firebase!');
+              },
+            }),
+            el('button', { type: 'button', className: 'modal-btn', text: 'Sign Out', onClick: () => this.cloud.signOut() }),
+          ]),
+        ])
+      );
+    }
+
+    // 2. Save Snapshot
+    const nameInput = el('input', {
+      type: 'text',
+      className: 'modal-input',
+      value: this.plan.meta?.name || 'My 3726 Martin Dr Plan',
+      maxlength: '48',
+    });
+    body.append(
+      nameInput,
+      el('button', {
+        type: 'button',
+        className: 'modal-btn primary',
+        text: this.cloudUser ? 'Save Cloud Snapshot' : 'Save Local Snapshot',
+        onClick: async () => {
+          const name = nameInput.value.trim() || 'Saved Plan';
+          this.plan.meta = { ...(this.plan.meta || {}), name };
+          const st = computeZoningStats(this.plan, ROOM_TYPES);
+          const summary = `${st.beds}B/${st.baths}BA · ${st.livingSqFt.toLocaleString()} sf`;
+          const id = uid('slot');
+          const snap = { id, name, summary, savedAt: new Date().toLocaleDateString(), plan: clonePlan(this.plan) };
+          const slots = this._loadLocalSlots();
+          slots.unshift(snap);
+          this._saveLocalSlots(slots.slice(0, 12));
+          if (this.cloudUser) await this.cloud.savePlanDoc(id, snap.plan, name, summary, false);
+          this._renderPlansModal();
+          this.notify(`Saved "${name}"`);
+        },
+      })
+    );
+
+    // 3. Quick Start Presets
+    body.appendChild(
+      el('div', { className: 'modal-grid-2' }, [
+        el('button', { type: 'button', className: 'modal-btn', text: '3726 Martin Dr (Orig)', onClick: () => { this.loadPreset('original'); this.closeModal(); } }),
+        el('button', { type: 'button', className: 'modal-btn', text: 'Empty Lot (From 0)', onClick: () => { this.loadPreset('empty_lot'); this.closeModal(); } }),
+        el('button', { type: 'button', className: 'modal-btn', text: 'Max ~2,000 sf (1F)', onClick: () => { this.loadPreset('max_2000_1story'); this.closeModal(); } }),
+        el('button', { type: 'button', className: 'modal-btn', text: '2-Story (1,879 sf)', onClick: () => { this.loadPreset('two_story_2000'); this.closeModal(); } }),
+      ])
+    );
+
+    // 4. Saved Snapshots List
+    const list = this.cloudUser ? this.cloudSnapshots : this._loadLocalSlots();
+    for (const s of list) {
+      body.appendChild(
+        el('div', { className: 'slot-row' }, [
+          el('div', {}, [
+            el('strong', { text: s.name }),
+            el('div', { className: 'slot-meta', text: `${s.summary || ''} · ${s.savedAt || ''}` }),
+          ]),
+          el('div', { style: { display: 'flex', gap: '6px' } }, [
+            el('button', {
+              type: 'button',
+              className: 'modal-btn primary',
+              text: 'Load',
+              onClick: () => {
+                const norm = normalizePlan(s.plan);
+                if (!norm) return;
+                this._pushHistory();
+                this.plan = norm;
+                this.selection = null;
+                this._syncAll(true);
+                this.closeModal();
               },
             }),
             el('button', {
               type: 'button',
-              className: 'insp-btn',
-              text: 'Sign Out',
-              onClick: () => this.cloud.signOut(),
+              className: 'modal-btn danger',
+              text: '✕',
+              onClick: async () => {
+                if (s.isCloud && this.cloudUser) await this.cloud.deletePlanDoc(s.id);
+                else {
+                  this._saveLocalSlots(this._loadLocalSlots().filter((x) => x.id !== s.id));
+                  this._renderPlansModal();
+                }
+              },
             }),
           ]),
         ])
       );
     }
-
-    // 2. Save current plan input row
-    const nameInput = el('input', {
-      type: 'text',
-      className: 'insp-input',
-      placeholder: 'Name this version (e.g., Rear Suite v2)',
-      value: this.plan.meta?.name || 'My Addition Plan',
-      maxlength: '48',
-    });
-
-    const saveBtn = el('button', {
-      type: 'button',
-      className: 'insp-btn primary',
-      text: this.cloudUser ? 'Save Cloud Snapshot' : 'Save Local Snapshot',
-      onClick: async () => {
-        const name = nameInput.value.trim() || 'Saved Plan';
-        this.plan.meta = { ...(this.plan.meta || {}), name };
-        const stats = this.computeStats();
-        const summary = `${stats.beds} Bed · ${stats.baths} Bath · ${stats.livingSqFt} sf`;
-        const slotId = uid('slot');
-        const snap = {
-          id: slotId,
-          name,
-          savedAt: new Date().toLocaleDateString(),
-          summary,
-          plan: clonePlan(this.plan),
-        };
-        const slots = this._loadSlots();
-        slots.unshift(snap);
-        this._saveSlots(slots.slice(0, 12));
-        this._updateHeaderStats();
-
-        if (this.cloudUser) {
-          const result = await this.cloud.savePlanDoc(slotId, snap.plan, name, summary);
-          this.notify(
-            result === 'saved'
-              ? `Saved "${name}" to cloud!`
-              : result === 'queued'
-              ? `Saved "${name}". It uploads when you're back online.`
-              : `Saved "${name}" locally`
-          );
-        } else {
-          this.notify(`Saved "${name}" on this device`);
-        }
-        this._renderPlansModalBody();
-      },
-    });
-
-    content.appendChild(
-      el('div', { className: 'section-block' }, [
-        el('label', { className: 'insp-label', text: 'Save Current Layout' }),
-        nameInput,
-        saveBtn,
-      ])
-    );
-
-    // Quick load Original House
-    content.appendChild(
-      el('div', { className: 'slot-row' }, [
-        el('div', { className: 'slot-info' }, [
-          el('span', { className: 'slot-name', text: 'Original House (Current Blueprint)' }),
-          el('span', { className: 'slot-meta', text: '2 Bed · 1 Bath · 875 sf + Garage' }),
-        ]),
-        el('button', {
-          type: 'button',
-          className: 'insp-btn',
-          text: 'Load',
-          onClick: () => {
-            this.loadOriginalHouse();
-            this.closeModal();
-          },
-        }),
-      ])
-    );
-
-    // 3. Saved snapshots (Cloud when signed in, Local otherwise)
-    const displaySlots = this.cloudUser ? this.cloudSnapshots : this._loadSlots();
-    if (displaySlots.length > 0) {
-      content.appendChild(
-        el('h3', {
-          className: 'section-title',
-          text: this.cloudUser ? 'Cloud Synced Snapshots' : 'Saved on This Device',
-        })
-      );
-      for (const slot of displaySlots) {
-        content.appendChild(
-          el('div', { className: 'slot-row' }, [
-            el('div', { className: 'slot-info' }, [
-              el('span', { className: 'slot-name', text: slot.name }),
-              el('span', { className: 'slot-meta', text: `${slot.summary} · ${slot.savedAt}` }),
-            ]),
-            el('div', { className: 'slot-actions' }, [
-              el('button', {
-                type: 'button',
-                className: 'insp-btn primary',
-                text: 'Load',
-                onClick: () => {
-                  this._pushHistory();
-                  this.plan = clonePlan(slot.plan);
-                  this.selection = null;
-                  this._renderAll(true);
-                  this.closeModal();
-                  this.notify(`Loaded "${slot.name}"`);
-                },
-              }),
-              el('button', {
-                type: 'button',
-                className: 'insp-btn danger',
-                text: '✕',
-                'aria-label': `Delete ${slot.name}`,
-                onClick: async () => {
-                  if (slot.isCloud && this.cloudUser) {
-                    await this.cloud.deletePlanDoc(slot.id);
-                  } else {
-                    const next = this._loadSlots().filter((s) => s.id !== slot.id);
-                    this._saveSlots(next);
-                    this._renderPlansModalBody();
-                  }
-                },
-              }),
-            ]),
-          ])
-        );
-      }
-    }
-
-    // Export / Import JSON
-    const fileInput = el('input', {
-      type: 'file',
-      accept: 'application/json,.json',
-      hidden: true,
-      onChange: (e) => {
-        const file = e.target.files?.[0];
-        if (!file || file.size > 2 * 1024 * 1024) {
-          this.notify('Please select a valid JSON plan file under 2MB.');
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result || ''));
-            if (!validatePlanShape(parsed)) {
-              this.notify('Invalid plan JSON format.');
-              return;
-            }
-            this._pushHistory();
-            this.plan = parsed;
-            this.selection = null;
-            this._renderAll(true);
-            this.closeModal();
-            this.notify('Imported floor plan JSON!');
-          } catch {
-            this.notify('Could not parse JSON file.');
-          }
-        };
-        reader.readAsText(file);
-      },
-    });
-
-    const exportBtn = el('button', {
-      type: 'button',
-      className: 'insp-btn',
-      text: 'Export JSON',
-      onClick: () => {
-        const blob = new Blob([JSON.stringify(this.plan, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = el('a', { href: url, download: 'homelesswilliams-plan.json' });
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        this.notify('Exported plan JSON');
-      },
-    });
-
-    const importBtn = el('button', {
-      type: 'button',
-      className: 'insp-btn',
-      text: 'Import JSON',
-      onClick: () => fileInput.click(),
-    });
-
-    content.appendChild(el('h3', { className: 'section-title', text: 'Share / Backup File' }));
-    content.appendChild(el('div', { className: 'insp-grid-2' }, [exportBtn, importBtn, fileInput]));
   }
 
-  notify(message, ms = 2800) {
-    this.dom.toast.textContent = message;
+  notify(msg) {
+    this.dom.toast.textContent = msg;
     this.dom.toast.hidden = false;
+    this._syncFloatingBarOffsets();
     if (this.toastTimer) clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => {
       this.dom.toast.hidden = true;
-    }, ms);
+    }, 3000);
   }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  new HomelessWilliamsApp();
+  new HomelessWilliamsGame();
 });
-
-// Saves the app on the device so it opens without a connection (see sw.js).
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-  // On the Home Screen: ask the phone not to clear saved plans when space runs low.
-  if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => {});
-}
