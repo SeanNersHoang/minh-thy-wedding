@@ -9,7 +9,6 @@
   --forest: #0a3d1f;
   --cream: #fcf8f5;
   --gold: #f5d27a;
-  --ground: #b9d3b0;
   --line: rgba(252, 248, 245, 0.17);
 }
 
@@ -147,7 +146,7 @@ body.is-idle { cursor: none; }
 
 .host-winners-title h1 { font-size: 0.96rem; line-height: 1.3; font-weight: 700; color: var(--gold); white-space: nowrap; }
 
-.host-main--podium { display: flex; justify-content: center; gap: 0.8rem; padding-top: 0.7rem; }
+.host-main--podium { display: flex; justify-content: center; gap: 0.8rem; padding-top: 0.5rem; }
 
 .host-main--podium .lb-list { width: 6.2rem; align-self: flex-end; }
 
@@ -189,16 +188,9 @@ body.is-idle { cursor: none; }
    above end by about 9.4rem so the runners don't cross them. */
 .host-view { position: relative; z-index: 1; }
 
-/* Light ground behind them: their dark hair and clothes got lost on the green,
-   and the owner didn't want an outline around the figures. */
-.host-runner {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 1.68rem;
-  background: linear-gradient(var(--ground), var(--ground)) bottom / 100% 1.34rem no-repeat;
-}
+/* No outline and no lighter strip behind them (the owner tried both and said no);
+   Thy wears a red dress here instead, thy-atlas-red.png. */
+.host-runner { position: absolute; left: 0; right: 0; bottom: 0; height: 1.68rem; }
 
 .is-idle .host-runner canvas { cursor: none !important; }
 
