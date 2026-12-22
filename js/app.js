@@ -307,6 +307,7 @@
       : '';
 
     container.innerHTML = `
+      ${renderCollapsibleProgramCard(sched.wednesday, { isDate: false, extraClass: 'trip-card--top' })}
       ${renderCollapsibleProgramCard(sched.morning, { isDate: false, extraClass: 'trip-card--top' })}
       <div class="program-paper">
         <div class="program-inner">

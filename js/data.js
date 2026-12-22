@@ -1531,6 +1531,26 @@ window.WEDDING_DATA = {
           }
         ],
         arrivalNote: 'Christmas night tip: District 1 traffic can be lively on December 25 — we recommend leaving 15–20 minutes early via Grab and heading straight up to Castor Hall on the 5th Floor.',
+        wednesday: {
+          eyebrow: 'Pre-Wedding · Wednesday, December 23, 2026',
+          title: 'Pre-Wedding Swing Social',
+          note: 'Already in Saigon (or landing by Wednesday)? Come hang out with us! There’s a local Wednesday-night swing social at a hotel about 5 minutes from GEM Center. We’re planning to grab dinner first, catch Set 2, and hang out before and after.',
+          expandLabel: 'Expand',
+          collapseLabel: 'Collapse',
+          tentative: 'Exact dinner spot and hotel details will be shared in the group chat — let us know if you’re in!',
+          items: [
+            {
+              time: 'Evening',
+              title: 'Pre-Social Group Dinner',
+              desc: 'We’re planning to grab dinner nearby beforehand (probably skipping part of Set 1) so we can catch up. Let us know if you’d like to join so we can add you to the dinner chat!'
+            },
+            {
+              time: '9:30 – 11:00 PM',
+              title: 'Local Swing Social — Set 2',
+              desc: 'Join us at a hotel ~5 minutes from GEM Center for Set 2 of the local swing social. Super chill vibe leaning faster for Balboa plus some Slow Bal — and plenty of time to hang out before and after. Let us know if you’re interested in helping DJ!'
+            }
+          ]
+        },
         morning: {
           eyebrow: 'Dec 25 · Morning · Family & Wedding Party',
           title: 'Tea Ceremony',
@@ -1598,7 +1618,7 @@ window.WEDDING_DATA = {
         hoian: {
           eyebrow: 'Post-Wedding Trip · December 26 – 29, 2026',
           title: 'Hội An Getaway',
-          note: 'A relaxed post-wedding trip for friends and family joining us after Saigon. Flight times below are Minh & Thy’s flights for reference.',
+          note: 'A relaxed post-wedding trip for friends and family joining us after Saigon. Many of us are flying together on VJ630 (Dec 26, 4:30 PM – 5:50 PM), with two 16-seater vans arranged for airport pickup from Đà Nẵng (DAD) to the resort.',
           expandLabel: 'Expand',
           collapseLabel: 'Collapse',
           tentative: 'Complimentary breakfast is included daily (6:30 – 9:30 AM at An Bistro). Dinners on Dec 27 & 28 are on your own — exact times may shift slightly!',
@@ -1612,8 +1632,8 @@ window.WEDDING_DATA = {
           days: [
             {
               date: 'Sat · Dec 26',
-              title: 'Travel to Hội An, Resort Dinner Party & Villa Gathering',
-              desc: 'Minh & Thy fly Saigon → Đà Nẵng (VJ630, 4:30 PM – 5:50 PM), followed by a resort-prepared group dinner party and fun group activities at M&T’s villa.'
+              title: 'Travel to Hội An, Airport Pickup & Resort Dinner',
+              desc: 'Minh, Thy, and a big group (14+ guests so far!) fly Saigon → Đà Nẵng on VJ630 (4:30 PM – 5:50 PM). Two 16-seater vans will meet us at Đà Nẵng Airport (DAD) upon landing to bring everyone straight to the resort, followed by a resort-prepared group dinner party and fun group activities at M&T’s villa. Let us know if you’re on VJ630 or landing around the same time!'
             },
             {
               date: 'Sun · Dec 27',
@@ -1896,6 +1916,26 @@ window.WEDDING_DATA = {
           }
         ],
         arrivalNote: 'Lưu ý đêm Giáng sinh: Khu vực Quận 1 tối 25/12 khá nhộn nhịp — quý khách nên di chuyển sớm hơn 15–20 phút (ưu tiên đi Grab) và lên thẳng Sảnh Castor ở Lầu 5 nhé!',
+        wednesday: {
+          eyebrow: 'Trước Đám Cưới · Thứ Tư, 23 tháng 12, 2026',
+          title: 'Đêm Khiêu Vũ Swing Trước Đám Cưới',
+          note: 'Bạn đã có mặt tại Sài Gòn (hoặc đáp chuyến bay vào thứ Tư)? Đến tụ họp cùng tụi mình nhé! Có một buổi social dance swing địa phương vào tối thứ Tư tại một khách sạn cách GEM Center khoảng 5 phút. Tụi mình dự định ăn tối trước, ghé nhảy Set 2 và trò chuyện cùng mọi người trước và sau buổi nhảy.',
+          expandLabel: 'Mở rộng',
+          collapseLabel: 'Thu gọn',
+          tentative: 'Địa điểm ăn tối và thông tin chi tiết khách sạn sẽ được chia sẻ trong nhóm chat — nhắn tụi mình nếu bạn tham gia nhé!',
+          items: [
+            {
+              time: 'Buổi tối',
+              title: 'Ăn Tối Cùng Nhóm Trước Giờ Nhảy',
+              desc: 'Tụi mình dự định ăn tối gần đó trước khi sang sàn nhảy (có thể bỏ qua một phần Set 1) để có thời gian gặp gỡ mọi người. Nhắn tụi mình nếu bạn muốn đi cùng để vào nhóm chat sắp xếp chỗ nhé!'
+            },
+            {
+              time: '21:30 – 23:00',
+              title: 'Swing Social Dance Địa Phương — Set 2',
+              desc: 'Gặp nhau tại khách sạn cách GEM Center khoảng 5 phút cho Set 2 của buổi swing social địa phương. Không khí rất thoải mái, nhạc thiên về tiết tấu nhanh cho Balboa xen lẫn Slow Bal — và thật nhiều thời gian trò chuyện trước và sau buổi nhảy. Nếu bạn muốn góp sức làm DJ cùng tụi mình thì nhắn nhé!'
+            }
+          ]
+        },
         morning: {
           eyebrow: 'Sáng 25/12 · Gia Đình & Đội Phù Dâu Phù Rể',
           title: 'Lễ Gia Tiên',
@@ -1963,7 +2003,7 @@ window.WEDDING_DATA = {
         hoian: {
           eyebrow: 'Sau Tiệc Cưới · 26 – 29 tháng 12, 2026',
           title: 'Chuyến Đi Hội An',
-          note: 'Chuyến du lịch thư giãn sau đám cưới dành cho bạn bè và gia đình đồng hành. Giờ bay bên dưới là chuyến bay của Minh & Thy để mọi người tham khảo.',
+          note: 'Chuyến du lịch thư giãn sau đám cưới dành cho bạn bè và gia đình đồng hành. Rất nhiều bạn sẽ cùng bay chuyến VJ630 (26/12, 16:30 – 17:50) và tụi mình đã sắp xếp 2 xe 16 chỗ đón đoàn từ sân bay Đà Nẵng (DAD) thẳng về resort.',
           expandLabel: 'Mở rộng',
           collapseLabel: 'Thu gọn',
           tentative: 'Bữa sáng miễn phí được phục vụ mỗi ngày (6:30 – 9:30 tại nhà hàng An Bistro). Bữa tối ngày 27/12 & 28/12 mọi người tự do ăn uống — khung giờ có thể linh hoạt nhẹ nhé!',
@@ -1977,8 +2017,8 @@ window.WEDDING_DATA = {
           days: [
             {
               date: 'T7 · 26/12',
-              title: 'Bay ra Hội An, Tiệc Tối tại Resort & Gặp gỡ tại Villa',
-              desc: 'Minh & Thy bay Sài Gòn → Đà Nẵng (VJ630, 16:30 – 17:50), sau đó cùng dự tiệc tối do resort chuẩn bị và tụ họp tại villa của Minh & Thy cho các hoạt động nhóm.'
+              title: 'Bay ra Hội An, Xe Đón Sân Bay & Tiệc Tối tại Resort',
+              desc: 'Minh, Thy cùng đông đảo bạn bè (hiện đã có 14+ người!) bay Sài Gòn → Đà Nẵng trên chuyến VJ630 (16:30 – 17:50). Hai xe 16 chỗ sẽ đón cả đoàn ngay khi đáp xuống sân bay Đà Nẵng (DAD) để đưa thẳng về resort, tiếp nối bằng tiệc tối do resort chuẩn bị và các hoạt động nhóm vui vẻ tại villa của Minh & Thy. Nhắn tụi mình nếu bạn đi chuyến VJ630 hoặc đáp cùng khung giờ nhé!'
             },
             {
               date: 'CN · 27/12',
