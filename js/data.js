@@ -1537,7 +1537,6 @@ window.WEDDING_DATA = {
           note: 'Already in Saigon (or landing by Wednesday)? Come hang out with us! There’s a local Wednesday-night swing social at Sofitel Saigon Plaza, about 5 minutes from GEM Center. We’re planning to grab dinner first, catch Set 2, and hang out before and after.',
           expandLabel: 'Expand',
           collapseLabel: 'Collapse',
-          tentative: 'Exact dinner spot will be shared in the group chat — let us know if you’re in!',
           stay: {
             label: 'Location',
             name: 'Sofitel Saigon Plaza',
@@ -1932,7 +1931,6 @@ window.WEDDING_DATA = {
           note: 'Bạn đã có mặt tại Sài Gòn (hoặc đáp chuyến bay vào thứ Tư)? Đến tụ họp cùng tụi mình nhé! Có một buổi social dance swing địa phương vào tối thứ Tư tại Sofitel Saigon Plaza, cách GEM Center khoảng 5 phút. Tụi mình dự định ăn tối trước, ghé nhảy Set 2 và trò chuyện cùng mọi người trước và sau buổi nhảy.',
           expandLabel: 'Mở rộng',
           collapseLabel: 'Thu gọn',
-          tentative: 'Địa điểm ăn tối sẽ được chia sẻ trong nhóm chat — nhắn tụi mình nếu bạn tham gia nhé!',
           stay: {
             label: 'Địa Điểm',
             name: 'Sofitel Saigon Plaza',
