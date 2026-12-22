@@ -118,6 +118,14 @@ h2 span::before { content: '· '; }
 
 .problem { color: var(--gold); }
 
+/* Other links */
+.links { padding: 32px 0; border-top: 1px solid var(--line); }
+.links ul { list-style: none; }
+.links li { padding: 12px 0; }
+.links li + li { border-top: 1px solid var(--line); }
+.links a { display: block; margin: -12px 0; padding: 12px 0; color: var(--forest); font-weight: 600; text-underline-offset: 4px; }
+.links small { display: block; font-size: 15px; color: var(--muted); }
+
 @media (max-width: 680px) {
   .item { grid-template-columns: minmax(0, 1fr); padding: 26px 0; }
   .item--dance { padding: 24px 20px; }
