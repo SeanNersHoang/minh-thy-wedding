@@ -287,9 +287,9 @@
   const GAME_COUNT = SHOW_PLAN.filter((r) => r.type !== 'quiz').length;
   const MAX_SCORE = TOTAL_QUESTIONS * Q_MAX + GAME_COUNT * GAME_MAX;
   const roundMax = (r) => (r.type === 'quiz' ? quizCount(r) * Q_MAX : GAME_MAX);
-  const SHOW_MINUTES = Math.round(
-    (TOTAL_QUESTIONS * 12 + SHOW_PLAN.reduce((s, r) => s + (r.sec || 0), 0) + SHOW_PLAN.length * 8) / 60
-  );
+  // Typical run to a guest who uses most of each question's time. The host screen
+  // (host.html, .qr-hint) shows the same range.
+  const SHOW_MINUTES = { en: '7 to 9', vi: '7 đến 9' };
 
 
   // --------------------------------------------------------------------------
@@ -302,7 +302,7 @@
       brand: 'MINH & THY · WEDDING GAME',
       eyebrow: 'Christmas Reception Game',
       title: 'Minh & Thy<br />Wedding Game',
-      subtitle: `${TOTAL_QUESTIONS} quick questions about Minh & Thy and ${GAME_COUNT} mini-games — about ${SHOW_MINUTES} minutes. Each question is worth up to ${Q_MAX} points (right and fast), each mini-game up to ${GAME_MAX}.`,
+      subtitle: `${TOTAL_QUESTIONS} quick questions about Minh & Thy and ${GAME_COUNT} mini-games — ${SHOW_MINUTES.en} minutes. Each question is worth up to ${Q_MAX} points (right and fast), each mini-game up to ${GAME_MAX}.`,
       liveBadge: (code) => `Live room ${code} · your score shows on the big screen`,
       practiceBadge: (code) => `Practice room ${code} · replay as often as you like`,
       nameLabel: 'Your name (shown on the big screen)',
@@ -393,7 +393,7 @@
       brand: 'MINH & THY · TRÒ CHƠI',
       eyebrow: 'Trò chơi tiệc Giáng sinh',
       title: 'Minh & Thy<br />Trò Chơi Đám Cưới',
-      subtitle: `${TOTAL_QUESTIONS} câu hỏi nhanh về Minh & Thy và ${GAME_COUNT} trò chơi nhỏ — khoảng ${SHOW_MINUTES} phút. Mỗi câu hỏi tối đa ${Q_MAX} điểm (đúng và nhanh), mỗi trò chơi nhỏ tối đa ${GAME_MAX} điểm.`,
+      subtitle: `${TOTAL_QUESTIONS} câu hỏi nhanh về Minh & Thy và ${GAME_COUNT} trò chơi nhỏ — ${SHOW_MINUTES.vi} phút. Mỗi câu hỏi tối đa ${Q_MAX} điểm (đúng và nhanh), mỗi trò chơi nhỏ tối đa ${GAME_MAX} điểm.`,
       liveBadge: (code) => `Phòng ${code} · điểm của bạn hiện trên màn hình lớn`,
       practiceBadge: (code) => `Phòng tập ${code} · chơi lại bao nhiêu lần cũng được`,
       nameLabel: 'Tên của bạn (hiện trên màn hình lớn)',
