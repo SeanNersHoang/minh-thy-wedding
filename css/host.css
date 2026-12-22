@@ -190,7 +190,7 @@ body.is-idle { cursor: none; }
 
 /* No outline and no lighter strip behind them (the owner tried both and said no);
    Thy wears a red dress here instead, thy-atlas-red.png. */
-.host-runner { position: absolute; left: 0; right: 0; bottom: 0; height: 1.35rem; }
+.host-runner { position: absolute; left: 0; right: 0; bottom: 0; height: 1.08rem; }
 
 .is-idle .host-runner canvas { cursor: none !important; }
 
