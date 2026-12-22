@@ -2,9 +2,7 @@
  * Minh & Thy — Bottom-of-Page "Quick Dash" Snack Chase Runner
  * Sits in normal flow at the bottom of #registry and runs occasionally when scrolled into view.
  *
- * Also used on the host screen (host.html):
- *  - data-fit="1": the page's CSS sizes the strip and the whole scene scales to its height.
- *  - data-outline="#color": a sticker outline, so the dark clothes show on a dark background.
+ * Also used on the host screen (host.html) with data-fit="1": the page's CSS sizes the strip and the whole scene scales to its height.
  */
 (() => {
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -28,7 +26,6 @@
     const runDuration = 5.0; // base seconds before speedMul (10s at 0.5x)
 
     const fit = container.dataset.fit === "1";
-    const outline = container.dataset.outline || "";
 
     const trackH = Math.round(drawH + 34);
     if (!fit) {
@@ -60,8 +57,6 @@
     let H = trackH;
     let DPR = 1;
     let K = 1; // screen px per scene px (data-fit)
-    let thyAtlas = thyImg;
-    let minhAtlas = minhImg;
     let isVisible = false;
     let spritesReady = false;
     let rafId = null;
@@ -94,31 +89,6 @@
       canvas.width = Math.round(W * K * DPR);
       canvas.height = Math.round(H * K * DPR);
       ctx.setTransform(DPR * K, 0, 0, DPR * K, 0, 0);
-    }
-
-    // The sprite sheet with a solid outline around each figure
-    function withOutline(img) {
-      if (!outline) return img;
-      const make = () => {
-        const c = document.createElement("canvas");
-        c.width = img.naturalWidth;
-        c.height = img.naturalHeight;
-        return c;
-      };
-      const shape = make();
-      const sc = shape.getContext("2d");
-      sc.drawImage(img, 0, 0);
-      sc.globalCompositeOperation = "source-in";
-      sc.fillStyle = outline;
-      sc.fillRect(0, 0, shape.width, shape.height);
-      const out = make();
-      const oc = out.getContext("2d");
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2;
-        oc.drawImage(shape, Math.cos(a) * 4, Math.sin(a) * 4);
-      }
-      oc.drawImage(img, 0, 0);
-      return out;
     }
 
     function addDust(x, y, vxSign) {
@@ -190,7 +160,7 @@
         len: rand(10, 20),
         age: 0,
         maxAge: 0.22,
-        color: outline ? "rgba(252, 248, 245, 0.4)" : "rgba(71, 53, 45, 0.24)"
+        color: "rgba(71, 53, 45, 0.24)"
       });
     }
 
@@ -394,13 +364,13 @@
 
       if (pNorm > minGap) {
         drawSprite(
-          minhAtlas,
+          minhImg,
           minhBoost > 0.35 ? 5 : kM.frame,
           mx, groundY, kM.lift + mBoostLift, dir, kM.sx, kM.sy, kM.tilt + 0.04
         );
       }
       drawSprite(
-        thyAtlas,
+        thyImg,
         midHop || thyBoost > 0.35 ? 5 : kT.frame,
         tx, groundY,
         (midHop ? Math.sin(hopP * Math.PI) * 20 : kT.lift) + tBoostLift,
@@ -511,8 +481,6 @@
     const onLoad = () => {
       loaded++;
       if (loaded === 2) {
-        thyAtlas = withOutline(thyImg);
-        minhAtlas = withOutline(minhImg);
         spritesReady = true;
         resize();
         maybeStartLoop();
