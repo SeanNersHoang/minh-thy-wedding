@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Hà Giang at Sunset — desktop &amp; mobile preview</title>
+  <!-- Admin only: opening an admin page marks the browser (minhThyAdmin); everyone else is sent away -->
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      var ok = false;
+      try { ok = localStorage.getItem('minhThyAdmin') === '1'; } catch (e) {}
+      // old thank-you links (a game page still open from before) get the new thank-you film
+      var to = p.get('thanks') === '1' ? 'our-story.html' + location.search : ok ? '' : 'index.html';
+      window.__adminOk = !to;
+      if (to) {
+        document.documentElement.style.visibility = 'hidden';
+        location.replace(to);
+      }
+    })();
+  </script>
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
   <style>
     html, body { margin: 0; min-height: 100%; background: #1c1220; color: #fcf8f5; font-family: Georgia, serif; }

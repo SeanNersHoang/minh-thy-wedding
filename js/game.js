@@ -239,7 +239,7 @@
 
   // --------------------------------------------------------------------------
   // THE SHOW, in the sheet's order: quizzes between 5 mini-games, then the
-  // Hà Giang film as end credits. Mini-game raw points are scaled so a strong
+  // Our Story film as end credits. Mini-game raw points are scaled so a strong
   // run (`par`) earns the full GAME_MAX. `sec` is each game's own round length.
   // When a round gets longer, raise its par by the same ratio so the best score
   // stays 200 (Dec 2026: crossing 20→30 s, His & Hers 15→30, Timber! 22→30,
@@ -1356,7 +1356,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // THANK-YOU FILM: the Hà Giang ride plays inside the page after the last round
+  // THANK-YOU FILM: the Our Story film plays inside the page after the last round
   // (and again from the results). It has its own Skip button; when it's skipped
   // or over it posts 'hg-done' and we carry on.
   // --------------------------------------------------------------------------
@@ -1367,13 +1367,13 @@
     if (filmPrefetched || !window.fetch) return;
     filmPrefetched = true;
     const get = (url) => fetch(url, { credentials: 'same-origin' }).then((r) => (r.ok ? r.text() : ''));
-    get('ha-giang.html')
+    get('our-story.html')
       .then((html) => {
-        const m = html.match(/src="(js\/ha-giang\.js[^"]*)"/);
+        const m = html.match(/src="(js\/our-story\.js[^"]*)"/);
         return m ? get(m[1]) : '';
       })
       .then((js) => {
-        // its own imports, e.g. './ha-giang-audio.js?v=1'
+        // its own imports, e.g. './our-story-script.js?v=1'
         (js.match(/from '\.\/[^']+'/g) || []).forEach((imp) => get('js/' + imp.slice(8, -1)).catch(() => {}));
       })
       .catch(() => {});
@@ -1384,7 +1384,7 @@
     document.body.classList.remove('is-playing-3d');
     const wrap = document.createElement('div');
     wrap.className = 'film-overlay';
-    wrap.innerHTML = `<iframe src="ha-giang.html?thanks=1&amp;lang=${state.lang}" allow="autoplay; fullscreen" title="Hà Giang"></iframe>`;
+    wrap.innerHTML = `<iframe src="our-story.html?thanks=1&amp;lang=${state.lang}" allow="autoplay; fullscreen" title="Minh &amp; Thy"></iframe>`;
     document.body.appendChild(wrap);
     document.body.classList.add('is-film');
     let closed = false;

@@ -5,6 +5,7 @@
  * narrator (the browser's voice, English) with English + Vietnamese subtitles.
  *
  * ?captions=off hides the subtitles. ?lang=vi swaps the subtitle order.
+ * ?thanks=1 = the reception game's thank-you film (see finishFilm).
  * Debug / tests: ?still=1 stops the clock; window.__story.seek(seconds) renders one frame.
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
@@ -438,6 +439,59 @@ $('#btn-sound').textContent = tr('▶ Play with sound', '▶ Xem có tiếng');
 $('#btn-mute').textContent = tr('Watch without sound', 'Xem không tiếng');
 $('#start-sub').textContent = tr('Our story, so far', 'Chuyện của chúng mình');
 if (!hasSpeech) $('#btn-sound').hidden = true;
+
+// Thank-you mode (?thanks=1): the reception game's end credits. It opens with a thank-you
+// line, has a small Skip button, and when it's skipped or over it hands back to the game
+// (when shown inside it) or to ?return= (a page on this site).
+const THANKS = params.get('thanks') === '1';
+const EMBEDDED = window.parent !== window;
+const RETURN_TO = (() => {
+  const r = params.get('return') || '';
+  return /^[\w-]+\.html(\?[\w\-=&%.]*)?(#[\w-]*)?$/.test(r) ? r : '';
+})();
+let filmDone = false;
+function showEnd() {
+  state.ended = true;
+  ui.subs.classList.remove('show');
+  showPhoto(null);
+  if (THANKS) $('#btn-skip').hidden = true;
+  ui.end.hidden = false;
+  requestAnimationFrame(() => ui.end.classList.add('show'));
+}
+function finishFilm() {
+  if (filmDone) return;
+  if (hasSpeech) speechSynthesis.cancel();
+  if (EMBEDDED) {
+    filmDone = true;
+    window.parent.postMessage({ type: 'hg-done' }, window.location.origin);
+  } else if (RETURN_TO) {
+    filmDone = true;
+    window.location.href = RETURN_TO;
+  } else if (!state.ended) {
+    // nowhere to go back to: jump to the end card
+    setPlaying(false);
+    ui.start.classList.add('gone');
+    ui.card.classList.remove('show');
+    showEnd();
+  }
+}
+if (THANKS) {
+  $('#back-link').style.visibility = 'hidden'; // keeps the pause button on the right
+  ui.start.classList.add('thanks');
+  $('#start-title').textContent = tr('Thank you for playing!', 'Cảm ơn bạn đã chơi!');
+  $('#start-sub').textContent = tr('Please enjoy our story, so far', 'Mời bạn xem chuyện của chúng mình');
+  const skip = $('#btn-skip');
+  skip.hidden = false;
+  skip.textContent = tr('Skip ⏭', 'Bỏ qua ⏭');
+  skip.setAttribute('aria-label', tr('Skip the film', 'Bỏ qua phim'));
+  skip.addEventListener('click', finishFilm);
+  const back = $('#btn-back');
+  back.textContent = tr('Continue →', 'Tiếp tục →');
+  back.removeAttribute('href');
+  back.setAttribute('role', 'button');
+  back.hidden = !EMBEDDED && !RETURN_TO;
+  back.addEventListener('click', finishFilm);
+}
 function leak() {
   ui.leak.classList.remove('go');
   void ui.leak.offsetWidth;
@@ -595,11 +649,7 @@ function update(dt) {
   stars.position.copy(camera.position);
   const endAt = sched[beats.length - 1] + beats[beats.length - 1].dur + 1.5;
   if (t > endAt && !state.ended) {
-    state.ended = true;
-    ui.subs.classList.remove('show');
-    showPhoto(null);
-    ui.end.hidden = false;
-    requestAnimationFrame(() => ui.end.classList.add('show'));
+    showEnd();
   }
   ui.fade.style.opacity = Math.max(0, 1 - t / 1.2).toFixed(3);
 }
@@ -665,6 +715,7 @@ $('#btn-replay').addEventListener('click', () => {
   state.t = 0;
   state.beat = -1;
   state.ended = false;
+  if (THANKS) $('#btn-skip').hidden = false;
   rebuild(0, T0);
   ui.end.classList.remove('show');
   ui.end.hidden = true;

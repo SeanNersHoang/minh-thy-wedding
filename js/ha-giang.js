@@ -1569,8 +1569,7 @@ const T_C = timeAtS(S_C);
 // Long, unhurried shots (about 15–20 s each) with slow moves inside them
 const A1 = 12 + (T_B - 12) * 0.36;
 const A2 = 12 + (T_B - 12) * 0.68;
-// As end credits (?thanks=1) the opening aerial is cut short so the ride gets going sooner
-const OPEN_SHOT_END = params.get('thanks') === '1' ? 6.5 : 12;
+const OPEN_SHOT_END = 12;
 const SHOTS = [
   { t: 0, type: 'aerialOpen' },
   { t: OPEN_SHOT_END, type: 'chase' },
@@ -2218,60 +2217,12 @@ const ui = {
   end: $('#end-card'),
   pause: $('#btn-pause')
 };
-// (as end credits, ?thanks=1, ha-giang.html's inline script has already put the thank-you lines here)
-if (params.get('thanks') !== '1') $('#title-sub').textContent = tr('A sunset ride with Minh & Thy', 'Minh & Thy rong ruổi lúc hoàng hôn');
+$('#title-sub').textContent = tr('A sunset ride with Minh & Thy', 'Minh & Thy rong ruổi lúc hoàng hôn');
 $('#end-sub').textContent = tr('Hà Giang · a sunset ride', 'Hà Giang · chuyến đi lúc hoàng hôn');
 $('#btn-replay').textContent = tr('Watch again', 'Xem lại');
 $('#btn-back').textContent = tr('Back to Arcade', 'Về trang trò chơi');
 $('#back-link').textContent = tr('← Arcade', '← Trò chơi');
 
-// Thank-you mode (?thanks=1): the reception game's end credits. It opens with a thank-you
-// card, has a small Skip button in the bottom-right corner, and when it's skipped or over it
-// hands back to the game (when shown inside it) or to ?return= (a page on this site).
-const THANKS = params.get('thanks') === '1';
-const EMBEDDED = window.parent !== window;
-const RETURN_TO = (() => {
-  const r = params.get('return') || '';
-  return /^[\w-]+\.html(\?[\w\-=&%.]*)?(#[\w-]*)?$/.test(r) ? r : '';
-})();
-let filmDone = false;
-function finishFilm() {
-  if (EMBEDDED) {
-    if (filmDone) return;
-    filmDone = true;
-    if (sfx) sfx.pause();
-    window.parent.postMessage({ type: 'hg-done' }, window.location.origin);
-  } else if (RETURN_TO) {
-    if (sfx) sfx.pause();
-    window.location.href = RETURN_TO;
-  } else if (!state.ended) {
-    // nowhere to go back to: jump to the end card
-    state.ended = true;
-    setPlaying(false);
-    ui.end.hidden = false;
-    requestAnimationFrame(() => ui.end.classList.add('show'));
-  }
-}
-if (THANKS) {
-  // the thank-you title text is filled in (and shown) by the inline script in ha-giang.html,
-  // so guests see it straight away while the scene is still being built
-  $('#back-link').hidden = true;
-  const skip = $('#btn-skip');
-  skip.hidden = false;
-  skip.textContent = tr('Skip ⏭', 'Bỏ qua ⏭');
-  skip.setAttribute('aria-label', tr('Skip the film', 'Bỏ qua phim'));
-  skip.addEventListener('click', finishFilm);
-  const back = $('#btn-back');
-  back.textContent = tr('Continue →', 'Tiếp tục →');
-  back.removeAttribute('href');
-  back.setAttribute('role', 'button');
-  back.style.cursor = 'pointer';
-  back.hidden = !EMBEDDED && !RETURN_TO;
-  back.addEventListener('click', (e) => {
-    e.preventDefault();
-    finishFilm();
-  });
-}
 // Dusk: the sun sinks from about 7.5° to 3° over the film; light reddens, windows glow, stars appear
 const DUSK = {
   az: Math.atan2(SUN_DIR.z, SUN_DIR.x),
@@ -2366,11 +2317,9 @@ function update(dt, snap = false) {
   // dip to dusk between shots
   let fade = 0;
   for (let k2 = 1; k2 < SHOTS.length; k2++) fade = Math.max(fade, 1 - Math.abs(t - SHOTS[k2].t) / 0.85);
-  fade = Math.max(fade, 1 - t / (THANKS ? 0.8 : 2.5)); // end credits: a quick fade in from dark
+  fade = Math.max(fade, 1 - t / 2.5);
   ui.fade.style.opacity = Math.max(0, Math.min(1, fade)).toFixed(3);
-  // end credits: the thank-you title is already up while the film loads (ha-giang.html), so it stays until 5 s in
-  ui.title.classList.toggle('show', THANKS ? t < 5 : t > 2 && t < 9.5);
-  if (THANKS && state.ended) $('#btn-skip').hidden = true;
+  ui.title.classList.toggle('show', t > 2 && t < 9.5);
   if (sinceStop > 13 && !state.ended) {
     state.ended = true;
     ui.end.hidden = false;

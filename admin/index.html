@@ -128,6 +128,8 @@
     .adm-card--quiet { padding: 14px 18px; box-shadow: none; background: transparent; }
     .adm-card--quiet .adm-actions { margin: 0; }
   </style>
+  <!-- marks this browser as an admin's: the Hà Giang film only opens in marked browsers -->
+  <script>try { localStorage.setItem('minhThyAdmin', '1'); } catch (e) {}</script>
 </head>
 <body>
   <header class="adm-top">
@@ -171,7 +173,7 @@
             <a class="adm-btn adm-btn--gold" href="../host.html" target="_blank" rel="noopener">① Host screen: new room (projector) ↗</a>
             <a class="adm-btn" href="../admin-cb5d9a.html" target="_blank" rel="noopener">② Live room manager &amp; scores ↗</a>
           </div>
-          <p class="hub-sublinks">Guests join by scanning the QR code on the projector. After “Reveal winners”, the host screen shows a 🎬 End credits button for the Hà Giang film.</p>
+          <p class="hub-sublinks">Guests join by scanning the QR code on the projector. After “Reveal winners”, the host screen shows a 🎬 End credits button for the Our Story film.</p>
         </div>
       </div>
     </section>
@@ -226,12 +228,12 @@
       <div class="hub-cards">
         <div class="hub-tile hub-tile--featured">
           <div class="hub-tile-head"><a class="hub-tile-main" href="../our-story.html" target="_blank" rel="noopener">Our Story</a><span class="hub-tile-emoji">💛</span></div>
-          <p class="hub-tile-desc">From Hà Nội &amp; Sài Gòn to a Christmas wedding: 15 island dioramas with photos and narration.</p>
+          <p class="hub-tile-desc">From Hà Nội &amp; Sài Gòn to a Christmas wedding: 15 island dioramas with photos and narration. The reception game’s thank-you film.</p>
           <span class="hub-tile-tag"><a href="../our-story.html" target="_blank" rel="noopener">Watch ↗</a> · <a href="../ha-giang-preview.html?film=our-story" target="_blank" rel="noopener">Desktop &amp; phone ↗</a></span>
         </div>
         <div class="hub-tile hub-tile--featured">
           <div class="hub-tile-head"><a class="hub-tile-main" href="../ha-giang.html" target="_blank" rel="noopener">Hà Giang at Sunset</a><span class="hub-tile-emoji">🏍️</span></div>
-          <p class="hub-tile-desc">The motorbike ride at sunset, with an original score. The reception game’s end credits.</p>
+          <p class="hub-tile-desc">The motorbike ride at sunset, with an original score. Admin only: guests can’t open it.</p>
           <span class="hub-tile-tag"><a href="../ha-giang.html" target="_blank" rel="noopener">Watch ↗</a> · <a href="../ha-giang-preview.html" target="_blank" rel="noopener">Desktop &amp; phone ↗</a></span>
         </div>
       </div>

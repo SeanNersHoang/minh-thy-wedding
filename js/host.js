@@ -85,7 +85,7 @@
     $('#btn-reveal').hidden = viewId === 'host-podium';
     $('#btn-live-board').hidden = viewId !== 'host-podium';
     $('#btn-credits').hidden = viewId !== 'host-podium';
-    if (roomCode) $('#btn-credits').href = `ha-giang.html?thanks=1&return=${encodeURIComponent(`host.html?room=${roomCode}`)}`;
+    if (roomCode) $('#btn-credits').href = `our-story.html?thanks=1&return=${encodeURIComponent(`host.html?room=${roomCode}`)}`;
   }
 
   function progressBadge(p) {

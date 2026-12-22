@@ -11,6 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Lora:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/admin.css?v=2" />
+  <!-- marks this browser as an admin's: the Hà Giang film only opens in marked browsers -->
+  <script>try { localStorage.setItem('minhThyAdmin', '1'); } catch (e) {}</script>
 </head>
 <body>
   <header class="adm-top">
@@ -71,7 +73,7 @@
         <a class="adm-btn adm-btn--gold" href="village.html" target="_blank" rel="noopener">Little Lotus Village (endless) 🪷 ↗</a>
         <a class="adm-btn" href="playtest.html?game=woodChop3dLegacy" target="_blank" rel="noopener">Timber! legacy (single tree) 🗄️ ↗</a>
         <a class="adm-btn" href="ha-giang-preview.html?film=our-story" target="_blank" rel="noopener">Our Story film (desktop &amp; phone) 💛 ↗</a>
-        <a class="adm-btn" href="ha-giang-preview.html" target="_blank" rel="noopener">Hà Giang film (desktop &amp; phone) 🏍️ ↗</a>
+        <a class="adm-btn" href="ha-giang-preview.html" target="_blank" rel="noopener">Hà Giang film (admin only) 🏍️ ↗</a>
       </div>
     </section>
 
