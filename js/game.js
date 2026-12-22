@@ -85,6 +85,16 @@
       eyebrow: { en: 'Quiz 2 · The Little Things', vi: 'Câu đố 2 · Những điều nhỏ xinh' },
       questions: [
         {
+          id: 'thy-drink',
+          q: { en: 'Is Thy a tea or coffee drinker?', vi: 'Thy thích uống trà hay cà phê?' },
+          answers: { en: ['Tea', 'Coffee'], vi: ['Trà', 'Cà phê'] }
+        },
+        {
+          id: 'minh-drink',
+          q: { en: 'Is Minh a tea or coffee drinker?', vi: 'Minh thích uống trà hay cà phê?' },
+          answers: { en: ['Coffee', 'Tea'], vi: ['Cà phê', 'Trà'] }
+        },
+        {
           id: 'minh-food',
           q: { en: 'What does Minh like to eat?', vi: 'Minh thích ăn gì?' },
           answers: { en: ['Bread', 'Bread', 'Bread', 'Bread'], vi: ['Bánh mì', 'Bánh mì', 'Bánh mì', 'Bánh mì'] },
