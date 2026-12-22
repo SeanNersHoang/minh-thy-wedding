@@ -70,17 +70,17 @@ body.is-idle { cursor: none; }
 
 /* QR code + Top 10 */
 .host-main {
-  padding-top: 0.48rem;
+  padding-top: 0.4rem;
   display: grid;
-  grid-template-columns: 5.6rem minmax(0, 1fr);
+  grid-template-columns: 5.2rem minmax(0, 1fr);
   gap: 0.72rem;
 }
 
 .qr-side { text-align: center; }
 
-.room-qr { display: block; width: 5.6rem; height: 5.6rem; border-radius: 0.16rem; }
+.room-qr { display: block; width: 5.2rem; height: 5.2rem; border-radius: 0.16rem; }
 
-.qr-title { margin-top: 0.22rem; font-size: 0.36rem; font-weight: 600; line-height: 1.35; }
+.qr-title { margin-top: 0.16rem; font-size: 0.34rem; font-weight: 600; line-height: 1.35; }
 
 .qr-hint { margin-top: 0.06rem; }
 
@@ -104,7 +104,7 @@ body.is-idle { cursor: none; }
   display: flex;
   align-items: center;
   gap: 0.2rem;
-  height: 0.62rem;
+  height: 0.565rem;
   border-top: 1px solid var(--line);
   font-size: 0.33rem;
   white-space: nowrap;
@@ -146,17 +146,17 @@ body.is-idle { cursor: none; }
 
 .host-winners-title h1 { font-size: 0.96rem; line-height: 1.3; font-weight: 700; color: var(--gold); white-space: nowrap; }
 
-.host-main--podium { display: flex; justify-content: center; gap: 0.8rem; padding-top: 0.6rem; }
+.host-main--podium { display: flex; justify-content: center; gap: 0.8rem; padding-top: 0.5rem; }
 
 .host-main--podium .lb-list { width: 6.2rem; align-self: flex-end; }
 
-.host-main--podium .lb-row { height: 0.84rem; font-size: 0.36rem; }
+.host-main--podium .lb-row { height: 0.78rem; font-size: 0.36rem; }
 
 .host-main--podium .lb-score { font-size: 0.4rem; }
 
 .podium-blocks {
   flex: 0 0 10.6rem;
-  height: 7rem;
+  height: 6.6rem;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: end;
@@ -170,9 +170,9 @@ body.is-idle { cursor: none; }
   background: var(--forest-deep);
 }
 
-.podium-step--1 { height: 7rem; background: var(--gold); color: var(--forest-deep); }
-.podium-step--2 { height: 5.9rem; }
-.podium-step--3 { height: 5.2rem; }
+.podium-step--1 { height: 6.6rem; background: var(--gold); color: var(--forest-deep); }
+.podium-step--2 { height: 5.6rem; }
+.podium-step--3 { height: 5rem; }
 
 .podium-medal { font-size: 1.1rem; line-height: 1.25; }
 
@@ -183,6 +183,14 @@ body.is-idle { cursor: none; }
 .podium-pts { margin-top: 0.1rem; font-size: 0.42rem; color: var(--gold); }
 
 .podium-step--1 .podium-pts { font-size: 0.54rem; color: inherit; }
+
+/* Minh chasing Thy along the bottom edge (js/quick-dash-runner.js). The layouts
+   above end by about 9.4rem so the runners don't cross them. */
+.host-view { position: relative; z-index: 1; }
+
+.host-runner { position: absolute; left: 0; right: 0; bottom: 0; height: 1.68rem; }
+
+.is-idle .host-runner canvas { cursor: none !important; }
 
 /* Demo-mode note (only when Firebase isn't set up) */
 .sync-explain {
