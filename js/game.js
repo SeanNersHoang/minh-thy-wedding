@@ -1188,7 +1188,7 @@
     const block = QUIZ_BLOCKS[round.blockKey];
     const questions = block.questions.map((item) => {
       // answers: correct one first in the bank, shuffled per player (stable on resume)
-      const order = [0, 1, 2, 3];
+      const order = item.answers.en.map((_, i) => i); // 2 or 4 answers
       if (!item.fixed) {
         let h = (run.seed || 1) >>> 0;
         for (const ch of item.id) h = (Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0) + 1;
@@ -1249,7 +1249,7 @@
         </div>
         <div class="timer-track"><div class="timer-fill" id="q-timer-fill"></div></div>
         <h2 class="quiz-question">${escapeHtml(L(item.q))}</h2>
-        <div class="quiz-options" id="q-options">
+        <div class="quiz-options${options.length === 2 ? ' quiz-options--duo' : ''}" id="q-options">
           ${options
             .map(
               (opt, idx) => `
