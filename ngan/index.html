@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minh &amp; Thy — Game &amp; Music</title>
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <!-- minhthywedding.com/ngan: the wedding planner's page for the reception. -->
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/ngan.css?v=1" />
+</head>
+<body>
+  <header class="top">
+    <h1>Minh &amp; Thy</h1>
+    <p>25.12.2026 · GEM Center, Castor</p>
+  </header>
+
+  <main>
+    <section class="item">
+      <div class="item-text">
+        <h2>Trò chơi <span lang="en">Game</span></h2>
+        <p>Mở trên máy tính nối với màn hình lớn. Khách quét mã QR để chơi.</p>
+        <p class="en" lang="en">Open on the computer connected to the big screen. Guests scan the QR code to play.</p>
+      </div>
+      <div class="item-action">
+        <a class="btn" id="game-link" href="../host.html" target="_blank" rel="noopener">Mở trò chơi · <span lang="en">Open game</span></a>
+        <p class="note" id="game-note" hidden>Mở lại phòng · <span lang="en">Reopens room</span> <b id="game-room"></b></p>
+      </div>
+    </section>
+
+    <section class="item item--dance">
+      <div class="item-text">
+        <h2>Điệu nhảy đầu tiên <span lang="en">First dance</span></h2>
+        <p>Mill House Stomp</p>
+      </div>
+      <div class="player">
+        <button type="button" class="play" id="play" aria-label="Phát nhạc · Play">
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z" /></svg>
+        </button>
+        <div class="track">
+          <input type="range" id="seek" min="0" max="174.7" step="0.1" value="0" aria-label="Vị trí bài nhạc · Song position" />
+          <div class="times">
+            <span id="time-now">0:00</span>
+            <button type="button" class="restart" id="restart">Về đầu bài · <span lang="en">Back to start</span></button>
+            <span id="time-total">2:54</span>
+          </div>
+        </div>
+      </div>
+      <p class="problem" id="problem" role="alert" hidden>Không phát được nhạc. Kiểm tra mạng rồi bấm lại. · <span lang="en">The song didn't play. Check the internet connection and press play again.</span></p>
+      <audio id="song" src="../assets/audio/first-dance.mp3" preload="auto"></audio>
+    </section>
+
+    <section class="item">
+      <div class="item-text">
+        <h2>Nhạc khiêu vũ <span lang="en">Dance playlist</span></h2>
+        <p>Danh sách “Wedding Social Dance” trên Spotify.</p>
+        <p class="en" lang="en">The “Wedding Social Dance” playlist on Spotify.</p>
+      </div>
+      <div class="item-action">
+        <a class="btn" href="https://open.spotify.com/playlist/5u37fQqf4mjrBrAfLjpl8F" target="_blank" rel="noopener">Mở Spotify · <span lang="en">Open Spotify</span></a>
+      </div>
+    </section>
+  </main>
+
+  <script src="../js/ngan.js?v=1"></script>
+</body>
+</html>

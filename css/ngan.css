@@ -1,0 +1,129 @@
+/* MINH & THY — the wedding planner's page (minhthywedding.com/ngan) */
+
+:root {
+  --forest-deep: #062513;
+  --forest: #0a3d1f;
+  --muted: #39604a;
+  --cream: #fcf8f5;
+  --gold: #f5d27a;
+  --line: rgba(10, 61, 31, 0.18);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+[hidden] { display: none !important; }
+
+body {
+  background: var(--cream);
+  color: var(--forest);
+  font-family: 'Lora', Georgia, serif;
+  font-size: 17px;
+  line-height: 1.5;
+  font-variant-numeric: lining-nums;
+}
+
+.top {
+  padding: 26px max(20px, calc((100vw - 860px) / 2));
+  background: var(--forest-deep);
+  color: var(--cream);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 24px;
+}
+
+.top h1 { font-size: 30px; line-height: 1.2; color: var(--gold); }
+
+main { max-width: 900px; margin: 0 auto; padding: 12px 20px 48px; }
+
+.item {
+  padding: 32px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 20px 40px;
+  align-items: center;
+}
+
+h2 { margin-bottom: 6px; font-size: 26px; line-height: 1.25; }
+h2 span { font-weight: 400; color: var(--muted); white-space: nowrap; }
+h2 span::before { content: '· '; }
+
+.en, .note { color: var(--muted); }
+.note { margin-top: 8px; font-size: 15px; text-align: center; }
+
+.btn {
+  display: block;
+  padding: 17px 18px;
+  border-radius: 10px;
+  background: var(--forest);
+  color: var(--cream);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.btn:hover { background: #135630; }
+
+:focus-visible { outline: 3px solid #b17f1d; outline-offset: 3px; }
+
+/* First dance: the one thing that has to start on cue, so it gets the biggest button */
+.item--dance {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 30px 32px;
+  border-radius: 16px;
+  background: var(--forest);
+  color: var(--cream);
+}
+
+.item--dance h2 span { color: inherit; }
+.item--dance :focus-visible { outline-color: var(--gold); }
+
+.player { display: flex; align-items: center; gap: 28px; }
+
+.play {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--forest-deep);
+  cursor: pointer;
+}
+
+.play:hover { background: #ffe09a; }
+.play svg { display: block; width: 56px; height: 56px; margin: auto; fill: currentColor; }
+.play .icon-pause, .play.is-playing .icon-play { display: none; }
+.play.is-playing .icon-pause { display: block; }
+
+.track { flex: 1; min-width: 0; }
+
+#seek { display: block; width: 100%; height: 32px; accent-color: var(--gold); cursor: pointer; }
+
+.times { font-variant-numeric: lining-nums tabular-nums; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.restart {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.problem { color: var(--gold); }
+
+@media (max-width: 680px) {
+  .item { grid-template-columns: minmax(0, 1fr); padding: 26px 0; }
+  .item--dance { padding: 24px 20px; }
+  h2 { font-size: 24px; }
+  h2 span { display: block; font-size: 20px; }
+  h2 span::before { content: none; }
+  .player { flex-direction: column; gap: 14px; }
+  .track { width: 100%; }
+}
