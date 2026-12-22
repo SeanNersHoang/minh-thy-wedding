@@ -4007,17 +4007,8 @@ export function runGardenBloom3D(stage, ctx) {
     knockOff([T.turret], g.position.clone().add(new THREE.Vector3(0.3, 0, -0.5)));
     scorchTank(0.9);
     shell.fx.tint(null); // the sky clears
-    // every squirrel runs for it
+    // the tank is gone, but the squirrel army keeps coming (owner, Dec 22)
     tankBeaten = true;
-    squirrels.forEach((sq) => {
-      if (sq.state === 'fleeing') return;
-      sq.state = 'fleeing';
-      sq.cheer = false;
-      sq.fleeDir.copy(sq.group.position).setY(0);
-      if (sq.fleeDir.lengthSq() < 0.01) sq.fleeDir.set(0, 0, -1);
-      sq.fleeDir.normalize();
-      if (sq.bed) sq.bed.targetedBy = null;
-    });
   }
   let tankBeaten = false;
   const SCORCH = new THREE.Color(0x26261f);
@@ -4327,7 +4318,7 @@ export function runGardenBloom3D(stage, ctx) {
           setTimeout(() => shell.fx.sound.chitter(), 200);
         }
       }
-      if (armorAnnounced && left > 0.8 && !tankBeaten) {
+      if (armorAnnounced && left > 0.8) {
         // every ~4 s at first, down to several a second at the very end
         const k = Math.min(1, (elapsed - ARMOR_FROM) / (DURATION - ARMOR_FROM - 1));
         const armorInterval = THREE.MathUtils.lerp(4.2, 0.35, Math.pow(k, 1.3));
