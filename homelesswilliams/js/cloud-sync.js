@@ -1,10 +1,5 @@
 // HomelessWilliams — Firebase Auth (Google Sign-In) & Real-Time Cloud Firestore Sync
 // Data path: users/{uid}/plans/{planId} (strictly isolated per signed-in user via firestore.rules).
-//
-// Offline: every edit is saved on the device first (app.js) and marked here as unsynced. The layout
-// is uploaded only while the server is reachable, and only over the version this device last saw. If
-// another device changed it meanwhile, both versions are kept: one stays open, the other becomes a
-// saved snapshot. Snapshots saved offline wait in Firestore's own on-device queue.
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
 import {
@@ -17,10 +12,7 @@ import {
   signOut,
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  runTransaction,
+  getFirestore,
   collection,
   doc,
   setDoc,
@@ -30,23 +22,6 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 
 const MAX_PLAN_JSON_LEN = 395000;
-const SYNC_STATE_KEY = 'homelesswilliams_sync_state_v1';
-const SAVE_DELAY_MS = 900;
-const RETRY_MS = 15000;
-const SERVER_WAIT_MS = 6000;
-
-const isOffline = () => navigator.onLine === false;
-
-// What this device last synced: { uid, base: updatedAt of that cloud version, dirty: edits since }.
-function loadSyncState() {
-  try {
-    const s = JSON.parse(localStorage.getItem(SYNC_STATE_KEY));
-    if (s && typeof s === 'object') return { uid: s.uid || null, base: Number(s.base) || 0, dirty: s.dirty === true };
-  } catch {
-    // Unreadable: treat as never synced
-  }
-  return { uid: null, base: 0, dirty: false };
-}
 
 function makeDeviceId() {
   const bytes = new Uint8Array(8);
@@ -72,25 +47,18 @@ export class CloudSync {
     this.cb = callbacks;
     this.deviceId = makeDeviceId();
     this.user = null;
-    this.status = 'signed_out'; // 'signed_out' | 'syncing' | 'synced' | 'offline' | 'error'
+    this.status = 'signed_out'; // 'signed_out' | 'syncing' | 'synced' | 'error'
     this.lastError = '';
     this.unsubPlans = null;
     this.saveTimer = null;
-    this.sync = loadSyncState();
-    this.editCount = 0;
-    this.pushing = null;
-    this.serverReachable = false;
-    this.waitingRemote = null;
-    this.offlineTimer = null;
+    this.activeCreatedAt = null;
     this.cloudSnapshots = new Map(); // planId -> { id, name, summary, createdAt, updatedAt, plan }
     this.hasCompletedInitialSync = false;
 
     try {
       this.app = initializeApp(firebaseConfig);
       this.auth = getAuth(this.app);
-      this.db = initializeFirestore(this.app, {
-        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-      });
+      this.db = getFirestore(this.app);
       this.provider = new GoogleAuthProvider();
       this.provider.setCustomParameters({ prompt: 'select_account' });
 
@@ -99,48 +67,14 @@ export class CloudSync {
         this._handleAuthError(err);
       });
 
-      // Signed in last time: checking the account can take a while on a weak connection.
-      if (this.sync.uid) this._setStatus(isOffline() ? 'offline' : 'syncing');
-
       onAuthStateChanged(this.auth, (user) => {
         this._onAuthUserChanged(user);
-      });
-      window.addEventListener('offline', () => {
-        this.serverReachable = false;
-        if (this.user) this._setStatus('offline');
-      });
-      window.addEventListener('online', () => {
-        if (this.user) this._waitForServer();
       });
     } catch {
       this.status = 'error';
       this.lastError = 'Could not initialize cloud sync.';
       this.cb.onStatusChange(this.status, this.user, this.lastError);
     }
-  }
-
-  _setStatus(status, error = '') {
-    this.status = status;
-    this.lastError = error;
-    this.cb.onStatusChange(status, this.user, error);
-  }
-
-  _setSync(patch) {
-    Object.assign(this.sync, patch);
-    try {
-      localStorage.setItem(SYNC_STATE_KEY, JSON.stringify(this.sync));
-    } catch {
-      // Private mode or storage full — still tracked while the app is open
-    }
-  }
-
-  // "Syncing…" that turns into "Offline" if the server doesn't answer.
-  _waitForServer() {
-    this._setStatus(isOffline() ? 'offline' : 'syncing');
-    clearTimeout(this.offlineTimer);
-    this.offlineTimer = setTimeout(() => {
-      if (this.user && !this.serverReachable && this.status === 'syncing') this._setStatus('offline');
-    }, SERVER_WAIT_MS);
   }
 
   _onAuthUserChanged(user) {
@@ -152,6 +86,7 @@ export class CloudSync {
           maskedEmail: maskEmail(user.email || ''),
         }
       : null;
+    this.activeCreatedAt = null;
     this.cloudSnapshots.clear();
     this.hasCompletedInitialSync = false;
 
@@ -163,7 +98,9 @@ export class CloudSync {
       return;
     }
 
-    this._waitForServer();
+    this.status = 'syncing';
+    this.lastError = '';
+    this.cb.onStatusChange(this.status, this.user, '');
     this._startListener();
   }
 
@@ -176,9 +113,6 @@ export class CloudSync {
       clearTimeout(this.saveTimer);
       this.saveTimer = null;
     }
-    clearTimeout(this.offlineTimer);
-    this.serverReachable = false;
-    this.waitingRemote = null;
   }
 
   _startListener() {
@@ -186,7 +120,6 @@ export class CloudSync {
     const plansCol = collection(this.db, 'users', this.user.uid, 'plans');
     this.unsubPlans = onSnapshot(
       plansCol,
-      { includeMetadataChanges: true },
       (snap) => {
         const snapshots = [];
         let activeDoc = null;
@@ -208,7 +141,8 @@ export class CloudSync {
               name: data.name || 'My Plan',
               summary: data.summary || '',
               deviceId: data.deviceId || '',
-              updatedAt: Number(data.updatedAt) || 0,
+              createdAt: Number(data.createdAt) || Date.now(),
+              updatedAt: Number(data.updatedAt) || Date.now(),
               plan: parsed,
             };
           } else {
@@ -231,26 +165,21 @@ export class CloudSync {
         for (const s of snapshots) this.cloudSnapshots.set(s.id, s);
         this.cb.onCloudSnapshotsChanged(snapshots);
 
-        // From this device's saved copy: fine for listing snapshots, but only the server knows
-        // whether an active layout exists or which one is newest.
-        if (snap.metadata.fromCache) {
-          if (this.serverReachable) {
-            this.serverReachable = false;
-            this._waitForServer();
-          }
-          return;
-        }
-        this.serverReachable = true;
-
         if (activeDoc) {
-          this._onServerActive(activeDoc);
+          this.activeCreatedAt = activeDoc.createdAt;
+          const fromOtherDevice = activeDoc.deviceId !== this.deviceId;
+          if (!this.hasCompletedInitialSync || fromOtherDevice) {
+            this.cb.onRemoteActivePlan(activeDoc.plan, this.hasCompletedInitialSync);
+          }
         } else if (!this.hasCompletedInitialSync) {
           // First time this account uses HomelessWilliams — upload current local layout & snapshots!
           this.cb.onInitialCloudSeedNeeded();
         }
 
         this.hasCompletedInitialSync = true;
-        if (!this.pushing && !this.sync.dirty) this._setStatus('synced');
+        this.status = 'synced';
+        this.lastError = '';
+        this.cb.onStatusChange(this.status, this.user, '');
       },
       (err) => {
         const code = err?.code || '';
@@ -267,49 +196,7 @@ export class CloudSync {
     );
   }
 
-  _onServerActive(remote) {
-    if (this.pushing) {
-      this.waitingRemote = remote; // looked at again once the upload finishes
-      return;
-    }
-    if (remote.deviceId === this.deviceId) {
-      if (remote.updatedAt > this.sync.base) this._setSync({ uid: this.user.uid, base: remote.updatedAt });
-    } else if (!this.sync.dirty) {
-      this._setSync({ uid: this.user.uid, base: remote.updatedAt });
-      this.cb.onRemoteActivePlan(remote.plan, this.hasCompletedInitialSync);
-    } else if (this.sync.uid === this.user.uid && this.sync.base !== remote.updatedAt) {
-      this._keepBoth(remote);
-      return;
-    } else if (this.sync.uid !== this.user.uid) {
-      this._openCloudVersion(remote);
-      return;
-    }
-    if (this.sync.dirty && !this.saveTimer) this.pushActive();
-  }
-
-  // Edited here and on another device since the last sync: this device's layout stays open.
-  _keepBoth(remote) {
-    this.savePlanDoc(`other-${remote.updatedAt}`, remote.plan, `${remote.name.slice(0, 62)} (other device)`, remote.summary);
-    this._setSync({ base: remote.updatedAt });
-    this.cb.onNotify('Your changes are synced. The version from your other device is saved under Plans.', 6000);
-    this.pushActive();
-  }
-
-  // First sign-in on this device: the account's layout opens and the one drawn here is kept.
-  _openCloudVersion(remote) {
-    const mine = this.cb.getActivePlan();
-    this.savePlanDoc(`device-${Date.now()}`, mine.plan, `${mine.name.slice(0, 62)} (this device)`, mine.summary);
-    this._setSync({ uid: this.user.uid, base: remote.updatedAt, dirty: false });
-    this.cb.onRemoteActivePlan(remote.plan, false);
-    this.cb.onNotify('Opened the layout from your account. The one you had here is saved under Plans.', 6000);
-    this._setStatus('synced');
-  }
-
   async signInWithGoogle() {
-    if (isOffline()) {
-      this.cb.onNotify("You're offline. Your plans are saved on this device; sign in when you're connected.", 4200);
-      return;
-    }
     if (!this.auth || !this.provider) {
       this.cb.onNotify('Firebase is not initialized yet.');
       return;
@@ -332,7 +219,6 @@ export class CloudSync {
   _handleAuthError(err) {
     const code = err?.code || '';
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-    if (code === 'auth/network-request-failed' && isOffline()) return;
     let msg = 'Could not sign in with Google.';
     if (code === 'auth/unauthorized-domain') {
       msg = 'Add this domain under Firebase Auth → Settings → Authorized domains.';
@@ -350,101 +236,25 @@ export class CloudSync {
     this._stopListener();
     try {
       await signOut(this.auth);
-      this._setSync({ uid: null, base: 0 });
       this.cb.onNotify('Signed out — local copy kept on this device');
     } catch {
       this.cb.onNotify('Sign-out failed. Try again.');
     }
   }
 
-  // Called on every change to the layout, whether or not there's a connection or an account.
-  markEdited() {
-    this.editCount += 1;
-    if (!this.sync.dirty) this._setSync({ dirty: true });
-    if (this.user) this._schedulePush(SAVE_DELAY_MS);
-  }
-
-  _schedulePush(delay) {
+  scheduleActiveSave(plan, summary) {
+    if (!this.user || !this.db) return;
     if (this.saveTimer) clearTimeout(this.saveTimer);
-    if (this.serverReachable) this._setStatus('syncing');
+    this.status = 'syncing';
+    this.cb.onStatusChange(this.status, this.user, '');
     this.saveTimer = setTimeout(() => {
-      this.saveTimer = null;
-      if (this.serverReachable) this.pushActive();
-    }, delay);
+      this.savePlanDoc('active', plan, plan.meta?.name || 'Active Plan', summary, true);
+    }, 900);
   }
 
-  // Uploads the open layout. Resolves to true once the server has it.
-  pushActive() {
-    if (!this.pushing) {
-      this.pushing = this._pushActive().finally(() => {
-        this.pushing = null;
-        const remote = this.waitingRemote;
-        this.waitingRemote = null;
-        if (remote && this.user && remote.updatedAt > this.sync.base) this._onServerActive(remote);
-        else if (this.sync.dirty && this.user && !this.saveTimer) this._schedulePush(RETRY_MS);
-      });
-    }
-    return this.pushing;
-  }
-
-  async _pushActive() {
+  async savePlanDoc(planId, plan, name, summary, isActive = false) {
     if (!this.user || !this.db) return false;
-    if (!this.serverReachable) {
-      this._waitForServer();
-      return false;
-    }
-    const { uid } = this.user;
-    const edit = this.editCount;
-    const { plan, name, summary } = this.cb.getActivePlan();
-    const planJson = JSON.stringify(plan);
-    if (planJson.length > MAX_PLAN_JSON_LEN) {
-      this.cb.onNotify('Layout is too large to sync to cloud.');
-      this._setStatus('error', 'Layout is too large to sync to cloud.');
-      return false;
-    }
-
-    this._setStatus('syncing');
-    try {
-      const ref = doc(this.db, 'users', uid, 'plans', 'active');
-      // A transaction needs the server, so it can't sit in a queue and overwrite newer work later.
-      const result = await runTransaction(this.db, async (tx) => {
-        const cur = (await tx.get(ref)).data();
-        const curAt = Number(cur?.updatedAt) || 0;
-        if (cur && cur.deviceId !== this.deviceId && curAt !== this.sync.base) return { changedElsewhere: true };
-        const now = Date.now();
-        const createdAt = Number(cur?.createdAt) || now;
-        const updatedAt = Math.max(now, createdAt, curAt + 1);
-        tx.set(ref, {
-          id: 'active',
-          name: clampString(name, 1, 80, 'My Plan'),
-          summary: clampString(summary, 0, 120, ''),
-          isActive: true,
-          planJson,
-          deviceId: this.deviceId,
-          createdAt,
-          updatedAt,
-        });
-        return { updatedAt };
-      });
-      if (this.user?.uid !== uid) return false;
-      // The listener delivers the other device's version next, and _onServerActive sorts it out.
-      if (result.changedElsewhere) return false;
-      this._setSync({ uid, base: result.updatedAt, dirty: this.editCount !== edit });
-      if (!this.sync.dirty) this._setStatus('synced');
-      return true;
-    } catch (err) {
-      if (this.user?.uid !== uid) return false;
-      if (err?.code === 'permission-denied') this._setStatus('error', 'Firestore rules blocked save.');
-      else if (isOffline() || err?.code === 'unavailable') this._setStatus('offline');
-      else this._setStatus('error', 'Could not save to cloud (saved locally).');
-      return false;
-    }
-  }
-
-  // Saves a named snapshot: 'saved', 'queued' (uploads once there's a connection) or false.
-  async savePlanDoc(planId, plan, name, summary) {
-    if (!this.user || !this.db) return false;
-    const safeId = clampString(planId, 1, 64, 'plan');
+    const safeId = clampString(planId, 1, 64, 'active');
     const planJson = JSON.stringify(plan);
     if (planJson.length < 2 || planJson.length > MAX_PLAN_JSON_LEN) {
       this.cb.onNotify('Layout is too large to sync to cloud.');
@@ -452,26 +262,41 @@ export class CloudSync {
     }
 
     const now = Date.now();
-    const createdAt = this.cloudSnapshots.get(safeId)?.createdAt || now;
+    const existing = isActive ? null : this.cloudSnapshots.get(safeId);
+    const createdAt = isActive
+      ? this.activeCreatedAt || now
+      : existing?.createdAt || now;
+    const updatedAt = Math.max(now, createdAt);
+
     const payload = {
       id: safeId,
       name: clampString(name, 1, 80, 'Saved Plan'),
       summary: clampString(summary, 0, 120, ''),
-      isActive: false,
+      isActive: safeId === 'active',
       planJson,
       deviceId: this.deviceId,
       createdAt,
-      updatedAt: Math.max(now, createdAt),
+      updatedAt,
     };
 
     try {
+      this.status = 'syncing';
+      this.cb.onStatusChange(this.status, this.user, '');
       const ref = doc(this.db, 'users', this.user.uid, 'plans', safeId);
-      return await this._sendOrQueue(setDoc(ref, payload));
+      await setDoc(ref, payload);
+      if (isActive) this.activeCreatedAt = createdAt;
+      this.status = 'synced';
+      this.lastError = '';
+      this.cb.onStatusChange(this.status, this.user, '');
+      return true;
     } catch (err) {
-      this._setStatus(
-        'error',
-        err?.code === 'permission-denied' ? 'Firestore rules blocked save.' : 'Could not save to cloud (saved locally).'
-      );
+      const code = err?.code || '';
+      this.status = 'error';
+      this.lastError =
+        code === 'permission-denied'
+          ? 'Firestore rules blocked save.'
+          : 'Could not save to cloud (saved locally).';
+      this.cb.onStatusChange(this.status, this.user, this.lastError);
       return false;
     }
   }
@@ -479,19 +304,12 @@ export class CloudSync {
   async deletePlanDoc(planId) {
     if (!this.user || !this.db || planId === 'active') return false;
     try {
-      await this._sendOrQueue(deleteDoc(doc(this.db, 'users', this.user.uid, 'plans', planId)));
+      const ref = doc(this.db, 'users', this.user.uid, 'plans', planId);
+      await deleteDoc(ref);
       return true;
     } catch {
       this.cb.onNotify('Could not delete cloud snapshot.');
       return false;
     }
-  }
-
-  // Firestore keeps the write on the device right away, but only answers once the server has it.
-  async _sendOrQueue(write) {
-    const queued = new Promise((resolve) => setTimeout(resolve, this.serverReachable ? SERVER_WAIT_MS : 0, 'queued'));
-    const sent = write.then(() => 'saved');
-    sent.catch(() => {});
-    return Promise.race([sent, queued]);
   }
 }
