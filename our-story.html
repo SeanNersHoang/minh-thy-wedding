@@ -73,6 +73,12 @@
     .btn { font: 800 15px var(--round); padding: 12px 24px; border-radius: 999px; border: 1px solid rgba(252, 248, 245, 0.6); background: rgba(252, 248, 245, 0.95); color: #3a1f2a; cursor: pointer; text-decoration: none; }
     .btn--ghost { background: rgba(28, 18, 32, 0.35); color: var(--cream); }
 
+    /* thank-you film (?thanks=1): Skip sits top left, clear of the subtitles and photos */
+    .start.thanks h1 { font-size: clamp(36px, 7.4vw, 80px); padding: 0 16px; }
+    .skip { position: fixed; top: 14px; left: 16px; z-index: 21; opacity: 0.8; }
+    .skip:hover { opacity: 1; }
+    .skip[hidden] { display: none; }
+
     .end-card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 8; opacity: 0; transition: opacity 1800ms ease; background: linear-gradient(rgba(20, 14, 30, 0) 25%, rgba(20, 14, 30, 0.45)); text-shadow: 0 2px 24px rgba(30, 14, 30, 0.6); }
     .end-card.show { opacity: 1; }
     .end-card h2 { margin: 0; font: 500 clamp(48px, 9vw, 92px) / 1 var(--display); }
@@ -93,6 +99,8 @@
     <a href="playtest.html" class="chip" id="back-link">← Arcade</a>
     <button type="button" class="chip" id="btn-pause" aria-label="Pause">❚❚</button>
   </header>
+
+  <button type="button" class="chip skip" id="btn-skip" hidden>Skip ⏭</button>
 
   <figure class="photo" id="photo" aria-hidden="true"><span class="tape"></span><img alt="" /><figcaption id="photo-cap"></figcaption></figure>
 
@@ -120,7 +128,7 @@
 
   <div class="start" id="start">
     <div>
-      <h1>Minh &amp; Thy</h1>
+      <h1 id="start-title">Minh &amp; Thy</h1>
       <p id="start-sub">Our story, so far</p>
       <div class="row">
         <button type="button" class="btn" id="btn-sound">▶ Play with sound</button>
@@ -139,6 +147,6 @@
       }
     }
   </script>
-  <script type="module" src="js/our-story.js?v=14"></script>
+  <script type="module" src="js/our-story.js?v=15"></script>
 </body>
 </html>

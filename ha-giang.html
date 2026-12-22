@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Minh &amp; Thy — Hà Giang at Sunset</title>
   <meta name="robots" content="noindex, nofollow" />
+  <!-- Admin only: opening an admin page marks the browser (minhThyAdmin); everyone else is sent away -->
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      var ok = false;
+      try { ok = localStorage.getItem('minhThyAdmin') === '1'; } catch (e) {}
+      // old thank-you links (a game page still open from before) get the new thank-you film
+      var to = p.get('thanks') === '1' ? 'our-story.html' + location.search : ok ? '' : 'index.html';
+      window.__adminOk = !to;
+      if (to) {
+        document.documentElement.style.visibility = 'hidden';
+        location.replace(to);
+      }
+    })();
+  </script>
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
@@ -117,31 +132,11 @@
       text-shadow: 0 2px 24px rgba(60, 20, 30, 0.55);
     }
     .title-card.show { opacity: 1; }
-    .title-card.thanks { transition-duration: 700ms; }
     .title-card h1 {
       margin: 0;
       font: 500 clamp(54px, 11vw, 112px) / 1 var(--display);
       letter-spacing: 0.04em;
     }
-    .title-card.thanks h1 { font-size: clamp(34px, 7.4vw, 80px); line-height: 1.08; }
-    .title-card .title-small {
-      margin-top: 18px;
-      font: 600 clamp(12px, 1.6vw, 15px) var(--body);
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      opacity: 0.8;
-    }
-    .skip {
-      position: fixed;
-      right: clamp(12px, 3vw, 22px);
-      bottom: clamp(12px, 3vh, 22px);
-      z-index: 12;
-      opacity: 0.75;
-      font-size: 12px;
-      padding: 7px 12px;
-    }
-    .skip:hover { opacity: 1; }
-    .skip[hidden] { display: none; }
     .title-card p {
       margin: 10px 0 0;
       font: italic 500 clamp(18px, 3.2vw, 28px) var(--display);
@@ -233,10 +228,7 @@
   <div class="title-card" id="title-card">
     <h1>Hà Giang</h1>
     <p id="title-sub"></p>
-    <p class="title-small" id="title-small" hidden></p>
   </div>
-
-  <button type="button" class="chip skip" id="btn-skip" hidden>Skip ⏭</button>
 
   <div class="end-card" id="end-card" hidden>
     <h2>Minh &amp; Thy</h2>
@@ -256,27 +248,6 @@
   </div>
 
   <div id="loading">Hà Giang…</div>
-  <script>
-    // End credits (?thanks=1): show the thank-you title right away, instead of a loading
-    // screen, while js/ha-giang.js builds the mountains. The film keeps it up until 5 s in.
-    (function () {
-      try {
-        var p = new URLSearchParams(location.search);
-        if (p.get('thanks') !== '1') return;
-        var q = p.get('lang');
-        var vi = q === 'vi' || (q !== 'en' && localStorage.getItem('minhThyLang') === 'vi');
-        var tr = function (en, v) { return vi ? v : en; };
-        var card = document.getElementById('title-card');
-        card.querySelector('h1').textContent = tr('Thank you for playing!', 'Cảm ơn bạn đã chơi!');
-        document.getElementById('title-sub').textContent = tr('Please enjoy this short film', 'Mời bạn thưởng thức bộ phim ngắn này');
-        var small = document.getElementById('title-small');
-        small.hidden = false;
-        small.textContent = tr('Hà Giang · a sunset ride with Minh & Thy', 'Hà Giang · Minh & Thy rong ruổi lúc hoàng hôn');
-        card.classList.add('thanks', 'show');
-        document.getElementById('loading').style.display = 'none';
-      } catch (e) {}
-    })();
-  </script>
 
   <script type="importmap">
     {
@@ -286,6 +257,8 @@
       }
     }
   </script>
-  <script type="module" src="js/ha-giang.js?v=21"></script>
+  <script type="module">
+    if (window.__adminOk) import('./js/ha-giang.js?v=22');
+  </script>
 </body>
 </html>
