@@ -241,7 +241,6 @@
 
 <script src="config.js"></script>
 <script src="gmail-sync.js"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (() => {
   const CFG = window.TRIPS_CONFIG || {};
@@ -258,7 +257,20 @@
 
   // ---------- Google sign-in + Drive ----------
   let token = null, tokenExp = 0, tokenClient = null, pending = null;
+  // Google's sign-in script can't be saved for offline use, so it's loaded here, and again
+  // later if the app was opened without a connection.
+  let gisTag = null;
+  function loadGis() {
+    if (gisTag || window.google?.accounts?.oauth2) return;
+    gisTag = document.createElement("script");
+    gisTag.src = "https://accounts.google.com/gsi/client"; gisTag.async = true;
+    gisTag.onerror = () => { gisTag.remove(); gisTag = null; };
+    document.head.append(gisTag);
+  }
+  const offline = () => navigator.onLine === false;
   function gisReady() {
+    if (offline()) return Promise.reject(new Error("You're offline. Connect to the internet and try again."));
+    loadGis();
     return new Promise((res, rej) => {
       const t0 = Date.now();
       (function wait() {
@@ -597,19 +609,26 @@
   const driveLink = () => "";
   if (CFG.DRIVE_FOLDER_URL) $("#driveLink").href = CFG.DRIVE_FOLDER_URL; else $("#driveLink").hidden = true;
 
+  // The line under the title while the saved copy is showing.
+  function setSavedStatus(cached) {
+    setStatus(offline() ? `Offline · showing your saved trips from ${fmtSynced(cached.synced)}`
+      : `Last synced ${fmtSynced(cached.synced)} · <button id="refreshBtn">Refresh</button>`);
+  }
+  let synced = false; // reached Drive since the app was opened
   async function sync(interactive) {
     const btn = $("#signInBtn"); btn.disabled = true; $("#err").textContent = "";
     if (!$("#app").hidden) setStatus("Syncing with Google Drive…");
     try {
       const data = await fetchTrips(interactive);
-      const synced = Date.now();
-      store.set(CACHE, { data, synced });
+      const at = Date.now();
+      store.set(CACHE, { data, synced: at });
+      synced = true;
       showApp(data);
-      setStatus(`Synced ${fmtSynced(synced)}`);
+      setStatus(`Synced ${fmtSynced(at)}`);
     } catch (err) {
       const cached = store.get(CACHE);
       // A silent refresh is often blocked by the browser; that's fine, the saved copy stays up.
-      if (cached && !$("#app").hidden && !interactive) setStatus(`Last synced ${fmtSynced(cached.synced)} · <button id="refreshBtn">Refresh</button>`);
+      if (cached && !$("#app").hidden && (!interactive || offline())) setSavedStatus(cached);
       else if (cached && !$("#app").hidden) setStatus(`Showing the copy from ${fmtSynced(cached.synced)}. ${esc(err.message)} <button id="refreshBtn">Try again</button>`);
       else if (interactive || !cached) showLock(interactive ? err.message : "");
     } finally { btn.disabled = false; }
@@ -631,6 +650,11 @@
     $("#syncChoices").innerHTML = `<legend class="day" style="padding:0;margin-bottom:8px">Look back</legend>` + opts.map(([v, l, sub]) =>
       `<label class="opt"><input type="radio" name="span" value="${v}"${v === def ? " checked" : ""}><span>${esc(l)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></label>`).join("");
     $("#syncForm").hidden = false;
+    showSyncOffline();
+  }
+  function showSyncOffline() {
+    const btn = $("#syncForm button[type=submit]");
+    btn.disabled = offline(); btn.textContent = offline() ? "You're offline" : "Start sync";
   }
   $("#syncForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -697,6 +721,7 @@
     if (e.target.id === "syncAgain") { $("#syncRun").hidden = true; renderSyncChoices(); }
   });
   async function dismissReview(id) {
+    if (offline()) return toast("You're offline. Mark it done when you're back online.");
     try {
       const tok = await getToken(true, true);
       const data = await readDriveData(tok);
@@ -729,9 +754,24 @@
     const cached = store.get(CACHE);
     if (!cached) return showLock();
     showApp(cached.data);
-    setStatus(`Last synced ${fmtSynced(cached.synced)} · <button id="refreshBtn">Refresh</button>`);
-    if (navigator.onLine) sync(false);
+    setSavedStatus(cached);
+    if (!offline()) sync(false);
   })();
+
+  // Going offline and coming back while the app is open.
+  function connectionChanged() {
+    showSyncOffline();
+    const cached = store.get(CACHE);
+    if (!offline()) { loadGis(); $("#err").textContent = ""; }
+    if (!cached || $("#app").hidden) return;
+    setSavedStatus(cached);
+    if (!offline() && (!synced || (token && Date.now() < tokenExp - 60e3))) sync(false);
+  }
+  window.addEventListener("online", connectionChanged);
+  window.addEventListener("offline", connectionChanged);
+  if (!offline()) loadGis();
+  // Installed on the Home Screen: ask the phone not to clear the saved trips when space runs low.
+  if (matchMedia("(display-mode: standalone)").matches) navigator.storage?.persist?.().catch(() => {});
 })();
 </script>
 </body>
