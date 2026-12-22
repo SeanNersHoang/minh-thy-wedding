@@ -532,10 +532,144 @@ export function runValentineSort3D(stage, ctx) {
     table.scale.y = 0.62; // a lower table so the chibis show
   }
 
+  // Option A — Miniature hobby/favorite props on the left (Thy) and right (Minh)
+  // corners of the picnic table so guests can tell who likes what at a glance.
+  // Placed in world space at tableTopY so table.scale.y doesn't squash them.
+  const M = (color, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55 }, extra));
+  const tableTopY = 1.09 * table.scale.y;
+  const tableProps = new THREE.Group();
+  const addProp = (parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    parent.add(m);
+    return m;
+  };
+
+  // --- Left corner (Thy): terracotta sunflower pot, teal watering can, gummy-bear bowl ---
+  {
+    const pot = new THREE.Group();
+    const terra = M(0xc85a2b, { roughness: 0.72 });
+    addProp(pot, new THREE.CylinderGeometry(0.17, 0.125, 0.24, 14), terra, 0, 0.12, 0);
+    addProp(pot, new THREE.CylinderGeometry(0.19, 0.18, 0.055, 14), terra, 0, 0.23, 0);
+    addProp(pot, new THREE.CylinderGeometry(0.15, 0.15, 0.025, 12), M(0x4b301d, { roughness: 0.95 }), 0, 0.245, 0);
+    const green = M(0x2f8a3c, { roughness: 0.65 });
+    addProp(pot, new THREE.CylinderGeometry(0.022, 0.026, 0.36, 8), green, 0, 0.42, 0);
+    addProp(pot, new THREE.SphereGeometry(0.075, 8, 6), green, 0.085, 0.37, 0.02, 0, 0, -0.55).scale.set(1.5, 0.42, 0.85);
+    addProp(pot, new THREE.SphereGeometry(0.07, 8, 6), green, -0.08, 0.41, 0.02, 0, 0, 0.55).scale.set(1.4, 0.42, 0.85);
+    const head = new THREE.Group();
+    head.position.set(0, 0.62, 0.02);
+    head.rotation.x = 0.22;
+    addProp(head, new THREE.CylinderGeometry(0.105, 0.105, 0.045, 14), M(0x5c3614, { roughness: 0.85 }), 0, 0, 0, Math.PI / 2);
+    const petalMat = M(0xfacc15, { roughness: 0.5 });
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 11) * Math.PI * 2;
+      addProp(head, new THREE.SphereGeometry(0.052, 8, 6), petalMat, Math.cos(a) * 0.15, Math.sin(a) * 0.15, -0.01, 0, 0, a).scale.set(1.55, 0.6, 0.35);
+    }
+    pot.add(head);
+    pot.position.set(-2.22, tableTopY, 2.94);
+    tableProps.add(pot);
+
+    const can = new THREE.Group();
+    const teal = M(0x14989c, { roughness: 0.42 });
+    addProp(can, new THREE.CylinderGeometry(0.145, 0.155, 0.26, 14), teal, 0, 0.13, 0);
+    addProp(can, new THREE.CylinderGeometry(0.155, 0.15, 0.03, 14), M(0x0f767a, { roughness: 0.42 }), 0, 0.26, 0);
+    addProp(can, new THREE.CylinderGeometry(0.022, 0.036, 0.3, 8), teal, -0.21, 0.2, 0, 0, 0, 0.88);
+    addProp(can, new THREE.CylinderGeometry(0.052, 0.024, 0.06, 10), M(0x22b8ba, { roughness: 0.38 }), -0.34, 0.3, 0, 0, 0, 0.88);
+    addProp(can, new THREE.TorusGeometry(0.105, 0.022, 8, 14, Math.PI * 1.1), teal, 0.13, 0.16, 0, 0, 0, -Math.PI / 2);
+    addProp(can, new THREE.TorusGeometry(0.095, 0.02, 8, 14, Math.PI), teal, -0.01, 0.25, 0, 0, 0, 0.1);
+    can.position.set(-1.46, tableTopY, 2.76);
+    can.rotation.y = 0.28;
+    tableProps.add(can);
+
+    const bowl = new THREE.Group();
+    const glass = M(0xf8fafc, { transparent: true, opacity: 0.72, roughness: 0.15 });
+    addProp(bowl, new THREE.CylinderGeometry(0.22, 0.14, 0.15, 16), glass, 0, 0.075, 0);
+    addProp(bowl, new THREE.TorusGeometry(0.215, 0.018, 8, 18), M(0xe2e8f0, { roughness: 0.2 }), 0, 0.15, 0, Math.PI / 2);
+    const gummyColors = [0xf43f5e, 0xfacc15, 0x22c55e, 0xf97316, 0xec4899];
+    [
+      [-0.08, 0.14, 0.04, 0.2],
+      [0.08, 0.15, 0.03, -0.25],
+      [0, 0.17, -0.04, 0.1],
+      [-0.02, 0.13, 0.09, -0.15],
+      [0.09, 0.13, -0.06, 0.3]
+    ].forEach(([gx, gy, gz, rz], idx) => {
+      const gm = M(gummyColors[idx], { roughness: 0.25 });
+      const bear = new THREE.Group();
+      addProp(bear, new THREE.SphereGeometry(0.048, 8, 6), gm, 0, 0, 0).scale.set(0.95, 1.15, 0.7);
+      addProp(bear, new THREE.SphereGeometry(0.038, 8, 6), gm, 0, 0.06, 0);
+      addProp(bear, new THREE.SphereGeometry(0.015, 6, 5), gm, -0.028, 0.092, 0);
+      addProp(bear, new THREE.SphereGeometry(0.015, 6, 5), gm, 0.028, 0.092, 0);
+      bear.position.set(gx, gy, gz);
+      bear.rotation.z = rz;
+      bowl.add(bear);
+    });
+    bowl.position.set(-1.82, tableTopY, 3.24);
+    tableProps.add(bowl);
+  }
+
+  // --- Right corner (Minh): mini carpenter toolbox w/ hammer & saw, bread loaf, chocolate bar ---
+  {
+    const box = new THREE.Group();
+    const boxRed = M(0xc43c2c, { roughness: 0.62 });
+    const boxWood = M(0xd4a373, { roughness: 0.68 });
+    const steel = M(0x9ca3af, { metalness: 0.55, roughness: 0.3 });
+    // base tray & walls
+    addProp(box, new THREE.BoxGeometry(0.56, 0.2, 0.32), boxRed, 0, 0.1, 0);
+    // raised end gables + wooden handle bar
+    addProp(box, new THREE.BoxGeometry(0.04, 0.24, 0.28), boxRed, -0.26, 0.24, 0);
+    addProp(box, new THREE.BoxGeometry(0.04, 0.24, 0.28), boxRed, 0.26, 0.24, 0);
+    addProp(box, new THREE.CylinderGeometry(0.026, 0.026, 0.58, 10), boxWood, 0, 0.34, 0, 0, 0, Math.PI / 2);
+    // mini hammer peeking out on the left side
+    const miniHammer = new THREE.Group();
+    addProp(miniHammer, new THREE.CylinderGeometry(0.02, 0.024, 0.34, 8), boxWood, 0, 0.17, 0);
+    addProp(miniHammer, new THREE.BoxGeometry(0.18, 0.07, 0.065), steel, 0.02, 0.33, 0);
+    miniHammer.position.set(-0.12, 0.14, -0.03);
+    miniHammer.rotation.z = 0.28;
+    box.add(miniHammer);
+    // mini hand saw peeking out on the right side
+    const miniSaw = new THREE.Group();
+    addProp(miniSaw, new THREE.BoxGeometry(0.28, 0.11, 0.015), M(0xcbd5e1, { metalness: 0.5, roughness: 0.3 }), -0.05, 0.16, 0, 0, 0, -0.2);
+    addProp(miniSaw, new THREE.BoxGeometry(0.12, 0.15, 0.04), M(0xb45309, { roughness: 0.6 }), 0.12, 0.12, 0, 0, 0, -0.15);
+    miniSaw.position.set(0.06, 0.13, 0.03);
+    miniSaw.rotation.z = -0.35;
+    box.add(miniSaw);
+    box.position.set(1.52, tableTopY, 2.74);
+    box.rotation.y = -0.32;
+    tableProps.add(box);
+
+    // crusty artisan bread loaf
+    const loaf = new THREE.Group();
+    const crust = M(0xc97b32, { roughness: 0.52 });
+    const scoreMat = M(0xf6dfb0, { roughness: 0.85 });
+    addProp(loaf, new THREE.SphereGeometry(0.22, 16, 12), crust, 0, 0.13, 0).scale.set(1.42, 0.68, 0.84);
+    [-0.12, 0, 0.12].forEach((sx) => {
+      addProp(loaf, new THREE.BoxGeometry(0.032, 0.025, 0.19), scoreMat, sx, 0.265, 0, 0, 0.35, 0);
+    });
+    loaf.position.set(2.18, tableTopY, 3.04);
+    loaf.rotation.y = -0.45;
+    tableProps.add(loaf);
+
+    // chocolate bar with 3x2 raised squares + red band
+    const choc = new THREE.Group();
+    const darkChoc = M(0x5b2e12, { roughness: 0.38 });
+    const hiChoc = M(0x733c19, { roughness: 0.32 });
+    addProp(choc, new THREE.BoxGeometry(0.38, 0.045, 0.22), darkChoc, 0, 0.024, 0);
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        addProp(choc, new THREE.BoxGeometry(0.095, 0.025, 0.08), hiChoc, -0.11 + c * 0.11, 0.052, -0.05 + r * 0.1);
+      }
+    }
+    addProp(choc, new THREE.BoxGeometry(0.11, 0.056, 0.232), M(0xc81e3a, { roughness: 0.5 }), -0.12, 0.03, 0);
+    choc.position.set(1.7, tableTopY, 3.28);
+    choc.rotation.y = 0.26;
+    tableProps.add(choc);
+  }
+
+  scene.add(tableProps);
+
   shadowize(scene);
   floor.castShadow = false;
-
-  const M = (color, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55 }, extra));
 
   function buildGiftMesh(tpl) {
     const g = new THREE.Group();
