@@ -95,8 +95,8 @@
           id: 'thy-food',
           q: { en: 'What does Thy like to eat?', vi: 'Thy thích ăn gì?' },
           answers: {
-            en: ['Gummy bears', 'Bread', 'Bread', 'Bread'],
-            vi: ['Kẹo dẻo hình gấu', 'Bánh mì', 'Bánh mì', 'Bánh mì']
+            en: ['Gummy bears', 'Chocolate', 'Oreo', 'Cookies'],
+            vi: ['Kẹo dẻo hình gấu', 'Sô-cô-la', 'Bánh Oreo', 'Bánh quy']
           }
         }
       ]
