@@ -308,12 +308,14 @@
       nameLabel: 'Your name (shown on the big screen)',
       namePlaceholder: 'e.g., Alex — Table 4',
       roomLabel: 'Room code (optional — shown on the big screen)',
+      roomLabelJoin: 'Room code (on the big screen)',
       roomPlaceholder: 'e.g. THYM',
       start: 'Start Game →',
       resume: (r, n) => `Continue my game (round ${r} of ${n}) →`,
       seeResults: 'See my results →',
       sound: 'Sound effects',
       errName: 'Please enter your name so we can put you on the leaderboard.',
+      errCode: 'Please enter the room code from the big screen.',
       errRoom: (code) => `Room "${code}" wasn’t found. Check the code on the big screen.`,
       errEnded: 'This game has ended and the winners have been revealed. Tap Start to play just for fun!',
       errNetwork: 'Couldn’t reach the game server. Check your internet connection and try again.',
@@ -397,12 +399,14 @@
       nameLabel: 'Tên của bạn (hiện trên màn hình lớn)',
       namePlaceholder: 'Ví dụ: Lan — Bàn 4',
       roomLabel: 'Mã phòng (không bắt buộc — có trên màn hình lớn)',
+      roomLabelJoin: 'Mã phòng (trên màn hình lớn)',
       roomPlaceholder: 'Ví dụ: THYM',
       start: 'Bắt đầu chơi →',
       resume: (r, n) => `Chơi tiếp (vòng ${r}/${n}) →`,
       seeResults: 'Xem kết quả của mình →',
       sound: 'Hiệu ứng âm thanh',
       errName: 'Vui lòng nhập tên để tụi mình đưa bạn lên bảng xếp hạng.',
+      errCode: 'Vui lòng nhập mã phòng trên màn hình lớn.',
       errRoom: (code) => `Không tìm thấy phòng "${code}". Kiểm tra lại mã trên màn hình lớn nhé.`,
       errEnded: 'Trò chơi đã kết thúc và người thắng đã được công bố. Bấm Bắt đầu để chơi cho vui nhé!',
       errNetwork: 'Không kết nối được máy chủ trò chơi. Kiểm tra mạng rồi thử lại nhé.',
@@ -510,6 +514,10 @@
     syncTimer: null,
     view: 'view-lobby'
   };
+
+  // minhthywedding.com/play (typed by guests who can't scan the QR code) opens
+  // game.html?join=1: the room code is required, so nobody plays off the board.
+  let joinByCode = params.get('join') === '1' && !state.roomCode;
 
   function isPractice(code) {
     return /^TEST/.test(code || '');
@@ -862,7 +870,7 @@
     $('#lobby-subtitle').textContent = t('subtitle');
     $('#player-name-label').textContent = t('nameLabel');
     $('#player-name').placeholder = t('namePlaceholder');
-    $('#room-code-label').textContent = t('roomLabel');
+    $('#room-code-label').textContent = t(joinByCode ? 'roomLabelJoin' : 'roomLabel');
     $('#room-code-input').placeholder = t('roomPlaceholder');
     $('#sound-label').textContent = t('sound');
     $('#inter-next-label').textContent = t('upNext');
@@ -944,6 +952,14 @@
 
   let starting = false;
 
+  function setUrlRoom(code) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('join');
+    if (code) url.searchParams.set('room', code);
+    else url.searchParams.delete('room');
+    window.history.replaceState(null, '', url.toString());
+  }
+
   async function startGame() {
     if (starting) return;
     showError('');
@@ -958,6 +974,11 @@
     } catch (_) {}
 
     const code = state.roomCode || (Sync ? Sync.normalizeCode($('#room-code-input').value) : '');
+    if (joinByCode && !code) {
+      showError(t('errCode'));
+      $('#room-code-input').focus();
+      return;
+    }
     ensureAudio();
 
     if (code && Sync) {
@@ -970,12 +991,25 @@
           showError(t('errRoom', code));
           return;
         }
+        if (!state.roomCode) {
+          // The code was typed. If this phone already has a run in that room,
+          // offer to continue it instead of joining a second time.
+          state.roomCode = code;
+          const saved = loadRun();
+          if (saved) {
+            setUrlRoom(code);
+            state.run = saved;
+            renderLobby();
+            return;
+          }
+          state.roomCode = '';
+        }
         if (room.status === 'podium' && !isPractice(code)) {
           // Game is over: switch this page to play-for-fun (solo) mode.
           state.roomCode = '';
-          const url = new URL(window.location.href);
-          url.searchParams.delete('room');
-          window.history.replaceState(null, '', url.toString());
+          joinByCode = false;
+          $('#room-code-input').value = '';
+          setUrlRoom('');
           renderLobby();
           $('#room-code-field').hidden = true;
           showError(t('errEnded'));
@@ -983,9 +1017,7 @@
         }
         if (!state.roomCode) {
           state.roomCode = code;
-          const url = new URL(window.location.href);
-          url.searchParams.set('room', code);
-          window.history.replaceState(null, '', url.toString());
+          setUrlRoom(code);
         }
         const player = await Sync.joinRoom(code, name, {
           status: 'playing',

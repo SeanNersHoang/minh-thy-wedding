@@ -10,81 +10,74 @@
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Italiana&family=Lora:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/host.css?v=3" />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/host.css?v=4" />
 </head>
 <body>
-  <header class="host-topbar">
-    <div class="host-brand-wrap">
-      <span class="host-brand">MINH &amp; THY · WEDDING GAME</span>
-    </div>
-    <div class="host-status-wrap">
-      <span class="sync-pill" id="sync-mode-pill">Checking sync...</span>
-      <span class="room-pill">ROOM: <strong id="top-room-code">----</strong></span>
-      <a href="#" target="_blank" rel="noopener noreferrer" class="host-btn-sm" id="btn-open-player">Open game ↗</a>
-      <button type="button" class="host-btn-sm" id="btn-live-board" hidden>Live board</button>
-      <a href="our-story.html?thanks=1" class="host-btn-sm host-btn-sm--gold" id="btn-credits" hidden>🎬 End credits</a>
-      <button type="button" class="host-btn-sm host-btn-sm--gold" id="btn-reveal">Reveal winners 🏆</button>
-      <button type="button" class="host-btn-sm" id="btn-new-room">New room</button>
-    </div>
-  </header>
-
-  <main class="host-layout host-layout--single">
-    <section class="host-stage" id="host-stage">
-      <!-- LIVE VIEW: QR + live leaderboard -->
-      <div id="host-live" class="stage-view">
-        <div class="lobby-grid">
-          <div class="qr-card">
-            <p class="eyebrow">Scan to play · Quét mã để chơi</p>
-            <canvas id="room-qr" class="room-qr" width="300" height="300" role="img" aria-label="QR code to join the game"></canvas>
-            <div class="code-box">
-              <span class="code-label">ROOM CODE · MÃ PHÒNG</span>
-              <span class="code-value" id="lobby-room-code">----</span>
-            </div>
-            <p class="qr-hint">About 7 minutes · Khoảng 7 phút<br />Right + fast · Đúng + nhanh</p>
-            <p class="join-url" id="lobby-join-url"></p>
+  <main class="host-screen">
+    <!-- LIVE VIEW: address + QR + live leaderboard -->
+    <section id="host-live" class="host-view">
+      <header class="host-band">
+        <div class="host-inner host-join">
+          <div>
+            <p class="host-label">On your phone, go to · Mở trên điện thoại</p>
+            <p class="join-url">minhthywedding.com/play</p>
           </div>
-
-          <div class="roster-card">
-            <div class="roster-header">
-              <div>
-                <p class="eyebrow" id="live-eyebrow">Live leaderboard · Bảng xếp hạng</p>
-                <h1 class="host-title">Top 10</h1>
-              </div>
-              <div class="player-counters">
-                <div class="player-counter">
-                  <strong id="count-playing">0</strong>
-                  <span>playing · đang chơi</span>
-                </div>
-                <div class="player-counter">
-                  <strong id="count-done">0</strong>
-                  <span>finished · xong</span>
-                </div>
-              </div>
-            </div>
-            <div class="lb-list" id="host-lb-list"></div>
+          <div class="join-code">
+            <p class="host-label">Room code · Mã phòng</p>
+            <p class="code-value" id="lobby-room-code">----</p>
           </div>
         </div>
-        <p class="sync-explain" id="sync-explain"></p>
-      </div>
-
-      <!-- WINNERS VIEW -->
-      <div id="host-podium" class="stage-view" hidden>
-        <div class="podium-center">
-          <span class="eyebrow">Minh &amp; Thy Wedding Game</span>
-          <h1 class="host-title host-title--big">🏆 Winners · Người thắng cuộc</h1>
-          <div class="podium-blocks" id="host-podium-blocks"></div>
-          <div class="lb-list lb-list--compact" id="host-podium-rest"></div>
+      </header>
+      <div class="host-inner host-main">
+        <div class="qr-side">
+          <canvas id="room-qr" class="room-qr" width="1120" height="1120" role="img" aria-label="QR code to join the game"></canvas>
+          <p class="qr-title">Or scan to play · Hoặc quét mã</p>
+          <p class="qr-hint">About 7 minutes · Khoảng 7 phút</p>
+        </div>
+        <div class="board-side">
+          <div class="board-head">
+            <h1>Top 10</h1>
+            <span>Bảng xếp hạng</span>
+            <span class="board-counts"><span><b id="count-playing">0</b> playing · đang chơi</span><span><b id="count-done">0</b> finished · xong</span></span>
+          </div>
+          <ol class="lb-list" id="host-lb-list"></ol>
         </div>
       </div>
     </section>
+
+    <!-- WINNERS VIEW -->
+    <section id="host-podium" class="host-view" hidden>
+      <header class="host-band">
+        <div class="host-inner host-winners-title">
+          <p class="host-label">Minh &amp; Thy Wedding Game</p>
+          <h1>Winners · Người thắng cuộc</h1>
+        </div>
+      </header>
+      <div class="host-inner host-main host-main--podium">
+        <div class="podium-blocks" id="host-podium-blocks"></div>
+        <ol class="lb-list" id="host-podium-rest"></ol>
+      </div>
+    </section>
+
+    <p class="sync-explain" id="sync-explain" hidden></p>
   </main>
+
+  <!-- Host buttons: hidden until the mouse moves (always shown on touch screens) -->
+  <nav class="host-controls" id="host-controls" aria-label="Host controls">
+    <span class="sync-pill" id="sync-mode-pill">Checking sync...</span>
+    <a href="#" target="_blank" rel="noopener noreferrer" class="host-btn" id="btn-open-player">Open game ↗</a>
+    <button type="button" class="host-btn" id="btn-new-room">New room</button>
+    <button type="button" class="host-btn" id="btn-live-board" hidden>Live board</button>
+    <a href="our-story.html?thanks=1" class="host-btn host-btn--gold" id="btn-credits" hidden>🎬 End credits</a>
+    <button type="button" class="host-btn host-btn--gold" id="btn-reveal">Reveal winners 🏆</button>
+  </nav>
 
   <canvas id="host-confetti" class="confetti-canvas" aria-hidden="true"></canvas>
 
   <script src="js/firebase-config.js?v=6"></script>
   <script src="js/live-sync.js?v=8"></script>
   <script src="js/vendor/qrcode.js"></script>
-  <script src="js/host.js?v=9"></script>
+  <script src="js/host.js?v=10"></script>
 </body>
 </html>
