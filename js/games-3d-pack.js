@@ -11,7 +11,7 @@
  *   runRhythm3D(stage, ctx)      — GEM Center Castor Hall Grand Stage 3D
  */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
-import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, makeSquirrel, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=34';
+import { makePerson, makePalm, makeLantern, makeStringLights, makeFluffyTree, makeSquirrel, shadowize, installGameStyle, installPostFX, installShellFx, makeDizzyStars, COUNTDOWN_FROM, COUNTDOWN_STEP_MS } from './engine-3d.js?v=35';
 
 // Pick the English or Vietnamese text set for the current player (ctx.lang).
 function pickLang(ctx, sets) {
@@ -188,13 +188,14 @@ function createFullScreen3D(stage, ctx, opts) {
 
   document.body.classList.add('is-playing-3d');
 
+  const vi = ctx.lang === 'vi';
   const root = document.createElement('div');
   root.className = 'fs3d-root';
   root.innerHTML = `
     <div class="fs3d-viewport"></div>
 
     <header class="fs3d-top">
-      <button type="button" class="fs3d-back-btn" id="fs3d-exit">← ${ctx.isPlaytest ? 'Studio' : ctx.lang === 'vi' ? 'Thoát' : 'Exit'}</button>
+      <button type="button" class="fs3d-back-btn" id="fs3d-exit">← ${ctx.isPlaytest ? (vi ? 'Thử game' : 'Studio') : vi ? 'Thoát' : 'Exit'}</button>
       <div class="fs3d-stats">
         <span class="fs3d-pill">${statEmoji} <strong id="fs3d-stat">0</strong></span>
         <span class="fs3d-pill fs3d-pill--gold">★ <strong id="fs3d-score">0</strong></span>
@@ -216,13 +217,13 @@ function createFullScreen3D(stage, ctx, opts) {
 
     <div class="fs3d-overlay" id="fs3d-end-overlay" hidden>
       <div class="fs3d-overlay-card">
-        <span class="eyebrow-badge">Round Complete!</span>
-        <h2 id="fs3d-end-title">Great Run!</h2>
-        <div class="inter-points" id="fs3d-end-score" style="margin:4px 0 8px;">0 pts</div>
+        <span class="eyebrow-badge">${vi ? 'Xong vòng!' : 'Round Complete!'}</span>
+        <h2 id="fs3d-end-title">${vi ? 'Chơi hay lắm!' : 'Great Run!'}</h2>
+        <div class="inter-points" id="fs3d-end-score" style="margin:4px 0 8px;">0 ${vi ? 'điểm' : 'pts'}</div>
         <p id="fs3d-end-summary"></p>
         <div class="stage-actions" style="margin-top:0;">
-          <button type="button" class="btn btn-primary" id="fs3d-replay-btn">Play Again</button>
-          <button type="button" class="btn btn-outline" id="fs3d-next-btn">Next 3D Game →</button>
+          <button type="button" class="btn btn-primary" id="fs3d-replay-btn">${vi ? 'Chơi lại' : 'Play Again'}</button>
+          <button type="button" class="btn btn-outline" id="fs3d-next-btn">${vi ? 'Trò tiếp theo →' : 'Next 3D Game →'}</button>
         </div>
       </div>
     </div>
@@ -305,7 +306,7 @@ function createFullScreen3D(stage, ctx, opts) {
     root.querySelector('#fs3d-progress').hidden = true;
 
     if (ctx.isPlaytest) {
-      root.querySelector('#fs3d-end-score').textContent = `${score.toLocaleString(numLocale)} pts`;
+      root.querySelector('#fs3d-end-score').textContent = `${score.toLocaleString(numLocale)} ${vi ? 'điểm' : 'pts'}`;
       root.querySelector('#fs3d-end-summary').textContent = summaryText;
       root.querySelector('#fs3d-end-overlay').hidden = false;
     } else {
@@ -2435,7 +2436,9 @@ function runRhythm3D(stage, ctx) {
   const LANE_X = [-1.75, 0, 1.75];
   const HIT_Z = 2.0;
   const SPAWN_Z = -30;
-  const NOTE_SPEED = 14.5;
+  const BEAT_MS = 450;
+  const TRAVEL_SEC = (5 * BEAT_MS) / 1000; // exact 5-beat travel so diamonds cross HIT_Z dead-on the drum beat
+  const NOTE_SPEED = (HIT_Z - SPAWN_Z) / TRAVEL_SEC;
 
   const shell = createFullScreen3D(stage, ctx, {
     badge: 'Backyard Party',
@@ -2655,8 +2658,66 @@ function runRhythm3D(stage, ctx) {
     return cone;
   });
 
-  // Glowing hit rings at HIT_Z
+  // Glowing hit rings at HIT_Z + subtle vertical lane flash beams & floor strips
+  // so phone players immediately see which lane registered even when their thumb covers the ring.
   const laneColors = [0x38bdf8, 0xf5c84c, 0xf472b6];
+  const laneBeamTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 256;
+    const g2 = c.getContext('2d');
+    const vg = g2.createLinearGradient(0, 256, 0, 0);
+    vg.addColorStop(0, 'rgba(255,255,255,0.95)');
+    vg.addColorStop(0.28, 'rgba(255,255,255,0.55)');
+    vg.addColorStop(0.7, 'rgba(255,255,255,0.14)');
+    vg.addColorStop(1, 'rgba(255,255,255,0)');
+    g2.fillStyle = vg;
+    g2.fillRect(0, 0, 64, 256);
+    // soften left/right edges so the beam feels like a soft glow column
+    g2.globalCompositeOperation = 'destination-in';
+    const hg = g2.createLinearGradient(0, 0, 64, 0);
+    hg.addColorStop(0, 'rgba(255,255,255,0)');
+    hg.addColorStop(0.2, 'rgba(255,255,255,1)');
+    hg.addColorStop(0.8, 'rgba(255,255,255,1)');
+    hg.addColorStop(1, 'rgba(255,255,255,0)');
+    g2.fillStyle = hg;
+    g2.fillRect(0, 0, 64, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  })();
+  const laneBeams = LANE_X.map((x, idx) => {
+    const beamMat = new THREE.MeshBasicMaterial({
+      map: laneBeamTex,
+      color: laneColors[idx],
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending
+    });
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 5.4), beamMat);
+    beam.position.set(x, 2.72, HIT_Z);
+    beam.userData.cozyDone = true;
+    beam.visible = false;
+    scene.add(beam);
+
+    const stripMat = new THREE.MeshBasicMaterial({
+      map: laneBeamTex,
+      color: laneColors[idx],
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.66, 22), stripMat);
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(x, 0.032, HIT_Z - 10.5);
+    strip.userData.cozyDone = true;
+    strip.visible = false;
+    scene.add(strip);
+    return { beam, beamMat, strip, stripMat };
+  });
   const hitRings = LANE_X.map((x, idx) => {
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(0.6, 0.1, 10, 26),
@@ -2691,7 +2752,6 @@ function runRhythm3D(stage, ctx) {
 
   const MELODY = [261.6, 329.6, 392.0, 440.0, 523.2, 440.0, 392.0, 329.6];
   const BEAT_PATTERN = [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 0, 2];
-  const BEAT_MS = 450;
 
   let phase = 'ready';
   let score = 0;
@@ -2727,11 +2787,11 @@ function runRhythm3D(stage, ctx) {
         roughness: 0.15
       })
   );
-  function spawnNote(lane) {
+  function spawnNote(lane, spawnAt) {
     const mesh = new THREE.Mesh(noteGeo, noteMats[lane]);
     mesh.position.set(LANE_X[lane], 0.48, SPAWN_Z);
     scene.add(mesh);
-    notes.push({ lane, mesh, hit: false, missed: false });
+    notes.push({ lane, mesh, spawnAt, hit: false, missed: false });
   }
 
   // The music stays the same on every beat (same tempo, melody and groove); only how many
@@ -2739,6 +2799,7 @@ function runRhythm3D(stage, ctx) {
   // the end"). Through the round: every other beat → every beat → plus a few off-beats.
   function spawnBeat(idx, k) {
     const lane = BEAT_PATTERN[idx % BEAT_PATTERN.length];
+    const beatAt = startTime + idx * BEAT_MS;
     const ifAlive = (fn) => () => { if (alive && phase === 'playing') fn(); };
     // Charted like a rhythm game (owner, Dec 21: keep the off-beat notes and the chords,
     // but not "too many things going all the time"): 8-beat phrases that build through the
@@ -2747,9 +2808,9 @@ function runRhythm3D(stage, ctx) {
     const phrase = Math.floor(idx / 8);
     const chart = k < 0.25 ? 'n.n.n.n.' : k < 0.5 ? 'nnn.nnn.' : k < 0.8 || phrase % 2 === 1 ? 'cnnonnn.' : 'cnonnco.';
     const step = chart[idx % 8];
-    if (step !== '.') spawnNote(lane);
-    if (step === 'c') spawnNote((lane + 1 + (phrase % 2)) % 3);
-    if (step === 'o') setTimeout(ifAlive(() => spawnNote((lane + 2) % 3)), BEAT_MS / 2);
+    if (step !== '.') spawnNote(lane, beatAt);
+    if (step === 'c') spawnNote((lane + 1 + (phrase % 2)) % 3, beatAt);
+    if (step === 'o') setTimeout(ifAlive(() => spawnNote((lane + 2) % 3, beatAt + BEAT_MS / 2)), BEAT_MS / 2);
 
     if (ctx.playTone) {
       ctx.playTone(MELODY[idx % MELODY.length] * 0.5, 0.09, 'triangle', 0.075, 0);
@@ -2928,12 +2989,12 @@ function runRhythm3D(stage, ctx) {
       c.mesh.rotation.z = Math.sin(t * 3.49 + c.phase) * 0.06 * groove;
     });
 
-    // on a streak the rings glow brighter and sit a little bigger
+    // on a streak the rings glow brighter and sit a little bigger; tap flash lights up the lane column
     const hot = Math.min(1, combo / 10);
     hitRings.forEach((r, idx) => {
       const base = 1 + hot * 0.12;
       if (padPulse[idx] > 0) {
-        padPulse[idx] = Math.max(0, padPulse[idx] - dt * 6);
+        padPulse[idx] = Math.max(0, padPulse[idx] - dt * 5.2);
         r.scale.setScalar(base + padPulse[idx] * 0.38);
       } else {
         r.scale.setScalar(base);
@@ -2945,6 +3006,18 @@ function runRhythm3D(stage, ctx) {
         r.position.x = LANE_X[idx] + Math.sin(ringMiss[idx] * 60) * 0.1 * (ringMiss[idx] / 0.4);
       } else {
         r.position.x = LANE_X[idx];
+      }
+      const lb = laneBeams[idx];
+      const p = padPulse[idx];
+      const showBeam = p > 0.01;
+      lb.beam.visible = showBeam;
+      lb.strip.visible = showBeam;
+      if (showBeam) {
+        const missTint = ringMiss[idx] > 0.25;
+        lb.beamMat.color.copy(missTint ? missGrey : ringBase[idx]);
+        lb.stripMat.color.copy(missTint ? missGrey : ringBase[idx]);
+        lb.beamMat.opacity = p * (missTint ? 0.24 : 0.46);
+        lb.stripMat.opacity = p * (missTint ? 0.16 : 0.32);
       }
     });
     for (let i = starPops.length - 1; i >= 0; i--) {
@@ -2964,7 +3037,7 @@ function runRhythm3D(stage, ctx) {
       const left = Math.max(0, DURATION - elapsed);
       shell.setHud(score, `${combo}x`, left);
 
-      if (elapsed < DURATION - 2.0) {
+      if (elapsed < DURATION - TRAVEL_SEC) {
         const idx = Math.floor((now - startTime) / BEAT_MS);
         if (idx > beatCount) {
           beatCount = idx;
@@ -2978,7 +3051,8 @@ function runRhythm3D(stage, ctx) {
           notes.splice(i, 1);
           continue;
         }
-        n.mesh.position.z += NOTE_SPEED * dt;
+        // Derive Z directly from beat-grid time so dropped frames never drift off the music beat
+        n.mesh.position.z = SPAWN_Z + ((now - n.spawnAt) / 1000) * NOTE_SPEED;
         n.mesh.rotation.y += dt * 3.8;
         n.mesh.rotation.x += dt * 2.2;
 
