@@ -15,74 +15,79 @@
 </head>
 <body>
   <header class="game-topbar">
-    <a href="host.html" class="topbar-back">← Host Screen</a>
-    <div class="topbar-brand">MINH &amp; THY · 3D PLAYTEST (6 GAMES)</div>
+    <a href="host.html" class="topbar-back" id="pt-back">← Host Screen</a>
+    <div class="topbar-brand" id="pt-brand">MINH &amp; THY · 3D PLAYTEST (6 GAMES)</div>
     <div class="topbar-right">
-      <a href="game.html" class="topbar-host">Full Game Show</a>
+      <div class="topbar-lang" id="pt-lang" role="group" aria-label="Language">
+        <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
+        <span aria-hidden="true">|</span>
+        <button type="button" class="lang-btn" data-lang="vi" aria-pressed="false">VI</button>
+      </div>
+      <a href="game.html" class="topbar-host" id="pt-fullshow">Full Game Show</a>
     </div>
   </header>
 
   <main class="game-shell">
     <section id="pt-picker" class="stage-card">
       <div class="lobby-hero">
-        <span class="eyebrow-badge">6 Full-Screen 3D Games</span>
-        <h1 class="display-title">Minh &amp; Thy<br />3D Playtest Studio</h1>
-        <p class="lobby-subtitle">
+        <span class="eyebrow-badge" id="pt-eyebrow">6 Full-Screen 3D Games</span>
+        <h1 class="display-title" id="pt-title">Minh &amp; Thy<br />3D Playtest Studio</h1>
+        <p class="lobby-subtitle" id="pt-subtitle">
           Every game runs full-screen with phone-first controls, instant Replay, and Next Game cycling. Tap any card to play!
         </p>
 
       </div>
 
 
-      <div class="divider-label"><span>Hobbies &amp; Home</span></div>
+      <div class="divider-label"><span id="pt-sec-hobbies">Hobbies &amp; Home</span></div>
       <div class="arcade-grid">
         <button type="button" class="arcade-tile arcade-tile--featured" data-game="woodChop3d">
           <span class="tile-emoji">🪓</span>
-          <span class="tile-tag">3D WebGL · Minh’s Woodworking</span>
-          <h3>Timber!</h3>
-          <p>Fell a tree, then run to the next one. Every tree is a new kind, bigger and trickier: more branches, and knots that take two chops.</p>
+          <span class="tile-tag" data-i18n="timberTag">3D WebGL · Minh’s Woodworking</span>
+          <h3 data-i18n="timberTitle">Timber!</h3>
+          <p data-i18n="timberDesc">Fell a tree, then run to the next one. Every tree is a new kind, bigger and trickier: more branches, and knots that take two chops.</p>
         </button>
 
         <button type="button" class="arcade-tile arcade-tile--featured" data-game="gardenBloom3d">
           <span class="tile-emoji">🌻</span>
-          <span class="tile-tag">3D WebGL · Thy’s Backyard Garden</span>
-          <h3>Thy's Garden Defense</h3>
-          <p>Bloom sunflowers &amp; tomatoes in raised cedar beds—and shoo sneaky 3D squirrels before they dig them up!</p>
+          <span class="tile-tag" data-i18n="gardenTag">3D WebGL · Thy’s Backyard Garden</span>
+          <h3 data-i18n="gardenTitle">Thy's Garden Defense</h3>
+          <p data-i18n="gardenDesc">Bloom sunflowers &amp; tomatoes in raised cedar beds—and shoo sneaky 3D squirrels before they dig them up!</p>
         </button>
       </div>
 
-      <div class="divider-label"><span>Romance</span></div>
+      <div class="divider-label"><span id="pt-sec-romance">Romance</span></div>
       <div class="arcade-grid">
         <button type="button" class="arcade-tile arcade-tile--featured" data-game="valentineSort3d">
           <span class="tile-emoji">💐</span>
-          <span class="tile-tag">3D WebGL · Feb 14 Story</span>
-          <h3>His &amp; Hers</h3>
-          <p>Swipe LEFT for Thy (flowers &amp; gummies) and RIGHT for Minh (chocolate &amp; wood tools)!</p>
+          <span class="tile-tag" data-i18n="hishersTag">3D WebGL · Feb 14 Story</span>
+          <h3 data-i18n="hishersTitle">His &amp; Hers</h3>
+          <p data-i18n="hishersDesc">Swipe LEFT for Thy (flowers &amp; gummies) and RIGHT for Minh (chocolate &amp; wood tools)!</p>
         </button>
       </div>
 
-      <div class="divider-label"><span>Saigon &amp; Reception Games</span></div>
+      <div class="divider-label"><span id="pt-sec-saigon">Saigon &amp; Reception Games</span></div>
       <div class="arcade-grid">
 
         <button type="button" class="arcade-tile" data-game="cross3d">
           <span class="tile-emoji">🛵</span>
-          <span class="tile-tag">3D WebGL · District 1</span>
-          <h3>Rush Hour Crossing</h3>
-          <p>Hop across golden-hour Saigon motorbikes &amp; Grab taxis to reach GEM Center!</p>
+          <span class="tile-tag" data-i18n="crossTag">3D WebGL · District 1</span>
+          <h3 data-i18n="crossTitle">Rush Hour Crossing</h3>
+          <p data-i18n="crossDesc">Hop across golden-hour Saigon motorbikes &amp; Grab taxis to reach GEM Center!</p>
         </button>
 
         <button type="button" class="arcade-tile" data-game="rhythm3d">
           <span class="tile-emoji">🎵</span>
-          <span class="tile-tag">3D WebGL · Dance Highway</span>
-          <h3>Swing Into It</h3>
-          <p>Starlit Castor Hall beat runway with sweeping spotlights &amp; 3x Fever combos!</p>
+          <span class="tile-tag" data-i18n="swingTag">3D WebGL · Dance Highway</span>
+          <h3 data-i18n="swingTitle">Swing Into It</h3>
+          <p data-i18n="swingDesc">Starlit Castor Hall beat runway with sweeping spotlights &amp; 3x Fever combos!</p>
         </button>
 
-        <a href="our-story.html" class="arcade-tile">
+        <a href="our-story.html" class="arcade-tile" id="pt-our-story">
           <span class="tile-emoji">💛</span>
-          <span class="tile-tag">3D film · Just watch</span>
-          <h3>Our Story</h3>
-          <p>From Hà Nội and Sài Gòn to a Christmas wedding: Minh &amp; Thy’s story so far, island by island.</p>
+          <span class="tile-tag" data-i18n="storyTag">3D film · Just watch</span>
+          <h3 data-i18n="storyTitle">Our Story</h3>
+          <p data-i18n="storyDesc">From Hà Nội and Sài Gòn to a Christmas wedding: Minh &amp; Thy’s story so far, island by island.</p>
         </a>
       </div>
     </section>
@@ -98,9 +103,9 @@
       }
     }
   </script>
-  <script type="module" src="js/games-3d-pack.js?v=66"></script>
-  <script type="module" src="js/games-3d-adventures.js?v=78"></script>
-  <script type="module" src="js/games-3d-romance.js?v=55"></script>
+  <script type="module" src="js/games-3d-pack.js?v=67"></script>
+  <script type="module" src="js/games-3d-adventures.js?v=79"></script>
+  <script type="module" src="js/games-3d-romance.js?v=56"></script>
   <script>
     (function () {
       'use strict';
@@ -116,6 +121,118 @@
       // not in the arcade: the old single-tree Timber! (admin page) and the old v2 link
       GAME_MAP.woodChop3dLegacy = 'runWoodChop3D';
       GAME_MAP.woodChop3dV2 = 'runWoodChop3DV2';
+
+      const COPY = {
+        en: {
+          pageTitle: 'Minh & Thy — 3D Games Playtest Studio',
+          back: '← Host Screen',
+          brand: 'MINH & THY · 3D PLAYTEST (6 GAMES)',
+          fullshow: 'Full Game Show',
+          eyebrow: '6 Full-Screen 3D Games',
+          title: 'Minh &amp; Thy<br />3D Playtest Studio',
+          subtitle: 'Every game runs full-screen with phone-first controls, instant Replay, and Next Game cycling. Tap any card to play!',
+          secHobbies: 'Hobbies & Home',
+          secRomance: 'Romance',
+          secSaigon: 'Saigon & Reception Games',
+          timberTag: '3D WebGL · Minh’s Woodworking',
+          timberTitle: 'Timber!',
+          timberDesc: 'Fell a tree, then run to the next one. Every tree is a new kind, bigger and trickier: more branches, and knots that take two chops.',
+          gardenTag: '3D WebGL · Thy’s Backyard Garden',
+          gardenTitle: 'Thy’s Garden Defense',
+          gardenDesc: 'Bloom sunflowers & tomatoes in raised cedar beds—and shoo sneaky 3D squirrels before they dig them up!',
+          hishersTag: '3D WebGL · Feb 14 Story',
+          hishersTitle: 'His & Hers',
+          hishersDesc: 'Swipe LEFT for Thy (flowers & gummies) and RIGHT for Minh (chocolate & wood tools)!',
+          crossTag: '3D WebGL · District 1',
+          crossTitle: 'Rush Hour Crossing',
+          crossDesc: 'Hop across golden-hour Saigon motorbikes & Grab taxis to reach GEM Center!',
+          swingTag: '3D WebGL · Dance Highway',
+          swingTitle: 'Swing Into It',
+          swingDesc: 'Starlit Castor Hall beat runway with sweeping spotlights & 3x Fever combos!',
+          storyTag: '3D film · Just watch',
+          storyTitle: 'Our Story',
+          storyDesc: 'From Hà Nội and Sài Gòn to a Christmas wedding: Minh & Thy’s story so far, island by island.'
+        },
+        vi: {
+          pageTitle: 'Minh & Thy — Phòng Thử Trò Chơi 3D',
+          back: '← Màn hình chủ',
+          brand: 'MINH & THY · THỬ GAME 3D (6 TRÒ)',
+          fullshow: 'Chơi cả chương trình',
+          eyebrow: '6 Trò Chơi 3D Toàn Màn Hình',
+          title: 'Minh &amp; Thy<br />Phòng Thử Game 3D',
+          subtitle: 'Mỗi trò chơi chạy toàn màn hình, tối ưu cho điện thoại, có nút Chơi lại và Chuyển trò ngay lập tức. Chạm thẻ bất kỳ để chơi!',
+          secHobbies: 'Sở thích & tổ ấm',
+          secRomance: 'Lãng mạn',
+          secSaigon: 'Sài Gòn & tiệc cưới',
+          timberTag: '3D WebGL · Xưởng mộc của Minh',
+          timberTitle: 'Timber!',
+          timberDesc: 'Đốn xong một cây rồi chạy sang cây tiếp theo. Càng về sau cây càng to, nhiều cành hơn và có mắt gỗ cần chặt hai lần.',
+          gardenTag: '3D WebGL · Khu vườn của Thy',
+          gardenTitle: 'Thy Giữ Vườn',
+          gardenDesc: 'Thu hoạch hoa hướng dương & cà chua trong các luống gỗ — và đuổi lũ sóc 3D tinh nghịch trước khi chúng đào mất!',
+          hishersTag: '3D WebGL · Chuyện Valentine',
+          hishersTitle: 'Quà của chàng, quà của nàng',
+          hishersDesc: 'Vuốt TRÁI tặng Thy (hoa & kẹo dẻo) và vuốt PHẢI tặng Minh (sô-cô-la, bánh mì & đồ mộc)!',
+          crossTag: '3D WebGL · Quận 1',
+          crossTitle: 'Qua Đường Giờ Cao Điểm',
+          crossDesc: 'Băng qua dòng xe máy & xe ba gác giờ cao điểm Sài Gòn để đến GEM Center!',
+          swingTag: '3D WebGL · Sàn nhảy',
+          swingTitle: 'Nhảy Swing Thôi!',
+          swingDesc: 'Chạm đúng nhịp kim cương trên sàn nhảy sân vườn để lên combo Fever x3!',
+          storyTag: 'Phim 3D · Chỉ cần xem',
+          storyTitle: 'Câu Chuyện Của Tụi Mình',
+          storyDesc: 'Từ Hà Nội và Sài Gòn đến đám cưới Giáng sinh: hành trình của Minh & Thy qua từng hòn đảo nhỏ.'
+        }
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      function readLang() {
+        const q = params.get('lang');
+        if (q === 'vi' || q === 'en') return q;
+        try {
+          return localStorage.getItem('minhThyLang') === 'vi' ? 'vi' : 'en';
+        } catch (_) {
+          return 'en';
+        }
+      }
+      let lang = readLang();
+
+      function applyLang() {
+        const d = COPY[lang] || COPY.en;
+        document.documentElement.lang = lang;
+        document.title = d.pageTitle;
+        document.getElementById('pt-back').textContent = d.back;
+        document.getElementById('pt-brand').textContent = d.brand;
+        document.getElementById('pt-fullshow').textContent = d.fullshow;
+        document.getElementById('pt-fullshow').href = `game.html?lang=${lang}`;
+        document.getElementById('pt-eyebrow').textContent = d.eyebrow;
+        document.getElementById('pt-title').innerHTML = d.title;
+        document.getElementById('pt-subtitle').textContent = d.subtitle;
+        document.getElementById('pt-sec-hobbies').textContent = d.secHobbies;
+        document.getElementById('pt-sec-romance').textContent = d.secRomance;
+        document.getElementById('pt-sec-saigon').textContent = d.secSaigon;
+        document.getElementById('pt-our-story').href = `our-story.html?lang=${lang}`;
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const k = el.getAttribute('data-i18n');
+          if (d[k] !== undefined) el.textContent = d[k];
+        });
+        document.querySelectorAll('#pt-lang .lang-btn').forEach((b) => {
+          const on = b.dataset.lang === lang;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      }
+
+      document.querySelectorAll('#pt-lang .lang-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          lang = b.dataset.lang === 'vi' ? 'vi' : 'en';
+          try {
+            localStorage.setItem('minhThyLang', lang);
+          } catch (_) {}
+          applyLang();
+        });
+      });
+      applyLang();
 
       const picker = document.getElementById('pt-picker');
       const stage = document.getElementById('pt-stage');
@@ -188,6 +305,7 @@
             sfx,
             playTone,
             registerCleanup,
+            lang,
             isPlaytest: true,
             onExit: exitToPicker,
             onReplay: () => launch(gameKey),
@@ -206,7 +324,7 @@
         btn.addEventListener('click', () => launch(btn.dataset.game));
       });
 
-      const paramGame = new URLSearchParams(window.location.search).get('game');
+      const paramGame = params.get('game');
       if (GAME_MAP[paramGame]) launch(paramGame);
     })();
   </script>

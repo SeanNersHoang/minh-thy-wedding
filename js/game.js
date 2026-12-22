@@ -168,7 +168,7 @@
           id: 'done-together',
           q: { en: 'Which of these have Minh and Thy done together?', vi: 'Minh và Thy đã cùng nhau làm điều nào sau đây?' },
           answers: {
-            en: ['Ran a big race', 'Went skydiving', 'Running home, holding each other’s hands under the rain, and singing our lungs out', 'Opened a stall at the flea market'],
+            en: ['Ran a big race', 'Went skydiving', 'Running home, holding each other’s hands under the rain, and singing their lungs out', 'Opened a stall at the flea market'],
             vi: ['Chạy một giải đua lớn', 'Nhảy dù', 'Nắm tay nhau chạy về nhà dưới mưa, hát vang hết cỡ', 'Mở sạp ở chợ đồ cũ']
           }
         },

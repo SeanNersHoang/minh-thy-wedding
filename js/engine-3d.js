@@ -229,13 +229,14 @@ export function createFullScreen3D(stage, ctx, opts) {
 
   document.body.classList.add('is-playing-3d');
 
+  const vi = ctx.lang === 'vi';
   const root = document.createElement('div');
   root.className = 'fs3d-root';
   root.innerHTML = `
     <div class="fs3d-viewport"></div>
 
     <header class="fs3d-top">
-      <button type="button" class="fs3d-back-btn" id="fs3d-exit">← ${ctx.isPlaytest ? 'Studio' : ctx.lang === 'vi' ? 'Thoát' : 'Exit'}</button>
+      <button type="button" class="fs3d-back-btn" id="fs3d-exit">← ${ctx.isPlaytest ? (vi ? 'Thử game' : 'Studio') : vi ? 'Thoát' : 'Exit'}</button>
       <div class="fs3d-stats">
         <span class="fs3d-pill">${statEmoji} <strong id="fs3d-stat">0</strong></span>
         <span class="fs3d-pill fs3d-pill--gold">★ <strong id="fs3d-score">0</strong></span>
@@ -257,13 +258,13 @@ export function createFullScreen3D(stage, ctx, opts) {
 
     <div class="fs3d-overlay" id="fs3d-end-overlay" hidden>
       <div class="fs3d-overlay-card">
-        <span class="eyebrow-badge">Round Complete!</span>
-        <h2 id="fs3d-end-title">Great Run!</h2>
-        <div class="inter-points" id="fs3d-end-score" style="margin:4px 0 8px;">0 pts</div>
+        <span class="eyebrow-badge">${vi ? 'Xong vòng!' : 'Round Complete!'}</span>
+        <h2 id="fs3d-end-title">${vi ? 'Chơi hay lắm!' : 'Great Run!'}</h2>
+        <div class="inter-points" id="fs3d-end-score" style="margin:4px 0 8px;">0 ${vi ? 'điểm' : 'pts'}</div>
         <p id="fs3d-end-summary"></p>
         <div class="stage-actions" style="margin-top:0;">
-          <button type="button" class="btn btn-primary" id="fs3d-replay-btn">Play Again</button>
-          <button type="button" class="btn btn-outline" id="fs3d-next-btn">Next 3D Game →</button>
+          <button type="button" class="btn btn-primary" id="fs3d-replay-btn">${vi ? 'Chơi lại' : 'Play Again'}</button>
+          <button type="button" class="btn btn-outline" id="fs3d-next-btn">${vi ? 'Trò tiếp theo →' : 'Next 3D Game →'}</button>
         </div>
       </div>
     </div>
@@ -346,7 +347,7 @@ export function createFullScreen3D(stage, ctx, opts) {
     root.querySelector('#fs3d-progress').hidden = true;
 
     if (ctx.isPlaytest) {
-      root.querySelector('#fs3d-end-score').textContent = `${score.toLocaleString(numLocale)} pts`;
+      root.querySelector('#fs3d-end-score').textContent = `${score.toLocaleString(numLocale)} ${vi ? 'điểm' : 'pts'}`;
       root.querySelector('#fs3d-end-summary').textContent = summaryText;
       root.querySelector('#fs3d-end-overlay').hidden = false;
     } else {
