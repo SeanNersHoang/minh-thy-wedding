@@ -50,9 +50,9 @@
     const size = canvas.width;
     const cell = size / (count + margin * 2);
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fcf8f5';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, size, size);
-    ctx.fillStyle = '#0a3d1f';
+    ctx.fillStyle = '#062513';
     for (let r = 0; r < count; r++) {
       for (let c = 0; c < count; c++) {
         if (qr.isDark(r, c)) {
@@ -73,6 +73,7 @@
     pill.textContent = live ? '● Live' : '● Local demo';
     pill.classList.toggle('is-live', live);
     pill.classList.toggle('is-demo', !live);
+    $('#sync-explain').hidden = live;
     $('#sync-explain').innerHTML = live
       ? ''
       : 'Local demo mode: only tabs in this browser can join. Paste your Firebase URL in <code>js/firebase-config.js</code> to go live.';
@@ -89,7 +90,7 @@
   }
 
   function progressBadge(p) {
-    if (p.status === 'done') return '<span class="lb-progress lb-progress--done">✓</span>';
+    if (p.status === 'done') return '<span class="lb-progress lb-progress--done">✓ Finished · Xong</span>';
     // where they are in the show: question n of N, or the mini-game they're playing
     const pos = p.pos;
     if (pos && pos.k === 'q') return `<span class="lb-progress">Q ${Number(pos.n) || 1}/${Number(pos.of) || ''}</span>`;
@@ -104,30 +105,21 @@
     if (slice.length === 0) {
       targetEl.innerHTML =
         startRank === 1
-          ? '<p class="empty-hint">Scan the QR code to play! · Quét mã QR để chơi!</p>'
+          ? '<li class="empty-hint">Be the first to play!<br />Hãy là người chơi đầu tiên!</li>'
           : '';
       return;
     }
-    const maxScore = Math.max(1, ranked[0] ? ranked[0].totalScore || 1 : 1);
-    const medals = ['🥇', '🥈', '🥉'];
-
     targetEl.innerHTML = slice
-      .map((p, i) => {
-        const rank = startRank + i;
-        const pct = Math.max(6, Math.round(((p.totalScore || 0) / maxScore) * 100));
-        return `
-          <div class="lb-row ${rank === 1 ? 'lb-row--top1' : ''}">
-            <div class="lb-rank">${medals[rank - 1] || '#' + rank}</div>
-            <div class="lb-name-wrap">
-              <span class="lb-name">${escapeHtml(p.name)}${p.status ? progressBadge(p) : ''}</span>
-              <div class="lb-bar-track"><div class="lb-bar-fill" style="width:${pct}%"></div></div>
-            </div>
-            <div class="lb-score-wrap">
-              <span class="lb-score">${(p.totalScore || 0).toLocaleString()} pts</span>
-            </div>
-          </div>
-        `;
-      })
+      .map(
+        (p, i) => `
+          <li class="lb-row">
+            <span class="lb-rank">${startRank + i}</span>
+            <span class="lb-name">${escapeHtml(p.name)}</span>
+            ${p.status ? progressBadge(p) : ''}
+            <span class="lb-score">${(p.totalScore || 0).toLocaleString('en-US')}</span>
+          </li>
+        `
+      )
       .join('');
   }
 
@@ -187,12 +179,13 @@
           <div class="podium-step ${meta[i].cls}">
             <div class="podium-medal">${meta[i].medal}</div>
             <p class="podium-name">${escapeHtml(p.name)}</p>
-            <p class="podium-pts">${(p.totalScore || 0).toLocaleString()} pts</p>
+            <p class="podium-pts">${(p.totalScore || 0).toLocaleString('en-US')}</p>
           </div>
         `;
       })
       .join('');
     renderLeaderboardRows($('#host-podium-rest'), ranked.slice(3), 7, 4);
+    $('#host-podium-rest').hidden = ranked.length <= 3;
     const stamp = room.revealedAt || 1;
     if (confettiFiredFor !== stamp) {
       confettiFiredFor = stamp;
@@ -259,9 +252,7 @@
     }
 
     const joinUrl = buildJoinUrl(roomCode);
-    $('#top-room-code').textContent = roomCode;
     $('#lobby-room-code').textContent = roomCode;
-    $('#lobby-join-url').textContent = joinUrl;
     $('#btn-open-player').href = joinUrl;
     drawQr(joinUrl);
 
@@ -274,6 +265,22 @@
     // eslint-disable-next-line no-alert
     if (window.confirm('Start a new room? Guests will need to scan the new QR code.')) initRoom(true);
   });
+
+  // The host buttons (and the mouse pointer) hide after a few seconds without the
+  // mouse or keyboard, so the room only sees the game.
+  let idleTimer = null;
+  function wakeControls() {
+    document.body.classList.remove('is-idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if ($('#host-controls').matches(':hover')) wakeControls();
+      else document.body.classList.add('is-idle');
+    }, 3000);
+  }
+  ['mousemove', 'mousedown', 'keydown', 'touchstart'].forEach((ev) =>
+    window.addEventListener(ev, wakeControls, { passive: true })
+  );
+  wakeControls();
 
   renderSyncStatus();
   initRoom(false);

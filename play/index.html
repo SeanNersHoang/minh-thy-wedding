@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minh &amp; Thy — Wedding Game</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <!-- minhthywedding.com/play: the short address on the host screen for guests who
+       can't scan the QR code. Opens the game and asks for the room code. -->
+  <script>
+    (function () {
+      var q = new URLSearchParams(window.location.search);
+      if (!q.get('room')) q.set('join', '1');
+      window.location.replace('../game.html?' + q.toString());
+    })();
+  </script>
+  <noscript><meta http-equiv="refresh" content="0; url=../game.html?join=1" /></noscript>
+</head>
+<body>
+  <p><a href="../game.html?join=1">Play the game · Vào chơi</a></p>
+</body>
+</html>
