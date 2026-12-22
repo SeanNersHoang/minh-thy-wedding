@@ -99,5 +99,10 @@
     }
   </script>
   <script type="module" src="js/village.js?v=2"></script>
+  <script>
+    // Saves the game on the device so it opens without a connection (see village-sw.js).
+    if ('serviceWorker' in navigator) window.addEventListener('load', () =>
+      navigator.serviceWorker.register('village-sw.js', { scope: 'village.html' }).catch(() => {}));
+  </script>
 </body>
 </html>
