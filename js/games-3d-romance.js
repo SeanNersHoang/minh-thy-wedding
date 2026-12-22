@@ -14,7 +14,7 @@ import {
   makePerson,
   makeGestureHint,
   HINT_STEP_MS
-} from './engine-3d.js?v=33';
+} from './engine-3d.js?v=34';
 
 // ----------------------------------------------------------------------------
 // San Francisco backdrop: grassy headland, the bay, the Golden Gate Bridge,
@@ -371,8 +371,8 @@ export function runValentineSort3D(stage, ctx) {
     statEmoji: '🔥',
     duration: DURATION,
     controlsHtml: `
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--pink" id="vs-thy" aria-label="Give to Thy" style="max-width:190px;font-size:26px;font-weight:700;">⬅️ Thy</button>
-      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="vs-minh" aria-label="Give to Minh" style="max-width:190px;font-size:26px;font-weight:700;">Minh ➡️</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--pink" id="vs-thy" aria-label="${ctx.lang === 'vi' ? 'Tặng Thy' : 'Give to Thy'}" style="max-width:190px;font-size:26px;font-weight:700;">⬅️ Thy</button>
+      <button type="button" class="fs3d-ctrl fs3d-ctrl--gold" id="vs-minh" aria-label="${ctx.lang === 'vi' ? 'Tặng Minh' : 'Give to Minh'}" style="max-width:190px;font-size:26px;font-weight:700;">Minh ➡️</button>
     `,
     bgHex: 0x3d1c2e,
     fogDensity: 0.01,
@@ -384,7 +384,8 @@ export function runValentineSort3D(stage, ctx) {
   // Sunset dinner on an overlook terrace facing the Golden Gate Bridge:
   // Thy on the left, Minh on the right.
   const CAM_LOOK = new THREE.Vector3(0, 1.35, -3.2);
-  camera.position.set(0, 3.5, 8.8);
+  const portraitView = window.innerWidth / window.innerHeight < 0.75;
+  camera.position.set(0, portraitView ? 3.8 : 3.5, portraitView ? 9.8 : 8.8);
   camera.lookAt(CAM_LOOK);
 
   const GG = ggVariant();
@@ -523,9 +524,10 @@ export function runValentineSort3D(stage, ctx) {
 
   if (thy.userData.chibi) {
     // Storybook chibis are shorter: make them bigger and bring them beside the table
+    const chibiX = portraitView ? 2.15 : 2.45;
     [thy, minh].forEach((p, i) => {
       p.scale.setScalar(1.6);
-      p.position.set(i === 0 ? -2.45 : 2.45, 0, 1.3);
+      p.position.set(i === 0 ? -chibiX : chibiX, 0, 1.3);
     });
     table.scale.y = 0.62; // a lower table so the chibis show
   }
@@ -792,12 +794,28 @@ export function runValentineSort3D(stage, ctx) {
   let score = 0;
   let streak = 0;
   let sorted = 0;
+  let wrongCd = 0; // brief stumble after a wrong sort (stops blind L/R mashing)
   let startTime = 0;
   let rafId = 0;
   let alive = true;
 
+  function disposeTree(obj) {
+    if (!obj) return;
+    obj.traverse((o) => {
+      if (o.userData && o.userData.cozyOutline) return;
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => { if (m && m.dispose && !(m.userData && m.userData.shared)) m.dispose(); });
+      }
+    });
+  }
+
   function spawnGift() {
-    if (currentMesh) scene.remove(currentMesh);
+    if (currentMesh) {
+      scene.remove(currentMesh);
+      disposeTree(currentMesh);
+    }
     let next;
     do {
       next = GIFTS[Math.floor(Math.random() * GIFTS.length)];
@@ -840,16 +858,22 @@ export function runValentineSort3D(stage, ctx) {
   };
   const floaters = [];
 
+  const emojiTexCache = new Map();
   function emojiSprite(char, size) {
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 128;
-    const g2 = c.getContext('2d');
-    g2.font = '96px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-    g2.textAlign = 'center';
-    g2.textBaseline = 'middle';
-    g2.fillText(char, 64, 70);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+    let tex = emojiTexCache.get(char);
+    if (!tex) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g2 = c.getContext('2d');
+      g2.font = '96px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      g2.textAlign = 'center';
+      g2.textBaseline = 'middle';
+      g2.fillText(char, 64, 70);
+      tex = new THREE.CanvasTexture(c);
+      emojiTexCache.set(char, tex);
+    }
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
     sp.scale.set(size, size, 1);
     return sp;
   }
@@ -863,9 +887,17 @@ export function runValentineSort3D(stage, ctx) {
     (p.userData.sadFace || []).forEach((m) => (m.visible = sad));
   }
 
+  function resetPose(p, st) {
+    p.position.y = st.baseY;
+    p.rotation.set(0, st.baseRotY, 0);
+    p.scale.setScalar(st.baseScale);
+    (p.userData.arms || []).forEach((a) => (a.rotation.z = a.userData.rest));
+  }
+
   function react(who, type) {
     const p = people[who];
     const st = reactState[who];
+    resetPose(p, st);
     st.type = type;
     st.t = 0;
     setFace(p, type === 'sad');
@@ -903,10 +935,7 @@ export function runValentineSort3D(stage, ctx) {
         });
         if (k >= 1) {
           st.type = null;
-          p.rotation.y = st.baseRotY;
-          p.rotation.z = 0;
-          p.position.y = st.baseY;
-          arms.forEach((a) => (a.rotation.z = a.userData.rest));
+          resetPose(p, st);
         }
       } else {
         const k = Math.min(1, st.t / 1.1);
@@ -917,10 +946,7 @@ export function runValentineSort3D(stage, ctx) {
         arms.forEach((a) => (a.rotation.z = a.userData.rest - a.userData.side * droop * 0.2));
         if (k >= 1) {
           st.type = null;
-          p.scale.setScalar(st.baseScale);
-          p.rotation.x = 0;
-          p.rotation.y = st.baseRotY;
-          arms.forEach((a) => (a.rotation.z = a.userData.rest));
+          resetPose(p, st);
           setFace(p, false);
         }
       }
@@ -938,13 +964,14 @@ export function runValentineSort3D(stage, ctx) {
       f.sprite.material.opacity = Math.max(0, Math.min(1, f.life * 2));
       if (f.life <= 0) {
         scene.remove(f.sprite);
+        f.sprite.material.dispose();
         floaters.splice(i, 1);
       }
     }
   }
 
   function choose(side) {
-    if (phase !== 'playing' || !currentMesh || flyVelX !== 0) return;
+    if (phase !== 'playing' || !currentMesh || flyVelX !== 0 || wrongCd > 0) return;
     const correct = side === currentTpl.owner;
     flyVelX = side === 'thy' ? -1 : 1;
     flySide = side;
@@ -959,13 +986,14 @@ export function runValentineSort3D(stage, ctx) {
       const pts = Math.round(80 * mult);
       score += pts;
       shell.fx.sound.swish();
-      setTimeout(() => shell.fx.sound.heart(), 160);
-      if (streak > 0 && streak % 5 === 0) setTimeout(() => shell.fx.sound.sparkle(true), 320);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.heart(); }, 160);
+      if (streak > 0 && streak % 5 === 0) setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.sparkle(true); }, 320);
     } else {
       streak = 0;
-      score = Math.max(0, score - 40);
+      wrongCd = 0.6;
+      score = Math.max(0, score - 100);
       shell.fx.sound.swish();
-      setTimeout(() => shell.fx.sound.oops(), 160);
+      setTimeout(() => { if (alive && phase === 'playing') shell.fx.sound.oops(); }, 160);
     }
   }
 
@@ -988,13 +1016,13 @@ export function runValentineSort3D(stage, ctx) {
   }
   function demoSend(side, delay) {
     setTimeout(() => {
-      if (!alive || !currentMesh || flyVelX !== 0) return;
+      if (!alive || phase !== 'ready' || !currentMesh || flyVelX !== 0) return;
       flySide = side;
       flyVelX = side === 'thy' ? -1 : 1;
       flyT = 0;
       pendingReaction = { side, type: 'happy' };
       shell.fx.sound.swish();
-      setTimeout(() => shell.fx.sound.heart(), 160);
+      setTimeout(() => { if (alive) shell.fx.sound.heart(); }, 160);
     }, delay);
   }
   function showHint(n) {
@@ -1026,21 +1054,29 @@ export function runValentineSort3D(stage, ctx) {
   root.querySelector('#vs-thy').addEventListener('pointerdown', (e) => { e.preventDefault(); choose('thy'); });
   root.querySelector('#vs-minh').addEventListener('pointerdown', (e) => { e.preventDefault(); choose('minh'); });
 
-  let swipeX = null;
-  renderer.domElement.addEventListener('pointerdown', (e) => { if (phase === 'playing') swipeX = e.clientX; });
+  let swipe = null;
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    if (phase !== 'playing' || swipe) return;
+    swipe = { id: e.pointerId, x: e.clientX };
+    try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+  });
   renderer.domElement.addEventListener('pointerup', (e) => {
-    if (swipeX === null) return;
-    const dx = e.clientX - swipeX;
-    swipeX = null;
+    if (!swipe || e.pointerId !== swipe.id) return;
+    const dx = e.clientX - swipe.x;
+    swipe = null;
+    if (phase !== 'playing') return;
     if (Math.abs(dx) >= 30) choose(dx < 0 ? 'thy' : 'minh');
     // A plain tap picks by side: Thy sits on the left, Minh on the right.
-    else if (phase === 'playing') choose(e.clientX < window.innerWidth / 2 ? 'thy' : 'minh');
+    else choose(e.clientX < window.innerWidth / 2 ? 'thy' : 'minh');
+  });
+  renderer.domElement.addEventListener('pointercancel', (e) => {
+    if (swipe && e.pointerId === swipe.id) swipe = null;
   });
 
   const onKey = (e) => {
     if (phase !== 'playing' || e.repeat) return;
-    if (e.key === 'ArrowLeft' || e.key === 'a') choose('thy');
-    if (e.key === 'ArrowRight' || e.key === 'd') choose('minh');
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') choose('thy');
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') choose('minh');
   };
   window.addEventListener('keydown', onKey);
 
@@ -1072,8 +1108,9 @@ export function runValentineSort3D(stage, ctx) {
       }
     }
 
+    if (wrongCd > 0) wrongCd = Math.max(0, wrongCd - dt);
     animateReactions(dt);
-    camera.position.x = Math.sin(clock.elapsedTime * 0.4) * 0.25;
+    camera.position.x = Math.sin(clock.elapsedTime * 0.4) * (portraitView ? 0.08 : 0.25);
     camera.lookAt(CAM_LOOK);
 
     if (phase === 'playing') {
@@ -1091,6 +1128,7 @@ export function runValentineSort3D(stage, ctx) {
             ? 'Lần này chưa món quà nào đến đúng người!'
             : 'No gifts reached the right person this time!'
         );
+        return;
       }
     }
 
