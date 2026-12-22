@@ -217,7 +217,7 @@
           <div class="program-row-body">
             <h4>${escapeHtml(row.title)}${row.key && section.keyLabel ? ` <span class="program-key">${escapeHtml(section.keyLabel)}</span>` : ''}</h4>
             <p>${escapeHtml(row.desc)}</p>
-            ${(row.links || []).length ? `<p class="program-links">${row.links.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">📍 ${escapeHtml(l.label)}</a>`).join('')}</p>` : ''}
+            ${(row.links || []).length ? `<p class="program-links">${row.links.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.icon || '📍')} ${escapeHtml(l.label)}</a>`).join('')}</p>` : ''}
           </div>
         </div>
       `

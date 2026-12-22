@@ -1534,10 +1534,17 @@ window.WEDDING_DATA = {
         wednesday: {
           eyebrow: 'Pre-Wedding · Wednesday, December 23, 2026',
           title: 'Swing Social Night',
-          note: 'Already in Saigon (or landing by Wednesday)? Come hang out with us! There’s a local Wednesday-night swing social at a hotel about 5 minutes from GEM Center. We’re planning to grab dinner first, catch Set 2, and hang out before and after.',
+          note: 'Already in Saigon (or landing by Wednesday)? Come hang out with us! There’s a local Wednesday-night swing social at Sofitel Saigon Plaza, about 5 minutes from GEM Center. We’re planning to grab dinner first, catch Set 2, and hang out before and after.',
           expandLabel: 'Expand',
           collapseLabel: 'Collapse',
-          tentative: 'Exact dinner spot and hotel details will be shared in the group chat — let us know if you’re in!',
+          tentative: 'Exact dinner spot will be shared in the group chat — let us know if you’re in!',
+          stay: {
+            label: 'Location',
+            name: 'Sofitel Saigon Plaza',
+            address: '17 Lê Duẩn, Bến Nghé, District 1, Ho Chi Minh City (~5 minutes from GEM Center)',
+            mapsUrl: 'https://maps.app.goo.gl/Ei8TmgLXUveMbF6w8',
+            mapBtn: 'Open in Google Maps'
+          },
           items: [
             {
               time: 'Evening',
@@ -1547,7 +1554,10 @@ window.WEDDING_DATA = {
             {
               time: '9:30 – 11:00 PM',
               title: 'Local Swing Social — Set 2',
-              desc: 'Join us at a hotel ~5 minutes from GEM Center for Set 2 of the local swing social. Super chill vibe leaning faster for Balboa plus some Slow Bal — and plenty of time to hang out before and after. Let us know if you’re interested in helping DJ!'
+              desc: 'Join us at Sofitel Saigon Plaza for Set 2 of the local swing social — Minh is DJ-ing with a super chill vibe leaning faster for Balboa plus some Slow Bal, and plenty of time to hang out before and after.',
+              links: [
+                { icon: '🎵', label: 'Listen to Minh’s DJ Playlist on Spotify', url: 'https://open.spotify.com/playlist/2J2XsYlZ2C0UxQaozM67O8' }
+              ]
             }
           ]
         },
@@ -1919,10 +1929,17 @@ window.WEDDING_DATA = {
         wednesday: {
           eyebrow: 'Trước Đám Cưới · Thứ Tư, 23 tháng 12, 2026',
           title: 'Đêm Khiêu Vũ Swing',
-          note: 'Bạn đã có mặt tại Sài Gòn (hoặc đáp chuyến bay vào thứ Tư)? Đến tụ họp cùng tụi mình nhé! Có một buổi social dance swing địa phương vào tối thứ Tư tại một khách sạn cách GEM Center khoảng 5 phút. Tụi mình dự định ăn tối trước, ghé nhảy Set 2 và trò chuyện cùng mọi người trước và sau buổi nhảy.',
+          note: 'Bạn đã có mặt tại Sài Gòn (hoặc đáp chuyến bay vào thứ Tư)? Đến tụ họp cùng tụi mình nhé! Có một buổi social dance swing địa phương vào tối thứ Tư tại Sofitel Saigon Plaza, cách GEM Center khoảng 5 phút. Tụi mình dự định ăn tối trước, ghé nhảy Set 2 và trò chuyện cùng mọi người trước và sau buổi nhảy.',
           expandLabel: 'Mở rộng',
           collapseLabel: 'Thu gọn',
-          tentative: 'Địa điểm ăn tối và thông tin chi tiết khách sạn sẽ được chia sẻ trong nhóm chat — nhắn tụi mình nếu bạn tham gia nhé!',
+          tentative: 'Địa điểm ăn tối sẽ được chia sẻ trong nhóm chat — nhắn tụi mình nếu bạn tham gia nhé!',
+          stay: {
+            label: 'Địa Điểm',
+            name: 'Sofitel Saigon Plaza',
+            address: '17 Lê Duẩn, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh (cách GEM Center khoảng 5 phút)',
+            mapsUrl: 'https://maps.app.goo.gl/Ei8TmgLXUveMbF6w8',
+            mapBtn: 'Mở trên Google Maps'
+          },
           items: [
             {
               time: 'Buổi tối',
@@ -1932,7 +1949,10 @@ window.WEDDING_DATA = {
             {
               time: '21:30 – 23:00',
               title: 'Swing Social Dance Địa Phương — Set 2',
-              desc: 'Gặp nhau tại khách sạn cách GEM Center khoảng 5 phút cho Set 2 của buổi swing social địa phương. Không khí rất thoải mái, nhạc thiên về tiết tấu nhanh cho Balboa xen lẫn Slow Bal — và thật nhiều thời gian trò chuyện trước và sau buổi nhảy. Nếu bạn muốn góp sức làm DJ cùng tụi mình thì nhắn nhé!'
+              desc: 'Gặp nhau tại Sofitel Saigon Plaza cho Set 2 của buổi swing social địa phương — Minh sẽ làm DJ với không khí thật thoải mái, nhạc thiên về tiết tấu nhanh cho Balboa xen lẫn Slow Bal, cùng thật nhiều thời gian trò chuyện trước và sau buổi nhảy.',
+              links: [
+                { icon: '🎵', label: 'Nghe Playlist DJ của Minh trên Spotify', url: 'https://open.spotify.com/playlist/2J2XsYlZ2C0UxQaozM67O8' }
+              ]
             }
           ]
         },
