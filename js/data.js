@@ -1630,11 +1630,17 @@ window.WEDDING_DATA = {
           note: 'A relaxed post-wedding trip for friends and family joining us after Saigon. Many of us are flying together on VJ630 (Dec 26, 4:30 PM – 5:50 PM), with two 16-seater vans arranged for airport pickup from Đà Nẵng (DAD) to the resort.',
           expandLabel: 'Expand',
           collapseLabel: 'Collapse',
-          tentative: 'Complimentary breakfast is included daily (6:30 – 9:30 AM at An Bistro). Dinners on Dec 27 & 28 are on your own — exact times may shift slightly!',
+          tentative: 'Exact times are flexible — dinners on Dec 27 & 28 are on your own!',
           stay: {
             label: 'Where We’re Staying',
             name: 'Hoi An Memories Resort & Spa',
             address: 'Cồn Hến (turn left at 200 Nguyễn Tri Phương), Cẩm Nam, Hội An, Vietnam',
+            details: [
+              'Check-in: Sat, Dec 26 · 2:00 PM (3 nights)',
+              'Check-out: Tue, Dec 29 · 12:00 PM',
+              'Daily Breakfast: 6:30 – 9:30 AM at An Bistro (included)',
+              'Resort Contact: +84 988 732 112 · Front Office WhatsApp: +84 935 309 345'
+            ],
             mapsUrl: 'https://maps.google.com/?q=Hoi+An+Memories+Resort+%26+Spa,+200+Nguyen+Tri+Phuong,+Cam+Nam,+Hoi+An',
             mapBtn: 'Open in Google Maps'
           },
@@ -1642,24 +1648,60 @@ window.WEDDING_DATA = {
             {
               date: 'Sat · Dec 26',
               title: 'Travel to Hội An, Airport Pickup & Resort Dinner',
-              desc: 'Minh, Thy, and a big group (14+ guests so far!) fly Saigon → Đà Nẵng on VJ630 (4:30 PM – 5:50 PM). Two 16-seater vans will meet us at Đà Nẵng Airport (DAD) upon landing to bring everyone straight to the resort, followed by a resort-prepared group dinner party and fun group activities at M&T’s villa. Let us know if you’re on VJ630 or landing around the same time!'
+              desc: 'Minh, Thy, and a big group (14+ guests so far!) fly Saigon → Đà Nẵng on VJ630 (4:30 – 5:50 PM). Two 16-seater vans will meet us at Đà Nẵng Airport (DAD) upon landing to bring everyone straight to the resort for check-in, followed by our hosted Resort Dinner Party (~6:30 – 8:30 PM) and a Villa Gathering with fun group activities at M&T’s Villa (~8:30 – 11:30 PM). Let us know if you’re on VJ630 or landing around the same time!'
             },
             {
               date: 'Sun · Dec 27',
-              title: 'Hội An & Villa Swing Social Dance',
-              desc: 'Explore Hội An at your own pace and enjoy dinner on your own, then join us at the resort around 9:00 PM for a swing social dance at M&T’s villa.'
+              title: 'Explore Hội An & Villa Swing Social Dance',
+              desc: 'Complimentary breakfast at An Bistro (6:30 – 9:30 AM), then explore Hội An at your own pace (Old Town, cafés, tailors) with lunch and dinner on your own. Freshen up and join us around 9:00 PM for a Swing Social Dance at M&T’s Villa!'
             },
             {
               date: 'Mon · Dec 28',
-              title: 'Hội An & Exploring Hội An Nightlife',
-              desc: 'Relaxed day in Hội An with dinner on your own, followed by an evening out exploring Hội An’s nightlife together.'
+              title: 'Relaxed Day & Hội An Nightlife',
+              desc: 'Complimentary breakfast at An Bistro (6:30 – 9:30 AM), followed by a relaxed day in Hội An (pool, spa, cafés, Old Town) with lunch and dinner on your own. Around 8:30 PM, we’ll head out together to explore Hội An’s nightlife (Old Town, bars & lanterns).'
             },
             {
               date: 'Tue · Dec 29',
-              title: 'Farewells & Departures',
-              desc: 'Minh & Thy fly Đà Nẵng → Hanoi (VJ524, 3:25 PM – 4:45 PM) to visit Minh’s grandparents and relatives; safe travels to everyone heading onward!'
+              title: 'Breakfast, Check-out & Departures',
+              desc: 'Breakfast & farewells at An Bistro (6:30 – 9:30 AM) and check-out by 12:00 PM. Minh & Thy fly Đà Nẵng → Hanoi (VJ524, 3:25 – 4:45 PM) to visit Minh’s grandparents and relatives; safe travels to everyone heading onward!'
             }
-          ]
+          ],
+          rooming: {
+            label: 'Villa & Room Assignments',
+            summary: '3 River View Villas · 7 Bedrooms · 16 Guests (all grouped together in the resort’s private villa area)',
+            villas: [
+              {
+                tag: 'Villa 1 · Main Villa',
+                name: 'M&T’s Villa',
+                meta: '3BR River View · 7 Guests',
+                rooms: [
+                  { label: 'Bedroom 1', guests: 'Minh & Thy' },
+                  { label: 'Bedroom 2', guests: 'Michael, Natasha & Taiga', extraBed: '+ Extra Bed (Taiga)' },
+                  { label: 'Bedroom 3', guests: 'Rex & Marian' }
+                ],
+                note: 'Hub Villa: Sat Gathering & Sun ~9 PM Social Dance'
+              },
+              {
+                tag: 'Villa 2',
+                name: '2-Bedroom Villa',
+                meta: '2BR River View · 5 Guests',
+                rooms: [
+                  { label: 'Bedroom 1', guests: 'Rosetta, Teddy & Jamie', extraBed: '+ Extra Bed (Jamie)' },
+                  { label: 'Bedroom 2', guests: 'Susan & Wesley' }
+                ]
+              },
+              {
+                tag: 'Villa 3',
+                name: '2-Bedroom Villa',
+                meta: '2BR River View · 4 Guests',
+                rooms: [
+                  { label: 'Bedroom 1', guests: 'Anthony & Nina' },
+                  { label: 'Bedroom 2', guests: 'Benny & Hazel' }
+                ]
+              }
+            ],
+            note: 'Check-in reminder: Please bring a photo ID or passport at check-in (reservation is under Minh Hoang). All 3 villas are confirmed together in the private villa area.'
+          }
         }
       },
       travel: {
@@ -2024,11 +2066,17 @@ window.WEDDING_DATA = {
           note: 'Chuyến du lịch thư giãn sau đám cưới dành cho bạn bè và gia đình đồng hành. Rất nhiều bạn sẽ cùng bay chuyến VJ630 (26/12, 16:30 – 17:50) và tụi mình đã sắp xếp 2 xe 16 chỗ đón đoàn từ sân bay Đà Nẵng (DAD) thẳng về resort.',
           expandLabel: 'Mở rộng',
           collapseLabel: 'Thu gọn',
-          tentative: 'Bữa sáng miễn phí được phục vụ mỗi ngày (6:30 – 9:30 tại nhà hàng An Bistro). Bữa tối ngày 27/12 & 28/12 mọi người tự do ăn uống — khung giờ có thể linh hoạt nhẹ nhé!',
+          tentative: 'Khung giờ có thể linh hoạt nhẹ — bữa tối ngày 27/12 & 28/12 mọi người tự do ăn uống nhé!',
           stay: {
             label: 'Nơi Lưu Trú',
             name: 'Hoi An Memories Resort & Spa',
             address: 'Cồn Hến (rẽ trái tại số 200 Nguyễn Tri Phương), Phường Cẩm Nam, Hội An',
+            details: [
+              'Nhận phòng: T7, 26/12 · 14:00 (3 đêm)',
+              'Trả phòng: T3, 29/12 · 12:00',
+              'Ăn sáng mỗi ngày: 6:30 – 9:30 tại An Bistro (đã bao gồm)',
+              'Liên hệ resort: +84 988 732 112 · WhatsApp Lễ tân: +84 935 309 345'
+            ],
             mapsUrl: 'https://maps.google.com/?q=Hoi+An+Memories+Resort+%26+Spa,+200+Nguyen+Tri+Phuong,+Cam+Nam,+Hoi+An',
             mapBtn: 'Mở trên Google Maps'
           },
@@ -2036,24 +2084,60 @@ window.WEDDING_DATA = {
             {
               date: 'T7 · 26/12',
               title: 'Bay ra Hội An, Xe Đón Sân Bay & Tiệc Tối tại Resort',
-              desc: 'Minh, Thy cùng đông đảo bạn bè (hiện đã có 14+ người!) bay Sài Gòn → Đà Nẵng trên chuyến VJ630 (16:30 – 17:50). Hai xe 16 chỗ sẽ đón cả đoàn ngay khi đáp xuống sân bay Đà Nẵng (DAD) để đưa thẳng về resort, tiếp nối bằng tiệc tối do resort chuẩn bị và các hoạt động nhóm vui vẻ tại villa của Minh & Thy. Nhắn tụi mình nếu bạn đi chuyến VJ630 hoặc đáp cùng khung giờ nhé!'
+              desc: 'Minh, Thy cùng đông đảo bạn bè (hiện đã có 14+ người!) bay Sài Gòn → Đà Nẵng trên chuyến VJ630 (16:30 – 17:50). Hai xe 16 chỗ sẽ đón cả đoàn ngay khi đáp xuống sân bay Đà Nẵng (DAD) để đưa thẳng về resort nhận phòng, tiếp nối bằng tiệc tối chào đón tại resort (~18:30 – 20:30) và tụ họp chơi các hoạt động nhóm tại villa của Minh & Thy (~20:30 – 23:30). Nhắn tụi mình nếu bạn đi chuyến VJ630 hoặc đáp cùng khung giờ nhé!'
             },
             {
               date: 'CN · 27/12',
-              title: 'Hội An & Giao Lưu Swing Social Dance tại Villa',
-              desc: 'Tự do khám phá Hội An ban ngày và ăn tối tự túc; sau bữa tối (khoảng 21:00), cùng giao lưu khiêu vũ swing ngay tại villa của Minh & Thy ở resort.'
+              title: 'Khám Phá Hội An & Swing Social Dance tại Villa',
+              desc: 'Ăn sáng miễn phí tại An Bistro (6:30 – 9:30), sau đó tự do khám phá Hội An theo nhịp riêng (Phố Cổ, quán cà phê, tiệm may) với bữa trưa và tối tự túc. Khoảng 21:00 cùng tụ họp giao lưu khiêu vũ swing tại villa của Minh & Thy nhé!'
             },
             {
               date: 'T2 · 28/12',
-              title: 'Hội An & Khám Phá Hội An Về Đêm',
-              desc: 'Thư giãn dạo phố cổ ban ngày và ăn tối tự túc, sau đó cả nhóm cùng nhau khám phá Hội An về đêm.'
+              title: 'Thư Giãn Ban Ngày & Khám Phá Hội An Về Đêm',
+              desc: 'Ăn sáng miễn phí tại An Bistro (6:30 – 9:30), sau đó thư giãn tự do tại Hội An (hồ bơi, spa, cà phê, Phố Cổ) với bữa trưa và tối tự túc. Khoảng 20:30 cả nhóm cùng dạo chơi khám phá Hội An về đêm (Phố Cổ, quán bar & đèn lồng).'
             },
             {
               date: 'T3 · 29/12',
-              title: 'Chia tay & Khởi hành',
-              desc: 'Minh & Thy bay Đà Nẵng → Hà Nội (VJ524, 15:25 – 16:45) để thăm ông bà và họ hàng; chúc mọi người tiếp tục hành trình thật vui!'
+              title: 'Ăn Sáng, Trả Phòng & Khởi Hành',
+              desc: 'Ăn sáng & chia tay tại An Bistro (6:30 – 9:30) và trả phòng trước 12:00. Minh & Thy bay Đà Nẵng → Hà Nội (VJ524, 15:25 – 16:45) để thăm ông bà và họ hàng; chúc mọi người tiếp tục hành trình thật vui!'
             }
-          ]
+          ],
+          rooming: {
+            label: 'Phân Bổ Villa & Phòng',
+            summary: '3 Villa River View · 7 Phòng ngủ · 16 Khách (cả 3 villa nằm liền kề trong khu villa riêng của resort)',
+            villas: [
+              {
+                tag: 'Villa 1 · Villa Chính',
+                name: 'Villa Minh & Thy',
+                meta: '3 Phòng ngủ River View · 7 Khách',
+                rooms: [
+                  { label: 'Phòng 1', guests: 'Minh & Thy' },
+                  { label: 'Phòng 2', guests: 'Michael, Natasha & Taiga', extraBed: '+ Giường phụ (Taiga)' },
+                  { label: 'Phòng 3', guests: 'Rex & Marian' }
+                ],
+                note: 'Villa trung tâm: Tụ họp tối T7 & Swing Social ~21:00 tối CN'
+              },
+              {
+                tag: 'Villa 2',
+                name: 'Villa 2 Phòng Ngủ',
+                meta: '2 Phòng ngủ River View · 5 Khách',
+                rooms: [
+                  { label: 'Phòng 1', guests: 'Rosetta, Teddy & Jamie', extraBed: '+ Giường phụ (Jamie)' },
+                  { label: 'Phòng 2', guests: 'Susan & Wesley' }
+                ]
+              },
+              {
+                tag: 'Villa 3',
+                name: 'Villa 2 Phòng Ngủ',
+                meta: '2 Phòng ngủ River View · 4 Khách',
+                rooms: [
+                  { label: 'Phòng 1', guests: 'Anthony & Nina' },
+                  { label: 'Phòng 2', guests: 'Benny & Hazel' }
+                ]
+              }
+            ],
+            note: 'Lưu ý nhận phòng: Vui lòng mang theo giấy tờ tùy thân hoặc hộ chiếu khi nhận phòng (đặt phòng dưới tên Minh Hoang). Cả 3 villa đều nằm liền kề trong khu villa riêng của resort.'
+          }
         }
       },
       travel: {
