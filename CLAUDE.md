@@ -160,7 +160,7 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 ## Wedding planner's page (`ngan/`)
 
 - `ngan/index.html` (minhthywedding.com/ngan, noindex, not linked anywhere) + `css/ngan.css` + `js/ngan.js`, for the planner on the night: a link to host.html, the first dance song (`assets/audio/first-dance.mp3`, the owner's own 0.90x trimmed cut of Mill House Stomp, 2:54) and the Spotify dance playlist. Vietnamese first, English next to it. Every link opens a new tab so the song keeps playing.
-- "Other links" at the end of the page (owner, Dec 22: "add a section so we can keep track of other links, like the MC script"): one `<li>` per link in `ngan/index.html`. The page and repo are public, so check a doc's sharing before linking it (never an "anyone can edit" link without the owner's say-so).
+- "Other links" at the end of the page (owner, Dec 22: "add a section so we can keep track of other links, like the MC script"): one `<li>` per link in `ngan/index.html`. The page and repo are public, so check a doc's sharing before linking it (never an "anyone can edit" link without the owner's say-so); the owner okayed the MC script as it is, Dec 22).
 - The owner turned down (Dec 22) extra links to the life story film and the practice room, and song cues by the playlist.
 - host.js saves its last non-TEST room in `localStorage.minhThyLastHostRoom`; for 12 hours the page's game link reopens that room, so closing the tab doesn't lose the scores.
 
