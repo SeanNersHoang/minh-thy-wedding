@@ -1533,7 +1533,7 @@ window.WEDDING_DATA = {
         arrivalNote: 'Christmas night tip: District 1 traffic can be lively on December 25 — we recommend leaving 15–20 minutes early via Grab and heading straight up to Castor Hall on the 5th Floor.',
         wednesday: {
           eyebrow: 'Pre-Wedding · Wednesday, December 23, 2026',
-          title: 'Pre-Wedding Swing Social',
+          title: 'Swing Social Night',
           note: 'Already in Saigon (or landing by Wednesday)? Come hang out with us! There’s a local Wednesday-night swing social at a hotel about 5 minutes from GEM Center. We’re planning to grab dinner first, catch Set 2, and hang out before and after.',
           expandLabel: 'Expand',
           collapseLabel: 'Collapse',
@@ -1918,7 +1918,7 @@ window.WEDDING_DATA = {
         arrivalNote: 'Lưu ý đêm Giáng sinh: Khu vực Quận 1 tối 25/12 khá nhộn nhịp — quý khách nên di chuyển sớm hơn 15–20 phút (ưu tiên đi Grab) và lên thẳng Sảnh Castor ở Lầu 5 nhé!',
         wednesday: {
           eyebrow: 'Trước Đám Cưới · Thứ Tư, 23 tháng 12, 2026',
-          title: 'Đêm Khiêu Vũ Swing Trước Đám Cưới',
+          title: 'Đêm Khiêu Vũ Swing',
           note: 'Bạn đã có mặt tại Sài Gòn (hoặc đáp chuyến bay vào thứ Tư)? Đến tụ họp cùng tụi mình nhé! Có một buổi social dance swing địa phương vào tối thứ Tư tại một khách sạn cách GEM Center khoảng 5 phút. Tụi mình dự định ăn tối trước, ghé nhảy Set 2 và trò chuyện cùng mọi người trước và sau buổi nhảy.',
           expandLabel: 'Mở rộng',
           collapseLabel: 'Thu gọn',
