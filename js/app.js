@@ -238,57 +238,24 @@
         : '';
 
     const stay = section.stay;
-    const stayDetailsHtml =
-      stay && (stay.details || []).length
-        ? `<ul class="trip-stay-meta">${stay.details.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}</ul>`
+    const stayExtraLinksHtml =
+      stay && (stay.extraLinks || []).length
+        ? stay.extraLinks
+            .map(
+              (l) =>
+                `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">${escapeHtml(l.label)}</a>`
+            )
+            .join('')
         : '';
     const stayHtml = stay
       ? `<div class="trip-stay">
           <p class="trip-stay-label">${escapeHtml(stay.label)}</p>
           <p class="trip-stay-name">${escapeHtml(stay.name)}</p>
           <p class="trip-stay-address">${escapeHtml(stay.address)}</p>
-          ${stayDetailsHtml}
           <div class="trip-actions">
             <a href="${escapeHtml(stay.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">${escapeHtml(stay.mapBtn)}</a>
+            ${stayExtraLinksHtml}
           </div>
-        </div>`
-      : '';
-
-    const rooming = section.rooming;
-    const roomingHtml = rooming
-      ? `<div class="rooming-section">
-          <p class="trip-stay-label">${escapeHtml(rooming.label)}</p>
-          ${rooming.summary ? `<p class="rooming-summary">${escapeHtml(rooming.summary)}</p>` : ''}
-          <div class="rooming-grid">
-            ${(rooming.villas || [])
-              .map(
-                (v) => `
-              <div class="villa-card">
-                <div class="villa-header">
-                  <span class="villa-tag">${escapeHtml(v.tag)}</span>
-                  <h4 class="villa-name">${escapeHtml(v.name)}</h4>
-                  <span class="villa-meta">${escapeHtml(v.meta)}</span>
-                </div>
-                <div class="villa-rooms">
-                  ${(v.rooms || [])
-                    .map(
-                      (r) => `
-                    <div class="villa-room">
-                      <span class="villa-room-label">${escapeHtml(r.label)}</span>
-                      <span class="villa-room-guests">${escapeHtml(r.guests)}</span>
-                      ${r.extraBed ? `<span class="villa-extra">${escapeHtml(r.extraBed)}</span>` : ''}
-                    </div>
-                  `
-                    )
-                    .join('')}
-                </div>
-                ${v.note ? `<p class="villa-note">${escapeHtml(v.note)}</p>` : ''}
-              </div>
-            `
-              )
-              .join('')}
-          </div>
-          ${rooming.note ? `<p class="rooming-note">${escapeHtml(rooming.note)}</p>` : ''}
         </div>`
       : '';
 
@@ -314,7 +281,6 @@
           ${stayHtml}
           ${calBtnHtml}
           <div class="program-list">${rowsHtml}</div>
-          ${roomingHtml}
           ${checklistHtml}
           ${footerNoteHtml}
         </div>
