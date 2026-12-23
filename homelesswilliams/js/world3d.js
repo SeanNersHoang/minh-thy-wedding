@@ -281,6 +281,15 @@ export class World3D {
     // white rock + square terracotta stepping paver path, 5 East cedar planters, 2 West raised beds, renovated shed!)
     flat(BACKYARD.concrete.w, BACKYARD.concrete.h, '#D7D5CE', BACKYARD.concrete.x + BACKYARD.concrete.w / 2, BACKYARD.concrete.y + BACKYARD.concrete.h / 2, -0.15);
 
+    // Red-brick border along the North edge of the concrete patio connecting into the semicircular brick apron!
+    const patioBrickEdge = new THREE.Mesh(
+      new THREE.BoxGeometry(24.2, 0.16, 0.72),
+      new THREE.MeshLambertMaterial({ color: '#B45D49' })
+    );
+    patioBrickEdge.position.set(12.1, -0.12, -18.0);
+    patioBrickEdge.receiveShadow = true;
+    this.envGroup.add(patioBrickEdge);
+
     // Semicircular brick-edged concrete apron curving north under the pergola (Photo 1)
     const ap = BACKYARD.brickApron;
     const brickRim = new THREE.Mesh(
@@ -344,18 +353,53 @@ export class World3D {
       }
     }
 
-    // Two dark wood raised garden beds along the West warm-cedar fence (Photo 3!)
-    const darkBedMat = new THREE.MeshLambertMaterial({ color: '#6E472E' });
+    // Two large redwood-stained raised garden beds inside the West white-rock paver path (+ A-frame wood trellis!)
+    // Stored in its own group so it cleanly auto-hides if the user builds a rear addition over that spot.
+    this.existingGardenBedsGroup = new THREE.Group();
+    const redwoodMat = new THREE.MeshLambertMaterial({ color: '#7E442B' });
+    const trellisWoodMat = new THREE.MeshLambertMaterial({ color: '#B28455' });
+    const sproutMat = new THREE.MeshLambertMaterial({ color: '#4E8240' });
+    const wireMat = new THREE.LineBasicMaterial({ color: '#D6D3CB' });
     for (const wb of BACKYARD.westBeds) {
-      const bed = new THREE.Mesh(new THREE.BoxGeometry(wb.w, 1.8, wb.h), darkBedMat);
-      bed.position.set(wb.x + wb.w / 2, 0.72, wb.y + wb.h / 2);
+      const cx = wb.x + wb.w / 2;
+      const cz = wb.y + wb.h / 2;
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(wb.w, 2.0, wb.h), redwoodMat);
+      bed.position.set(cx, 0.85, cz);
       bed.castShadow = true;
       bed.receiveShadow = true;
-      this.envGroup.add(bed);
-      const soil = new THREE.Mesh(new THREE.BoxGeometry(wb.w - 0.35, 0.12, wb.h - 0.35), soilMat);
-      soil.position.set(wb.x + wb.w / 2, 1.62, wb.y + wb.h / 2);
-      this.envGroup.add(soil);
+      this.existingGardenBedsGroup.add(bed);
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(wb.w - 0.4, 0.14, wb.h - 0.4), soilMat);
+      soil.position.set(cx, 1.82, cz);
+      this.existingGardenBedsGroup.add(soil);
+      // Small leafy vegetable sprouts inside the beds
+      for (let gx = wb.x + 1.1; gx <= wb.x + wb.w - 1.1; gx += 1.5) {
+        const sp = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), sproutMat);
+        sp.position.set(gx, 2.15, cz + ((Math.round(gx) % 2 === 0) ? 0.4 : -0.4));
+        this.existingGardenBedsGroup.add(sp);
+      }
+      if (wb.trellis) {
+        // Tall wooden garden trellis frame + twine lines rising over the rear garden bed!
+        const tH = 5.4;
+        for (const tx of [wb.x + 0.5, wb.x + wb.w - 0.5]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, tH, 0.18), trellisWoodMat);
+          post.position.set(tx, 1.85 + tH / 2, wb.y + wb.h - 0.45);
+          post.castShadow = true;
+          this.existingGardenBedsGroup.add(post);
+        }
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(wb.w - 0.7, 0.2, 0.2), trellisWoodMat);
+        topBar.position.set(cx, 1.85 + tH, wb.y + wb.h - 0.45);
+        topBar.castShadow = true;
+        this.existingGardenBedsGroup.add(topBar);
+        for (let ty = 3.0; ty <= 6.2; ty += 1.05) {
+          const lineGeo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(wb.x + 0.5, ty, wb.y + wb.h - 0.45),
+            new THREE.Vector3(wb.x + wb.w - 0.5, ty, wb.y + wb.h - 0.45),
+          ]);
+          this.existingGardenBedsGroup.add(new THREE.Line(lineGeo, wireMat));
+        }
+      }
     }
+    this.envGroup.add(this.existingGardenBedsGroup);
 
     // Small decorative mulch shrubs (purple barberry + hydrangea from Photos 4 & 5)
     for (const [sx, sz, col] of [[-1.6, -37.5, '#7E2E3B'], [2.0, -47.8, '#9A88C4'], [13.0, -48.0, '#4E7D43']]) {
@@ -1283,13 +1327,19 @@ export class World3D {
       this.houseGroup.add(porchG);
     }
 
-    // Auto-hide existing cedar pergola if the user builds a room/deck directly over its footprint!
+    // Auto-hide existing cedar pergola & redwood garden beds if the user builds a room/deck directly over them!
     if (this.existingPergolaGroup) {
       const pg = BACKYARD.pergola;
       const blocked = this.plan.rooms.some(
         (r) => (r.floorLevel || 1) === 1 && r.x < pg.x + pg.w - 0.5 && r.x + r.w > pg.x + 0.5 && r.z < pg.y + pg.h - 0.5 && r.z + r.h > pg.y + 0.5
       );
       this.existingPergolaGroup.visible = !blocked;
+    }
+    if (this.existingGardenBedsGroup) {
+      const blocked = this.plan.rooms.some(
+        (r) => (r.floorLevel || 1) === 1 && r.x < 10.6 && r.x + r.w > 3.8 && r.z < -19.8 && r.z + r.h > -29.8
+      );
+      this.existingGardenBedsGroup.visible = !blocked;
     }
 
     if (recenter) {
