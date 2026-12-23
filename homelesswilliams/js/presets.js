@@ -141,7 +141,7 @@ export function createOriginalHouse() {
     { id: 'r_hall1', name: 'Hallway', type: 'hallway', x: 10.5, z: 8.5, w: 4.5, h: 8.5, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: false },
     { id: 'r_hall2', name: 'Gallery', type: 'hallway', x: 15.0, z: 8.5, w: 6.5, h: 4.0, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: false },
     { id: 'r_dining', name: 'Dining Area', type: 'dining', x: 21.5, z: 2.5, w: 8.5, h: 10.0, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: false },
-    { id: 'r_kitchen', name: 'Kitchen', type: 'kitchen', x: 30.0, z: 0.0, w: 10.0, h: 12.5, floor: 'tile_stone', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
+    { id: 'r_kitchen', name: 'Kitchen', type: 'kitchen', x: 30.0, z: 0.0, w: 10.0, h: 12.5, floor: 'tile_slate', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
     { id: 'r_living', name: 'Living Room', type: 'living', x: 15.0, z: 12.5, w: 15.0, h: 14.0, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: false },
     { id: 'r_garage', name: 'Garage', type: 'garage', x: 30.0, z: 12.5, w: 12.5, h: 21.5, floor: 'concrete', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
   ];
@@ -198,8 +198,7 @@ export function createOriginalHouse() {
     { id: 'win_bed2_w', wallId: 'w_west', offset: 20.5, width: 3.8, type: 'standard', isNew: false },
     { id: 'win_bed2_s', wallId: 'w_bed2_south', offset: 7.5, width: 4.5, type: 'standard', isNew: false },
     { id: 'win_liv_s', wallId: 'w_liv_south', offset: 10.2, width: 6.0, type: 'wide', isNew: false },
-    { id: 'win_kit_n', wallId: 'w_kit_north', offset: 5.0, width: 4.0, type: 'small', isNew: false },
-    { id: 'win_kit_e', wallId: 'w_kit_east', offset: 6.0, width: 3.6, type: 'small', isNew: false },
+    { id: 'win_kit_n', wallId: 'w_kit_north', offset: 5.0, width: 4.5, type: 'standard', isNew: false },
   ];
 
   const furniture = [
@@ -214,12 +213,17 @@ export function createOriginalHouse() {
     { id: 'f_ba_toi', catalogId: 'toilet', x: 20.3, z: 3.9, rot: 0, floorLevel: 1, isNew: false },
     { id: 'f_ba_van', catalogId: 'vanity_single', x: 15.6, z: 7.4, rot: 180, floorLevel: 1, isNew: false },
     { id: 'f_din_tbl', catalogId: 'dining_6', x: 25.5, z: 8.2, rot: 90, floorLevel: 1, isNew: false },
-    { id: 'f_kit_sink', catalogId: 'kitchen_sink', x: 35.0, z: 1.2, rot: 0, floorLevel: 1, isNew: false },
-    { id: 'f_kit_c1', catalogId: 'counter_short', x: 31.6, z: 1.2, rot: 0, floorLevel: 1, isNew: false },
-    { id: 'f_kit_c2', catalogId: 'counter_short', x: 38.4, z: 1.2, rot: 0, floorLevel: 1, isNew: false },
-    { id: 'f_kit_st', catalogId: 'stove', x: 38.8, z: 5.0, rot: 90, floorLevel: 1, isNew: false },
-    { id: 'f_kit_c3', catalogId: 'counter_short', x: 38.8, z: 7.8, rot: 90, floorLevel: 1, isNew: false },
-    { id: 'f_kit_fr', catalogId: 'fridge', x: 38.5, z: 10.6, rot: 90, floorLevel: 1, isNew: false },
+    // Real U-shape 3726 Martin Dr kitchen (sink under north window, peninsula jutting toward dining,
+    // stainless gas range + French-door fridge + tall slim pantry along east wall!)
+    { id: 'f_kit_sink', catalogId: 'kitchen_sink', x: 34.8, z: 1.2, rot: 0, floorLevel: 1, isNew: false },
+    { id: 'f_kit_c1', catalogId: 'counter_short', x: 31.5, z: 1.2, rot: 0, floorLevel: 1, isNew: false },
+    { id: 'f_kit_c2', catalogId: 'counter_short', x: 38.2, z: 1.2, rot: 0, floorLevel: 1, isNew: false },
+    { id: 'f_kit_pen_w', catalogId: 'counter_short', x: 31.1, z: 3.8, rot: 270, floorLevel: 1, isNew: false },
+    { id: 'f_kit_pen', catalogId: 'counter', x: 32.8, z: 6.2, rot: 180, floorLevel: 1, isNew: false },
+    { id: 'f_kit_st', catalogId: 'stove', x: 38.8, z: 4.5, rot: 90, floorLevel: 1, isNew: false },
+    { id: 'f_kit_c3', catalogId: 'counter_short', x: 38.8, z: 6.7, rot: 90, floorLevel: 1, isNew: false },
+    { id: 'f_kit_fr', catalogId: 'fridge', x: 38.5, z: 8.8, rot: 90, floorLevel: 1, isNew: false },
+    { id: 'f_kit_pan', catalogId: 'pantry', x: 38.8, z: 11.2, rot: 90, floorLevel: 1, isNew: false },
     { id: 'f_liv_rug', catalogId: 'rug_living', x: 22.5, z: 19.5, rot: 0, floorLevel: 1, isNew: false },
     { id: 'f_liv_sofa', catalogId: 'sofa_3', x: 22.5, z: 15.4, rot: 0, floorLevel: 1, isNew: false },
     { id: 'f_liv_ct', catalogId: 'coffee_table', x: 22.5, z: 19.0, rot: 0, floorLevel: 1, isNew: false },

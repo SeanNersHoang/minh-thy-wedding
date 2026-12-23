@@ -197,6 +197,7 @@ export const FLOOR_MATERIALS = {
   hardwood_light: { id: 'hardwood_light', label: 'Scandi Birch', base: '#DEC8A6', accent: '#C8B08C', pattern: 'plank' },
   hardwood_walnut: { id: 'hardwood_walnut', label: 'Rich Walnut', base: '#8A6443', accent: '#714E32', pattern: 'plank' },
   tile_stone: { id: 'tile_stone', label: 'Warm Stone', base: '#E6DDD0', accent: '#CEC1AE', pattern: 'tile' },
+  tile_slate: { id: 'tile_slate', label: 'Dark Granite Tile', base: '#485056', accent: '#626B72', pattern: 'tile' },
   tile_bath: { id: 'tile_bath', label: 'Spa Ceramic', base: '#DCE6E9', accent: '#C1D1D6', pattern: 'tile' },
   carpet_warm: { id: 'carpet_warm', label: 'Plush Carpet', base: '#DCD6CD', accent: '#CEC6BB', pattern: 'carpet' },
   deck_cedar: { id: 'deck_cedar', label: 'Cedar Deck', base: '#B98759', accent: '#996C42', pattern: 'deck' },
@@ -249,14 +250,14 @@ export const FURNITURE_CATALOG = [
   { id: 'bathtub', name: 'Soaking Tub', category: 'bathroom', w: 5.0, d: 2.6, h: 2.0, color: '#F5F8FA', accent: '#B8D4E0', shape: 'bathtub', cost: 2200 },
   { id: 'shower', name: 'Glass Shower', category: 'bathroom', w: 3.6, d: 3.6, h: 6.8, color: '#E2EFF4', accent: '#9FC5D4', shape: 'shower', cost: 3800 },
 
-  // Kitchen
-  { id: 'counter', name: 'Counter Run', category: 'kitchen', w: 4.0, d: 2.1, h: 3.0, color: '#F2EFE9', accent: '#4C6459', shape: 'counter', cost: 2400 },
-  { id: 'counter_short', name: 'Short Counter', category: 'kitchen', w: 2.5, d: 2.1, h: 3.0, color: '#F2EFE9', accent: '#4C6459', shape: 'counter', cost: 1600 },
-  { id: 'kitchen_sink', name: 'Farmhouse Sink', category: 'kitchen', w: 3.5, d: 2.1, h: 3.0, color: '#F2EFE9', accent: '#4C6459', shape: 'kitchen_sink', cost: 2900 },
-  { id: 'stove', name: 'Pro Range', category: 'kitchen', w: 2.8, d: 2.2, h: 3.1, color: '#454C52', accent: '#23282C', shape: 'stove', cost: 3400 },
-  { id: 'fridge', name: 'French Fridge', category: 'kitchen', w: 3.0, d: 2.6, h: 5.9, color: '#D3D9DE', accent: '#9BA5AD', shape: 'fridge', cost: 3100 },
+  // Kitchen (blue-gray cabinetry + dark granite counters matching 3726 Martin Dr!)
+  { id: 'counter', name: 'Counter Run', category: 'kitchen', w: 4.0, d: 2.1, h: 3.0, color: '#262E30', accent: '#78868D', shape: 'counter', cost: 2400 },
+  { id: 'counter_short', name: 'Short Counter', category: 'kitchen', w: 2.5, d: 2.1, h: 3.0, color: '#262E30', accent: '#78868D', shape: 'counter', cost: 1600 },
+  { id: 'kitchen_sink', name: 'Farmhouse Sink', category: 'kitchen', w: 3.5, d: 2.1, h: 3.0, color: '#262E30', accent: '#78868D', shape: 'kitchen_sink', cost: 2900 },
+  { id: 'stove', name: 'Pro Range', category: 'kitchen', w: 2.8, d: 2.2, h: 3.1, color: '#C2C8CC', accent: '#23282C', shape: 'stove', cost: 3400 },
+  { id: 'fridge', name: 'French Fridge', category: 'kitchen', w: 3.0, d: 2.6, h: 5.9, color: '#BCC3C8', accent: '#838C94', shape: 'fridge', cost: 3100 },
   { id: 'island', name: 'Kitchen Island', category: 'kitchen', w: 6.4, d: 3.2, h: 3.0, color: '#F5F3EE', accent: '#3F5D52', shape: 'island', cost: 4800 },
-  { id: 'pantry', name: 'Tall Pantry', category: 'kitchen', w: 3.0, d: 2.0, h: 6.6, color: '#5A7367', accent: '#E8E3D9', shape: 'wardrobe', cost: 2200 },
+  { id: 'pantry', name: 'Tall Pantry', category: 'kitchen', w: 2.4, d: 2.0, h: 6.6, color: '#78868D', accent: '#C8B07A', shape: 'wardrobe', cost: 2200 },
 
   // Living
   { id: 'sofa_3', name: '3-Seat Sofa', category: 'living', w: 7.2, d: 3.2, h: 2.8, color: '#5E7C73', accent: '#83A097', shape: 'sofa', cost: 2400 },
