@@ -690,17 +690,68 @@ export class World3D {
       roof.castShadow = true;
       g.add(roof);
       if (st.renovated) {
-        // Renovated light-gray shed: crisp white-trimmed window + matte-black barn sconce (Photos 2 & 3!)
-        const trimM = new THREE.MeshLambertMaterial({ color: '#FFFFFF' });
+        // Renovated dove-gray shed with crisp white corner trim, double navy doors on West face,
+        // and gable-end window + attic vent + black barn sconce on South face!
+        const trimM = new THREE.MeshLambertMaterial({ color: '#F7F8F9' });
+        const navyM = new THREE.MeshLambertMaterial({ color: '#24374C' });
         const glassM = new THREE.MeshLambertMaterial({ color: '#6E8EA3' });
-        const wFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.0, 0.22), trimM);
-        wFrame.position.set(cx + 1.5, 4.1, st.y + st.h + 0.08);
+        const hingeM = new THREE.MeshLambertMaterial({ color: '#AEB6BE' });
+
+        // White vertical corner trim boards on all 4 corners
+        for (const [tx, tz] of [
+          [st.x + 0.15, st.y + 0.15],
+          [st.x + st.w - 0.15, st.y + 0.15],
+          [st.x + 0.15, st.y + st.h - 0.15],
+          [st.x + st.w - 0.15, st.y + st.h - 0.15],
+        ]) {
+          const ct = new THREE.Mesh(new THREE.BoxGeometry(0.42, H + 0.1, 0.42), trimM);
+          ct.position.set(tx, H / 2, tz);
+          g.add(ct);
+        }
+
+        // White fascia eaves along West & East roof edges
+        for (const ex of [st.x - 0.45, st.x + st.w + 0.45]) {
+          const eave = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, st.h + 1.0), trimM);
+          eave.position.set(ex, H - 0.05, cz);
+          g.add(eave);
+        }
+
+        // West face (facing yard): Double navy doors framed in crisp white + silver hinges + left window!
+        const wx = st.x - 0.06;
+        const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 6.1, 5.4), trimM);
+        doorFrame.position.set(wx, 3.15, cz + 1.2);
+        g.add(doorFrame);
+        for (const dz of [-1.2, 1.2]) {
+          const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.22, 5.3, 2.05), navyM);
+          leaf.position.set(wx - 0.02, 3.15, cz + 1.2 + dz);
+          g.add(leaf);
+          for (const hy of [1.2, 3.15, 5.1]) {
+            const hinge = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.55), hingeM);
+            hinge.position.set(wx - 0.04, hy, cz + 1.2 + (dz < 0 ? -2.2 : 2.2));
+            g.add(hinge);
+          }
+        }
+        // Window to the left of the double doors (North end of West wall)
+        const wwFrame = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.8, 2.6), trimM);
+        wwFrame.position.set(wx, 4.3, st.y + 1.8);
+        g.add(wwFrame);
+        const wwGlass = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 2.0), glassM);
+        wwGlass.position.set(wx - 0.02, 4.3, st.y + 1.8);
+        g.add(wwGlass);
+
+        // South gable end (facing pergola/house): white-trimmed window, upper gable vent & matte-black barn sconce
+        const sz = st.y + st.h + 0.08;
+        const wFrame = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.1, 0.2), trimM);
+        wFrame.position.set(cx + 0.8, 4.1, sz);
         g.add(wFrame);
-        const wGlass = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 0.28), glassM);
-        wGlass.position.set(cx + 1.5, 4.1, st.y + st.h + 0.1);
+        const wGlass = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.5, 0.26), glassM);
+        wGlass.position.set(cx + 0.8, 4.1, sz + 0.02);
         g.add(wGlass);
+        const vent = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 0.16), hingeM);
+        vent.position.set(cx, H + 0.95, sz);
+        g.add(vent);
         const sconce = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.45, 8), new THREE.MeshLambertMaterial({ color: '#1F2429' }));
-        sconce.position.set(cx - 1.8, 5.4, st.y + st.h + 0.35);
+        sconce.position.set(cx - 2.4, 5.4, sz + 0.28);
         g.add(sconce);
       } else {
         const door = new THREE.Mesh(new THREE.BoxGeometry(4.0, 6.0, 0.2), new THREE.MeshLambertMaterial({ color: '#6E6A62' }));
@@ -932,7 +983,7 @@ export class World3D {
   }
 
   _getExteriorTexture(swatchId) {
-    const spec = EXTERIOR_SWATCH_BY_ID[swatchId] || EXTERIOR_SWATCH_BY_ID.terracotta_orig;
+    const spec = EXTERIOR_SWATCH_BY_ID[swatchId] || EXTERIOR_SWATCH_BY_ID.dove_gray_orig;
     return this._getTexture(`ext_${spec.id}`, (ctx, w, h) => {
       ctx.fillStyle = spec.base;
       ctx.fillRect(0, 0, w, h);
@@ -1133,8 +1184,8 @@ export class World3D {
 
     if (!this.plan) return;
 
-    const extTexBase = this._getExteriorTexture(this.plan.style?.exterior || 'terracotta_orig');
-    const trimColor = (EXTERIOR_SWATCH_BY_ID[this.plan.style?.exterior] || EXTERIOR_SWATCH_BY_ID.terracotta_orig).trim;
+    const extTexBase = this._getExteriorTexture(this.plan.style?.exterior || 'dove_gray_orig');
+    const trimColor = (EXTERIOR_SWATCH_BY_ID[this.plan.style?.exterior] || EXTERIOR_SWATCH_BY_ID.dove_gray_orig).trim;
 
     // 1. Rooms (Floors)
     for (const r of this.plan.rooms) {
@@ -1186,6 +1237,51 @@ export class World3D {
 
     // 5. Auto-Roof (shown cleanly in Walls Up mode when Roof toggle is on!)
     this._buildAutoRoof(trimColor);
+
+    // Real front entry porch details (black gooseneck barn sconce with glowing bulb, coir doormat & cedar shoe cabinet!)
+    // Shown whenever the original front entry door on w_liv_south is present.
+    if (this.plan.doors.some((d) => d.id === 'd_entry' && d.wallId === 'w_liv_south')) {
+      const porchG = new THREE.Group();
+      // Coir doormat right in front of the navy front door (x ~ 17.6, z ~ 28.0)
+      const matMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(3.0, 0.08, 2.0),
+        new THREE.MeshLambertMaterial({ color: '#9D754A' })
+      );
+      matMesh.position.set(17.6, 0.02, 27.9);
+      matMesh.receiveShadow = true;
+      porchG.add(matMesh);
+
+      // Warm cedar entryway cabinet between door & living window (x ~ 20.6, z ~ 27.4)
+      const cabFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 2.6, 1.3),
+        new THREE.MeshLambertMaterial({ color: '#AE6335' })
+      );
+      cabFrame.position.set(20.6, 1.3, 27.45);
+      cabFrame.castShadow = true;
+      porchG.add(cabFrame);
+      const cabFront = new THREE.Mesh(
+        new THREE.BoxGeometry(2.15, 2.0, 0.1),
+        new THREE.MeshLambertMaterial({ color: '#D7B78E' })
+      );
+      cabFront.position.set(20.6, 1.35, 28.12);
+      porchG.add(cabFront);
+
+      // Matte-black gooseneck barn sconce + glowing warm bulb beside the front door!
+      const shade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.55, 0.45, 12),
+        new THREE.MeshLambertMaterial({ color: '#1E2328' })
+      );
+      shade.position.set(20.2, 6.9, 27.4);
+      porchG.add(shade);
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 10, 10),
+        new THREE.MeshBasicMaterial({ color: '#FFE48C' })
+      );
+      bulb.position.set(20.2, 6.62, 27.4);
+      porchG.add(bulb);
+
+      this.houseGroup.add(porchG);
+    }
 
     // Auto-hide existing cedar pergola if the user builds a room/deck directly over its footprint!
     if (this.existingPergolaGroup) {
@@ -1389,10 +1485,26 @@ export class World3D {
         leaf.userData = { pickKind: 'door', pickId: d.id };
         this.pickables.push(leaf);
 
-        // Door casing trim
-        const topTrim = new THREE.Mesh(new THREE.BoxGeometry(opW + 0.2, 0.18, thick + 0.12), trimMat);
-        topTrim.position.set(opMid, op.top - 0.04, 0);
+        // Door casing trim (top + crisp side jambs!)
+        const topTrim = new THREE.Mesh(new THREE.BoxGeometry(opW + 0.34, 0.22, thick + 0.14), trimMat);
+        topTrim.position.set(opMid, op.top - 0.02, 0);
         upperGroup.add(topTrim);
+        if (d.type === 'entry') {
+          for (const sx of [op.start - 0.08, op.end + 0.08]) {
+            const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.18, op.top, thick + 0.12), trimMat);
+            jamb.position.set(sx, op.top / 2, 0);
+            upperGroup.add(jamb);
+          }
+          // Warm amber semicircular fanlight glass window on the navy front entry door!
+          const fanlight = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.75, 0.75, 0.2, 16, 1, false, 0, Math.PI),
+            new THREE.MeshBasicMaterial({ color: '#E8A44A' })
+          );
+          fanlight.rotation.z = Math.PI / 2;
+          fanlight.rotation.y = Math.PI / 2;
+          fanlight.position.set(0, op.top * 0.31, 0);
+          leaf.add(fanlight);
+        }
 
         if (isGarage || isSliding || d.type === 'closet') {
           leaf.position.set(opMid, op.top / 2, 0);
@@ -1672,7 +1784,7 @@ export class World3D {
     const roofMat = new THREE.MeshLambertMaterial({ map: roofTex, side: THREE.DoubleSide });
     const trimMat = new THREE.MeshLambertMaterial({ color: trimColor });
     const gableWallMat = new THREE.MeshLambertMaterial({
-      color: (EXTERIOR_SWATCH_BY_ID[this.plan.style?.exterior] || EXTERIOR_SWATCH_BY_ID.terracotta_orig).base,
+      color: (EXTERIOR_SWATCH_BY_ID[this.plan.style?.exterior] || EXTERIOR_SWATCH_BY_ID.dove_gray_orig).base,
     });
     const style = this.plan.style?.roofStyle || 'hip';
     const pitch = Number(this.plan.style?.roofPitch) || 0.30;
