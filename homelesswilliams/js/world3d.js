@@ -1282,47 +1282,117 @@ export class World3D {
     // 5. Auto-Roof (shown cleanly in Walls Up mode when Roof toggle is on!)
     this._buildAutoRoof(trimColor);
 
-    // Real front entry porch details (black gooseneck barn sconce with glowing bulb, coir doormat & cedar shoe cabinet!)
-    // Shown whenever the original front entry door on w_liv_south is present.
+    // Real front entry porch & garage facade details (3726 white porch column, wide concrete porch,
+    // barn sconces flanking garage & door, coir doormat, cedar shoe cabinet & front rose bed!)
     if (this.plan.doors.some((d) => d.id === 'd_entry' && d.wallId === 'w_liv_south')) {
       const porchG = new THREE.Group();
+      const whiteM = new THREE.MeshLambertMaterial({ color: '#F7F8F9' });
+      const blackM = new THREE.MeshLambertMaterial({ color: '#1E2328' });
+      const bulbM = new THREE.MeshBasicMaterial({ color: '#FFE48C' });
+
+      // Wide concrete front porch slab filling the recessed entry pocket (x: 15..30, z: 26.5..34.0)
+      const porchSlab = new THREE.Mesh(
+        new THREE.BoxGeometry(15.0, 0.16, 7.5),
+        new THREE.MeshLambertMaterial({ color: '#D7D5CE' })
+      );
+      porchSlab.position.set(22.5, -0.06, 30.25);
+      porchSlab.receiveShadow = true;
+      porchG.add(porchSlab);
+
+      // Crisp white square porch column with vertical "3726" address numbers!
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.58, FLOOR_H, 0.58), whiteM);
+      col.position.set(15.65, FLOOR_H / 2, 28.6);
+      col.castShadow = true;
+      porchG.add(col);
+      const addrCanvas = document.createElement('canvas');
+      addrCanvas.width = 96;
+      addrCanvas.height = 384;
+      const actx = addrCanvas.getContext('2d');
+      actx.fillStyle = '#F7F8F9';
+      actx.fillRect(0, 0, 96, 384);
+      actx.fillStyle = '#18222B';
+      actx.font = '800 68px Plus Jakarta Sans, sans-serif';
+      actx.textAlign = 'center';
+      actx.textBaseline = 'middle';
+      ['3', '7', '2', '6'].forEach((ch, idx) => actx.fillText(ch, 48, 64 + idx * 82));
+      const addrTex = new THREE.CanvasTexture(addrCanvas);
+      addrTex.colorSpace = THREE.SRGBColorSpace;
+      const addrPlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.56, 2.3),
+        new THREE.MeshBasicMaterial({ map: addrTex })
+      );
+      addrPlate.position.set(15.65, 5.7, 28.91);
+      porchG.add(addrPlate);
+
       // Coir doormat right in front of the navy front door (x ~ 17.6, z ~ 28.0)
       const matMesh = new THREE.Mesh(
         new THREE.BoxGeometry(3.0, 0.08, 2.0),
         new THREE.MeshLambertMaterial({ color: '#9D754A' })
       );
-      matMesh.position.set(17.6, 0.02, 27.9);
+      matMesh.position.set(17.6, 0.04, 27.9);
       matMesh.receiveShadow = true;
       porchG.add(matMesh);
 
-      // Warm cedar entryway cabinet between door & living window (x ~ 20.6, z ~ 27.4)
+      // Warm cedar entryway cabinet between door & living window (x ~ 20.4, z ~ 27.4)
       const cabFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(2.6, 2.6, 1.3),
+        new THREE.BoxGeometry(2.5, 2.5, 1.25),
         new THREE.MeshLambertMaterial({ color: '#AE6335' })
       );
-      cabFrame.position.set(20.6, 1.3, 27.45);
+      cabFrame.position.set(20.4, 1.25, 27.45);
       cabFrame.castShadow = true;
       porchG.add(cabFrame);
       const cabFront = new THREE.Mesh(
-        new THREE.BoxGeometry(2.15, 2.0, 0.1),
+        new THREE.BoxGeometry(2.05, 1.9, 0.1),
         new THREE.MeshLambertMaterial({ color: '#D7B78E' })
       );
-      cabFront.position.set(20.6, 1.35, 28.12);
+      cabFront.position.set(20.4, 1.3, 28.1);
       porchG.add(cabFront);
 
-      // Matte-black gooseneck barn sconce + glowing warm bulb beside the front door!
-      const shade = new THREE.Mesh(
-        new THREE.ConeGeometry(0.55, 0.45, 12),
-        new THREE.MeshLambertMaterial({ color: '#1E2328' })
+      // Helper for matte-black gooseneck barn sconces (1 by front door + 2 flanking garage!)
+      const addBarnSconce = (sx, sy, sz) => {
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.42, 12), blackM);
+        shade.position.set(sx, sy, sz);
+        porchG.add(shade);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), bulbM);
+        bulb.position.set(sx, sy - 0.25, sz);
+        porchG.add(bulb);
+      };
+      addBarnSconce(20.1, 6.85, 27.35);
+
+      if (this.plan.doors.some((d) => d.id === 'd_gar_main' && d.wallId === 'w_gar_south')) {
+        addBarnSconce(30.9, 6.85, 34.75);
+        addBarnSconce(41.6, 6.85, 34.75);
+      }
+
+      // Front yard rose tree mulch bed with terracotta brick border (x: 22.5..29.0, z: 34.5..38.5)
+      const roseMulch = new THREE.Mesh(
+        new THREE.BoxGeometry(6.2, 0.14, 3.8),
+        new THREE.MeshLambertMaterial({ color: '#5A3424' })
       );
-      shade.position.set(20.2, 6.9, 27.4);
-      porchG.add(shade);
-      const bulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 10, 10),
-        new THREE.MeshBasicMaterial({ color: '#FFE48C' })
-      );
-      bulb.position.set(20.2, 6.62, 27.4);
-      porchG.add(bulb);
+      roseMulch.position.set(25.6, -0.09, 36.4);
+      roseMulch.receiveShadow = true;
+      porchG.add(roseMulch);
+      const brickM = new THREE.MeshLambertMaterial({ color: '#B45D49' });
+      const bN = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.28, 0.35), brickM);
+      bN.position.set(25.6, -0.02, 34.5);
+      porchG.add(bN);
+      const bW = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.28, 4.0), brickM);
+      bW.position.set(22.4, -0.02, 36.4);
+      porchG.add(bW);
+      // Blooming rose tree (stem + leafy crown + pink & orange rose blooms!)
+      const rStem = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 2.8, 6), new THREE.MeshLambertMaterial({ color: '#6E5039' }));
+      rStem.position.set(25.5, 1.4, 36.2);
+      porchG.add(rStem);
+      const rCrown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1, 1), new THREE.MeshLambertMaterial({ color: '#4F7D3E' }));
+      rCrown.position.set(25.5, 3.0, 36.2);
+      rCrown.scale.set(1.25, 0.65, 1.1);
+      rCrown.castShadow = true;
+      porchG.add(rCrown);
+      for (const [rx, ry, rz, col] of [[24.8, 3.25, 36.7, '#F08CA4'], [26.2, 3.3, 36.6, '#F27D35'], [25.5, 3.4, 35.8, '#F6A4B8']]) {
+        const bl = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshLambertMaterial({ color: col }));
+        bl.position.set(rx, ry, rz);
+        porchG.add(bl);
+      }
 
       this.houseGroup.add(porchG);
     }
@@ -1559,6 +1629,21 @@ export class World3D {
         if (isGarage || isSliding || d.type === 'closet') {
           leaf.position.set(opMid, op.top / 2, 0);
           upperGroup.add(leaf);
+          if (isGarage) {
+            // Iconic twin dark arched top windows + horizontal panel grooves on the white garage door!
+            const winM = new THREE.MeshLambertMaterial({ color: '#273038' });
+            const lineM = new THREE.MeshLambertMaterial({ color: '#D7D5CE' });
+            for (const wx of [-opW * 0.22, opW * 0.22]) {
+              const gWin = new THREE.Mesh(new THREE.BoxGeometry(opW * 0.34, 0.95, 0.2), winM);
+              gWin.position.set(wx, op.top * 0.34, 0);
+              leaf.add(gWin);
+            }
+            for (const py of [-op.top * 0.24, 0, op.top * 0.16]) {
+              const groove = new THREE.Mesh(new THREE.BoxGeometry(opW - 0.3, 0.06, 0.19), lineM);
+              groove.position.set(0, py, 0);
+              leaf.add(groove);
+            }
+          }
         } else {
           const hingeRight = d.hinge === 1;
           const swingDir = d.swing >= 0 ? 1 : -1;
