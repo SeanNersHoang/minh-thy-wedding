@@ -86,6 +86,7 @@ export class World3D {
 
     // Interaction state
     this.pointers = new Map();
+    this.keysHeld = new Set();
     this.drag = null;
     this.pinch = null;
     this.hoverGround = null;
@@ -2255,6 +2256,24 @@ export class World3D {
       },
       { passive: false }
     );
+
+    // Sims 4-style smooth keyboard camera movement: WASD / Arrows to pan, Q/E or ,/. to rotate, Shift for boost!
+    const CAM_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', ',', '.', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift']);
+    window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (CAM_KEYS.has(k)) {
+        if (k.startsWith('arrow')) e.preventDefault();
+        this.keysHeld.add(k);
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      this.keysHeld.delete(e.key.toLowerCase());
+    });
+    window.addEventListener('blur', () => {
+      this.keysHeld.clear();
+    });
   }
 
   _onPointerDown(e) {
@@ -2685,14 +2704,59 @@ export class World3D {
     this.camera.lookAt(this.target);
   }
 
+  _updateKeyboardCamera(dt) {
+    if (this.keysHeld.size === 0) return false;
+    const h = this.keysHeld;
+    let moveFwd = 0;
+    let moveRight = 0;
+    let rotDir = 0;
+
+    if (h.has('w') || h.has('arrowup')) moveFwd += 1;
+    if (h.has('s') || h.has('arrowdown')) moveFwd -= 1;
+    if (h.has('d') || h.has('arrowright')) moveRight += 1;
+    if (h.has('a') || h.has('arrowleft')) moveRight -= 1;
+    if (h.has('q') || h.has(',')) rotDir -= 1;
+    if (h.has('e') || h.has('.')) rotDir += 1;
+
+    if (moveFwd === 0 && moveRight === 0 && rotDir === 0) return false;
+
+    const boost = h.has('shift') ? 1.85 : 1.0;
+    if (rotDir !== 0 && this.cameraView !== 'top') {
+      this.theta += rotDir * 1.45 * boost * dt;
+    }
+
+    if (moveFwd !== 0 || moveRight !== 0) {
+      const len = Math.hypot(moveFwd, moveRight) || 1;
+      const nf = moveFwd / len;
+      const nr = moveRight / len;
+      const speed = Math.max(26, this.radius * 0.65) * boost * dt;
+      const rightX = Math.cos(this.theta);
+      const rightZ = -Math.sin(this.theta);
+      const fwdX = -Math.sin(this.theta);
+      const fwdZ = -Math.cos(this.theta);
+
+      this.target.x = Math.max(-90, Math.min(130, this.target.x + (nf * fwdX + nr * rightX) * speed));
+      this.target.z = Math.max(-170, Math.min(95, this.target.z + (nf * fwdZ + nr * rightZ) * speed));
+    }
+
+    this._updateCamera();
+    this._applyWallCutaway();
+    this.needsRender = true;
+    return true;
+  }
+
   _startLoop() {
-    const tick = () => {
+    let lastTime = performance.now();
+    const tick = (now) => {
       requestAnimationFrame(tick);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      this._updateKeyboardCamera(dt);
       if (this.needsRender) {
         this.renderer.render(this.scene, this.camera);
         this.needsRender = false;
       }
     };
-    tick();
+    requestAnimationFrame(tick);
   }
 }
