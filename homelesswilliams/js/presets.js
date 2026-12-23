@@ -134,7 +134,7 @@ export function createOriginalHouse() {
   const rooms = [
     { id: 'r_bed1', name: 'Bedroom 1', type: 'bedroom', x: 0, z: 2.5, w: 10.5, h: 11.5, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: false },
     { id: 'r_clo_ul', name: 'Closet', type: 'closet', x: 10.5, z: 2.5, w: 3.5, h: 6.0, floor: 'carpet_warm', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
-    { id: 'r_bath1', name: 'Bathroom', type: 'bathroom', x: 14.0, z: 2.5, w: 7.5, h: 6.0, floor: 'tile_bath', wallPaint: 'tile_subway', floorLevel: 1, isNew: false },
+    { id: 'r_bath1', name: 'Bathroom', type: 'bathroom', x: 14.0, z: 2.5, w: 7.5, h: 6.0, floor: 'tile_bath', wallPaint: 'sage_soft', floorLevel: 1, isNew: false },
     { id: 'r_clo_ml', name: 'Closet', type: 'closet', x: 0, z: 14.0, w: 5.25, h: 3.0, floor: 'carpet_warm', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
     { id: 'r_clo_mr', name: 'Closet', type: 'closet', x: 5.25, z: 14.0, w: 5.25, h: 3.0, floor: 'carpet_warm', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
     { id: 'r_bed2', name: 'Bedroom 2', type: 'bedroom', x: 0, z: 17.0, w: 15.0, h: 11.5, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: false },
@@ -194,10 +194,10 @@ export function createOriginalHouse() {
   const windows = [
     { id: 'win_bed1_w', wallId: 'w_west', offset: 5.5, width: 3.8, type: 'standard', isNew: false },
     { id: 'win_bed1_n', wallId: 'w_north_main', offset: 5.2, width: 3.6, type: 'standard', isNew: false },
-    { id: 'win_bath_n', wallId: 'w_north_main', offset: 17.8, width: 2.6, type: 'small', isNew: false },
+    { id: 'win_bath_n', wallId: 'w_north_main', offset: 20.1, width: 2.4, type: 'small', isNew: false },
     { id: 'win_bed2_w', wallId: 'w_west', offset: 20.5, width: 3.8, type: 'standard', isNew: false },
     { id: 'win_bed2_s', wallId: 'w_bed2_south', offset: 7.5, width: 4.5, type: 'standard', isNew: false },
-    { id: 'win_liv_s', wallId: 'w_liv_south', offset: 10.2, width: 6.0, type: 'wide', isNew: false },
+    { id: 'win_liv_s', wallId: 'w_liv_south', offset: 10.0, width: 7.8, type: 'tall_triple', isNew: false },
     { id: 'win_kit_n', wallId: 'w_kit_north', offset: 5.0, width: 4.5, type: 'standard', isNew: false },
   ];
 
@@ -209,9 +209,10 @@ export function createOriginalHouse() {
     { id: 'f_b2_ns1', catalogId: 'nightstand', x: 1.0, z: 19.3, rot: 270, floorLevel: 1, isNew: false },
     { id: 'f_b2_ns2', catalogId: 'nightstand', x: 1.0, z: 26.3, rot: 270, floorLevel: 1, isNew: false },
     { id: 'f_b2_dr', catalogId: 'dresser', x: 11.2, z: 27.4, rot: 180, floorLevel: 1, isNew: false },
-    { id: 'f_ba_tub', catalogId: 'bathtub', x: 16.7, z: 3.9, rot: 0, floorLevel: 1, isNew: false },
-    { id: 'f_ba_toi', catalogId: 'toilet', x: 20.3, z: 3.9, rot: 0, floorLevel: 1, isNew: false },
-    { id: 'f_ba_van', catalogId: 'vanity_single', x: 15.6, z: 7.4, rot: 180, floorLevel: 1, isNew: false },
+    // Real remodeled spa bathroom (alcove tub N-S along west wall, floating oak vanity center-north, toilet under east-north window!)
+    { id: 'f_ba_tub', catalogId: 'bathtub', x: 15.4, z: 5.5, rot: 90, floorLevel: 1, isNew: false },
+    { id: 'f_ba_van', catalogId: 'vanity_single', x: 18.0, z: 3.5, rot: 0, floorLevel: 1, isNew: false },
+    { id: 'f_ba_toi', catalogId: 'toilet', x: 20.4, z: 3.8, rot: 0, floorLevel: 1, isNew: false },
     { id: 'f_din_tbl', catalogId: 'dining_6', x: 25.5, z: 8.2, rot: 90, floorLevel: 1, isNew: false },
     // Real U-shape 3726 Martin Dr kitchen (sink under north window, peninsula jutting toward dining,
     // stainless gas range + French-door fridge + tall slim pantry along east wall!)

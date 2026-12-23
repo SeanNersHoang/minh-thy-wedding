@@ -198,7 +198,7 @@ export const FLOOR_MATERIALS = {
   hardwood_walnut: { id: 'hardwood_walnut', label: 'Rich Walnut', base: '#8A6443', accent: '#714E32', pattern: 'plank' },
   tile_stone: { id: 'tile_stone', label: 'Warm Stone', base: '#E6DDD0', accent: '#CEC1AE', pattern: 'tile' },
   tile_slate: { id: 'tile_slate', label: 'Dark Granite Tile', base: '#485056', accent: '#626B72', pattern: 'tile' },
-  tile_bath: { id: 'tile_bath', label: 'Spa Ceramic', base: '#DCE6E9', accent: '#C1D1D6', pattern: 'tile' },
+  tile_bath: { id: 'tile_bath', label: 'Spa Ceramic', base: '#D8D7D2', accent: '#C4C2BC', pattern: 'tile' },
   carpet_warm: { id: 'carpet_warm', label: 'Plush Carpet', base: '#DCD6CD', accent: '#CEC6BB', pattern: 'carpet' },
   deck_cedar: { id: 'deck_cedar', label: 'Cedar Deck', base: '#B98759', accent: '#996C42', pattern: 'deck' },
   concrete: { id: 'concrete', label: 'Concrete Slab', base: '#C4C6C3', accent: '#AEB1AD', pattern: 'concrete' },
@@ -243,9 +243,9 @@ export const FURNITURE_CATALOG = [
   { id: 'wardrobe', name: 'Closet System', category: 'bedroom', w: 3.6, d: 1.6, h: 6.4, color: '#B5946D', accent: '#EFECE6', shape: 'wardrobe', cost: 1400 },
   { id: 'rug_bedroom', name: 'Woven Rug', category: 'bedroom', w: 7.0, d: 5.0, h: 0.06, color: '#D7CBB8', accent: '#B8A890', shape: 'rug', cost: 550 },
 
-  // Bathroom
-  { id: 'vanity_single', name: 'Vanity Sink', category: 'bathroom', w: 3.0, d: 1.8, h: 2.8, color: '#F0EDE7', accent: '#758E8A', shape: 'vanity', cost: 1650 },
-  { id: 'vanity_double', name: 'Double Vanity', category: 'bathroom', w: 5.2, d: 1.8, h: 2.8, color: '#F0EDE7', accent: '#758E8A', shape: 'vanity_double', cost: 3200 },
+  // Bathroom (warm slatted-oak floating vanity + white sink top + matte-black hardware!)
+  { id: 'vanity_single', name: 'Vanity Sink', category: 'bathroom', w: 2.6, d: 1.8, h: 2.8, color: '#F7F8F9', accent: '#BC8F66', shape: 'vanity', cost: 1650 },
+  { id: 'vanity_double', name: 'Double Vanity', category: 'bathroom', w: 5.2, d: 1.8, h: 2.8, color: '#F7F8F9', accent: '#BC8F66', shape: 'vanity_double', cost: 3200 },
   { id: 'toilet', name: 'Toilet', category: 'bathroom', w: 1.6, d: 2.4, h: 2.5, color: '#F7F8F9', accent: '#D8DFE3', shape: 'toilet', cost: 650 },
   { id: 'bathtub', name: 'Soaking Tub', category: 'bathroom', w: 5.0, d: 2.6, h: 2.0, color: '#F5F8FA', accent: '#B8D4E0', shape: 'bathtub', cost: 2200 },
   { id: 'shower', name: 'Glass Shower', category: 'bathroom', w: 3.6, d: 3.6, h: 6.8, color: '#E2EFF4', accent: '#9FC5D4', shape: 'shower', cost: 3800 },
