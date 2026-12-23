@@ -1538,7 +1538,7 @@ window.WEDDING_DATA = {
           expandLabel: 'Expand',
           collapseLabel: 'Collapse',
           stay: {
-            label: 'Location',
+            label: 'Swing Social Location',
             name: 'Sofitel Saigon Plaza',
             address: '17 Lê Duẩn, Bến Nghé, District 1, Ho Chi Minh City (~5 minutes from GEM Center)',
             mapsUrl: 'https://maps.app.goo.gl/Ei8TmgLXUveMbF6w8',
@@ -1546,9 +1546,12 @@ window.WEDDING_DATA = {
           },
           items: [
             {
-              time: 'Evening',
-              title: 'Pre-Social Group Dinner',
-              desc: 'We’re planning to grab dinner nearby beforehand (probably skipping part of Set 1) so we can catch up. Let us know if you’d like to join so we can add you to the dinner chat!'
+              time: '7:30 PM',
+              title: 'Pre-Social Group Dinner — Quán Nem',
+              desc: 'Meet us at Quán Nem Restaurant (15E Nguyễn Thị Minh Khai, District 1) for dinner before heading over to Sofitel Saigon Plaza for Set 2 of the swing social.',
+              links: [
+                { label: 'Quán Nem Restaurant on Google Maps', url: 'https://maps.app.goo.gl/v6NhXKMP6xkjioB3A?g_st=ic' }
+              ]
             },
             {
               time: '9:30 – 11:00 PM',
@@ -1936,7 +1939,7 @@ window.WEDDING_DATA = {
           expandLabel: 'Mở rộng',
           collapseLabel: 'Thu gọn',
           stay: {
-            label: 'Địa Điểm',
+            label: 'Địa Điểm Khiêu Vũ Swing',
             name: 'Sofitel Saigon Plaza',
             address: '17 Lê Duẩn, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh (cách GEM Center khoảng 5 phút)',
             mapsUrl: 'https://maps.app.goo.gl/Ei8TmgLXUveMbF6w8',
@@ -1944,9 +1947,12 @@ window.WEDDING_DATA = {
           },
           items: [
             {
-              time: 'Buổi tối',
-              title: 'Ăn Tối Cùng Nhóm Trước Giờ Nhảy',
-              desc: 'Tụi mình dự định ăn tối gần đó trước khi sang sàn nhảy (có thể bỏ qua một phần Set 1) để có thời gian gặp gỡ mọi người. Nhắn tụi mình nếu bạn muốn đi cùng để vào nhóm chat sắp xếp chỗ nhé!'
+              time: '19:30',
+              title: 'Ăn Tối Cùng Nhóm — Quán Nem',
+              desc: 'Gặp nhau ăn tối tại Quán Nem Restaurant (15E Nguyễn Thị Minh Khai, Quận 1) trước khi sang Sofitel Saigon Plaza nhảy Set 2 của buổi swing social nhé!',
+              links: [
+                { label: 'Quán Nem Restaurant trên Google Maps', url: 'https://maps.app.goo.gl/v6NhXKMP6xkjioB3A?g_st=ic' }
+              ]
             },
             {
               time: '21:30 – 23:00',
