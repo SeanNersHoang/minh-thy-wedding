@@ -22,6 +22,18 @@ import {
   estimateSingleRoomCost,
   formatMoney,
 } from './zoning-costs.js';
+import {
+  NEIGHBORS,
+  BACK_NEIGHBORS,
+  STREET,
+  BACK_STREET,
+  OUR_FRONT,
+  BACKYARD,
+  NEIGHBOR_YARD,
+  SIDE_FENCES,
+  REAR_FENCE,
+  OTHER_FENCES,
+} from './site.js';
 
 const FLOOR_H = 8.6;
 const WALL_CUT_H = 2.2;
@@ -87,9 +99,9 @@ export class World3D {
   _initScene() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#CBE5F6');
-    this.scene.fog = new THREE.Fog('#CBE5F6', 140, 320);
+    this.scene.fog = new THREE.Fog('#CBE5F6', 230, 520);
 
-    this.camera = new THREE.PerspectiveCamera(40, 1, 0.5, 450);
+    this.camera = new THREE.PerspectiveCamera(40, 1, 0.5, 620);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -111,7 +123,7 @@ export class World3D {
     this.sunLight.shadow.mapSize.height = 2048;
     this.sunLight.shadow.camera.near = 15;
     this.sunLight.shadow.camera.far = 260;
-    const sd = 78;
+    const sd = 115;
     this.sunLight.shadow.camera.left = -sd;
     this.sunLight.shadow.camera.right = sd;
     this.sunLight.shadow.camera.top = sd;
@@ -151,159 +163,395 @@ export class World3D {
   }
 
   // ---------------------------------------------------------------------------
-  // Real 3726 Martin Dr, San Mateo Lot + 5 Real Neighboring Houses
+  // Real 3726 Martin Dr, San Mateo Lot, Backyard & 5 Detailed Neighbor Houses
+  // (Traced from the 23 Google Maps Satellite, 3D & Street View reference photos)
   // ---------------------------------------------------------------------------
   _buildSanMateoNeighborhood() {
-    // Broad sunlit ground plane
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(380, 380),
-      new THREE.MeshLambertMaterial({ color: '#99BD72' })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set(21, -0.22, 0);
-    ground.receiveShadow = true;
-    this.envGroup.add(ground);
-
-    // Slightly brighter lush grass on YOUR 50' x 100' parcel
-    const lotLawn = new THREE.Mesh(
-      new THREE.PlaneGeometry(50, 100),
-      new THREE.MeshLambertMaterial({ color: '#A6CB7A' })
-    );
-    lotLawn.rotation.x = -Math.PI / 2;
-    lotLawn.position.set((LOT.minX + LOT.maxX) / 2, -0.18, (LOT.minZ + LOT.maxZ) / 2);
-    lotLawn.receiveShadow = true;
-    this.envGroup.add(lotLawn);
-
-    // Martin Dr Street + Sidewalk + Curb in front (z = 49..82)
-    const sidewalk = new THREE.Mesh(
-      new THREE.BoxGeometry(280, 0.2, 5.0),
-      new THREE.MeshLambertMaterial({ color: '#DDDAD2' })
-    );
-    sidewalk.position.set(21, -0.1, 51.5);
-    sidewalk.receiveShadow = true;
-    this.envGroup.add(sidewalk);
-
-    const road = new THREE.Mesh(
-      new THREE.PlaneGeometry(280, 28),
-      new THREE.MeshLambertMaterial({ color: '#6C737A' })
-    );
-    road.rotation.x = -Math.PI / 2;
-    road.position.set(21, -0.17, 68.0);
-    road.receiveShadow = true;
-    this.envGroup.add(road);
-
-    // Driveway leading to 3726 Martin Dr garage (x: 30..43, z: 34..50)
-    const drive = new THREE.Mesh(
-      new THREE.PlaneGeometry(13.5, 16.5),
-      new THREE.MeshLambertMaterial({ color: '#D2D2CC' })
-    );
-    drive.rotation.x = -Math.PI / 2;
-    drive.position.set(36.5, -0.14, 42.0);
-    drive.receiveShadow = true;
-    this.envGroup.add(drive);
-
-    // Front walkway from sidewalk to entry pocket
-    const walk = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.2, 23.0),
-      new THREE.MeshLambertMaterial({ color: '#DDD9D0' })
-    );
-    walk.rotation.x = -Math.PI / 2;
-    walk.position.set(17.5, -0.14, 38.0);
-    walk.receiveShadow = true;
-    this.envGroup.add(walk);
-
-    // Existing backyard concrete patio pad (subtle warm stone)
-    const backPatio = new THREE.Mesh(
-      new THREE.PlaneGeometry(38, 12),
-      new THREE.MeshLambertMaterial({ color: '#D6CEBE' })
-    );
-    backPatio.rotation.x = -Math.PI / 2;
-    backPatio.position.set(21, -0.15, -5.5);
-    backPatio.receiveShadow = true;
-    this.envGroup.add(backPatio);
-
-    // Cedar wooden privacy fences enclosing Left (3730), Right (3722), and Rear (Casanova Dr)
-    const fenceMat = new THREE.MeshLambertMaterial({ color: '#9A7856' });
-    const addFence = (x1, z1, x2, z2, h = 6.0) => {
-      const len = Math.hypot(x2 - x1, z2 - z1);
-      const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.35), fenceMat);
-      m.position.set((x1 + x2) / 2, h / 2 - 0.15, (z1 + z2) / 2);
-      m.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
-      m.castShadow = true;
+    const flat = (w, d, color, x, z, y = -0.14) => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, d),
+        new THREE.MeshLambertMaterial({ color })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, y, z);
       m.receiveShadow = true;
       this.envGroup.add(m);
+      return m;
     };
-    addFence(LOT.minX, LOT.minZ, LOT.maxX, LOT.minZ, 6.2); // Rear fence
-    addFence(LOT.minX, LOT.minZ, LOT.minX, 31.0, 5.8);    // Left side fence (3730)
-    addFence(LOT.maxX, LOT.minZ, LOT.maxX, 34.0, 5.8);    // Right side fence (3722)
 
-    // Neighbor Houses (faithful silhouettes from your 23 Google Maps photos!)
-    // 1. Left / SE Neighbor: 3730 Martin Dr (tan stucco, charcoal roof, deep rear extension!)
-    this._addNeighborHouse({
-      x: -44, z: -15, w: 36, d: 49, h: 9.2,
-      wallColor: '#DCC49C', roofColor: '#3C4248', stories: 1,
-    });
-    // 2. Right / NW Neighbor: 3722 Martin Dr (cream stucco, charcoal roof, rear wing)
-    this._addNeighborHouse({
-      x: 50.5, z: -10, w: 36, d: 44, h: 9.2,
-      wallColor: '#DCD6CA', roofColor: '#434950', stories: 1,
-    });
-    // 3. Back-Left Neighbor: 3729 Casanova Dr (1-story gray)
-    this._addNeighborHouse({
-      x: -24, z: -96, w: 34, d: 28, h: 9.2,
-      wallColor: '#AEB3B6', roofColor: '#676C70', stories: 1,
-    });
-    // 4. Back-Center Neighbor: 3725 Casanova Dr (2-STORY sage green with brown roof!)
-    this._addNeighborHouse({
-      x: 13, z: -95, w: 28, d: 28, h: 17.5,
-      wallColor: '#7FA37A', roofColor: '#7B5440', stories: 2,
-    });
-    // 5. Back-Right Neighbor: 3721 Casanova Dr (2-STORY warm yellow!)
-    this._addNeighborHouse({
-      x: 45, z: -94, w: 28, d: 26, h: 17.5,
-      wallColor: '#E5CA84', roofColor: '#7D847E', stories: 2,
-    });
+    // Broad sunlit neighborhood lawn plane
+    flat(440, 460, '#99BD72', 20, -40, -0.22);
 
-    // Subtle neighbor yard trees in the background for cozy Sims charm
-    const bgTrees = [
-      [-14, -56, 1.2], [6, -58, 1.0], [49, -54, 1.15],
-      [-48, 12, 1.1], [92, 8, 1.05], [-38, -42, 1.3],
-    ];
-    for (const [tx, tz, sc] of bgTrees) {
-      const t = this._makeStylizedTree(sc, '#5C8D4E');
-      t.position.set(tx, -0.18, tz);
-      this.envGroup.add(t);
+    // Slightly brighter lush grass on YOUR 50' x 100' parcel
+    flat(50, 100, '#A6CB7A', (LOT.minX + LOT.maxX) / 2, (LOT.minZ + LOT.maxZ) / 2, -0.19);
+
+    // Our own concrete driveway & front walkway (exact from photos 02 & 07)
+    flat(OUR_FRONT.driveway.w, OUR_FRONT.driveway.h, '#C8CBC6', OUR_FRONT.driveway.x + OUR_FRONT.driveway.w / 2, OUR_FRONT.driveway.y + OUR_FRONT.driveway.h / 2, -0.14);
+    flat(OUR_FRONT.walkway.w, OUR_FRONT.walkway.h, '#D8D3C8', OUR_FRONT.walkway.x + OUR_FRONT.walkway.w / 2, OUR_FRONT.walkway.y + OUR_FRONT.walkway.h / 2, -0.14);
+
+    // Front public street (Martin Dr): sidewalk, curb, asphalt road, yellow center dashes
+    const roadLen = 280;
+    flat(roadLen, STREET.sidewalkY2 - STREET.sidewalkY1, '#D9D5CC', 20, (STREET.sidewalkY1 + STREET.sidewalkY2) / 2, -0.12);
+    flat(roadLen, STREET.roadY2 - STREET.roadY1, '#5B6168', 20, (STREET.roadY1 + STREET.roadY2) / 2, -0.13);
+    const frontMidZ = (STREET.roadY1 + STREET.roadY2) / 2;
+    for (let x = -100; x < 140; x += 12) flat(6, 0.45, '#F2D46B', x, frontMidZ, -0.11);
+    const curb = new THREE.Mesh(
+      new THREE.BoxGeometry(roadLen, 0.45, 0.5),
+      new THREE.MeshLambertMaterial({ color: '#BDB8AE' })
+    );
+    curb.position.set(20, 0.02, STREET.roadY1);
+    this.envGroup.add(curb);
+    this.envGroup.add(this._flatLabel(STREET.label, 21, frontMidZ, 30, '#FFFFFF'));
+
+    // Side Neighbors (3730 Martin Dr SE & 3722 Martin Dr NW): multi-block hip/gable roofs, porches, windows, driveways & lawns
+    for (const n of NEIGHBORS) {
+      this.envGroup.add(this._makeNeighborHouse(n));
+      if (n.driveway) {
+        flat(n.driveway.w, n.driveway.h, '#C8CBC6', n.driveway.x + n.driveway.w / 2, n.driveway.y + n.driveway.h / 2, -0.14);
+      }
+      if (n.lawn) {
+        flat(n.lawn.w, n.lawn.h, '#93B872', n.lawn.x + n.lawn.w / 2, n.lawn.y + n.lawn.h / 2, -0.15);
+        if (n.lawn.brickEdging) {
+          // 3730's distinctive red brick edging border around front lawn (visible in photos 02 & 17)
+          const bm = new THREE.MeshLambertMaterial({ color: '#A6543D' });
+          const addEdge = (ew, ed, ex, ez) => {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(ew, 0.35, ed), bm);
+            m.position.set(ex, -0.02, ez);
+            this.envGroup.add(m);
+          };
+          addEdge(n.lawn.w, 0.6, n.lawn.x + n.lawn.w / 2, n.lawn.y + 0.3);
+          addEdge(0.6, n.lawn.h, n.lawn.x + 0.3, n.lawn.y + n.lawn.h / 2);
+          addEdge(0.6, n.lawn.h, n.lawn.x + n.lawn.w - 0.3, n.lawn.y + n.lawn.h / 2);
+        }
+      }
+      this.envGroup.add(this._flatLabel(n.label, n.x + n.w / 2, n.y - 3.2, 24, '#6E6254'));
+    }
+
+    // Back Neighbors (3729, 3725, 3721 Casanova Dr) + Casanova Dr street & driveways
+    for (const n of BACK_NEIGHBORS) {
+      this.envGroup.add(this._makeNeighborHouse(n));
+      this.envGroup.add(this._flatLabel(n.label, n.x + n.w / 2, n.y + n.h + 4, 22, '#6E6254'));
+      flat(12, n.y - BACK_STREET.sidewalkY2, '#C8CBC6', n.x + n.w - 8, (n.y + BACK_STREET.sidewalkY2) / 2, -0.14);
+    }
+    flat(roadLen, BACK_STREET.sidewalkY2 - BACK_STREET.sidewalkY1, '#D9D5CC', 20, (BACK_STREET.sidewalkY1 + BACK_STREET.sidewalkY2) / 2, -0.12);
+    flat(roadLen, BACK_STREET.roadY2 - BACK_STREET.roadY1, '#5B6168', 20, (BACK_STREET.roadY1 + BACK_STREET.roadY2) / 2, -0.13);
+    this.envGroup.add(this._flatLabel(BACK_STREET.label, 21, (BACK_STREET.roadY1 + BACK_STREET.roadY2) / 2, 24, '#FFFFFF'));
+
+    // Over-the-fence structures & real trees in neighbors' yards (pergola, greenhouse, shed, purple maple, palm!)
+    for (const st of NEIGHBOR_YARD.structures) this.envGroup.add(this._makeYardStructure(st));
+    for (const t of NEIGHBOR_YARD.trees) this.envGroup.add(this._makeSiteTree(t));
+
+    // Wood privacy fences on our property lines + shared rear fence + neighbors' outer fences
+    const fenceMat = new THREE.MeshLambertMaterial({ color: '#9E7D5B' });
+    const addFence = (len, x, z, alongX, h = 5.8) => {
+      const fence = new THREE.Mesh(
+        new THREE.BoxGeometry(alongX ? len : 0.35, h, alongX ? 0.35 : len),
+        fenceMat
+      );
+      fence.position.set(x, h / 2 - 0.16, z);
+      fence.castShadow = true;
+      fence.receiveShadow = true;
+      this.envGroup.add(fence);
+    };
+    for (const f of SIDE_FENCES) addFence(f.y2 - f.y1, f.x, (f.y1 + f.y2) / 2, false);
+    for (const f of OTHER_FENCES) addFence(f.y2 - f.y1, f.x, (f.y1 + f.y2) / 2, false);
+    addFence(REAR_FENCE.x2 - REAR_FENCE.x1, (REAR_FENCE.x1 + REAR_FENCE.x2) / 2, REAR_FENCE.y, true, 6.2);
+
+    // Our own backyard today (from photos 11 & 12): wide concrete pad, dirt garden, big back shed, 3 real trees, west hedge
+    flat(BACKYARD.concrete.w, BACKYARD.concrete.h, '#D3CEC3', BACKYARD.concrete.x + BACKYARD.concrete.w / 2, BACKYARD.concrete.y + BACKYARD.concrete.h / 2, -0.16);
+    flat(BACKYARD.dirt.w, BACKYARD.dirt.h, '#9C7F5E', BACKYARD.dirt.x + BACKYARD.dirt.w / 2, BACKYARD.dirt.y + BACKYARD.dirt.h / 2, -0.17);
+    this.envGroup.add(this._makeYardStructure({ ...BACKYARD.shed, kind: 'shed' }));
+    this.envGroup.add(this._flatLabel('SHED', BACKYARD.shed.x + BACKYARD.shed.w / 2, BACKYARD.shed.y + BACKYARD.shed.h + 1.6, 6, '#5F513E'));
+    for (const t of BACKYARD.trees) this.envGroup.add(this._makeSiteTree(t));
+
+    // Low green shrub hedge along our West (3730) side fence
+    const h = BACKYARD.hedge;
+    const shrubMat = new THREE.MeshLambertMaterial({ color: '#557F48' });
+    for (let z = h.y + 1.5; z < h.y + h.h; z += 3.0) {
+      const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45, 1), shrubMat);
+      b.position.set(h.x + h.w / 2, 1.05, z);
+      b.scale.y = 0.88;
+      b.castShadow = true;
+      this.envGroup.add(b);
+    }
+
+    // Front-yard & street trees
+    for (const [tx, tz, sc] of [[-16, 46, 0.9], [7, 40.5, 0.72], [66, 46, 0.95]]) {
+      const tree = this._makeStylizedTree(sc, '#588B4B');
+      tree.position.set(tx, -0.18, tz);
+      this.envGroup.add(tree);
     }
   }
 
-  _addNeighborHouse({ x, z, w, d, h, wallColor, roofColor, stories }) {
+  _hipRoofGeometry(x0, z0, x1, z1, h) {
+    const w = x1 - x0;
+    const d = z1 - z0;
+    const v = [];
+    const tri = (a, b, c) => v.push(...a, ...b, ...c);
+    const quad = (a, b, c, e) => { tri(a, b, c); tri(a, c, e); };
+    if (w >= d) {
+      const zc = (z0 + z1) / 2;
+      const r0 = [x0 + d / 2, h, zc];
+      const r1 = [x1 - d / 2, h, zc];
+      quad([x0, 0, z1], [x1, 0, z1], r1, r0);
+      quad([x1, 0, z0], [x0, 0, z0], r0, r1);
+      tri([x0, 0, z0], [x0, 0, z1], r0);
+      tri([x1, 0, z1], [x1, 0, z0], r1);
+    } else {
+      const xc = (x0 + x1) / 2;
+      const r0 = [xc, h, z0 + w / 2];
+      const r1 = [xc, h, z1 - w / 2];
+      quad([x1, 0, z1], [x1, 0, z0], r0, r1);
+      quad([x0, 0, z0], [x0, 0, z1], r1, r0);
+      tri([x0, 0, z1], [x1, 0, z1], r1);
+      tri([x1, 0, z0], [x0, 0, z0], r0);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  _makeNeighborHouse(n) {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshLambertMaterial({ color: wallColor })
-    );
-    body.position.set(x + w / 2, h / 2 - 0.15, z + d / 2);
-    body.castShadow = true;
-    body.receiveShadow = true;
-    g.add(body);
+    const wallMat = new THREE.MeshLambertMaterial({ color: n.wall });
+    const defaultRoofMat = new THREE.MeshLambertMaterial({ color: n.roof, side: THREE.DoubleSide });
+    const trimMat = new THREE.MeshLambertMaterial({ color: n.trim || '#FFFFFF' });
+    const glass = new THREE.MeshLambertMaterial({ color: '#90B4C7' });
+    const H = n.wallH || 9.5;
+    const over = 1.2;
 
-    // Pitched hip roof (4-sided pyramid stretched cleanly)
-    const roofH = stories === 2 ? 6.0 : 5.2;
-    const roof = this._createHipRoofMesh(w + 2.2, d + 2.2, roofH, new THREE.MeshLambertMaterial({ color: roofColor }));
-    roof.position.set(x + w / 2, h - 0.15, z + d / 2);
-    roof.castShadow = true;
-    g.add(roof);
+    for (const b of n.blocks) {
+      const bH = b.wallH || H;
+      const roofMat = b.roofColor
+        ? new THREE.MeshLambertMaterial({ color: b.roofColor, side: THREE.DoubleSide })
+        : defaultRoofMat;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(b.w, bH, b.h), wallMat);
+      body.position.set(b.x + b.w / 2, bH / 2, b.y + b.h / 2);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      g.add(body);
 
-    // Simple subtle windows on side facing your yard so 2-story sightlines are visible!
-    const winMat = new THREE.MeshLambertMaterial({ color: '#6E899E' });
-    if (stories === 2) {
-      for (const ox of [-6, 6]) {
-        const win = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.6, 0.25), winMat);
-        win.position.set(x + w / 2 + ox, h - 4.2, z + d + 0.05);
+      const fascia = new THREE.Mesh(new THREE.BoxGeometry(b.w + over * 2, 0.55, b.h + over * 2), trimMat);
+      fascia.position.set(b.x + b.w / 2, bH - 0.1, b.y + b.h / 2);
+      g.add(fascia);
+
+      let roof;
+      if (b.roof === 'gable') {
+        const shape = new THREE.Shape();
+        shape.moveTo(-b.w / 2 - over, 0);
+        shape.lineTo(b.w / 2 + over, 0);
+        shape.lineTo(0, b.roofH);
+        shape.closePath();
+        roof = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(shape, { depth: b.h + over * 2, bevelEnabled: false }),
+          roofMat
+        );
+        roof.position.set(b.x + b.w / 2, bH + 0.18, b.y - over);
+      } else {
+        roof = new THREE.Mesh(
+          this._hipRoofGeometry(b.x - over, b.y - over, b.x + b.w + over, b.y + b.h + over, b.roofH),
+          roofMat
+        );
+        roof.position.y = bH + 0.18;
+      }
+      roof.castShadow = true;
+      g.add(roof);
+    }
+
+    // Framed windows on street & yard faces (both 1F and 2F for 2-story rear neighbors!)
+    const main = n.blocks[0];
+    const north = n.streetSide === 'north';
+    const front = north ? main : n.blocks.reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a));
+    const streetZ = north ? front.y - 0.12 : front.y + front.h + 0.12;
+    const yardZ = north ? main.y + main.h + 0.12 : main.y - 0.12;
+    const stories = H > 14 ? [5, 13.8] : [5];
+    for (const z of [streetZ, yardZ]) {
+      for (const wy of stories) {
+        for (const wx of n.windows || []) {
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(4.8, 4.0, 0.24), trimMat);
+          frame.position.set(wx, wy, z);
+          g.add(frame);
+          const win = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.4, 0.3), glass);
+          win.position.set(wx, wy, z + (north === (z === streetZ) ? -0.05 : 0.05));
+          g.add(win);
+        }
+      }
+    }
+
+    // Front entry door
+    if (n.door) {
+      const door = new THREE.Mesh(new THREE.BoxGeometry(3.2, 7.0, 0.3), new THREE.MeshLambertMaterial({ color: '#5A4A3C' }));
+      door.position.set(n.door.x, 3.5, streetZ + 0.05);
+      g.add(door);
+    }
+
+    // Elevated rear wood deck (e.g., 3725 Casanova 2-story green house)
+    if (n.deck) {
+      const d = n.deck;
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(d.w, 1.2, d.h), new THREE.MeshLambertMaterial({ color: '#9B7350' }));
+      deck.position.set(d.x + d.w / 2, 0.6, d.y + d.h / 2);
+      deck.castShadow = true;
+      deck.receiveShadow = true;
+      g.add(deck);
+    }
+
+    // Side windows facing our yard on 3730 & 3722
+    if (!north) {
+      const facingX = n.id === 'west' ? n.x + n.w + 0.12 : n.x - 0.12;
+      const sideBlock = n.blocks[0];
+      for (let z = sideBlock.y + 6; z < sideBlock.y + sideBlock.h - 3; z += 10) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.0, 3.6), glass);
+        win.position.set(facingX, 5.2, z);
         g.add(win);
       }
     }
-    this.envGroup.add(g);
+
+    // Front porch / covered stoop with posts
+    if (n.porch) {
+      const p = n.porch;
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.6, p.h), new THREE.MeshLambertMaterial({ color: '#CFC8BC' }));
+      slab.position.set(p.x + p.w / 2, 0.3, p.y + p.h / 2);
+      slab.receiveShadow = true;
+      g.add(slab);
+      for (const px of [p.x + 0.4, p.x + p.w - 0.4]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, H - 0.6, 0.5), trimMat);
+        post.position.set(px, (H - 0.6) / 2 + 0.6, p.y + p.h - 0.4);
+        post.castShadow = true;
+        g.add(post);
+      }
+      const cover = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.8, 0.4, p.h + 0.6), defaultRoofMat);
+      cover.position.set(p.x + p.w / 2, H + 0.1, p.y + p.h / 2);
+      cover.castShadow = true;
+      g.add(cover);
+    }
+
+    g.position.y = -0.18;
+    return g;
+  }
+
+  _makeYardStructure(st) {
+    const g = new THREE.Group();
+    const cx = st.x + st.w / 2;
+    const cz = st.y + st.h / 2;
+    if (st.kind === 'pergola') {
+      const wood = new THREE.MeshLambertMaterial({ color: '#7D5C3E' });
+      for (const [px, pz] of [
+        [st.x + 0.4, st.y + 0.4],
+        [st.x + st.w - 0.4, st.y + 0.4],
+        [st.x + 0.4, st.y + st.h - 0.4],
+        [st.x + st.w - 0.4, st.y + st.h - 0.4],
+      ]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 8.0, 0.5), wood);
+        post.position.set(px, 4.0, pz);
+        post.castShadow = true;
+        g.add(post);
+      }
+      for (let x = st.x; x <= st.x + st.w; x += 1.4) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.45, st.h + 1.0), wood);
+        slat.position.set(x, 8.2, cz);
+        slat.castShadow = true;
+        g.add(slat);
+      }
+    } else if (st.kind === 'greenhouse') {
+      const glassMat = new THREE.MeshLambertMaterial({ color: '#C1E2EA', transparent: true, opacity: 0.72 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(st.w, 6.2, st.h), glassMat);
+      body.position.set(cx, 3.1, cz);
+      g.add(body);
+      const frame = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(st.w, 6.2, st.h)),
+        new THREE.LineBasicMaterial({ color: '#FFFFFF' })
+      );
+      frame.position.set(cx, 3.1, cz);
+      g.add(frame);
+    } else {
+      const H = 7.0;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(st.w, H, st.h), new THREE.MeshLambertMaterial({ color: '#8E8A80' }));
+      body.position.set(cx, H / 2, cz);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      g.add(body);
+      const shape = new THREE.Shape();
+      shape.moveTo(-st.w / 2 - 0.5, 0);
+      shape.lineTo(st.w / 2 + 0.5, 0);
+      shape.lineTo(0, 2.2);
+      shape.closePath();
+      const roof = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(shape, { depth: st.h + 1.0, bevelEnabled: false }),
+        new THREE.MeshLambertMaterial({ color: '#56616B' })
+      );
+      roof.position.set(cx, H, st.y - 0.5);
+      roof.castShadow = true;
+      g.add(roof);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(4.0, 6.0, 0.2), new THREE.MeshLambertMaterial({ color: '#6E6A62' }));
+      door.position.set(cx, 3.0, st.y + st.h + 0.1);
+      g.add(door);
+    }
+    g.position.y = -0.18;
+    return g;
+  }
+
+  _makeSiteTree(t) {
+    const g = new THREE.Group();
+    if (t.kind === 'palm') {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.68, t.h, 7), new THREE.MeshLambertMaterial({ color: '#8C7458' }));
+      trunk.position.y = t.h / 2;
+      trunk.castShadow = true;
+      g.add(trunk);
+      const frondMat = new THREE.MeshLambertMaterial({ color: '#5F8F45', side: THREE.DoubleSide });
+      for (let i = 0; i < 8; i += 1) {
+        const frond = new THREE.Mesh(new THREE.PlaneGeometry(1.4, t.r * 1.65), frondMat);
+        frond.position.set(0, t.h, 0);
+        frond.rotation.order = 'YXZ';
+        frond.rotation.y = (i / 8) * Math.PI * 2;
+        frond.rotation.x = -Math.PI / 2 + 0.55;
+        frond.translateY(t.r * 0.75);
+        frond.castShadow = true;
+        g.add(frond);
+      }
+    } else {
+      const trunkH = t.h * 0.42;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.65, trunkH, 7), new THREE.MeshLambertMaterial({ color: '#6E5240' }));
+      trunk.position.y = trunkH / 2;
+      trunk.castShadow = true;
+      g.add(trunk);
+      const color = t.kind === 'maple' ? '#6E3B4E' : '#58884C';
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(t.r, 1), new THREE.MeshLambertMaterial({ color }));
+      crown.position.y = t.h - t.r * 0.8;
+      crown.scale.y = 0.85;
+      crown.castShadow = true;
+      g.add(crown);
+      const crown2 = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(t.r * 0.7, 1),
+        new THREE.MeshLambertMaterial({ color: t.kind === 'maple' ? '#80485C' : '#6A9B5B' })
+      );
+      crown2.position.set(t.r * 0.45, t.h - t.r * 1.1, t.r * 0.3);
+      crown2.castShadow = true;
+      g.add(crown2);
+    }
+    g.position.set(t.x, -0.18, t.y);
+    return g;
+  }
+
+  _flatLabel(text, x, z, widthFt, color) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = color;
+    ctx.font = '700 48px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 512, 50);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(widthFt, widthFt * (96 / 1024)),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, -0.06, z);
+    return m;
   }
 
   _makeStylizedTree(scale = 1, leafColor = '#558B4B') {
@@ -577,14 +825,14 @@ export class World3D {
     this.lightingMode = mode;
     if (mode === 'golden') {
       this.scene.background = new THREE.Color('#F3CFA8');
-      this.scene.fog = new THREE.Fog('#F3CFA8', 140, 320);
+      this.scene.fog = new THREE.Fog('#F3CFA8', 230, 520);
       this.sunLight.color.set('#FFC98B');
       this.sunLight.intensity = 1.45;
       this.sunLight.position.set(-72, 46, 52);
       this.hemiLight.intensity = 0.72;
     } else {
       this.scene.background = new THREE.Color('#CBE5F6');
-      this.scene.fog = new THREE.Fog('#CBE5F6', 140, 320);
+      this.scene.fog = new THREE.Fog('#CBE5F6', 230, 520);
       this.sunLight.color.set('#FFF5DE');
       this.sunLight.intensity = 1.3;
       this.sunLight.position.set(68, 92, 64);
