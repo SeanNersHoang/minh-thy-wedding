@@ -19,6 +19,13 @@ export const PRESET_LIST = [
     build: createEmptyLot,
   },
   {
+    id: 'modern_rustic_tiny',
+    title: 'Modern Rustic Tiny House',
+    badge: 'Sims Short',
+    desc: '1 Bed Studio · 314 sf · Stepped tan metal gables, rustic cedar accent wall, tall 3-panel glass & cedar deck.',
+    build: createModernRusticTinyHouse,
+  },
+  {
     id: 'max_2000_1story',
     title: 'Max-Out ~2,000 sf Single Story',
     badge: 'No 2F SFDDR',
@@ -116,9 +123,7 @@ export function createEmptyLot() {
     doors: [],
     windows: [],
     furniture: [],
-    exterior: [
-      { id: 'ex_palm_orig', catalogId: 'palm_tree', x: 40.5, z: -12.0, rot: 0, isNew: false },
-    ],
+    exterior: [],
   };
 }
 
@@ -225,12 +230,10 @@ export function createOriginalHouse() {
     { id: 'f_gar_wb', catalogId: 'workbench', x: 37.0, z: 13.8, rot: 0, floorLevel: 1, isNew: false },
   ];
 
-  // Existing real exterior elements seen in your 3726 Martin Dr photos!
+  // Existing real front shrubs (backyard shed, palm, trees & west hedge are permanent site features!)
   const exterior = [
     { id: 'ex_front_shrub1', catalogId: 'shrub_cluster', x: 4.5, z: 31.2, rot: 0, isNew: false },
     { id: 'ex_front_shrub2', catalogId: 'shrub_cluster', x: 10.5, z: 31.2, rot: 180, isNew: false },
-    { id: 'ex_rear_shed', catalogId: 'shed', x: 37.5, z: -26.5, rot: 0, isNew: false },
-    { id: 'ex_palm_orig', catalogId: 'palm_tree', x: 40.5, z: -12.0, rot: 0, isNew: false },
   ];
 
   return {
@@ -432,6 +435,7 @@ export function createMax2000SingleStory() {
   return plan;
 }
 
+
 // -----------------------------------------------------------------------------
 // 4. 2-Story Dream (~2,050 sf Living · Keeps Huge Backyard!)
 // -----------------------------------------------------------------------------
@@ -494,6 +498,7 @@ export function createTwoStoryDream() {
   applyAutoFillToRoom(plan, 'r2_loft', 0, true);
   return plan;
 }
+
 
 // -----------------------------------------------------------------------------
 // 5. Rear Primary Suite + Entry Foyer + Island Kitchen (3 Bed / 2 Bath)
@@ -588,6 +593,7 @@ export function createRearPrimaryFoyer() {
   return plan;
 }
 
+
 // -----------------------------------------------------------------------------
 // 6. Garage Primary Suite + Front Entry Foyer + Open Kitchen (Lowest Cost!)
 // -----------------------------------------------------------------------------
@@ -653,4 +659,93 @@ export function createGarageSuiteBudget() {
   );
 
   return plan;
+}
+
+// -----------------------------------------------------------------------------
+// 7. Modern Rustic Tiny House (YouTube Short 5CuGsmRqr-c Replica!)
+//    Stepped L-shape twin gables, Standing-Seam Tan metal roof, Weathered Gray
+//    siding + Rustic Cedar accent wall, Tall 3-Panel glass, Cedar Deck & Picnic Table.
+// -----------------------------------------------------------------------------
+export function createModernRusticTinyHouse() {
+  const rooms = [
+    { id: 'r_th_main', name: 'Living & Kitchen', type: 'living', x: 12.0, z: -2.0, w: 18.0, h: 12.0, floor: 'hardwood_light', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_th_bed', name: 'Cozy Bedroom', type: 'bedroom', x: 7.0, z: 8.0, w: 11.0, h: 10.0, floor: 'hardwood_light', wallPaint: 'ivory', floorLevel: 1, isNew: true },
+    { id: 'r_th_deck', name: 'Cedar Deck', type: 'patio', x: 18.0, z: 10.0, w: 12.0, h: 8.0, floor: 'deck_cedar', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+  ];
+
+  const walls = [
+    // Main wing perimeter
+    { id: 'w_th_m_n', x1: 12.0, z1: -2.0, x2: 30.0, z2: -2.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_th_m_e', x1: 30.0, z1: -2.0, x2: 30.0, z2: 10.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_th_m_s', x1: 18.0, z1: 10.0, x2: 30.0, z2: 10.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_th_m_w', x1: 12.0, z1: -2.0, x2: 12.0, z2: 8.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    // Stepped front bedroom wing perimeter (Rustic Cedar accent on front facade!)
+    { id: 'w_th_b_n', x1: 7.0, z1: 8.0, x2: 12.0, z2: 8.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_th_b_w', x1: 7.0, z1: 8.0, x2: 7.0, z2: 18.0, kind: 'exterior', floorLevel: 1, isNew: true, extSwatch: 'rustic_cedar' },
+    { id: 'w_th_b_s', x1: 7.0, z1: 18.0, x2: 18.0, z2: 18.0, kind: 'exterior', floorLevel: 1, isNew: true, extSwatch: 'rustic_cedar' },
+    { id: 'w_th_b_e', x1: 18.0, z1: 10.0, x2: 18.0, z2: 18.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    // Interior partition between living studio & bedroom
+    { id: 'w_th_int', x1: 12.0, z1: 8.0, x2: 18.0, z2: 8.0, kind: 'interior', floorLevel: 1, isNew: true },
+  ];
+
+  const doors = [
+    { id: 'd_th_porch', wallId: 'w_th_b_e', offset: 4.0, width: 5.0, type: 'double', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_th_int', wallId: 'w_th_int', offset: 3.0, width: 2.8, type: 'interior', swing: -1, hinge: -1, isNew: true },
+  ];
+
+  const windows = [
+    { id: 'win_th_main_s', wallId: 'w_th_m_s', offset: 6.0, width: 6.0, type: 'tall_triple', isNew: true },
+    { id: 'win_th_bed_s', wallId: 'w_th_b_s', offset: 5.5, width: 6.0, type: 'tall_triple', isNew: true },
+    { id: 'win_th_main_n', wallId: 'w_th_m_n', offset: 9.0, width: 6.0, type: 'wide', isNew: true },
+    { id: 'win_th_main_e', wallId: 'w_th_m_e', offset: 6.0, width: 3.6, type: 'standard', isNew: true },
+  ];
+
+  const furniture = [
+    // Bedroom
+    { id: 'f_th_bed', catalogId: 'bed_queen', x: 11.2, z: 13.0, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'f_th_ns', catalogId: 'nightstand', x: 8.4, z: 9.6, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'f_th_rug1', catalogId: 'rug_bedroom', x: 12.2, z: 13.0, rot: 0, floorLevel: 1, isNew: true },
+    // Open Living + Compact Kitchenette
+    { id: 'f_th_sofa', catalogId: 'sofa_3', x: 23.8, z: 6.2, rot: 180, floorLevel: 1, isNew: true },
+    { id: 'f_th_ct', catalogId: 'coffee_table', x: 23.8, z: 3.0, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'f_th_rug2', catalogId: 'rug_living', x: 23.8, z: 4.5, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'f_th_sink', catalogId: 'kitchen_sink', x: 15.8, z: -0.7, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'f_th_stove', catalogId: 'stove', x: 19.2, z: -0.7, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'f_th_fridge', catalogId: 'fridge', x: 13.6, z: 2.2, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'f_th_din', catalogId: 'dining_round', x: 26.8, z: 1.4, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'f_th_pl', catalogId: 'plant', x: 28.6, z: 8.6, rot: 0, floorLevel: 1, isNew: true },
+  ];
+
+  const exterior = [
+    { id: 'ex_th_picnic', catalogId: 'picnic_table', x: 24.0, z: 14.2, rot: 0, isNew: true },
+    { id: 'ex_th_fern1', catalogId: 'potted_fern', x: 19.5, z: 17.0, rot: 0, isNew: true },
+    { id: 'ex_th_fern2', catalogId: 'potted_fern', x: 28.5, z: 17.0, rot: 0, isNew: true },
+    { id: 'ex_th_shrub1', catalogId: 'shrub_cluster', x: 9.2, z: 19.8, rot: 0, isNew: true },
+    { id: 'ex_th_shrub2', catalogId: 'shrub_cluster', x: 15.8, z: 19.8, rot: 180, isNew: true },
+    { id: 'ex_th_shrub3', catalogId: 'shrub_cluster', x: 5.2, z: 13.5, rot: 90, isNew: true },
+    { id: 'ex_th_planter', catalogId: 'planter_box', x: 31.8, z: 4.0, rot: 90, isNew: true },
+    { id: 'ex_th_fire', catalogId: 'firepit', x: 18.0, z: -12.5, rot: 0, isNew: true },
+  ];
+
+  return {
+    meta: {
+      name: 'Modern Rustic Tiny House',
+      presetId: 'modern_rustic_tiny',
+      mode: 'empty_lot',
+    },
+    style: {
+      exterior: 'weathered_wood',
+      exteriorChanged: true,
+      roofStyle: 'gable',
+      roofMaterial: 'metal_tan',
+      roofPitch: 0.34,
+      roofChanged: true,
+    },
+    rooms,
+    walls,
+    doors,
+    windows,
+    furniture,
+    exterior,
+  };
 }
