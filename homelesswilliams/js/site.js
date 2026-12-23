@@ -126,10 +126,10 @@ export const BACKYARD = {
   paverPathBack: { x: 0.4, y: -45.6, w: 29.2, h: 2.8 },
   // Row of 5 cedar raised planter boxes along the East (3722) lattice fence
   eastPlanters: { x: 43.2, zStart: -14.5, count: 5, boxW: 2.4, boxL: 4.1, gap: 0.25 },
-  // Two dark wood raised beds along the West warm-cedar fence
+  // Two redwood-stained raised garden beds sitting inside the West white-rock paver path (with A-frame trellis!)
   westBeds: [
-    { x: -3.0, y: -25.0, w: 2.8, h: 5.5 },
-    { x: -3.0, y: -32.5, w: 2.8, h: 5.5 },
+    { x: 3.8, y: -23.8, w: 6.8, h: 4.0, trellis: false },
+    { x: 3.8, y: -29.8, w: 6.8, h: 4.0, trellis: true },
   ],
   trees: [
     { x: 43.8, y: -6, r: 3.4, kind: 'palm', h: 23 },
