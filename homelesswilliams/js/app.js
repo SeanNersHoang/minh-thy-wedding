@@ -78,7 +78,7 @@ function normalizePlan(raw) {
 
   const p = clonePlan(raw);
   p.style = {
-    exterior: 'terracotta_orig',
+    exterior: 'dove_gray_orig',
     exteriorChanged: false,
     roofStyle: 'hip',
     roofMaterial: 'shingle_light',
@@ -780,7 +780,7 @@ class HomelessWilliamsGame {
       }
       // Fallback: apply to whole house exterior
       this.plan.style.exterior = subType;
-      this.plan.style.exteriorChanged = subType !== 'terracotta_orig';
+      this.plan.style.exteriorChanged = subType !== 'dove_gray_orig';
       for (const w of this.plan.walls) delete w.extSwatch;
       this._spawnCashPop(EXTERIOR_SWATCH_BY_ID[subType]?.cost || 18500, clientX, clientY, false);
       this._syncAll(false);

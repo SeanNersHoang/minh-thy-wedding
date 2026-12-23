@@ -8,7 +8,7 @@ export const PRESET_LIST = [
     id: 'original',
     title: '3726 Martin Dr (Current)',
     badge: 'Start Here',
-    desc: 'Your exact existing 2 Bed / 1 Bath house (875 sf + 269 sf garage) in Terracotta Red.',
+    desc: 'Your exact existing 2 Bed / 1 Bath house (875 sf + 269 sf garage) in repainted Dove Gray with navy entry.',
     build: createOriginalHouse,
   },
   {
@@ -111,7 +111,7 @@ export function createEmptyLot() {
       mode: 'empty_lot',
     },
     style: {
-      exterior: 'terracotta_orig',
+      exterior: 'dove_gray_orig',
       exteriorChanged: false,
       roofStyle: 'hip',
       roofMaterial: 'shingle_light',
@@ -243,7 +243,7 @@ export function createOriginalHouse() {
       mode: 'remodel',
     },
     style: {
-      exterior: 'terracotta_orig',
+      exterior: 'dove_gray_orig',
       exteriorChanged: false,
       roofStyle: 'hip',
       roofMaterial: 'shingle_light',

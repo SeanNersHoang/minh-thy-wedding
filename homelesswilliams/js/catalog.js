@@ -149,7 +149,8 @@ export const ROOM_TYPES = {
 
 // Exterior Siding & Stucco Swatches (directly paintable on 3D house!)
 export const EXTERIOR_SWATCHES = [
-  { id: 'terracotta_orig', label: '3726 Terracotta', base: '#B84739', accent: '#9A382C', pattern: 'stucco', trim: '#2E6B6B', cost: 0 },
+  { id: 'dove_gray_orig', label: '3726 Dove Gray', base: '#AEB8BF', accent: '#98A3AB', pattern: 'stucco', trim: '#F7F8F9', cost: 0 },
+  { id: 'terracotta_orig', label: 'Classic Terracotta', base: '#B84739', accent: '#9A382C', pattern: 'stucco', trim: '#2E6B6B', cost: 18500 },
   { id: 'modern_white', label: 'Modern White', base: '#F2F0EB', accent: '#E2DFD7', pattern: 'stucco', trim: '#2B3238', cost: 18500 },
   { id: 'rustic_cedar', label: 'Rustic Cedar', base: '#9B7554', accent: '#7D5B3E', pattern: 'clapboard', trim: '#4A3829', cost: 24000 },
   { id: 'weathered_wood', label: 'Weathered Gray', base: '#8B8378', accent: '#716A60', pattern: 'clapboard', trim: '#EFECE6', cost: 24000 },
@@ -205,7 +206,7 @@ export const FLOOR_MATERIALS = {
 // Doors (real Bay Area installed cost)
 export const DOOR_TYPES = {
   interior: { id: 'interior', label: 'Interior Door', width: 2.8, height: 7.0, style: 'swing', color: '#946B43', cost: 1100 },
-  entry: { id: 'entry', label: 'Front Entry', width: 3.2, height: 7.2, style: 'swing', color: '#3E574C', cost: 4200 },
+  entry: { id: 'entry', label: 'Front Entry', width: 3.2, height: 7.2, style: 'swing', color: '#153C56', cost: 4200 },
   double: { id: 'double', label: 'French Doors', width: 5.5, height: 7.2, style: 'double', color: '#705136', cost: 5800 },
   sliding: { id: 'sliding', label: 'Glass Slider', width: 6.5, height: 7.2, style: 'sliding', color: '#3E4952', cost: 7500 },
   closet: { id: 'closet', label: 'Closet Door', width: 3.5, height: 7.0, style: 'bifold', color: '#D4CBBF', cost: 950 },
