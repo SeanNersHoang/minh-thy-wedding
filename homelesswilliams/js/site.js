@@ -107,17 +107,35 @@ export const OUR_FRONT = {
   walkway: { x: 15.4, y: 26.5, w: 4.2, h: 22.5 },
 };
 
-// Real backyard elements at 3726 Martin Dr today (from backyard close-up photos 11 & 12)
+// Real renovated backyard at 3726 Martin Dr (updated from your 5 recent backyard renovation photos!)
 export const BACKYARD = {
-  shed: { x: 30, y: -46, w: 10, h: 10, label: 'SHED' },
-  concrete: { x: 0, y: -20, w: 40, h: 20 },
-  dirt: { x: 1, y: -41, w: 28, h: 21 },
-  trees: [
-    { x: 43.8, y: -6, r: 3.2, kind: 'palm', h: 22 },
-    { x: 6, y: -46.5, r: 3.6, kind: 'tree', h: 12 },
-    { x: 19, y: -49.5, r: 4.4, kind: 'tree', h: 15 },
+  // Renovated light blue-gray board-and-batten shed with white-trimmed window & black barn sconce
+  shed: { x: 30, y: -46, w: 10, h: 10, label: 'SHED', renovated: true },
+  // Clean light concrete patio behind the house + curved brick-edged patio apron under the pergola
+  concrete: { x: 0, y: -18, w: 45.5, h: 18 },
+  brickApron: { cx: 31.0, cz: -17.5, r: 7.4 },
+  // Warm cedar pergola with curved braces, string lights, cedar dining table & bench
+  pergola: { x: 24.5, y: -16.5, w: 13.0, h: 11.5 },
+  // Warm decomposed-granite center yard
+  dgYard: { x: 3.4, y: -42.5, w: 25.6, h: 24.0 },
+  // Dark red-brown mulch planting beds along West (new cedar fence) & Back fence
+  mulchWest: { x: -3.6, y: -49.5, w: 3.8, h: 31.0 },
+  mulchBack: { x: -3.6, y: -50.8, w: 33.4, h: 5.2 },
+  // White marble pebble path with square terracotta stepping pavers along West & Back edges
+  paverPathWest: { x: 0.4, y: -45.2, w: 2.8, h: 26.8 },
+  paverPathBack: { x: 0.4, y: -45.6, w: 29.2, h: 2.8 },
+  // Row of 5 cedar raised planter boxes along the East (3722) lattice fence
+  eastPlanters: { x: 43.2, zStart: -14.5, count: 5, boxW: 2.4, boxL: 4.1, gap: 0.25 },
+  // Two dark wood raised beds along the West warm-cedar fence
+  westBeds: [
+    { x: -3.0, y: -25.0, w: 2.8, h: 5.5 },
+    { x: -3.0, y: -32.5, w: 2.8, h: 5.5 },
   ],
-  hedge: { x: -2.4, y: -44, w: 2.2, h: 22 },
+  trees: [
+    { x: 43.8, y: -6, r: 3.4, kind: 'palm', h: 23 },
+    { x: 6.5, y: -47.2, r: 3.6, kind: 'tree', h: 12.5 },
+    { x: 19.5, y: -49.2, r: 4.2, kind: 'tree', h: 14.5 },
+  ],
 };
 
 // Over-the-fence neighbor yard structures & trees visible from our backyard (photos 11, 12, 15, 17, 20)
