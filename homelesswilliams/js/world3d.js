@@ -242,39 +242,138 @@ export class World3D {
     for (const st of NEIGHBOR_YARD.structures) this.envGroup.add(this._makeYardStructure(st));
     for (const t of NEIGHBOR_YARD.trees) this.envGroup.add(this._makeSiteTree(t));
 
-    // Wood privacy fences on our property lines + shared rear fence + neighbors' outer fences
-    const fenceMat = new THREE.MeshLambertMaterial({ color: '#9E7D5B' });
-    const addFence = (len, x, z, alongX, h = 5.8) => {
+    // Wood privacy fences: new warm cedar on West (3730), weathered dark lattice-top on East (3722) & Rear!
+    const weatheredFenceMat = new THREE.MeshLambertMaterial({ color: '#6E5B4C' });
+    const newCedarFenceMat = new THREE.MeshLambertMaterial({ color: '#C47A42' });
+    const latticeMat = new THREE.MeshLambertMaterial({ color: '#5A4A3E' });
+    const addFence = (len, x, z, alongX, h = 5.8, mat = weatheredFenceMat, withLattice = true) => {
+      const mainH = withLattice ? h - 1.0 : h;
       const fence = new THREE.Mesh(
-        new THREE.BoxGeometry(alongX ? len : 0.35, h, alongX ? 0.35 : len),
-        fenceMat
+        new THREE.BoxGeometry(alongX ? len : 0.35, mainH, alongX ? 0.35 : len),
+        mat
       );
-      fence.position.set(x, h / 2 - 0.16, z);
+      fence.position.set(x, mainH / 2 - 0.16, z);
       fence.castShadow = true;
       fence.receiveShadow = true;
       this.envGroup.add(fence);
+      if (withLattice) {
+        const topRail = new THREE.Mesh(
+          new THREE.BoxGeometry(alongX ? len : 0.38, 0.25, alongX ? 0.38 : len),
+          latticeMat
+        );
+        topRail.position.set(x, h - 0.28, z);
+        this.envGroup.add(topRail);
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(alongX ? len : 0.36, 0.72, alongX ? 0.36 : len),
+          new THREE.MeshLambertMaterial({ color: '#7D6857', transparent: true, opacity: 0.78 })
+        );
+        cap.position.set(x, mainH + 0.36 - 0.16, z);
+        this.envGroup.add(cap);
+      }
     };
-    for (const f of SIDE_FENCES) addFence(f.y2 - f.y1, f.x, (f.y1 + f.y2) / 2, false);
-    for (const f of OTHER_FENCES) addFence(f.y2 - f.y1, f.x, (f.y1 + f.y2) / 2, false);
-    addFence(REAR_FENCE.x2 - REAR_FENCE.x1, (REAR_FENCE.x1 + REAR_FENCE.x2) / 2, REAR_FENCE.y, true, 6.2);
+    // West side fence (brand-new warm cedar!), East side fence (weathered dark lattice-top)
+    addFence(SIDE_FENCES[0].y2 - SIDE_FENCES[0].y1, SIDE_FENCES[0].x, (SIDE_FENCES[0].y1 + SIDE_FENCES[0].y2) / 2, false, 6.2, newCedarFenceMat, false);
+    addFence(SIDE_FENCES[1].y2 - SIDE_FENCES[1].y1, SIDE_FENCES[1].x, (SIDE_FENCES[1].y1 + SIDE_FENCES[1].y2) / 2, false, 6.4, weatheredFenceMat, true);
+    for (const f of OTHER_FENCES) addFence(f.y2 - f.y1, f.x, (f.y1 + f.y2) / 2, false, 5.8, weatheredFenceMat, false);
+    addFence(REAR_FENCE.x2 - REAR_FENCE.x1, (REAR_FENCE.x1 + REAR_FENCE.x2) / 2, REAR_FENCE.y, true, 6.4, weatheredFenceMat, true);
 
-    // Our own backyard today (from photos 11 & 12): wide concrete pad, dirt garden, big back shed, 3 real trees, west hedge
-    flat(BACKYARD.concrete.w, BACKYARD.concrete.h, '#D3CEC3', BACKYARD.concrete.x + BACKYARD.concrete.w / 2, BACKYARD.concrete.y + BACKYARD.concrete.h / 2, -0.16);
-    flat(BACKYARD.dirt.w, BACKYARD.dirt.h, '#9C7F5E', BACKYARD.dirt.x + BACKYARD.dirt.w / 2, BACKYARD.dirt.y + BACKYARD.dirt.h / 2, -0.17);
+    // Our renovated backyard (concrete patio, semicircular brick apron, DG center yard, dark mulch beds,
+    // white rock + square terracotta stepping paver path, 5 East cedar planters, 2 West raised beds, renovated shed!)
+    flat(BACKYARD.concrete.w, BACKYARD.concrete.h, '#D7D5CE', BACKYARD.concrete.x + BACKYARD.concrete.w / 2, BACKYARD.concrete.y + BACKYARD.concrete.h / 2, -0.15);
+
+    // Semicircular brick-edged concrete apron curving north under the pergola (Photo 1)
+    const ap = BACKYARD.brickApron;
+    const brickRim = new THREE.Mesh(
+      new THREE.CylinderGeometry(ap.r + 0.85, ap.r + 0.85, 0.14, 28, 1, false, Math.PI * 0.5, Math.PI),
+      new THREE.MeshLambertMaterial({ color: '#B45D49' })
+    );
+    brickRim.position.set(ap.cx, -0.14, ap.cz);
+    brickRim.receiveShadow = true;
+    this.envGroup.add(brickRim);
+    const apronFill = new THREE.Mesh(
+      new THREE.CylinderGeometry(ap.r, ap.r, 0.16, 28, 1, false, Math.PI * 0.5, Math.PI),
+      new THREE.MeshLambertMaterial({ color: '#D7D5CE' })
+    );
+    apronFill.position.set(ap.cx, -0.135, ap.cz);
+    apronFill.receiveShadow = true;
+    this.envGroup.add(apronFill);
+
+    // Warm decomposed-granite center yard (Photo 5)
+    flat(BACKYARD.dgYard.w, BACKYARD.dgYard.h, '#B29B7E', BACKYARD.dgYard.x + BACKYARD.dgYard.w / 2, BACKYARD.dgYard.y + BACKYARD.dgYard.h / 2, -0.17);
+
+    // Dark red-brown mulch planting beds along West & Back fences (Photos 4 & 5)
+    flat(BACKYARD.mulchWest.w, BACKYARD.mulchWest.h, '#5A3122', BACKYARD.mulchWest.x + BACKYARD.mulchWest.w / 2, BACKYARD.mulchWest.y + BACKYARD.mulchWest.h / 2, -0.16);
+    flat(BACKYARD.mulchBack.w, BACKYARD.mulchBack.h, '#5A3122', BACKYARD.mulchBack.x + BACKYARD.mulchBack.w / 2, BACKYARD.mulchBack.y + BACKYARD.mulchBack.h / 2, -0.16);
+
+    // Crisp white marble-chip gravel path + square terracotta-pink stepping pavers (Photos 4 & 5!)
+    flat(BACKYARD.paverPathWest.w, BACKYARD.paverPathWest.h, '#F1F3F5', BACKYARD.paverPathWest.x + BACKYARD.paverPathWest.w / 2, BACKYARD.paverPathWest.y + BACKYARD.paverPathWest.h / 2, -0.145);
+    flat(BACKYARD.paverPathBack.w, BACKYARD.paverPathBack.h, '#F1F3F5', BACKYARD.paverPathBack.x + BACKYARD.paverPathBack.w / 2, BACKYARD.paverPathBack.y + BACKYARD.paverPathBack.h / 2, -0.145);
+
+    const paverMat = new THREE.MeshLambertMaterial({ color: '#C8897A' });
+    const addPaver = (px, pz) => {
+      const pv = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.14, 1.55), paverMat);
+      pv.position.set(px, -0.11, pz);
+      pv.receiveShadow = true;
+      this.envGroup.add(pv);
+    };
+    for (let pz = -20.5; pz >= -44.0; pz -= 2.75) addPaver(BACKYARD.paverPathWest.x + BACKYARD.paverPathWest.w / 2, pz);
+    for (let px = 4.2; px <= 28.2; px += 2.75) addPaver(px, BACKYARD.paverPathBack.y + BACKYARD.paverPathBack.h / 2);
+
+    // Row of 5 fresh cedar raised planter boxes along the East fence (Photo 2!)
+    const ep = BACKYARD.eastPlanters;
+    const cedarMat = new THREE.MeshLambertMaterial({ color: '#CFA06A' });
+    const soilMat = new THREE.MeshLambertMaterial({ color: '#3F2D21' });
+    const flowerCols = ['#F4F6F0', '#C44D73', '#E88B3A', '#6A9B52', '#D96688'];
+    for (let i = 0; i < ep.count; i += 1) {
+      const bz = ep.zStart - i * (ep.boxL + ep.gap) - ep.boxL / 2;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(ep.boxW, 2.0, ep.boxL), cedarMat);
+      box.position.set(ep.x + ep.boxW / 2, 0.82, bz);
+      box.castShadow = true;
+      box.receiveShadow = true;
+      this.envGroup.add(box);
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(ep.boxW - 0.35, 0.15, ep.boxL - 0.35), soilMat);
+      soil.position.set(ep.x + ep.boxW / 2, 1.8, bz);
+      this.envGroup.add(soil);
+      for (let k = -1; k <= 1; k += 1) {
+        const fl = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.55, 0),
+          new THREE.MeshLambertMaterial({ color: flowerCols[(i + k + 5) % flowerCols.length] })
+        );
+        fl.position.set(ep.x + ep.boxW / 2 + (k === 0 ? 0.2 : -0.2), 2.25, bz + k * 1.15);
+        this.envGroup.add(fl);
+      }
+    }
+
+    // Two dark wood raised garden beds along the West warm-cedar fence (Photo 3!)
+    const darkBedMat = new THREE.MeshLambertMaterial({ color: '#6E472E' });
+    for (const wb of BACKYARD.westBeds) {
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(wb.w, 1.8, wb.h), darkBedMat);
+      bed.position.set(wb.x + wb.w / 2, 0.72, wb.y + wb.h / 2);
+      bed.castShadow = true;
+      bed.receiveShadow = true;
+      this.envGroup.add(bed);
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(wb.w - 0.35, 0.12, wb.h - 0.35), soilMat);
+      soil.position.set(wb.x + wb.w / 2, 1.62, wb.y + wb.h / 2);
+      this.envGroup.add(soil);
+    }
+
+    // Small decorative mulch shrubs (purple barberry + hydrangea from Photos 4 & 5)
+    for (const [sx, sz, col] of [[-1.6, -37.5, '#7E2E3B'], [2.0, -47.8, '#9A88C4'], [13.0, -48.0, '#4E7D43']]) {
+      const sh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 1), new THREE.MeshLambertMaterial({ color: col }));
+      sh.position.set(sx, 0.8, sz);
+      sh.scale.y = 0.75;
+      sh.castShadow = true;
+      this.envGroup.add(sh);
+    }
+
+    // Renovated light blue-gray shed (Photos 2 & 3) + real backyard trees
     this.envGroup.add(this._makeYardStructure({ ...BACKYARD.shed, kind: 'shed' }));
     this.envGroup.add(this._flatLabel('SHED', BACKYARD.shed.x + BACKYARD.shed.w / 2, BACKYARD.shed.y + BACKYARD.shed.h + 1.6, 6, '#5F513E'));
     for (const t of BACKYARD.trees) this.envGroup.add(this._makeSiteTree(t));
 
-    // Low green shrub hedge along our West (3730) side fence
-    const h = BACKYARD.hedge;
-    const shrubMat = new THREE.MeshLambertMaterial({ color: '#557F48' });
-    for (let z = h.y + 1.5; z < h.y + h.h; z += 3.0) {
-      const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45, 1), shrubMat);
-      b.position.set(h.x + h.w / 2, 1.05, z);
-      b.scale.y = 0.88;
-      b.castShadow = true;
-      this.envGroup.add(b);
-    }
+    // Existing renovated cedar pergola + string lights + dining table (auto-hides if user builds a room over it!)
+    this.existingPergolaGroup = this._buildRenovatedPergola(BACKYARD.pergola);
+    this.envGroup.add(this.existingPergolaGroup);
 
     // Front-yard & street trees
     for (const [tx, tz, sc] of [[-16, 46, 0.9], [7, 40.5, 0.72], [66, 46, 0.95]]) {
@@ -282,6 +381,110 @@ export class World3D {
       tree.position.set(tx, -0.18, tz);
       this.envGroup.add(tree);
     }
+  }
+
+  _buildRenovatedPergola(p) {
+    const g = new THREE.Group();
+    const cedar = new THREE.MeshLambertMaterial({ color: '#B8783E' });
+    const darkCedar = new THREE.MeshLambertMaterial({ color: '#8E5A2B' });
+    const baseMat = new THREE.MeshLambertMaterial({ color: '#272B30' });
+    const bulbMat = new THREE.MeshBasicMaterial({ color: '#FFE28A' });
+    const potMat = new THREE.MeshLambertMaterial({ color: '#B55B39' });
+    const plantMat = new THREE.MeshLambertMaterial({ color: '#4B7D3E' });
+
+    const cx = p.x + p.w / 2;
+    const cz = p.y + p.h / 2;
+    const H = 8.4;
+
+    // 4 heavy cedar posts with black steel anchor bases + curved diagonal braces
+    const corners = [
+      [p.x + 0.6, p.y + 0.6],
+      [p.x + p.w - 0.6, p.y + 0.6],
+      [p.x + 0.6, p.y + p.h - 0.6],
+      [p.x + p.w - 0.6, p.y + p.h - 0.6],
+    ];
+    for (const [px, pz] of corners) {
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.45, 0.85), baseMat);
+      base.position.set(px, 0.22, pz);
+      g.add(base);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.62, H, 0.62), cedar);
+      post.position.set(px, H / 2, pz);
+      post.castShadow = true;
+      post.receiveShadow = true;
+      g.add(post);
+    }
+
+    // Perimeter header beams
+    for (const bz of [p.y + 0.6, p.y + p.h - 0.6]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(p.w + 1.4, 0.72, 0.45), cedar);
+      beam.position.set(cx, H - 0.2, bz);
+      beam.castShadow = true;
+      g.add(beam);
+    }
+    for (const bx of [p.x + 0.6, p.x + p.w - 0.6]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.72, p.h + 1.4), cedar);
+      beam.position.set(bx, H + 0.15, cz);
+      beam.castShadow = true;
+      g.add(beam);
+    }
+
+    // Top cedar rafters & shade slats
+    for (let rx = p.x - 0.4; rx <= p.x + p.w + 0.4; rx += 1.45) {
+      const rafter = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.52, p.h + 1.8), darkCedar);
+      rafter.position.set(rx, H + 0.65, cz);
+      rafter.castShadow = true;
+      g.add(rafter);
+    }
+    for (let rz = p.y - 0.2; rz <= p.y + p.h + 0.2; rz += 1.15) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(p.w + 1.6, 0.18, 0.22), cedar);
+      slat.position.set(cx, H + 1.0, rz);
+      g.add(slat);
+    }
+
+    // Glowing warm Edison string light bulbs draped under the beams (Photo 1!)
+    for (let i = 0; i < 6; i += 1) {
+      const t = i / 5;
+      const sag = Math.sin(t * Math.PI) * 0.65;
+      const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), bulbMat);
+      b1.position.set(p.x + 1.2 + t * (p.w - 2.4), H - 0.65 - sag, p.y + 1.2);
+      g.add(b1);
+      const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), bulbMat);
+      b2.position.set(p.x + 1.2 + t * (p.w - 2.4), H - 0.65 - sag, p.y + p.h - 1.2);
+      g.add(b2);
+      const bDiag = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), bulbMat);
+      bDiag.position.set(p.x + 1.2 + t * (p.w - 2.4), H - 0.7 - sag, p.y + 1.2 + t * (p.h - 2.4));
+      g.add(bDiag);
+    }
+
+    // Warm cedar dining table + bench under the pergola (Photos 1 & 3!)
+    const tblTop = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.26, 3.6), cedar);
+    tblTop.position.set(cx, 2.55, cz);
+    tblTop.castShadow = true;
+    g.add(tblTop);
+    for (const [lx, lz] of [[-3.0, -1.4], [3.0, -1.4], [-3.0, 1.4], [3.0, 1.4]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.5, 0.32), darkCedar);
+      leg.position.set(cx + lx, 1.25, cz + lz);
+      g.add(leg);
+    }
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.22, 1.3), cedar);
+    bench.position.set(cx, 1.5, cz - 2.45);
+    bench.castShadow = true;
+    g.add(bench);
+
+    // Terracotta potted plants by the pergola posts (Photos 1 & 3!)
+    for (const [tx, tz] of [[p.x - 0.8, p.y + 0.2], [p.x + p.w + 0.6, p.y + 0.2], [p.x + 1.5, p.y - 1.2]]) {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.45, 1.15, 10), potMat);
+      pot.position.set(tx, 0.58, tz);
+      pot.castShadow = true;
+      g.add(pot);
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85, 1), plantMat);
+      bush.position.set(tx, 1.65, tz);
+      bush.castShadow = true;
+      g.add(bush);
+    }
+
+    g.position.y = -0.15;
+    return g;
   }
 
   _hipRoofGeometry(x0, z0, x1, z1, h) {
@@ -466,8 +669,10 @@ export class World3D {
       frame.position.set(cx, 3.1, cz);
       g.add(frame);
     } else {
-      const H = 7.0;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(st.w, H, st.h), new THREE.MeshLambertMaterial({ color: '#8E8A80' }));
+      const H = 7.4;
+      const wallCol = st.renovated ? '#C6CED5' : '#8E8A80';
+      const roofCol = st.renovated ? '#4D565F' : '#56616B';
+      const body = new THREE.Mesh(new THREE.BoxGeometry(st.w, H, st.h), new THREE.MeshLambertMaterial({ color: wallCol }));
       body.position.set(cx, H / 2, cz);
       body.castShadow = true;
       body.receiveShadow = true;
@@ -475,18 +680,33 @@ export class World3D {
       const shape = new THREE.Shape();
       shape.moveTo(-st.w / 2 - 0.5, 0);
       shape.lineTo(st.w / 2 + 0.5, 0);
-      shape.lineTo(0, 2.2);
+      shape.lineTo(0, 2.4);
       shape.closePath();
       const roof = new THREE.Mesh(
         new THREE.ExtrudeGeometry(shape, { depth: st.h + 1.0, bevelEnabled: false }),
-        new THREE.MeshLambertMaterial({ color: '#56616B' })
+        new THREE.MeshLambertMaterial({ color: roofCol })
       );
       roof.position.set(cx, H, st.y - 0.5);
       roof.castShadow = true;
       g.add(roof);
-      const door = new THREE.Mesh(new THREE.BoxGeometry(4.0, 6.0, 0.2), new THREE.MeshLambertMaterial({ color: '#6E6A62' }));
-      door.position.set(cx, 3.0, st.y + st.h + 0.1);
-      g.add(door);
+      if (st.renovated) {
+        // Renovated light-gray shed: crisp white-trimmed window + matte-black barn sconce (Photos 2 & 3!)
+        const trimM = new THREE.MeshLambertMaterial({ color: '#FFFFFF' });
+        const glassM = new THREE.MeshLambertMaterial({ color: '#6E8EA3' });
+        const wFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.0, 0.22), trimM);
+        wFrame.position.set(cx + 1.5, 4.1, st.y + st.h + 0.08);
+        g.add(wFrame);
+        const wGlass = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 0.28), glassM);
+        wGlass.position.set(cx + 1.5, 4.1, st.y + st.h + 0.1);
+        g.add(wGlass);
+        const sconce = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.45, 8), new THREE.MeshLambertMaterial({ color: '#1F2429' }));
+        sconce.position.set(cx - 1.8, 5.4, st.y + st.h + 0.35);
+        g.add(sconce);
+      } else {
+        const door = new THREE.Mesh(new THREE.BoxGeometry(4.0, 6.0, 0.2), new THREE.MeshLambertMaterial({ color: '#6E6A62' }));
+        door.position.set(cx, 3.0, st.y + st.h + 0.1);
+        g.add(door);
+      }
     }
     g.position.y = -0.18;
     return g;
@@ -966,6 +1186,15 @@ export class World3D {
 
     // 5. Auto-Roof (shown cleanly in Walls Up mode when Roof toggle is on!)
     this._buildAutoRoof(trimColor);
+
+    // Auto-hide existing cedar pergola if the user builds a room/deck directly over its footprint!
+    if (this.existingPergolaGroup) {
+      const pg = BACKYARD.pergola;
+      const blocked = this.plan.rooms.some(
+        (r) => (r.floorLevel || 1) === 1 && r.x < pg.x + pg.w - 0.5 && r.x + r.w > pg.x + 0.5 && r.z < pg.y + pg.h - 0.5 && r.z + r.h > pg.y + 0.5
+      );
+      this.existingPergolaGroup.visible = !blocked;
+    }
 
     if (recenter) {
       this._recenterCamera();
