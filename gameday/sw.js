@@ -1,14 +1,14 @@
-const CACHE_NAME = 'minh-thy-gameday-v10';
+const CACHE_NAME = 'minh-thy-gameday-v12';
 const ASSETS = [
   './',
   './index.html',
-  './logo.svg?v=10',
-  './apple-touch-icon.png?v=10',
-  './favicon-32.png?v=10',
-  './manifest.webmanifest?v=10',
-  './styles.css?v=10',
-  './data.js?v=10',
-  './app.js?v=10'
+  './logo.svg?v=12',
+  './apple-touch-icon.png?v=12',
+  './favicon-32.png?v=12',
+  './manifest.webmanifest?v=12',
+  './styles.css?v=12',
+  './data.js?v=12',
+  './app.js?v=12'
 ];
 
 self.addEventListener('install', (event) => {

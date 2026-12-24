@@ -12,10 +12,14 @@
     tab: 'timeline',
     phase: 'all',
     teaHouse: 'all',
+    tributeSize: 'md',
     search: '',
     selectedTable: 'D4',
+    floorView: 'map',
     floorFilter: 'all',
+    friendsFilter: 'all',
     doneTimeline: {},
+    expandedDone: {},
     doneActions: {},
     incCounts: {},
     authLoading: false,
@@ -300,8 +304,6 @@
 
   function renderClockAndBars() {
     const parts = getSaigonParts();
-    const clockEl = document.getElementById('gd-clock-time');
-    if (clockEl) clockEl.textContent = parts.clockText;
 
     // NOW / UP NEXT Box
     const nowBox = document.getElementById('gd-now-box');
@@ -456,6 +458,11 @@
       return;
     }
 
+    if (state.phase === 'tribute') {
+      root.replaceChildren(pills, renderTributeView());
+      return;
+    }
+
     const list = el('div', { className: 'gd-timeline-list' });
     const filtered = state.phase === 'all'
       ? DATA.timeline
@@ -475,19 +482,68 @@
         list.appendChild(el('div', { className: 'gd-phase-banner', text: loc(phaseTitles[item.phase]) }));
       }
       const isDone = Boolean(state.doneTimeline[item.id]);
+      const isCollapsed = isDone && !state.expandedDone[item.id];
       const isNow = item.id === liveId;
       let cls = 'gd-tl-card';
       if (isDone) cls += ' is-done';
-      if (isNow) cls += ' is-now';
-      else if (item.critical) cls += ' is-critical';
+      if (isCollapsed) cls += ' is-collapsed';
+      if (isNow && !isDone) cls += ' is-now';
+      else if (item.critical && !isDone) cls += ' is-critical';
+
+      if (isCollapsed) {
+        const collapsedCard = el('article', { id: item.id, className: cls }, [
+          el('button', {
+            type: 'button',
+            className: 'gd-tl-collapsed-toggle',
+            'aria-expanded': 'false',
+            onclick: () => {
+              state.expandedDone[item.id] = true;
+              renderActiveTab();
+            }
+          }, [
+            el('span', { className: 'gd-tl-chevron', 'aria-hidden': 'true', text: '▸' }),
+            el('span', { className: 'gd-tl-time', text: item.time }),
+            el('span', { className: 'gd-tl-collapsed-title', text: loc(item.title) })
+          ]),
+          el('button', {
+            type: 'button',
+            className: 'gd-check-btn',
+            text: '✓ ' + ui.doneLabel,
+            onclick: () => {
+              state.doneTimeline[item.id] = false;
+              delete state.expandedDone[item.id];
+              persist();
+              renderActiveTab();
+            }
+          })
+        ]);
+        list.appendChild(collapsedCard);
+        return;
+      }
 
       const itemBullets = [...(item.bullets[state.lang] || item.bullets.en)];
       if (item.id === 'tl-open-dance' && privateCosts && privateCosts.overtimeSummary) {
         itemBullets[itemBullets.length - 1] = loc(privateCosts.overtimeSummary);
       }
 
+      const titleRow = isDone
+        ? el('div', { className: 'gd-tl-title-row' }, [
+            el('h3', { className: 'gd-tl-title', text: loc(item.title) }),
+            el('button', {
+              type: 'button',
+              className: 'gd-collapse-btn',
+              'aria-expanded': 'true',
+              text: state.lang === 'vi' ? 'Thu gọn ▴' : 'Collapse ▴',
+              onclick: () => {
+                delete state.expandedDone[item.id];
+                renderActiveTab();
+              }
+            })
+          ])
+        : el('h3', { className: 'gd-tl-title', text: loc(item.title) });
+
       const bodyChildren = [
-        el('h3', { className: 'gd-tl-title', text: loc(item.title) }),
+        titleRow,
         el('ul', { className: 'gd-bullets' }, itemBullets.map((b) => el('li', { text: b })))
       ];
 
@@ -527,6 +583,23 @@
         );
       }
 
+      if (item.tributeJump) {
+        bodyChildren.push(
+          el('div', { className: 'gd-btn-row' }, [
+            el('button', {
+              type: 'button',
+              className: 'gd-btn gd-btn--primary gd-btn--sm',
+              text: state.lang === 'vi' ? '💌 Mở Bài Phát Biểu Tri Ân Bố Mẹ →' : '💌 Open Parents Tribute Speech →',
+              onclick: () => {
+                state.phase = 'tribute';
+                renderActiveTab();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            })
+          ])
+        );
+      }
+
       if (item.owners && item.owners.length) {
         bodyChildren.push(
           el('div', { className: 'gd-owners' }, item.owners.map((o) => el('span', { className: 'gd-badge gd-badge--sage', text: o })))
@@ -541,7 +614,9 @@
             className: 'gd-check-btn',
             text: isDone ? '✓ ' + ui.doneLabel : '○ ' + ui.markDoneLabel,
             onclick: () => {
-              state.doneTimeline[item.id] = !state.doneTimeline[item.id];
+              const nextDone = !state.doneTimeline[item.id];
+              state.doneTimeline[item.id] = nextDone;
+              delete state.expandedDone[item.id];
               persist();
               renderActiveTab();
             }
@@ -670,6 +745,94 @@
     return wrap;
   }
 
+  function renderTributeView() {
+    const pt = DATA.parentsTribute;
+    if (!pt) return el('div');
+
+    const wrap = el('div', { className: 'gd-tribute-wrap gd-tribute--' + state.tributeSize });
+
+    const sizeBtns = [
+      { id: 'md', label: 'A' },
+      { id: 'lg', label: 'A+' },
+      { id: 'xl', label: 'A++' }
+    ];
+
+    const headerCard = el('div', { className: 'gd-card gd-tribute-head' }, [
+      el('div', null, [
+        el('span', { className: 'gd-card-kicker', text: pt.time + ' · 🎵 ' + pt.bgMusic }),
+        el('h2', { className: 'gd-section-title', text: state.lang === 'vi' ? 'Bài Phát Biểu Tri Ân Bố Mẹ' : 'Parents Tribute Thank-You Speech' })
+      ]),
+      el('div', { className: 'gd-tribute-tools' }, [
+        el('div', { className: 'gd-size-group', role: 'group', 'aria-label': 'Text size' },
+          sizeBtns.map((s) =>
+            el('button', {
+              type: 'button',
+              className: 'gd-size-btn' + (state.tributeSize === s.id ? ' is-active' : ''),
+              text: s.label,
+              onclick: () => {
+                state.tributeSize = s.id;
+                renderActiveTab();
+              }
+            })
+          )
+        ),
+        pt.docUrl
+          ? el('a', {
+              href: pt.docUrl,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              className: 'gd-btn gd-btn--sm',
+              text: 'Google Doc ↗'
+            })
+          : null
+      ])
+    ]);
+    wrap.appendChild(headerCard);
+
+    pt.turns.forEach((turn) => {
+      const badgeCls = turn.speaker === 'minh'
+        ? 'gd-badge gd-badge--forest'
+        : turn.speaker === 'thy'
+          ? 'gd-badge gd-badge--gold'
+          : 'gd-badge gd-badge--alert';
+      const speakerTag = turn.speaker === 'minh' ? 'MINH' : turn.speaker === 'thy' ? 'THY' : (state.lang === 'vi' ? 'CẢ HAI' : 'BOTH');
+
+      const cardChildren = [
+        el('div', { className: 'gd-tribute-turn-head' }, [
+          el('span', { className: badgeCls, text: speakerTag }),
+          el('span', { className: 'gd-tribute-turn-label', text: loc(turn.label) })
+        ])
+      ];
+
+      if (turn.cue) {
+        cardChildren.push(el('div', { className: 'gd-tribute-cue', text: turn.cue }));
+      }
+
+      if (turn.paragraphs) {
+        turn.paragraphs.forEach((p) => {
+          cardChildren.push(el('p', { className: 'gd-tribute-p', text: p }));
+        });
+      }
+
+      if (turn.lines) {
+        cardChildren.push(
+          el('div', { className: 'gd-tribute-finale' },
+            turn.lines.map((ln) =>
+              el('div', { className: 'gd-tribute-finale-row' }, [
+                el('strong', { text: ln.who + ' ' }),
+                el('span', { text: ln.text })
+              ])
+            )
+          )
+        );
+      }
+
+      wrap.appendChild(el('article', { id: turn.id, className: 'gd-card gd-tribute-card gd-tribute-card--' + turn.speaker }, cardChildren));
+    });
+
+    return wrap;
+  }
+
   // ================= TAB 2: MUSIC & CUES =================
   function renderMusicTab(root) {
     const ui = t();
@@ -719,25 +882,167 @@
     root.replaceChildren(head, grid);
   }
 
-  // ================= TAB 3: INTERACTIVE FLOOR PLAN & SEATING CHART =================
+  // ================= TAB 3: INTERACTIVE FLOOR PLAN & SEATING CHART (3 CLEAN SUB-VIEWS) =================
   function renderFloorTab(root) {
-    const head = el('div', { className: 'gd-section-head' }, [
-      el('div', null, [
-        el('h2', { className: 'gd-section-title', text: state.lang === 'vi' ? 'Sơ Đồ Sảnh Castor 4 & Bảng Chỗ Ngồi (33 Bàn)' : 'Castor 4 Floor Plan & Seating Chart (33 Tables)' }),
-        el('p', { className: 'gd-section-sub', text: state.lang === 'vi' ? 'Tầng 5 GEM Center (~27 × 28m) · Nhấn từng bàn để xem nhóm khách, danh sách bạn bè & thực đơn đặc biệt.' : 'Floor 5 GEM Center (~27 × 28m) · Tap any table to inspect group tag, friend guest list, usher guide flags & dietary notes.' })
-      ])
-    ]);
-
     const guideTableIds = new Set(['C4', 'D4', 'E5', 'F5']);
+
+    const renderGuestRows = (roster, onlyGuide) => {
+      const list = onlyGuide ? roster.guests.filter((g) => g.guide) : roster.guests;
+      if (!list.length) return null;
+      return el('ul', { className: 'gd-guest-list' },
+        list.map((g) =>
+          el('li', { className: 'gd-guest-row' + (g.guide ? ' is-guide' : '') }, [
+            el('div', { className: 'gd-guest-main' }, [
+              el('span', { className: 'gd-guest-name', text: g.name }),
+              g.guide ? el('span', { className: 'gd-badge gd-badge--warn', text: state.lang === 'vi' ? '★ Cần hướng dẫn' : '★ Guide' }) : null,
+              g.allergy ? el('span', { className: 'gd-badge gd-badge--alert', text: g.allergy }) : null
+            ]),
+            el('span', { className: 'gd-guest-pax', text: String(g.pax) })
+          ])
+        )
+      );
+    };
+
+    // Compact 3-way Segmented View Switcher
+    const viewTabs = [
+      { id: 'map', label: state.lang === 'vi' ? '🗺️ Sơ Đồ' : '🗺️ Map' },
+      { id: 'friends', label: state.lang === 'vi' ? '👥 Bạn Bè (58)' : '👥 Friends (58)' },
+      { id: 'directory', label: state.lang === 'vi' ? '📋 33 Bàn' : '📋 All 33' }
+    ];
+    const segBar = el('div', { className: 'gd-seg-bar', role: 'tablist', 'aria-label': 'Tables view' },
+      viewTabs.map((v) =>
+        el('button', {
+          type: 'button',
+          role: 'tab',
+          'aria-selected': String(state.floorView === v.id),
+          className: 'gd-seg-btn' + (state.floorView === v.id ? ' is-active' : ''),
+          text: v.label,
+          onclick: () => {
+            state.floorView = v.id;
+            renderActiveTab();
+          }
+        })
+      )
+    );
+
+    // ---- SUB-VIEW 2: FRIENDS (58) ----
+    if (state.floorView === 'friends') {
+      const fPills = [
+        { id: 'all', label: state.lang === 'vi' ? 'Tất cả (58)' : 'All (58)' },
+        { id: 'guide', label: state.lang === 'vi' ? '★ Cần hướng dẫn (5 nhóm)' : '★ Needs Guide (5)' },
+        { id: 'c4', label: 'C4 · TCU' },
+        { id: 'd4', label: 'D4 · Gettysburg' },
+        { id: 'd3e6', label: 'D3+E6 · Dance' },
+        { id: 'e5f5', label: 'E5+F5 · LHP' }
+      ];
+      const filterBar = el('div', { className: 'gd-pills gd-pills--compact' },
+        fPills.map((p) =>
+          el('button', {
+            type: 'button',
+            className: 'gd-pill' + (state.friendsFilter === p.id ? ' is-active' : ''),
+            text: p.label,
+            onclick: () => {
+              state.friendsFilter = p.id;
+              renderActiveTab();
+            }
+          })
+        )
+      );
+
+      const rosters = Object.values(DATA.seatingRosters || {}).filter((r) => {
+        if (state.friendsFilter === 'all' || state.friendsFilter === 'guide') return true;
+        return r.id === state.friendsFilter;
+      });
+
+      const onlyGuide = state.friendsFilter === 'guide';
+      const cards = rosters.map((roster) => {
+        const rows = renderGuestRows(roster, onlyGuide);
+        if (!rows) return null;
+        return el('article', { className: 'gd-card' }, [
+          el('div', { className: 'gd-card-head' }, [
+            el('div', null, [
+              el('span', { className: 'gd-card-kicker', text: roster.tables.join(' + ') + ' · ' + roster.totalPax + ' pax' }),
+              el('h3', { className: 'gd-card-title', text: roster.title })
+            ]),
+            el('button', {
+              type: 'button',
+              className: 'gd-btn gd-btn--sm',
+              text: state.lang === 'vi' ? 'Xem sơ đồ →' : 'Map →',
+              onclick: () => {
+                state.selectedTable = roster.tables[0];
+                state.floorFilter = 'all';
+                state.floorView = 'map';
+                renderActiveTab();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            })
+          ]),
+          rows
+        ]);
+      }).filter(Boolean);
+
+      root.replaceChildren(segBar, filterBar, el('div', { className: 'gd-grid-2' }, cards));
+      return;
+    }
+
+    // ---- SUB-VIEW 3: DIRECTORY (33) + DIETARY QUICK BAR ----
+    if (state.floorView === 'directory') {
+      const dietaryStrip = el('div', { className: 'gd-card gd-card--warn gd-mb-12' }, [
+        el('div', { className: 'gd-card-head gd-mb-6' }, [
+          el('div', null, [
+            el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? '5 SUẤT ĐẶC BIỆT + 5 TRẺ EM' : '5 SPECIAL MEALS + 5 KIDS' }),
+            el('h3', { className: 'gd-card-title', text: state.lang === 'vi' ? 'Bàn Dị Ứng / Chay / Halal' : 'Dietary & Allergy Tables' })
+          ])
+        ]),
+        el('ul', { className: 'gd-bullets' }, state.lang === 'vi' ? [
+          el('li', { text: 'D4: 1 × Không Heo / Halal (Menu 02) + 1 × Chay' }),
+          el('li', { text: 'F4: 1 × Chay (Menu Chay)' }),
+          el('li', { text: '⚠️ D3 / E6 (chốt GEM): Penny — Dị ứng hải sản có vỏ (Menu 03) · Jamie — Gluten/đậu nành/óc chó (Menu 04)' }),
+          el('li', { text: '5 × Menu Kid · GEM chuẩn bị sẵn ghế em bé' })
+        ] : [
+          el('li', { text: 'D4: 1 × No Pork / Halal (Menu 02) + 1 × Vegetarian' }),
+          el('li', { text: 'F4: 1 × Vegetarian (Menu Chay)' }),
+          el('li', { text: '⚠️ D3 / E6 (confirm GEM): Penny — Shellfish (Menu 03) · Jamie — Gluten/Soy/Walnut (Menu 04)' }),
+          el('li', { text: '5 × Menu Kid · high chairs ready by GEM' })
+        ])
+      ]);
+
+      const dirCard = el('div', { className: 'gd-card' }, [
+        el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'TOÀN BỘ 33 BÀN (+F7) · NHẤN ĐỂ MỞ TRÊN SƠ ĐỒ' : 'ALL 33 TABLES (+F7) · TAP ANY TO LOCATE ON MAP' }),
+        el('div', { className: 'gd-dir-grid' },
+          DATA.tables.map((tb) =>
+            el('button', {
+              type: 'button',
+              className: 'gd-dir-chip' + (tb.id === state.selectedTable ? ' is-selected' : ''),
+              onclick: () => {
+                state.selectedTable = tb.id;
+                state.floorFilter = 'all';
+                state.floorView = 'map';
+                renderActiveTab();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }, [
+              el('span', { className: 'gd-dir-id', text: tb.id }),
+              el('span', { className: 'gd-dir-tag', text: tb.tag || '—' })
+            ])
+          )
+        )
+      ]);
+
+      root.replaceChildren(segBar, dietaryStrip, dirCard);
+      return;
+    }
+
+    // ---- SUB-VIEW 1 (DEFAULT): CLEAN INTERACTIVE MAP + SINGLE SELECTED TABLE INSPECTOR ----
     const filters = [
-      { id: 'all', label: state.lang === 'vi' ? 'Tất cả 33 bàn (+F7)' : 'All 33 Tables (+F7)' },
-      { id: 'friends', label: state.lang === 'vi' ? 'Bạn bè CDCR (6 bàn)' : 'Friends Rosters (6)' },
-      { id: 'guide', label: state.lang === 'vi' ? '★ Cần hướng dẫn (Tô đậm)' : '★ Needs Guide (Bold)' },
-      { id: 'special', label: state.lang === 'vi' ? 'Dị ứng / Chay / Halal (4)' : 'Dietary / Allergy (4)' },
-      { id: 'vip', label: state.lang === 'vi' ? 'VIP & Bàn 2 Họ (4)' : 'VIP & 2 Họ (4)' }
+      { id: 'all', label: state.lang === 'vi' ? 'Tất cả' : 'All' },
+      { id: 'friends', label: state.lang === 'vi' ? 'Bạn bè (6)' : 'Friends (6)' },
+      { id: 'guide', label: state.lang === 'vi' ? '★ Hướng dẫn' : '★ Guide' },
+      { id: 'special', label: state.lang === 'vi' ? 'Dị ứng / Chay' : 'Dietary' },
+      { id: 'vip', label: state.lang === 'vi' ? 'VIP / 2 Họ' : 'VIP / 2 Họ' }
     ];
 
-    const pills = el('div', { className: 'gd-pills' },
+    const pills = el('div', { className: 'gd-pills gd-pills--compact' },
       filters.map((f) =>
         el('button', {
           type: 'button',
@@ -759,15 +1064,12 @@
       'aria-label': 'GEM Center Castor 4 Floor Plan'
     });
 
-    // Main hall outline
     svg.appendChild(svgEl('rect', { x: 14, y: 12, width: 612, height: 424, rx: 8, fill: '#fcfbf8', stroke: '#0a3d1f', 'stroke-width': 2 }));
-    // Bars
     svg.appendChild(svgEl('rect', { x: 18, y: 16, width: 52, height: 34, rx: 4, fill: '#f59e0b', stroke: '#78350f', 'stroke-width': 1.2 }));
     svg.appendChild(svgEl('text', { x: 44, y: 37, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#1f2937', text: 'BAR' }));
     svg.appendChild(svgEl('rect', { x: 570, y: 16, width: 52, height: 34, rx: 4, fill: '#f59e0b', stroke: '#78350f', 'stroke-width': 1.2 }));
     svg.appendChild(svgEl('text', { x: 596, y: 37, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#1f2937', text: 'BAR' }));
 
-    // Stage + Dance Floor + Runway
     svg.appendChild(svgEl('rect', { x: 230, y: 20, width: 180, height: 64, rx: 4, fill: '#e6efe9', stroke: '#0a3d1f', 'stroke-width': 1.6 }));
     svg.appendChild(svgEl('text', { x: 320, y: 48, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#0a3d1f', text: 'STAGE (7.2 × 3.6m)' }));
     svg.appendChild(svgEl('text', { x: 320, y: 65, 'text-anchor': 'middle', 'font-size': 10, fill: '#4b6153', text: 'H: 0.6m · White Hiflex' }));
@@ -779,11 +1081,9 @@
     svg.appendChild(svgEl('rect', { x: 294, y: 146, width: 52, height: 158, fill: '#f3f6f4', stroke: '#0a3d1f', 'stroke-width': 1.2, 'stroke-dasharray': '4 3' }));
     svg.appendChild(svgEl('text', { x: 320, y: 228, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 700, fill: '#4b6153', transform: 'rotate(-90 320 228)', text: 'RUNWAY 2.4 × 7.2m' }));
 
-    // AV Booth
     svg.appendChild(svgEl('rect', { x: 454, y: 416, width: 72, height: 18, rx: 3, fill: '#15803d' }));
     svg.appendChild(svgEl('text', { x: 490, y: 429, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#ffffff', text: 'AV BOOTH' }));
 
-    // Foyer below hall
     svg.appendChild(svgEl('rect', { x: 14, y: 444, width: 612, height: 82, rx: 8, fill: '#f4f0e8', stroke: '#9ca3af', 'stroke-width': 1.4 }));
     svg.appendChild(svgEl('rect', { x: 22, y: 452, width: 32, height: 66, rx: 4, fill: '#fee2e2', stroke: '#b42318', 'stroke-width': 1.2 }));
     svg.appendChild(svgEl('text', { x: 38, y: 488, 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 700, fill: '#991b1b', transform: 'rotate(-90 38 488)', text: 'BACKDROP' }));
@@ -798,7 +1098,6 @@
     svg.appendChild(svgEl('rect', { x: 548, y: 452, width: 68, height: 66, rx: 4, fill: '#e5e7eb', stroke: '#6b7280', 'stroke-width': 1 }));
     svg.appendChild(svgEl('text', { x: 582, y: 489, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#374151', text: 'WC' }));
 
-    // Tables
     DATA.tables.forEach((tb) => {
       const isSelected = tb.id === state.selectedTable;
       let dimmed = false;
@@ -856,7 +1155,6 @@
       }
       g.appendChild(svgEl('text', { x: tb.x, y: tb.y + 4, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: textFill, text: tb.id }));
 
-      // Tiny dietary indicator dot
       if (tb.special) {
         g.appendChild(svgEl('circle', {
           cx: tb.x + 19,
@@ -871,30 +1169,30 @@
       svg.appendChild(g);
     });
 
-    const legend = el('div', { className: 'gd-legend' }, [
-      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--friends' }), state.lang === 'vi' ? 'Bạn bè CDCR (C4, D3, D4, E5, E6, F5)' : 'Friends Rosters (C4, D3, D4, E5, E6, F5)']),
-      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--veg' }), state.lang === 'vi' ? 'Chay/Halal (D4, F4)' : 'Veg/Halal (D4, F4)']),
-      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--tbd' }), state.lang === 'vi' ? 'Dị ứng TBD (D3 / E6)' : 'Allergy TBD (D3 / E6)']),
-      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--vip' }), state.lang === 'vi' ? 'VIP / Bàn 2 Họ (C2, D2, E1, E2)' : 'VIP / 2 Họ (C2, D2, E1, E2)'])
+    const legend = el('div', { className: 'gd-legend gd-legend--compact' }, [
+      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--friends' }), state.lang === 'vi' ? 'Bạn bè' : 'Friends']),
+      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--veg' }), 'Veg/Halal']),
+      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--tbd' }), state.lang === 'vi' ? 'Dị ứng' : 'Allergy']),
+      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--vip' }), 'VIP / 2 Họ'])
     ]);
 
     const svgCard = el('div', { className: 'gd-svg-wrap' }, [svg, legend]);
 
-    // Right inspector column
+    // Single compact Inspector card for the tapped table
     const sel = DATA.tables.find((x) => x.id === state.selectedTable) || DATA.tables[0];
     const selRoster = sel.rosterId && DATA.seatingRosters ? DATA.seatingRosters[sel.rosterId] : null;
     const selChildren = [
       el('div', { className: 'gd-card-head' }, [
         el('div', null, [
-          el('span', { className: 'gd-card-kicker', text: (state.lang === 'vi' ? 'ĐANG CHỌN · DÃY ' : 'SELECTED · LINE ') + sel.col + (sel.standby ? (state.lang === 'vi' ? ' · DỰ PHÒNG' : ' · STANDBY') : '') }),
+          el('span', { className: 'gd-card-kicker', text: (state.lang === 'vi' ? 'DÃY ' : 'LINE ') + sel.col + (sel.standby ? (state.lang === 'vi' ? ' · DỰ PHÒNG' : ' · STANDBY') : '') }),
           el('h3', { className: 'gd-card-title', text: (state.lang === 'vi' ? 'Bàn ' : 'Table ') + sel.id + ' · ' + (sel.tag || '—') })
         ]),
         sel.special === 'tbd'
-          ? el('span', { className: 'gd-badge gd-badge--alert', text: state.lang === 'vi' ? 'Chờ chốt dị ứng' : 'Allergy TBD' })
+          ? el('span', { className: 'gd-badge gd-badge--alert', text: state.lang === 'vi' ? 'Dị ứng TBD' : 'Allergy TBD' })
           : sel.special === 'confirmed'
-            ? el('span', { className: 'gd-badge gd-badge--veg', text: state.lang === 'vi' ? 'Có suất đặc biệt' : 'Special Meal' })
+            ? el('span', { className: 'gd-badge gd-badge--veg', text: state.lang === 'vi' ? 'Suất đặc biệt' : 'Special Meal' })
             : sel.standby
-              ? el('span', { className: 'gd-badge gd-badge--sage', text: state.lang === 'vi' ? 'Trống / Dự phòng' : 'Empty / Standby' })
+              ? el('span', { className: 'gd-badge gd-badge--sage', text: state.lang === 'vi' ? 'Trống' : 'Standby' })
               : el('span', { className: 'gd-badge gd-badge--gold', text: sel.vip ? (sel.shape === 'round' ? 'Round VIP' : 'VIP / 2 Họ') : (state.lang === 'vi' ? 'Tiêu chuẩn' : 'Standard') })
       ])
     ];
@@ -904,67 +1202,36 @@
     } else if (sel.standby) {
       selChildren.push(el('p', {
         className: 'gd-note-small',
-        text: state.lang === 'vi' ? 'Bàn F7 hiện chưa gán khách (trống / dự phòng trên sơ đồ).' : 'Table F7 is currently unassigned / standby on the seating sheet.'
+        text: state.lang === 'vi' ? 'Bàn F7 hiện chưa gán khách (trống / dự phòng).' : 'Table F7 is currently unassigned / standby.'
       }));
     } else if (!selRoster) {
       selChildren.push(el('p', {
         className: 'gd-note-small',
         text: state.lang === 'vi'
-          ? 'Nhóm khách: ' + sel.tag + ' · Phục vụ Set Menu 01 tiêu chuẩn (theo khẩu phần).'
-          : 'Group: ' + sel.tag + ' · Standard Set Menu 01 (portion-served).'
+          ? 'Nhóm: ' + sel.tag + ' · Set Menu 01 tiêu chuẩn.'
+          : 'Group: ' + sel.tag + ' · Standard Set Menu 01.'
       }));
     }
 
-    const renderGuestRows = (roster) =>
-      el('ul', { className: 'gd-guest-list' },
-        roster.guests.map((g) =>
-          el('li', { className: 'gd-guest-row' + (g.guide ? ' is-guide' : '') }, [
-            el('div', { className: 'gd-guest-main' }, [
-              el('span', { className: 'gd-guest-name', text: g.name }),
-              g.guide ? el('span', { className: 'gd-badge gd-badge--warn', text: state.lang === 'vi' ? '★ Cần hướng dẫn' : '★ Needs Guide' }) : null,
-              g.allergy ? el('span', { className: 'gd-badge gd-badge--alert', text: g.allergy }) : null
-            ]),
-            el('span', { className: 'gd-guest-pax', text: String(g.pax) })
-          ])
-        )
-      );
-
     if (selRoster) {
       selChildren.push(
-        el('div', { className: 'gd-mt-12' }, [
+        el('div', { className: 'gd-mt-10' }, [
           el('span', {
             className: 'gd-card-kicker',
-            text: (state.lang === 'vi' ? 'DANH SÁCH BẠN BÈ CDCR · ' : 'FRIENDS GUEST ROSTER · ') + selRoster.title + ' (' + selRoster.totalPax + ' pax)'
+            text: selRoster.title + ' · ' + selRoster.totalPax + ' pax'
           }),
-          renderGuestRows(selRoster)
+          renderGuestRows(selRoster, false)
         ])
       );
     }
 
-    const inspector = el('div', { className: 'gd-card' }, selChildren);
-
-    // Special Meals Quick Reference Card
-    const dietaryCard = el('div', { className: 'gd-card gd-card--warn gd-mt-12' }, [
-      el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'TỔNG HỢP 5 SUẤT ĐẶC BIỆT + 5 TRẺ EM' : 'ALL 5 SPECIAL MEALS + 5 KIDS' }),
-      el('h3', { className: 'gd-card-title', text: state.lang === 'vi' ? 'Vị Trí Thực Đơn Đặc Biệt' : 'Dietary & Allergy Quick Map' }),
-      el('ul', { className: 'gd-bullets gd-mt-8' }, state.lang === 'vi' ? [
-        el('li', { text: 'Bàn D4 (Gettysburg + Dance): 1 × Không Heo / Halal (Menu 02) + 1 × Chay' }),
-        el('li', { text: 'Bàn F4 (Hàng xóm): 1 × Chay (Menu Chay)' }),
-        el('li', { text: '⚠️ D3 hoặc E6 (Dance Friends): Penny — Dị ứng hải sản có vỏ (Menu 03)' }),
-        el('li', { text: '⚠️ D3 hoặc E6 (Dance Friends): Jamie — Dị ứng gluten + đậu nành + óc chó (Menu 04)' }),
-        el('li', { text: 'Suất trẻ em: 5 × Menu Kid · GEM chuẩn bị ghế em bé' })
-      ] : [
-        el('li', { text: 'Table D4 (Gettysburg + Dance): 1 × No Pork / Halal (Menu 02) + 1 × Vegetarian' }),
-        el('li', { text: 'Table F4 (Hàng xóm): 1 × Vegetarian (Menu Chay)' }),
-        el('li', { text: '⚠️ D3 or E6 (Dance Friends): Penny — Shellfish allergy (Menu 03)' }),
-        el('li', { text: '⚠️ D3 or E6 (Dance Friends): Jamie — Gluten + Soy + Walnut allergy (Menu 04)' }),
-        el('li', { text: 'Kids Meals: 5 × Menu Kid · high chairs ready by GEM' })
-      ]),
+    // Quick jump chips for the 6 Friends/Special tables right inside inspector footer
+    selChildren.push(
       el('div', { className: 'gd-table-chips' },
         ['C4', 'D4', 'D3', 'E6', 'E5', 'F5', 'F4', 'E2'].map((id) =>
           el('button', {
             type: 'button',
-            className: 'gd-tchip' + (id === state.selectedTable ? ' is-selected' : ' gd-tchip--special'),
+            className: 'gd-tchip' + (id === state.selectedTable ? ' is-selected' : ''),
             text: id,
             onclick: () => {
               state.selectedTable = id;
@@ -973,67 +1240,12 @@
           })
         )
       )
-    ]);
-
-    const layout = el('div', { className: 'gd-floor-layout' }, [svgCard, el('div', null, [inspector, dietaryCard])]);
-
-    // Friends Detailed Seating Plan (4 groups)
-    const friendsHead = el('div', { className: 'gd-section-head gd-mt-12' }, [
-      el('div', null, [
-        el('h3', { className: 'gd-section-title', text: state.lang === 'vi' ? 'Seating Plan Bạn Bè CDCR (58 Khách)' : 'Couple’s Friends Seating Plan (58 Guests)' }),
-        el('p', { className: 'gd-section-sub', text: state.lang === 'vi' ? 'Tô vàng + ★ Cần hướng dẫn = khách cần hỗ trợ dẫn vào bàn.' : 'Highlighted + ★ Needs Guide = bolded guests on seating sheet needing usher guidance.' })
-      ])
-    ]);
-
-    const rosterCards = el('div', { className: 'gd-grid-2' },
-      Object.values(DATA.seatingRosters || {}).map((roster) =>
-        el('article', { className: 'gd-card' }, [
-          el('div', { className: 'gd-card-head' }, [
-            el('div', null, [
-              el('span', { className: 'gd-card-kicker', text: roster.tables.join(' + ') + ' · ' + roster.totalPax + ' pax' }),
-              el('h4', { className: 'gd-card-title', text: roster.title })
-            ]),
-            el('button', {
-              type: 'button',
-              className: 'gd-btn gd-btn--sm',
-              text: state.lang === 'vi' ? 'Xem trên sơ đồ ↑' : 'Locate ↑',
-              onclick: () => {
-                state.selectedTable = roster.tables[0];
-                state.floorFilter = 'all';
-                renderActiveTab();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }
-            })
-          ]),
-          renderGuestRows(roster)
-        ])
-      )
     );
 
-    // Complete 33-table Tag Directory
-    const dirCard = el('div', { className: 'gd-card gd-mt-12' }, [
-      el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'DANH SÁCH TOÀN BỘ 33 BÀN (+F7)' : 'COMPLETE 33-TABLE TAG DIRECTORY (+F7)' }),
-      el('h3', { className: 'gd-card-title', text: state.lang === 'vi' ? 'Nhấn Bất Kỳ Bàn Nào Để Highlight Trên Sơ Đồ' : 'Tap Any Table to Highlight on Floor Plan' }),
-      el('div', { className: 'gd-dir-grid' },
-        DATA.tables.map((tb) =>
-          el('button', {
-            type: 'button',
-            className: 'gd-dir-chip' + (tb.id === state.selectedTable ? ' is-selected' : ''),
-            onclick: () => {
-              state.selectedTable = tb.id;
-              state.floorFilter = 'all';
-              renderActiveTab();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-          }, [
-            el('span', { className: 'gd-dir-id', text: tb.id }),
-            el('span', { className: 'gd-dir-tag', text: tb.tag || '—' })
-          ])
-        )
-      )
-    ]);
+    const inspector = el('div', { className: 'gd-card' }, selChildren);
+    const layout = el('div', { className: 'gd-floor-layout' }, [svgCard, inspector]);
 
-    root.replaceChildren(head, pills, layout, friendsHead, rosterCards, dirCard);
+    root.replaceChildren(segBar, pills, layout);
   }
 
   // ================= TAB 4: MENUS & DRINKS =================
@@ -1421,6 +1633,18 @@
         });
       });
     });
+    if (DATA.parentsTribute) {
+      const pt = DATA.parentsTribute;
+      const fullText = pt.turns.map((t) => [t.label.en, t.label.vi, ...(t.paragraphs || []), ...(t.lines || []).map((l) => l.text)].join(' ')).join(' ');
+      hits.push({
+        tab: 'timeline',
+        tributeJump: true,
+        tag: '💌 ' + pt.time,
+        title: state.lang === 'vi' ? 'Bài Phát Biểu Tri Ân Bố Mẹ (Minh & Thy)' : 'Parents Tribute Thank-You Speech (Minh & Thy)',
+        body: state.lang === 'vi' ? 'Lời cảm ơn gửi Bố Châu, Mẹ Hằng, Bố Thịnh & Mẹ Phương (chế độ đọc tập trên điện thoại).' : 'Full Vietnamese thank-you speech to both sets of parents with A/A+/A++ practice reader.',
+        hay: 'thank you note tribute speech tri ân cảm ơn bố mẹ bố châu mẹ hằng bố thịnh mẹ phương bàn đạp côn ' + fullText
+      });
+    }
     if (DATA.teaCeremony) {
       const tc = DATA.teaCeremony;
       hits.push({
@@ -1533,8 +1757,11 @@
             if (hit.tableId) {
               state.selectedTable = hit.tableId;
               state.floorFilter = 'all';
+              state.floorView = 'map';
             }
-            if (hit.teaHouse) {
+            if (hit.tributeJump) {
+              state.phase = 'tribute';
+            } else if (hit.teaHouse) {
               state.phase = 'tea-script';
               state.teaHouse = hit.teaHouse;
             } else if (hit.jumpId) {

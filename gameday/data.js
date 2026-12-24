@@ -47,6 +47,7 @@ window.GAMEDAY_DATA = {
         { id: 'all', label: 'Full Day' },
         { id: 'morning', label: 'Morning Tea (5:30–1:30)' },
         { id: 'tea-script', label: '📜 Tea Script (2 Houses)' },
+        { id: 'tribute', label: '💌 Tribute Speech' },
         { id: 'prep', label: 'GEM Prep (2:00–5:45)' },
         { id: 'ceremony', label: 'Ceremony (5:45–7:30)' },
         { id: 'reception', label: 'Dinner & Dance (7:30–10:00+)' }
@@ -84,6 +85,7 @@ window.GAMEDAY_DATA = {
         { id: 'all', label: 'Cả Ngày' },
         { id: 'morning', label: 'Lễ Gia Tiên (5:30–13:30)' },
         { id: 'tea-script', label: '📜 Kịch Bản 2 Nhà' },
+        { id: 'tribute', label: '💌 Bài Tri Ân Bố Mẹ' },
         { id: 'prep', label: 'Chuẩn Bị GEM (2:00–17:45)' },
         { id: 'ceremony', label: 'Đón Khách & Lễ (17:45–19:30)' },
         { id: 'reception', label: 'Tiệc Tối & Nhảy (19:30–22:00+)' }
@@ -526,6 +528,7 @@ window.GAMEDAY_DATA = {
         ]
       },
       music: { label: 'Parents Tribute BG: Summer Breeze, Your Breath' },
+      tributeJump: true,
       owners: ['G&B', 'Both Families', 'Khôi Saxo', 'MC', 'OB Team']
     },
     {
@@ -1099,6 +1102,58 @@ window.GAMEDAY_DATA = {
       vi: 'Kết thúc đúng 22:00 để tránh phí overtime tại GEM, sau đó đối chiếu & thanh toán phần còn lại (mở mục Quyết Toán sau khi đăng nhập Google).'
     }
   ],
+  parentsTribute: {
+    docUrl: 'https://docs.google.com/document/d/1lSzSLsZDYg1Go9Cj9s9rDH_i22iIYtRVlkld0T9xY1I/edit?tab=t.h2xsrxne1sit',
+    time: '7:55 – 8:05 PM',
+    bgMusic: 'Summer Breeze · Your Breath (vừa nói vừa chiếu hình)',
+    turns: [
+      {
+        id: 'pt-1',
+        speaker: 'minh',
+        label: { en: 'Minh — To Groom’s Parents (Bố Châu & Mẹ Hằng)', vi: 'Minh — Gửi Bố Mẹ Nhà Trai (Bố Châu & Mẹ Hằng)' },
+        cue: '✋ [Hand gesture to both sides / Đưa tay hướng về hai bên gia đình]',
+        paragraphs: [
+          'Nhân dịp đặc biệt này và trước sự chứng kiến của bạn bè và người thân, chúng con có đôi điều muốn gửi tới bố mẹ [hand gesture to both sides]. Bố mẹ à, thường đi chơi mọi người hay hỏi là thằng Minh nhìn giống bố hay giống mẹ. Thì mình hay nói là cái mắt nó như này, cái mũi nó như thế kia, nói tóm lại là có cái gì đẹp thì giống bố, còn cái gì xấu thì giống mẹ!',
+          'Thật ra, ngoài vẻ ngoài, còn rất nhiều điều đẹp đẽ khác mà con được thừa hưởng từ cả hai bên. Đó là lòng yêu thương và sự ấm áp từ mẹ, cách mẹ quan tâm lo lắng cho các cậu mợ. Và nếu có ai có nói con là điềm tĩnh hay thông minh, thì toàn bộ là con thừa hưởng từ bố hết. Những kỉ niệm con nhớ nhất là những tối bố kể chuyện. Hay có lần là bố giảng bài về cái bàn đạp côn nó hoạt động ra sao. Nhờ có bố mẹ mà con mới có được ngày hôm nay. Con cảm ơn bố mẹ rất nhiều vì đã luôn yêu thương con, và giờ là yêu thương thêm cả Thy nữa.'
+        ]
+      },
+      {
+        id: 'pt-2',
+        speaker: 'thy',
+        label: { en: 'Thy — To Groom’s Parents (Bố Châu & Mẹ Hằng)', vi: 'Thy — Gửi Bố Châu & Mẹ Hằng' },
+        paragraphs: [
+          'Bố Châu và Mẹ Hằng - bố mẹ rất là tâm lý và tình cảm. Từ những ngày đầu tiên con gặp bố mẹ, con luôn cảm thấy được chào đón và quan tâm. Bố Châu thì lúc nào cũng ân cần chỉ bảo cho tụi con nhiều kiến thức trong cuộc sống, xã hội, và những câu chuyện thú vị thời trẻ mà bố đã trả qua. Với mẹ Hằng thì dẫu khoảng cách xa xôi, lúc nào cũng nhắn tin hỏi thăm và nhắc nhở tụi con giữ sức khoẻ. Con rất biết ơn và cảm ơn Bố Mẹ, không ngại khoảng cách của 2 thành phố, 2 vùng miền khác biệt, tạo điều kiện để bọn con có thể đến với nhau tổ chức được một bữa tiệc đám cưới trọn vẹn và ấm cúng nhất.'
+        ]
+      },
+      {
+        id: 'pt-3',
+        speaker: 'minh',
+        label: { en: 'Minh — To Bride’s Parents (Bố Thịnh & Mẹ Phương)', vi: 'Minh — Gửi Bố Thịnh & Mẹ Phương' },
+        paragraphs: [
+          'Và con cũng muốn gửi lời cảm ơn chân thành nhất tới Bố Thịnh và Mẹ Phương. Con cảm ơn bố mẹ vì đã nuôi dạy Thy trở thành một người hết sức mạnh mẽ và giàu tình cảm. Con cũng rất cảm ơn bố mẹ đã vất vả chuẩn bị chu đáo để chúng con có được ngày cưới hôm nay. Con hứa sẽ luôn trân trọng, yêu thương và chăm sóc Thy thật tốt, lúc vui cũng như lúc buồn.'
+        ]
+      },
+      {
+        id: 'pt-4',
+        speaker: 'thy',
+        label: { en: 'Thy — To Bride’s Parents (Bố Thịnh & Mẹ Phương)', vi: 'Thy — Gửi Bố Thịnh & Mẹ Phương' },
+        paragraphs: [
+          'Bố Thịnh và Mẹ Phương. Từ trước đến giờ gia đình mình không hay bày tỏ cảm xúc với nhau trực tiếp, lúc nào cũng sẽ mượn hành động, mượn một tấm thiệp, một món quà hay một tin nhắn để giải bày. Nên lúc này đây là con đang sử dụng hết sự dũng cảm và tự tin để nói ra những lời chân thành nhất. Con biết con là 1 đứa rất cứng đầu, lì lợm bố mẹ hay ngăn cản con làm cái này cái nọ, nhưng cuối cùng cũng tin tưởng và chấp nhận cho con được thoả sức vùng mình và thử những điều mới. Con rất biết ơn bố mẹ đã cho con một cuộc sống đủ đầy, bằng bạn bằng bè, muốn học gì thì học, muốn đi đâu thì đi, … nên con được bước ra biển lớn, sống ở nước ngoài 1 mình hơn 10 năm qua với sự tự tin vững vàng nhất định. Cảm ơn bố Thịnh, vì đã cho con thấy và hiểu được tầm quan trọng của sự cần cù, kỷ luật, trách nhiệm, sự liêm chính, và độc lập. Sự hy sinh thầm lặng và dõi theo của bố cả cuộc đời con đều hiểu và biết ơn. Cảm ơn mẹ Phương vì đã cho con thời gian và tuổi trẻ của mẹ, con học ở mẹ sự tình cảm, nhẫn nhịn, chân thành và hy sinh. Nhờ có mẹ mà gia đình mình tình cảm, mềm mỏng hơn, dẫu ở ngoài có cứng cáp và mạnh mẽ đến bao nhiêu. Không có bố mẹ thì sẽ không có con của ngày hôm nay.',
+          'Con cũng muốn cảm ơn bố mẹ vì đã chu toàn lo cho con và a Minh con một ngày đám hỏi, đám cưới thật đủ đầy và đáng nhớ. Con mong bố mẹ đừng nghĩ rằng sau ngày hôm nay, bố mẹ mất đi một người con gái, mà hãy nghĩ là sau hôm nay, nhà mình có thêm một người con trai trong nhà.'
+        ]
+      },
+      {
+        id: 'pt-5',
+        speaker: 'both',
+        label: { en: 'Closing — Minh → Thy → Both Together', vi: 'Kết Bài — Minh → Thy → Cả Hai Cùng Nói' },
+        lines: [
+          { who: 'Minh:', text: 'Một lần nữa, bọn con yêu' },
+          { who: 'Thy:', text: 'và thương bố mẹ' },
+          { who: 'Both:', text: 'rất nhiều.' }
+        ]
+      }
+    ]
+  },
   teaCeremony: {
     meta: {
       lunarDate: { en: 'Dec 25, 2026 (Lunar: 17th day, 12th month, Bính Ngọ)', vi: 'Ngày 25/12/2026 (nhằm ngày 17 tháng 12 năm Bính Ngọ)' },
