@@ -165,7 +165,10 @@ class HomelessWilliamsGame {
         exit: (restore = false) => this.exitWalkMode(restore),
         restore: () => this.restoreWalkHouse(),
         setTool: (t) => this.walkCtrl?.setTool(t),
-        useTool: () => this.walkCtrl?.useTool(),
+        setShovelMode: (m) => this.walkCtrl?.setShovelMode(m),
+        digAt: (x, z, r = 3.8, d = -2.2, mode = 'dig') => this.world.sculptTerrain(x, z, r, d, mode),
+        getTerrainStats: () => this.world.getTerrainStats(),
+        useTool: (m) => this.walkCtrl?.useTool(m || null),
         interact: () => this.walkCtrl?.interact(),
         jump: () => this.walkCtrl?.jump(),
         setJoystick: (x, y) => this.walkCtrl?.setJoystick(x, y),
@@ -181,7 +184,8 @@ class HomelessWilliamsGame {
         teleport: (x, z, facing) => {
           if (!this.walkCtrl) return;
           this.walkCtrl.seatedOn = null;
-          this.walkCtrl.pos.set(x, 0, z);
+          const gy = this.walkCtrl._getGroundYAt(x, z);
+          this.walkCtrl.pos.set(x, gy, z);
           if (Number.isFinite(facing)) this.walkCtrl.facing = facing;
         },
         getTelemetry: () => this.walkCtrl?.getTelemetry() || null,
@@ -275,6 +279,10 @@ class HomelessWilliamsGame {
       walkIntegrityVal: document.getElementById('walk-integrity-val'),
       walkCrosshair: document.getElementById('walk-crosshair'),
       walkLockHint: document.getElementById('walk-lock-hint'),
+      walkWaterTint: document.getElementById('walk-water-tint'),
+      walkShovelModes: document.getElementById('walk-shovel-modes'),
+      walkShovelBtns: Array.from(document.querySelectorAll('.ws-mode-btn')),
+      walkHints: document.querySelector('.walk-hints'),
       walkPrompt: document.getElementById('walk-prompt'),
       walkToolBtns: Array.from(document.querySelectorAll('.walk-tool-btn')),
       walkJoystick: document.getElementById('walk-joystick'),
@@ -351,7 +359,11 @@ class HomelessWilliamsGame {
     this.walkCtrl = new WalkPhysicsController(this.world, {
       onToast: (msg) => this.notify(msg),
       onToolChange: (tool) => this._syncWalkToolUI(tool),
+      onShovelModeChange: (mode) => this._syncShovelModeUI(mode),
       onViewModeChange: (mode) => this._syncWalkViewUI(mode),
+      onUnderwaterChange: (sub) => {
+        if (this.dom.walkWaterTint) this.dom.walkWaterTint.hidden = !sub;
+      },
       onHudUpdate: (info) => this._renderWalkHud(info),
       onPointerLockChange: (locked) => this._syncWalkPointerLockUI(locked),
     });
@@ -442,6 +454,9 @@ class HomelessWilliamsGame {
     if (this.dom.walkPrompt) this.dom.walkPrompt.addEventListener('click', () => this.walkCtrl?.interact());
     for (const btn of this.dom.walkToolBtns || []) {
       btn.addEventListener('click', () => this.walkCtrl?.setTool(btn.dataset.walkTool));
+    }
+    for (const btn of this.dom.walkShovelBtns || []) {
+      btn.addEventListener('click', () => this.walkCtrl?.setShovelMode(btn.dataset.shovelMode));
     }
     if (this.dom.btnWalkJump) this.dom.btnWalkJump.addEventListener('click', () => this.walkCtrl?.jump());
     if (this.dom.btnWalkInteract) this.dom.btnWalkInteract.addEventListener('click', () => this.walkCtrl?.interact());
@@ -692,6 +707,7 @@ class HomelessWilliamsGame {
     this.dom.walkHud.hidden = false;
     this.walkCtrl.enter();
     this._syncWalkToolUI(this.walkCtrl.tool);
+    this._syncShovelModeUI(this.walkCtrl.shovelMode);
     this._syncWalkViewUI(this.walkCtrl.viewMode);
     if (autoLock && !this._isTouchDevice()) {
       this.walkCtrl.requestPointerLock();
@@ -750,6 +766,15 @@ class HomelessWilliamsGame {
     for (const btn of this.dom.walkToolBtns || []) {
       btn.classList.toggle('active', btn.dataset.walkTool === tool);
     }
+    if (this.dom.walkShovelModes) {
+      this.dom.walkShovelModes.hidden = tool !== 'shovel';
+    }
+    if (this.dom.walkHints) {
+      this.dom.walkHints.textContent =
+        tool === 'shovel'
+          ? 'L-Click Dig Down · R-Click Raise Earth · R Switch Mode · Dig >3.4ft for Pond · Space Swim/Jump'
+          : 'Mouse Look · WASD Move · L-Click Swing · R-Click/E Interact · Space Jump · V 1P/3P · Esc Release';
+    }
     if (this.dom.btnWalkUse) {
       if (tool === 'shovel') {
         const ns = 'http://www.w3.org/2000/svg';
@@ -771,6 +796,12 @@ class HomelessWilliamsGame {
       } else {
         this.dom.btnWalkUse.textContent = tool === 'hand' ? '✋' : '🔨';
       }
+    }
+  }
+
+  _syncShovelModeUI(mode) {
+    for (const btn of this.dom.walkShovelBtns || []) {
+      btn.classList.toggle('active', btn.dataset.shovelMode === mode);
     }
   }
 

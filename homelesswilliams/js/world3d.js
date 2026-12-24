@@ -39,6 +39,10 @@ const FLOOR_H = 8.6;
 const WALL_CUT_H = 2.2;
 const WALL_DOWN_H = 1.05;
 
+const TERRAIN_BOUNDS = { minX: -66, maxX: 108, minZ: -102, maxZ: 54, step: 1.5 };
+const TERRAIN_BASE_Y = -0.16;
+export const WATER_TABLE_Y = -3.4;
+
 function snap(v, step = 0.5) {
   return Math.round(v / step) * step;
 }
@@ -87,6 +91,14 @@ export class World3D {
     this.roofGroup = null;
     this.lotOverlayGroup = null;
     this.existingBackyardGroup = null;
+    this.terrainFlatOverlays = [];
+    this.customYardPads = [];
+    this.diggableProps = [];
+    this.terrain = null;
+    this.terrainMesh = null;
+    this.waterMesh = null;
+    this.waterTex = null;
+    this.terrainWalkActive = false;
     this.walkController = null;
 
     // Interaction state
@@ -173,7 +185,7 @@ export class World3D {
   // (Traced from the 23 Google Maps Satellite, 3D & Street View reference photos)
   // ---------------------------------------------------------------------------
   _buildSanMateoNeighborhood() {
-    const flat = (w, d, color, x, z, y = -0.14) => {
+    const flat = (w, d, color, x, z, y = -0.14, overlay = false) => {
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(w, d),
         new THREE.MeshLambertMaterial({ color })
@@ -182,22 +194,30 @@ export class World3D {
       m.position.set(x, y, z);
       m.receiveShadow = true;
       this.envGroup.add(m);
+      if (overlay) this.terrainFlatOverlays.push(m);
       return m;
     };
 
-    // Broad sunlit neighborhood lawn plane
-    flat(440, 460, '#99BD72', 20, -40, -0.22);
+    // 4 seamless outer horizon lawn strips framing our deformable 174' x 156' terrain domain
+    // (No giant plane sits under the playable lot, so Enshrouded-style digging carves true deep pits & ponds!)
+    flat(134, 460, '#99BD72', -133, -40, -0.22); // West beyond -66
+    flat(132, 460, '#99BD72', 174, -40, -0.22);  // East beyond +108
+    flat(174, 168, '#99BD72', 21, -186, -0.22);  // North beyond -102
+    flat(174, 136, '#99BD72', 21, 122, -0.22);   // South beyond +54
 
-    // Slightly brighter lush grass on YOUR 50' x 100' parcel
-    flat(50, 100, '#A6CB7A', (LOT.minX + LOT.maxX) / 2, (LOT.minZ + LOT.maxZ) / 2, -0.19);
+    // Unified deformable 3D terrain heightfield + shimmering groundwater pond plane (y = -3.4 ft)
+    this._buildDeformableTerrain();
+
+    // Slightly brighter lush grass on YOUR 50' x 100' parcel (Build Mode crisp overlay; terrain handles Walk Mode!)
+    flat(50, 100, '#A6CB7A', (LOT.minX + LOT.maxX) / 2, (LOT.minZ + LOT.maxZ) / 2, -0.155, true);
 
     // Our own concrete driveway & front walkway (exact from photos 02 & 07)
-    flat(OUR_FRONT.driveway.w, OUR_FRONT.driveway.h, '#C8CBC6', OUR_FRONT.driveway.x + OUR_FRONT.driveway.w / 2, OUR_FRONT.driveway.y + OUR_FRONT.driveway.h / 2, -0.14);
-    flat(OUR_FRONT.walkway.w, OUR_FRONT.walkway.h, '#D8D3C8', OUR_FRONT.walkway.x + OUR_FRONT.walkway.w / 2, OUR_FRONT.walkway.y + OUR_FRONT.walkway.h / 2, -0.14);
+    flat(OUR_FRONT.driveway.w, OUR_FRONT.driveway.h, '#C8CBC6', OUR_FRONT.driveway.x + OUR_FRONT.driveway.w / 2, OUR_FRONT.driveway.y + OUR_FRONT.driveway.h / 2, -0.14, true);
+    flat(OUR_FRONT.walkway.w, OUR_FRONT.walkway.h, '#D8D3C8', OUR_FRONT.walkway.x + OUR_FRONT.walkway.w / 2, OUR_FRONT.walkway.y + OUR_FRONT.walkway.h / 2, -0.14, true);
 
     // Front public street (Martin Dr): sidewalk, curb, asphalt road, yellow center dashes
     const roadLen = 280;
-    flat(roadLen, STREET.sidewalkY2 - STREET.sidewalkY1, '#D9D5CC', 20, (STREET.sidewalkY1 + STREET.sidewalkY2) / 2, -0.12);
+    flat(roadLen, STREET.sidewalkY2 - STREET.sidewalkY1, '#D9D5CC', 20, (STREET.sidewalkY1 + STREET.sidewalkY2) / 2, -0.12, true);
     flat(roadLen, STREET.roadY2 - STREET.roadY1, '#5B6168', 20, (STREET.roadY1 + STREET.roadY2) / 2, -0.13);
     const frontMidZ = (STREET.roadY1 + STREET.roadY2) / 2;
     for (let x = -100; x < 140; x += 12) flat(6, 0.45, '#F2D46B', x, frontMidZ, -0.11);
@@ -229,10 +249,10 @@ export class World3D {
         maxHp: 5,
       });
       if (n.driveway) {
-        flat(n.driveway.w, n.driveway.h, '#C8CBC6', n.driveway.x + n.driveway.w / 2, n.driveway.y + n.driveway.h / 2, -0.14);
+        flat(n.driveway.w, n.driveway.h, '#C8CBC6', n.driveway.x + n.driveway.w / 2, n.driveway.y + n.driveway.h / 2, -0.14, true);
       }
       if (n.lawn) {
-        flat(n.lawn.w, n.lawn.h, '#93B872', n.lawn.x + n.lawn.w / 2, n.lawn.y + n.lawn.h / 2, -0.15);
+        flat(n.lawn.w, n.lawn.h, '#93B872', n.lawn.x + n.lawn.w / 2, n.lawn.y + n.lawn.h / 2, -0.15, true);
         if (n.lawn.brickEdging) {
           const bm = new THREE.MeshLambertMaterial({ color: '#A6543D' });
           const addEdge = (ew, ed, ex, ez) => {
@@ -394,6 +414,7 @@ export class World3D {
       m.position.set(x, y, z);
       m.receiveShadow = true;
       this.existingBackyardGroup.add(m);
+      this.terrainFlatOverlays.push(m);
     };
 
     byFlat(BACKYARD.concrete.w, BACKYARD.concrete.h, '#D7D5CE', BACKYARD.concrete.x + BACKYARD.concrete.w / 2, BACKYARD.concrete.y + BACKYARD.concrete.h / 2, -0.15);
@@ -406,6 +427,7 @@ export class World3D {
     patioBrickEdge.position.set(12.1, -0.12, -18.0);
     patioBrickEdge.receiveShadow = true;
     this.existingBackyardGroup.add(patioBrickEdge);
+    this.diggableProps.push({ mesh: patioBrickEdge, x: 12.1, z: -18.0, color: '#B45D49' });
 
     // Semicircular brick-edged concrete apron curving north under the pergola (Photo 1)
     const ap = BACKYARD.brickApron;
@@ -416,6 +438,7 @@ export class World3D {
     brickRim.position.set(ap.cx, -0.14, ap.cz);
     brickRim.receiveShadow = true;
     this.existingBackyardGroup.add(brickRim);
+    this.diggableProps.push({ mesh: brickRim, x: ap.cx, z: ap.cz - 3.5, color: '#B45D49' });
     const apronFill = new THREE.Mesh(
       new THREE.CylinderGeometry(ap.r, ap.r, 0.16, 28, 1, false, Math.PI * 0.5, Math.PI),
       new THREE.MeshLambertMaterial({ color: '#D7D5CE' })
@@ -423,6 +446,7 @@ export class World3D {
     apronFill.position.set(ap.cx, -0.135, ap.cz);
     apronFill.receiveShadow = true;
     this.existingBackyardGroup.add(apronFill);
+    this.diggableProps.push({ mesh: apronFill, x: ap.cx, z: ap.cz - 3.5, color: '#D7D5CE' });
 
     // Warm decomposed-granite center yard (Photo 5)
     byFlat(BACKYARD.dgYard.w, BACKYARD.dgYard.h, '#B29B7E', BACKYARD.dgYard.x + BACKYARD.dgYard.w / 2, BACKYARD.dgYard.y + BACKYARD.dgYard.h / 2, -0.17);
@@ -441,6 +465,7 @@ export class World3D {
       pv.position.set(px, -0.11, pz);
       pv.receiveShadow = true;
       this.existingBackyardGroup.add(pv);
+      this.diggableProps.push({ mesh: pv, x: px, z: pz, color: '#C8897A' });
     };
     for (let pz = -20.5; pz >= -44.0; pz -= 2.75) addPaver(BACKYARD.paverPathWest.x + BACKYARD.paverPathWest.w / 2, pz);
     for (let px = 4.2; px <= 28.2; px += 2.75) addPaver(px, BACKYARD.paverPathBack.y + BACKYARD.paverPathBack.h / 2);
@@ -1453,6 +1478,18 @@ export class World3D {
       mesh.userData = { pickKind: 'room', pickId: r.id };
       this.houseGroup.add(mesh);
       this.pickables.push(mesh);
+
+      // Deep concrete foundation stem skirt under 1F enclosed rooms so digging a moat or pond
+      // beside the house reveals real solid concrete foundations instead of floating slabs!
+      if (fl === 1 && r.type !== 'patio') {
+        const fdn = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.max(0.5, r.w - 0.12), 7.8, Math.max(0.5, r.h - 0.12)),
+          new THREE.MeshLambertMaterial({ color: '#9BA09D' })
+        );
+        fdn.position.set(r.x + r.w / 2, -4.15, r.z + r.h / 2);
+        fdn.receiveShadow = true;
+        this.houseGroup.add(fdn);
+      }
     }
 
     // 2. Walls (with real door/window cutouts + dual-sided exterior siding / interior paint!)
@@ -1607,6 +1644,7 @@ export class World3D {
     }
 
     // Toggle between real existing renovated backyard vs. custom redesigned backyard landscape style!
+    this.customYardPads = [];
     const customYard = this.plan.meta?.backyardStyle && this.plan.meta.backyardStyle !== 'real_current';
     if (this.existingBackyardGroup) {
       this.existingBackyardGroup.visible = !customYard;
@@ -1629,6 +1667,8 @@ export class World3D {
         this.existingGardenBedsGroup.visible = !blocked;
       }
     }
+    this.syncTerrainBaseColors(customYard ? this.plan.meta.backyardStyle : 'real_current');
+    this.setTerrainWalkMode(this.terrainWalkActive);
 
     if (recenter) {
       this._recenterCamera();
@@ -1650,6 +1690,7 @@ export class World3D {
       m.position.set(x, y, z);
       m.receiveShadow = true;
       yg.add(m);
+      this.customYardPads.push(m);
     };
     const stepStone = (x, z, w = 2.6, d = 1.6, col = '#DED9CF') => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), new THREE.MeshLambertMaterial({ color: col }));
@@ -3697,6 +3738,445 @@ export class World3D {
     return true;
   }
 
+  // ---------------------------------------------------------------------------
+  // Enshrouded-Style Deformable 3D Terrain Heightfield & Groundwater Pond System
+  // ---------------------------------------------------------------------------
+  _buildDeformableTerrain() {
+    const { minX, maxX, minZ, maxZ, step } = TERRAIN_BOUNDS;
+    const width = maxX - minX;
+    const depth = maxZ - minZ;
+    const segX = Math.round(width / step);
+    const segZ = Math.round(depth / step);
+    const cols = segX + 1;
+    const rows = segZ + 1;
+    const count = cols * rows;
+
+    const geo = new THREE.PlaneGeometry(width, depth, segX, segZ);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate((minX + maxX) / 2, TERRAIN_BASE_Y, (minZ + maxZ) / 2);
+
+    const baseColors = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const heights = new Float32Array(count);
+    heights.fill(TERRAIN_BASE_Y);
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    this.envGroup.add(mesh);
+
+    // Animated translucent groundwater pond plane at y = WATER_TABLE_Y (-3.4 ft)
+    // Automatically appears inside ANY crater/trench/basin carved deeper than -3.4 ft!
+    const wc = document.createElement('canvas');
+    wc.width = 256;
+    wc.height = 256;
+    const wctx = wc.getContext('2d');
+    wctx.fillStyle = '#29A3BA';
+    wctx.fillRect(0, 0, 256, 256);
+    wctx.strokeStyle = 'rgba(210, 252, 255, 0.36)';
+    wctx.lineWidth = 3;
+    for (let i = 0; i < 18; i += 1) {
+      const rx = (i * 47) % 256;
+      const ry = (i * 71) % 256;
+      wctx.beginPath();
+      wctx.ellipse(rx, ry, 28 + (i % 4) * 9, 10 + (i % 3) * 5, 0.25, 0, Math.PI * 2);
+      wctx.stroke();
+    }
+    wctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    for (let i = 0; i < 40; i += 1) {
+      wctx.fillRect((i * 53) % 256, (i * 97) % 256, 12, 2);
+    }
+    const waterTex = new THREE.CanvasTexture(wc);
+    waterTex.wrapS = THREE.RepeatWrapping;
+    waterTex.wrapT = THREE.RepeatWrapping;
+    waterTex.repeat.set(16, 14);
+    waterTex.colorSpace = THREE.SRGBColorSpace;
+
+    const waterGeo = new THREE.PlaneGeometry(width, depth);
+    waterGeo.rotateX(-Math.PI / 2);
+    waterGeo.translate((minX + maxX) / 2, WATER_TABLE_Y, (minZ + maxZ) / 2);
+    const waterMat = new THREE.MeshPhongMaterial({
+      map: waterTex,
+      color: '#32B8D0',
+      emissive: '#0B4657',
+      specular: '#E6FCFF',
+      shininess: 115,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.visible = false;
+    waterMesh.renderOrder = 2;
+    this.envGroup.add(waterMesh);
+
+    this.terrain = {
+      minX,
+      maxX,
+      minZ,
+      maxZ,
+      stepX: width / segX,
+      stepZ: depth / segZ,
+      cols,
+      rows,
+      heights,
+      baseColors,
+      minY: TERRAIN_BASE_Y,
+      maxY: TERRAIN_BASE_Y,
+      excavatedVolume: 0,
+      hasPond: false,
+      styleId: 'real_current',
+    };
+    this.terrainMesh = mesh;
+    this.waterMesh = waterMesh;
+    this.waterTex = waterTex;
+
+    this.syncTerrainBaseColors('real_current');
+  }
+
+  _terrainSurfaceHexAt(x, z, styleId) {
+    const inRect = (rx, rz, rw, rh) => x >= rx && x <= rx + rw && z >= rz && z <= rz + rh;
+
+    // Front sidewalk
+    if (z >= STREET.sidewalkY1 && z <= STREET.sidewalkY2) return '#D9D5CC';
+    if (z > STREET.roadY1) return '#5B6168';
+
+    // Our front driveway & walkway
+    if (inRect(OUR_FRONT.driveway.x, OUR_FRONT.driveway.y, OUR_FRONT.driveway.w, OUR_FRONT.driveway.h)) return '#C8CBC6';
+    if (inRect(OUR_FRONT.walkway.x, OUR_FRONT.walkway.y, OUR_FRONT.walkway.w, OUR_FRONT.walkway.h)) return '#D8D3C8';
+
+    // Neighbor driveways & front lawns
+    for (const n of NEIGHBORS) {
+      if (n.driveway && inRect(n.driveway.x, n.driveway.y, n.driveway.w, n.driveway.h)) return '#C8CBC6';
+      if (n.lawn && inRect(n.lawn.x, n.lawn.y, n.lawn.w, n.lawn.h)) return '#93B872';
+    }
+
+    // Our Backyard surface colors (synced cleanly to active backyard theme!)
+    if (x >= LOT.minX && x <= LOT.maxX && z >= LOT.minZ && z <= 2.5) {
+      if (styleId === 'real_current') {
+        if (inRect(BACKYARD.paverPathWest.x, BACKYARD.paverPathWest.y, BACKYARD.paverPathWest.w, BACKYARD.paverPathWest.h)) return '#ECEFF1';
+        if (inRect(BACKYARD.paverPathBack.x, BACKYARD.paverPathBack.y, BACKYARD.paverPathBack.w, BACKYARD.paverPathBack.h)) return '#ECEFF1';
+        if (inRect(BACKYARD.concrete.x, BACKYARD.concrete.y, BACKYARD.concrete.w, BACKYARD.concrete.h)) return '#D7D5CE';
+        if (inRect(BACKYARD.mulchWest.x, BACKYARD.mulchWest.y, BACKYARD.mulchWest.w, BACKYARD.mulchWest.h)) return '#5A3122';
+        if (inRect(BACKYARD.mulchBack.x, BACKYARD.mulchBack.y, BACKYARD.mulchBack.w, BACKYARD.mulchBack.h)) return '#5A3122';
+        if (inRect(BACKYARD.dgYard.x, BACKYARD.dgYard.y, BACKYARD.dgYard.w, BACKYARD.dgYard.h)) return '#B29B7E';
+      } else {
+        if (x < 0.6 || x > 42.4 || z < -46.4) return '#4E3324';
+        if (styleId === 'pool_resort') {
+          if (inRect(3, -43.5, 36, 17)) return '#E3DDD2';
+          return '#6FA253';
+        }
+        if (styleId === 'entertainer_bbq') {
+          if (inRect(1.5, -42, 17, 15) || inRect(28, -37, 14, 12)) return '#DCD6CA';
+          return '#6CA050';
+        }
+        if (styleId === 'zen_studio') {
+          if (inRect(0, -48.5, 15, 14)) return '#CFC8BC';
+          if (inRect(24, -45.5, 18, 22)) return '#6B9952';
+          return '#DDD6C9';
+        }
+        if (inRect(0.5, -45, 16, 22)) return '#C7B49A';
+        return '#6FA254';
+      }
+    }
+
+    // Our 50' x 100' parcel lush grass vs broad neighborhood lawn
+    if (x >= LOT.minX && x <= LOT.maxX && z >= LOT.minZ && z <= LOT.maxZ) return '#A6CB7A';
+    return '#99BD72';
+  }
+
+  _recolorTerrainVertex(idx, ix, iz) {
+    const t = this.terrain;
+    const h = t.heights[idx];
+    const colAttr = this.terrainMesh.geometry.attributes.color;
+    const br = t.baseColors[idx * 3];
+    const bg = t.baseColors[idx * 3 + 1];
+    const bb = t.baseColors[idx * 3 + 2];
+
+    // Subtle deterministic organic soil grain per vertex (zero flicker!)
+    const grain = (Math.sin(ix * 12.9898 + iz * 78.233) * 43758.5453) % 1;
+    const n = (grain - Math.floor(grain) - 0.5) * 0.055;
+
+    // Estimate local slope so carved vertical cliff walls expose rich dirt/clay strata!
+    const hL = ix > 0 ? t.heights[idx - 1] : h;
+    const hR = ix < t.cols - 1 ? t.heights[idx + 1] : h;
+    const hU = iz > 0 ? t.heights[idx - t.cols] : h;
+    const hD = iz < t.rows - 1 ? t.heights[idx + t.cols] : h;
+    const slope = Math.hypot((hR - hL) / (2 * t.stepX), (hD - hU) / (2 * t.stepZ));
+
+    const depth = TERRAIN_BASE_Y - h;
+    let r = br;
+    let g = bg;
+    let b = bb;
+
+    if (h > TERRAIN_BASE_Y + 0.14) {
+      // Raised earth mound / sculpted berm: fresh rich earth blended with grass on top
+      const f = Math.min(1, (h - TERRAIN_BASE_Y) / 0.85);
+      r = br * (1 - f) + 0.48 * f;
+      g = bg * (1 - f) + 0.34 * f;
+      b = bb * (1 - f) + 0.20 * f;
+    } else if (depth > 0.12 || slope > 0.42) {
+      if (h < WATER_TABLE_Y - 0.15) {
+        // Underwater pond bed: warm wet river sand transitioning to deep slate-teal pebble bed
+        const wd = Math.min(1, (WATER_TABLE_Y - h) / 6.5);
+        r = 0.54 * (1 - wd) + 0.24 * wd;
+        g = 0.47 * (1 - wd) + 0.31 * wd;
+        b = 0.34 * (1 - wd) + 0.32 * wd;
+      } else if (h < WATER_TABLE_Y + 0.85) {
+        // Wet shoreline bank right along pond water level!
+        r = 0.33;
+        g = 0.23;
+        b = 0.14;
+      } else if (depth < 2.2) {
+        // Rich dark California loam topsoil
+        const f = Math.min(1, Math.max(depth / 0.75, slope * 0.85));
+        r = br * (1 - f) + 0.43 * f;
+        g = bg * (1 - f) + 0.28 * f;
+        b = bb * (1 - f) + 0.16 * f;
+      } else {
+        // Warm San Mateo subsoil clay transitioning to deep damp earth/stone
+        const f = Math.min(1, (depth - 2.2) / 3.8);
+        r = 0.54 * (1 - f) + 0.34 * f;
+        g = 0.36 * (1 - f) + 0.27 * f;
+        b = 0.23 * (1 - f) + 0.22 * f;
+      }
+    }
+
+    colAttr.setXYZ(
+      idx,
+      Math.max(0.05, Math.min(1, r + n)),
+      Math.max(0.05, Math.min(1, g + n)),
+      Math.max(0.05, Math.min(1, b + n))
+    );
+  }
+
+  syncTerrainBaseColors(styleId = 'real_current') {
+    if (!this.terrain) return;
+    const t = this.terrain;
+    t.styleId = styleId;
+    const tmp = new THREE.Color();
+    for (let iz = 0; iz < t.rows; iz += 1) {
+      const wz = t.minZ + iz * t.stepZ;
+      for (let ix = 0; ix < t.cols; ix += 1) {
+        const wx = t.minX + ix * t.stepX;
+        const idx = iz * t.cols + ix;
+        tmp.set(this._terrainSurfaceHexAt(wx, wz, styleId));
+        t.baseColors[idx * 3] = tmp.r;
+        t.baseColors[idx * 3 + 1] = tmp.g;
+        t.baseColors[idx * 3 + 2] = tmp.b;
+        this._recolorTerrainVertex(idx, ix, iz);
+      }
+    }
+    this.terrainMesh.geometry.attributes.color.needsUpdate = true;
+  }
+
+  setTerrainWalkMode(active) {
+    this.terrainWalkActive = Boolean(active);
+    // In Walk Mode, hide thin flat ground overlay planes so digging carves straight through the unified
+    // 3D terrain mesh with zero floating paper lids! Restore crisp flats in Build Mode!
+    const showFlats = !this.terrainWalkActive;
+    for (const m of this.terrainFlatOverlays) m.visible = showFlats;
+    for (const m of this.customYardPads) m.visible = showFlats;
+    this.needsRender = true;
+  }
+
+  sampleTerrainY(x, z) {
+    const t = this.terrain;
+    if (!t) return TERRAIN_BASE_Y;
+    const fx = (x - t.minX) / t.stepX;
+    const fz = (z - t.minZ) / t.stepZ;
+    if (fx < 0 || fz < 0 || fx > t.cols - 1 || fz > t.rows - 1) return TERRAIN_BASE_Y;
+    const ix = Math.min(t.cols - 2, Math.floor(fx));
+    const iz = Math.min(t.rows - 2, Math.floor(fz));
+    const tx = fx - ix;
+    const tz = fz - iz;
+    const i00 = iz * t.cols + ix;
+    const h00 = t.heights[i00];
+    const h10 = t.heights[i00 + 1];
+    const h01 = t.heights[i00 + t.cols];
+    const h11 = t.heights[i00 + t.cols + 1];
+    const hx0 = h00 + (h10 - h00) * tx;
+    const hx1 = h01 + (h11 - h01) * tx;
+    return hx0 + (hx1 - hx0) * tz;
+  }
+
+  sculptTerrain(cx, cz, radius = 3.8, deltaY = -2.2, mode = 'dig') {
+    const t = this.terrain;
+    if (!t) return null;
+
+    const ix0 = Math.max(1, Math.floor((cx - radius - t.minX) / t.stepX));
+    const ix1 = Math.min(t.cols - 2, Math.ceil((cx + radius - t.minX) / t.stepX));
+    const iz0 = Math.max(1, Math.floor((cz - radius - t.minZ) / t.stepZ));
+    const iz1 = Math.min(t.rows - 2, Math.ceil((cz + radius - t.minZ) / t.stepZ));
+    if (ix0 > ix1 || iz0 > iz1) return null;
+
+    const posAttr = this.terrainMesh.geometry.attributes.position;
+    const rooms = (this.plan?.rooms || []).filter((r) => (r.floorLevel || 1) === 1 && r.type !== 'patio');
+
+    let changedVerts = 0;
+    let deltaVol = 0;
+    const prevHasPond = t.hasPond;
+
+    // For smooth mode, snapshot neighborhood heights first
+    const snapHeights = mode === 'smooth' ? new Float32Array(t.heights) : null;
+
+    for (let iz = iz0; iz <= iz1; iz += 1) {
+      const wz = t.minZ + iz * t.stepZ;
+      for (let ix = ix0; ix <= ix1; ix += 1) {
+        const wx = t.minX + ix * t.stepX;
+        const dist = Math.hypot(wx - cx, wz - cz);
+        if (dist > radius) continue;
+
+        // Keep interior house room floors solid while letting you dig right along concrete foundations!
+        const underIntactRoom = rooms.some(
+          (r) => wx > r.x + 0.45 && wx < r.x + r.w - 0.45 && wz > r.z + 0.45 && wz < r.z + r.h - 0.45
+        );
+        if (underIntactRoom) continue;
+
+        const idx = iz * t.cols + ix;
+        const oldH = t.heights[idx];
+        const u = 1 - dist / radius;
+        // Smooth Enshrouded-like sculpted bowl curve (broad flat-ish bottom + crisp carved rim!)
+        const falloff = u * u * (3 - 2 * u);
+        let newH = oldH;
+
+        if (mode === 'dig') {
+          // Subtle natural organic roughness so hand-dug walls look sculpted rather than geometric!
+          const rough = 0.88 + 0.24 * Math.abs(Math.sin(wx * 0.71 + wz * 0.53));
+          newH = Math.max(-14.0, oldH + deltaY * falloff * rough);
+        } else if (mode === 'raise') {
+          newH = Math.min(8.5, oldH + Math.abs(deltaY) * falloff);
+        } else if (mode === 'smooth' && snapHeights) {
+          const avg =
+            (snapHeights[idx] * 2 +
+              snapHeights[idx - 1] +
+              snapHeights[idx + 1] +
+              snapHeights[idx - t.cols] +
+              snapHeights[idx + t.cols]) / 6;
+          newH = oldH + (avg - oldH) * Math.min(1, falloff * 0.85);
+        }
+
+        if (Math.abs(newH - oldH) > 0.004) {
+          t.heights[idx] = newH;
+          posAttr.setY(idx, newH);
+          changedVerts += 1;
+          deltaVol += (oldH - newH) * t.stepX * t.stepZ;
+          if (newH < t.minY) t.minY = newH;
+          if (newH > t.maxY) t.maxY = newH;
+        }
+      }
+    }
+
+    if (changedVerts === 0) return null;
+
+    // Recolor affected patch + 1-ring border (slope lighting depends on neighbors!)
+    const rix0 = Math.max(0, ix0 - 1);
+    const rix1 = Math.min(t.cols - 1, ix1 + 1);
+    const riz0 = Math.max(0, iz0 - 1);
+    const riz1 = Math.min(t.rows - 1, iz1 + 1);
+    for (let iz = riz0; iz <= riz1; iz += 1) {
+      for (let ix = rix0; ix <= rix1; ix += 1) {
+        this._recolorTerrainVertex(iz * t.cols + ix, ix, iz);
+      }
+    }
+
+    posAttr.needsUpdate = true;
+    this.terrainMesh.geometry.attributes.color.needsUpdate = true;
+    this.terrainMesh.geometry.computeVertexNormals();
+    this.terrainMesh.geometry.computeBoundingBox();
+    this.terrainMesh.geometry.computeBoundingSphere();
+
+    // Update groundwater pond visibility & minimum depth cleanly
+    let curMinY = TERRAIN_BASE_Y;
+    for (let i = 0; i < t.heights.length; i += 1) {
+      if (t.heights[i] < curMinY) curMinY = t.heights[i];
+    }
+    t.minY = curMinY;
+    t.excavatedVolume = Math.max(0, t.excavatedVolume + deltaVol);
+    t.hasPond = t.minY <= WATER_TABLE_Y - 0.12;
+    if (this.waterMesh) {
+      this.waterMesh.visible = t.hasPond;
+    }
+
+    // Drop any ground pavers/brick borders that got undermined so nothing ever hovers over a pond!
+    const brokenProps = [];
+    for (const p of this.diggableProps) {
+      if (!p.mesh.visible) continue;
+      if (this.sampleTerrainY(p.x, p.z) < TERRAIN_BASE_Y - 0.5) {
+        p.mesh.visible = false;
+        brokenProps.push(p);
+      }
+    }
+
+    const centerY = this.sampleTerrainY(cx, cz);
+    const hitWaterFirstTime = !prevHasPond && t.hasPond;
+    const materialColor =
+      centerY < WATER_TABLE_Y
+        ? '#4B6B73'
+        : centerY < -2.2
+          ? '#8A5D3B'
+          : '#6E4827';
+
+    this.needsRender = true;
+    return {
+      changedVerts,
+      centerY,
+      depthFt: Math.max(0, Number((TERRAIN_BASE_Y - centerY).toFixed(1))),
+      minY: t.minY,
+      hasPond: t.hasPond,
+      hitWaterFirstTime,
+      underwater: centerY <= WATER_TABLE_Y,
+      materialColor,
+      brokenProps,
+    };
+  }
+
+  updateTerrainWater(dt) {
+    if (!this.waterMesh?.visible || !this.waterTex) return;
+    this.waterTex.offset.x = (this.waterTex.offset.x + dt * 0.045) % 1;
+    this.waterTex.offset.y = (this.waterTex.offset.y + dt * 0.032) % 1;
+  }
+
+  resetTerrain() {
+    const t = this.terrain;
+    if (!t) return;
+    const posAttr = this.terrainMesh.geometry.attributes.position;
+    for (let iz = 0; iz < t.rows; iz += 1) {
+      for (let ix = 0; ix < t.cols; ix += 1) {
+        const idx = iz * t.cols + ix;
+        t.heights[idx] = TERRAIN_BASE_Y;
+        posAttr.setY(idx, TERRAIN_BASE_Y);
+        this._recolorTerrainVertex(idx, ix, iz);
+      }
+    }
+    posAttr.needsUpdate = true;
+    this.terrainMesh.geometry.attributes.color.needsUpdate = true;
+    this.terrainMesh.geometry.computeVertexNormals();
+    this.terrainMesh.geometry.computeBoundingBox();
+    this.terrainMesh.geometry.computeBoundingSphere();
+    t.minY = TERRAIN_BASE_Y;
+    t.maxY = TERRAIN_BASE_Y;
+    t.excavatedVolume = 0;
+    t.hasPond = false;
+    if (this.waterMesh) this.waterMesh.visible = false;
+    for (const p of this.diggableProps) p.mesh.visible = true;
+    this.needsRender = true;
+  }
+
+  getTerrainStats() {
+    if (!this.terrain) return { maxDepthFt: 0, hasPond: false, excavatedCuFt: 0 };
+    return {
+      maxDepthFt: Math.max(0, Number((TERRAIN_BASE_Y - this.terrain.minY).toFixed(2))),
+      maxHeightFt: Math.max(0, Number((this.terrain.maxY - TERRAIN_BASE_Y).toFixed(2))),
+      hasPond: this.terrain.hasPond,
+      waterY: WATER_TABLE_Y,
+      excavatedCuFt: Math.round(this.terrain.excavatedVolume),
+    };
+  }
+
   restoreEnvironment() {
     for (const d of this.destructibleEnv) {
       d.mesh.visible = true;
@@ -3704,6 +4184,7 @@ export class World3D {
       d.mesh.rotation.set(0, 0, 0);
       d.mesh.scale.set(1, 1, 1);
     }
+    this.resetTerrain();
     this.needsRender = true;
   }
 
