@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Minh &amp; Thy — Game Day Command Center (Dec 25, 2026)</title>
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="theme-color" content="#0A3D1F" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self';" />
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=2" />
+</head>
+<body>
+  <header class="gd-header">
+    <div class="gd-header-top">
+      <div class="gd-brand">
+        <span class="gd-eyebrow" id="gd-eyebrow">DEC 25, 2026 · GEM CENTER · CASTOR 4 (FLOOR 5)</span>
+        <h1 class="gd-title" id="gd-title">Game Day Command Center</h1>
+      </div>
+      <div class="gd-header-right">
+        <div class="gd-clock-pill" id="gd-clock-pill" aria-live="polite">
+          <span class="gd-clock-dot" aria-hidden="true"></span>
+          <span class="gd-clock-time" id="gd-clock-time">--:--</span>
+          <span class="gd-clock-tz">GMT+7</span>
+        </div>
+        <div class="gd-lang" role="group" aria-label="Language">
+          <button type="button" class="gd-lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="gd-lang-btn" data-lang="vi" aria-pressed="false">VI</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Status & Quick Controls Strip -->
+    <div class="gd-status-strip">
+      <div class="gd-now-box" id="gd-now-box"></div>
+      <div class="gd-drink-box" id="gd-drink-box"></div>
+    </div>
+
+    <!-- Instant Universal Search -->
+    <div class="gd-search-wrap">
+      <label class="sr-only" for="gd-search">Search everything on wedding day</label>
+      <span class="gd-search-icon" aria-hidden="true">⌕</span>
+      <input
+        type="search"
+        id="gd-search"
+        class="gd-search-input"
+        placeholder="Fast search: table D4, Penny, Bewitched, overtime, Anh Thư, 188M, saxo..."
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="button" class="gd-search-clear" id="gd-search-clear" hidden aria-label="Clear search">×</button>
+    </div>
+
+    <!-- Desktop Tab Bar -->
+    <nav class="gd-tabs-desktop" id="gd-tabs-desktop" role="tablist" aria-label="Sections"></nav>
+  </header>
+
+  <main class="gd-main" id="gd-main">
+    <!-- Universal Search Results Overlay View (shown when typing) -->
+    <section class="gd-panel" id="gd-search-results" hidden aria-live="polite"></section>
+
+    <!-- Active Tab View -->
+    <section class="gd-panel" id="gd-tab-content"></section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="gd-tabs-mobile" id="gd-tabs-mobile" role="tablist" aria-label="Mobile navigation"></nav>
+
+  <!-- Toast feedback (no native alert/confirm) -->
+  <div class="gd-toast" id="gd-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js?v=2"></script>
+  <script src="app.js?v=2"></script>
+</body>
+</html>
