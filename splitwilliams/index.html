@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>SplitWilliams</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Split trip bills and see who still owes what.">
+<meta name="theme-color" content="#f7c548">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&family=Yeseva+One&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7c548,#2c0b10);--ink:light-dark(#3b0d0a,#ffe8b5);--card:light-dark(#fffaf0,#421419);--red:light-dark(#c4231a,#d8392a);--line:light-dark(#3b0d0a33,#ffe8b533)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Yeseva One",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+h2{font-size:28px}p{margin:0}
+.band{padding:28px max(5vw,16px)}.in{max-width:1100px;margin:auto}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1.5px solid var(--ink);border-radius:8px;background:none;padding:8px 16px;font-weight:500;cursor:pointer}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+textarea,input:not([type=checkbox]){width:100%;min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 12px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px}
+.top h1{font-size:22px}.big{font-size:clamp(46px,9vw,76px)}
+#lan{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px 8px;margin-top:22px;border-top:3px solid var(--ink)}
+#lan button{border:0;padding:0;border-radius:8px;display:grid;justify-items:center;position:relative;color:var(--red)}
+#lan svg{width:84px;max-width:100%;height:auto;display:block}
+#lan b{position:absolute;top:31%;left:0;right:0;text-align:center;font-size:14px;color:#fff;font-weight:700}
+#lan span{color:var(--ink);font-weight:500;font-size:15px;margin-top:-4px}
+#lan .off{color:transparent}#lan .off svg{stroke:var(--ink);opacity:.45}#lan .off b{color:var(--ink)}
+#msg{margin-top:18px;font-weight:500}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="L" viewBox="0 0 84 118"><path d="M42 0v18" stroke="var(--ink)" stroke-width="2"/><path d="M29 18h26v7H29zM29 82h26v7H29z" fill="var(--ink)" stroke="none"/><path d="M29 25h26c14 6 27 16 27 28.500S69 76 55 82H29C15 76 2 66 2 53.500S15 31 29 25z" fill="currentColor" stroke-width="1.500"/><path d="M34 25c-14 14-14 43 0 57M50 25c14 14 14 43 0 57" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.500"/><path d="M42 89v22M37 89v17M47 89v17" stroke="var(--ink)" stroke-width="2"/></symbol></svg>
+<header class="band"><div class="in">
+<div class="top"><div><h1 style="display:flex;align-items:center;gap:10px;font-size:28px;margin-bottom:8px"><svg aria-hidden="true" viewBox="0 0 200 250" width="36" height="45"><path fill="var(--ink)" d="M62 18h32v16H62zM62 190h32v14H62zM74 204h6v30h-6zM86 204h6v38h-6zM106 36h32v16h-32zM106 208h32v14h-32zM108 222h6v26h-6zM120 222h6v20h-6z"/><path fill="var(--red)" d="M94 38H70C32 52 12 80 12 112s20 60 58 74h24z"/><path fill="#fffaf0" d="M106 56h24c38 14 58 42 58 74s-20 60-58 74h-24z"/></svg>SplitWilliams</h1><div class="big" id="tot">&nbsp;</div><p id="sub">Loading the tab…</p></div>
+<div class="act" style="margin:0"><button class="go" id="add">Add a bill</button><button id="set">Settings</button></div></div>
+<div id="lan"></div><p id="msg" hidden></p></div></header>
+<style>
+#low{background:var(--card)}
+.bill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 0;font-weight:400}
+.bill strong{font-size:18px}.bill .r{text-align:right}.bill small,.s{font-size:14px;opacity:.85}
+.bill small.w{grid-column:1/-1}
+</style>
+<section class="band" id="low"><div class="in"><h2>Bills</h2><div id="bills"></div></div></section>
+<style>
+dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:88vh;overflow:auto;padding:22px}
+dialog::backdrop{background:#1c0508b0}
+.hd{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:12px}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}
+.ln>:last-child{text-align:right;flex:none}
+.ln button{min-height:44px;padding:4px 12px;font-size:14px;margin-left:8px}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+form label{display:block;font-weight:500;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#chips button{padding:6px 14px;border-color:var(--line)}#chips [aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.ck{display:flex!important;align-items:center;gap:10px;min-height:44px}.ck input{width:22px;height:22px;accent-color:var(--red)}
+.row{display:flex;gap:8px}.row button{flex:none}
+#prev{margin-top:14px;font-weight:700}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 16px;display:flex;gap:12px;align-items:center;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
+#toast button{border-color:currentColor}
+</style>
+<dialog id="pd" aria-labelledby="pn"><div class="hd"><div><h2 id="pn"></h2><p id="pb"></p></div><button data-x>Close</button></div>
+<div id="pl"></div>
+<form id="pf"><div class="two"><label>Amount<input id="amt" inputmode="decimal" autocomplete="off"></label><label>Note<input id="pnote" placeholder="Venmo, cash…" autocomplete="off"></label></div>
+<label class="ck"><input type="checkbox" id="dong">Amount is in VND</label>
+<div class="act"><button class="go">Record payment</button><button type="button" id="full">Paid in full</button><button type="button" id="copy">Copy reminder</button></div></form></dialog>
+<dialog id="bd" aria-labelledby="bt"><div class="hd"><h2 id="bt">Add a bill</h2><button data-x>Close</button></div>
+<form id="bf"><label>What was it for?<input id="bn" required autocomplete="off"></label>
+<div class="two"><label>Total in VND<input id="bv" required inputmode="numeric" autocomplete="off"></label><label>VND per $1<input id="br" required inputmode="numeric" autocomplete="off"></label></div>
+<label>Date<input id="bdt" type="date"></label>
+<label for="nw">Who owes a share?</label><div id="chips"></div>
+<div class="row"><input id="nw" placeholder="Add a name" autocomplete="off"><button type="button" id="nb">Add</button></div>
+<label class="ck"><input type="checkbox" id="me">I had a share too</label>
+<label>Other people I am covering<input id="bx" type="number" min="0" inputmode="numeric"></label>
+<label>Note<input id="bo" autocomplete="off"></label>
+<p id="prev"></p><div class="act"><button class="go">Save bill</button><button type="button" id="del">Delete bill</button></div></form></dialog>
+<dialog id="sd" aria-labelledby="st"><div class="hd"><h2 id="st">Settings</h2><button data-x>Close</button></div>
+<form id="sf"><div class="two"><label>Your name<input id="sn" autocomplete="off"></label><label>Venmo handle<input id="sv" placeholder="@name" autocomplete="off"></label></div>
+<label>Trip name<input id="sp" autocomplete="off"></label><div class="act"><button class="go">Save settings</button></div></form>
+<h2 style="font-size:22px;margin-top:26px">Backup</h2><p class="s">Bills are saved only in this browser. Copy a backup to move them to another device or keep them safe.</p>
+<div class="act"><button id="bk">Copy backup</button></div>
+<label for="rs" style="display:block;font-weight:500;margin-top:16px">Restore from a backup</label><textarea id="rs" rows="3" placeholder="Paste a backup here"></textarea>
+<div class="act"><button id="rb">Replace everything with this backup</button></div></dialog>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const usd=n=>(n<-.004?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),vnd=n=>Math.round(n).toLocaleString('en-US')+' VND';
+const day=d=>d?new Date(d+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const KEY='splitwilliams.v1',blank=()=>({bills:{},payments:{},settings:{}});
+let store=blank();const subs={};
+const read=()=>{try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.bills)store={...blank(),...v}}catch(e){}};
+const fire=c=>subs[c]?.({docs:Object.entries(store[c]).map(([id,d])=>({id,data:()=>d}))});
+const commit=()=>localStorage.setItem(KEY,JSON.stringify(store));
+const local={collection:c=>({onSnapshot:f=>{subs[c]=f;fire(c)}}),doc:p=>{const[c,i]=p.split('/');const put=d=>{const old=store[c][i];d?store[c][i]=d:delete store[c][i];try{commit()}catch(e){old?store[c][i]=old:delete store[c][i];throw e}fire(c)};return{set:async d=>put(d),delete:async()=>put()}}};
+const cfg=()=>store.settings||{},my=()=>cfg().name||'me';
+let db=null,bills=[],pays=[],got=0,who=null,edit=null,sel=new Set(),names=[],busy=false;
+const ways=b=>(b.people||[]).length+(b.me?1:0)+(+b.extra||0),dongs=b=>b.vnd/(ways(b)||1),share=b=>Math.round(dongs(b)/b.rate*100)/100;
+const mine=n=>bills.filter(b=>(b.people||[]).includes(n)),paid=n=>pays.filter(p=>p.who===n);
+const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0),bal=n=>Math.round((sum(mine(n),share)-sum(paid(n),p=>+p.usd))*100)/100;
+const folk=()=>[...new Set([...bills.flatMap(b=>b.people||[]),...pays.map(p=>p.who)])];
+const rate=()=>bills.length?bills[bills.length-1].rate:26065;
+const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+let tt,undo;
+const toast=(t,u)=>{clearTimeout(tt);undo=u;$('toast').firstChild.textContent=t;$('toast').lastChild.hidden=!u;const o=document.querySelector('dialog[open]');(o||document.body).append($('toast'));$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,7000)};
+$('toast').lastChild.onclick=()=>{$('toast').hidden=true;undo&&undo()};
+async function save(path,data){
+ if(!db){toast('Not saved.');return false}
+ if(busy)return false;busy=true;
+ try{data?await db.doc(path).set(data):await db.doc(path).delete();return true}
+ catch(e){toast('Not saved. This browser is blocking storage, or it is full.');return false}
+ finally{busy=false}
+}
+const strip=({id,...d})=>d;
+function draw(){
+ if(got<2)return;
+ const f=folk().map(n=>[n,bal(n)]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ $('tot').textContent=usd(sum(f,x=>Math.max(0,x[1])));
+ $('sub').textContent=bills.length?`still owed to ${my()}. ${usd(sum(pays,p=>+p.usd))} collected so far.`:'No bills yet. Add the first one, or restore a backup in Settings.';
+ $('lan').innerHTML=f.map(([n,b])=>`<button data-n="${esc(n)}" class="${b<1?'off':''}" aria-label="${esc(n)}, owes ${usd(b)}"><svg viewBox="0 0 84 118"><use href="#L"/></svg><b>${Math.abs(b)<.005?'Paid':usd(b)}</b><span>${esc(n)}</span></button>`).join('');
+ $('bills').innerHTML=bills.map(b=>`<button class="bill" data-b="${esc(b.id)}"><strong>${esc(b.name)}</strong><strong class="r">${usd(share(b))} each</strong><small>${[day(b.date),'split '+ways(b)+' ways'].filter(Boolean).map(esc).join(', ')}</small><small class="r">${vnd(b.vnd)} total</small>${b.note?`<small class="w">${esc(b.note)}</small>`:''}</button>`).join('')||'<p>Bills you add show up here.</p>';
+ if($('pd').open)person();
+}
+function person(){
+ const b=bal(who);$('pn').textContent=who;
+ $('pb').textContent=Math.abs(b)<.005?'All paid':b<0?`Overpaid by ${usd(-b)}`:`Owes ${usd(b)} (about ${vnd(b*rate())})`;
+ $('pl').innerHTML=mine(who).map(x=>`<div class="ln"><span>${esc(x.name)}<br><span class="s">${vnd(dongs(x))}</span></span><span>${usd(share(x))}</span></div>`).join('')+paid(who).map(p=>`<div class="ln"><span>Paid<br><span class="s">${esc(p.note||'')}</span></span><span>${usd(-p.usd)}<button data-p="${esc(p.id)}">Remove</button></span></div>`).join('');
+ $('full').hidden=b<.005;$('copy').hidden=b<.005;
+}
+const pay=async(u,note)=>{const id=uid(),w=who;if(await save('payments/'+id,{who:w,usd:Math.round(u*100)/100,note,at:Date.now()})){$('pf').reset();toast(`Recorded ${usd(u)} from ${w}`,()=>save('payments/'+id))}};
+$('lan').onclick=e=>{const n=e.target.closest('[data-n]');if(n){who=n.dataset.n;$('pf').reset();person();$('pd').showModal()}};
+$('pf').onsubmit=e=>{e.preventDefault();const v=+$('amt').value.replace(/[^\d.]/g,'');if(!(v>0))return toast('Enter an amount first.');const d=$('dong').checked;pay(d?v/rate():v,[$('pnote').value.trim(),d&&vnd(v)].filter(Boolean).join(', '))};
+$('full').onclick=()=>pay(bal(who),$('pnote').value.trim()||'Paid in full');
+$('copy').onclick=async()=>{const t=`Hi ${who}! Your share of ${cfg().trip||'our trip'} so far:\n${mine(who).map(b=>`${b.name}: ${usd(share(b))}`).join('\n')}${paid(who).length?`\nAlready paid: ${usd(sum(paid(who),p=>+p.usd))}`:''}\nLeft to pay: ${usd(bal(who))}${cfg().venmo?`\nVenmo: ${cfg().venmo}`:''}\nThank you!`;try{await navigator.clipboard.writeText(t);toast('Reminder copied')}catch(e){toast('Could not copy on this device.')}};
+$('pl').onclick=async e=>{const x=e.target.closest('[data-p]');if(!x)return;const p=pays.find(q=>q.id===x.dataset.p);if(p&&await save('payments/'+p.id))toast('Payment removed',()=>save('payments/'+p.id,strip(p)))};
+const num=i=>+$(i).value.replace(/[^\d]/g,'');
+const form=()=>({name:$('bn').value.trim(),vnd:num('bv'),rate:num('br'),date:$('bdt').value,people:names.filter(n=>sel.has(n)),me:$('me').checked,extra:+$('bx').value||0,note:$('bo').value.trim()});
+function chips(){$('chips').innerHTML=names.map(n=>`<button type="button" aria-pressed="${sel.has(n)}" data-c="${esc(n)}">${esc(n)}</button>`).join('');prev()}
+function prev(){const b=form();$('prev').textContent=b.vnd&&b.rate&&ways(b)?`Split ${ways(b)} ways: ${vnd(dongs(b))} (${usd(share(b))}) each`:'Enter a total and pick who shares it.'}
+function openBill(b,d){edit=b?b.id:null;const v=d||b||{rate:rate(),me:true,people:[]};
+ $('bt').textContent=b?'Edit bill':'Add a bill';$('del').hidden=!b;
+ $('bn').value=v.name||'';$('bv').value=v.vnd?v.vnd.toLocaleString('en-US'):'';$('br').value=v.rate||'';$('bdt').value=v.date||'';$('me').checked=!!v.me;$('bx').value=v.extra||0;$('bo').value=v.note||'';$('nw').value='';
+ sel=new Set(v.people||[]);names=[...new Set([...folk(),...sel])].sort((a,b)=>a.localeCompare(b));chips();$('bd').showModal()}
+$('add').onclick=()=>openBill();
+$('bills').onclick=e=>{const x=e.target.closest('[data-b]'),b=x&&bills.find(q=>q.id===x.dataset.b);if(b)openBill(b)};
+$('chips').onclick=e=>{const c=e.target.closest('[data-c]');if(c){const n=c.dataset.c;sel.has(n)?sel.delete(n):sel.add(n);c.setAttribute('aria-pressed',sel.has(n));prev()}};
+const addName=()=>{const n=$('nw').value.trim();if(!n)return;const k=names.find(x=>x.toLowerCase()===n.toLowerCase())||n;if(!names.includes(k))names.push(k);sel.add(k);$('nw').value='';chips()};
+$('nb').onclick=addName;$('nw').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addName()}};
+$('bf').oninput=prev;
+$('bv').onblur=()=>{const n=num('bv');if(n)$('bv').value=n.toLocaleString('en-US')};
+$('bf').onsubmit=async e=>{e.preventDefault();addName();const b=form();if(!b.name||!b.vnd||!b.rate||!b.people.length)return toast('Add a name, a total, a rate and at least one person.');
+ const old=bills.find(x=>x.id===edit);if(await save('bills/'+(edit||uid()),{...b,at:old?.at??Date.now()})){$('bd').close();toast('Bill saved')}};
+$('del').onclick=async()=>{const b=bills.find(x=>x.id===edit);if(b&&await save('bills/'+b.id)){$('bd').close();toast(b.name+' deleted',()=>save('bills/'+b.id,strip(b)))}};
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>document.body.append($('toast'))));
+$('set').onclick=()=>{$('sn').value=cfg().name||'';$('sv').value=cfg().venmo||'';$('sp').value=cfg().trip||'';$('sd').showModal()};
+$('sf').onsubmit=e=>{e.preventDefault();store.settings={name:$('sn').value.trim(),venmo:$('sv').value.trim(),trip:$('sp').value.trim()};try{commit();draw();toast('Settings saved')}catch(x){toast('Not saved. This browser is blocking storage.')}};
+$('bk').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(store));toast('Backup copied. Paste it somewhere private.')}catch(e){toast('Could not copy on this device.')}};
+const good=v=>v&&typeof v.bills==='object'&&typeof v.payments==='object'&&Object.values(v.bills).every(b=>b.vnd>0&&b.rate>0&&Array.isArray(b.people))&&Object.values(v.payments).every(p=>p.who&&isFinite(p.usd));
+const load=v=>{store={...blank(),...v};commit();fire('bills');fire('payments')};
+$('rb').onclick=()=>{let v;try{v=JSON.parse($('rs').value.trim())}catch(e){}if(!good(v))return toast('That is not a SplitWilliams backup.');const old=store;try{load(v);$('rs').value='';$('sd').close();toast('Backup restored',()=>load(old))}catch(e){store=old;toast('Not saved. This browser is blocking storage.')}};
+addEventListener('storage',e=>{if(e.key===KEY){read();fire('bills');fire('payments')}});
+read();db=local;
+const sub=(c,f)=>db.collection(c).onSnapshot(s=>{f(s.docs.map(x=>({...x.data(),id:x.id})).sort((a,b)=>(a.at||0)-(b.at||0)));got++;draw()});
+sub('bills',x=>bills=x);sub('payments',x=>pays=x);
+}
+</script></body></html>
