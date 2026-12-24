@@ -778,6 +778,776 @@ window.WEDDING_DATA = {
             en: 'Try Phê La’s oolong milk tea, Cộng Cà Phê’s coconut coffee, or The 350F for pastries!',
             vi: 'Nên thử trà sữa ô long Phê La, cà phê cốt dừa Cộng Cà Phê hoặc bánh ngọt ở The 350F!'
           }
+        },
+        {
+          id: 'sg-independence-palace',
+          num: 19,
+          type: 'sight',
+          cat: 'sights',
+          pick: false,
+          lat: 10.77699,
+          lng: 106.69531,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Independence+Palace+Ho+Chi+Minh+City',
+          title: {
+            en: 'Independence Palace & Opera House',
+            vi: 'Dinh Độc Lập & Nhà Hát Thành Phố'
+          },
+          tag: {
+            en: 'Sight',
+            vi: 'Tham quan'
+          },
+          area: {
+            en: 'District 1',
+            vi: 'Quận 1'
+          },
+          duration: {
+            en: '1.5 hrs · Morning or Afternoon',
+            vi: '1,5 tiếng · Sáng hoặc Chiều'
+          },
+          address: '135 Nam Kỳ Khởi Nghĩa, Bến Thành, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Historic 1960s modernist landmark with preserved war rooms and lush grounds — completes District 1’s classic monument trio alongside Notre-Dame Cathedral and Saigon Opera House.',
+            vi: 'Di tích lịch sử nổi tiếng với kiến trúc thập niên 1960 và khuôn viên xanh mát — cùng Nhà thờ Đức Bà và Nhà hát Thành phố tạo thành bộ ba biểu tượng Quận 1.'
+          },
+          tip: {
+            en: 'Walk over to Saigon Opera House afterward for photos and coffee nearby.',
+            vi: 'Sau đó có thể đi bộ sang Nhà hát Thành phố chụp hình và uống cà phê.'
+          }
+        },
+        {
+          id: 'sg-nguyen-hue',
+          num: 20,
+          type: 'sight',
+          cat: 'sights',
+          pick: false,
+          lat: 10.77400,
+          lng: 106.70340,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Nguyen+Hue+Walking+Street+Ho+Chi+Minh+City',
+          title: {
+            en: 'Nguyễn Huệ Walking Street',
+            vi: 'Phố Đi Bộ Nguyễn Huệ'
+          },
+          tag: {
+            en: 'Sight',
+            vi: 'Tham quan'
+          },
+          area: {
+            en: 'District 1',
+            vi: 'Quận 1'
+          },
+          duration: {
+            en: '1 hr · Late Afternoon / Night',
+            vi: '1 tiếng · Chiều muộn / Tối'
+          },
+          address: 'Đường Nguyễn Huệ, Bến Nghé, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Wide pedestrian boulevard stretching from City Hall to the Saigon River — lively in the evening with street performers, cafés, and city lights.',
+            vi: 'Con phố đi bộ rộng lớn nối từ UBND Thành phố ra bờ sông Sài Gòn — buổi tối rất nhộn nhịp và mát mẻ.'
+          },
+          tip: {
+            en: 'Much nicer than Bùi Viện (which is super crowded and touristy — we’d skip it!).',
+            vi: 'Dễ chịu hơn hẳn phố Bùi Viện (khá đông đúc và du lịch hóa — tụi mình không khuyến khích đi Bùi Viện lắm!).'
+          }
+        },
+        {
+          id: 'sg-ton-that-thiep',
+          num: 21,
+          type: 'sight',
+          cat: 'sights',
+          pick: false,
+          lat: 10.77455,
+          lng: 106.70160,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=42+Ton+That+Thiep+District+1+Ho+Chi+Minh+City',
+          title: {
+            en: '42 Tôn Thất Thiệp Apartment Complex',
+            vi: 'Chung Cư 42 Tôn Thất Thiệp'
+          },
+          tag: {
+            en: 'Shopping & Cafés',
+            vi: 'Mua sắm & Cà phê'
+          },
+          area: {
+            en: 'District 1',
+            vi: 'Quận 1'
+          },
+          duration: {
+            en: '1 hr · Afternoon',
+            vi: '1 tiếng · Buổi chiều'
+          },
+          address: '42 Tôn Thất Thiệp, Bến Nghé, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Classic Saigon old apartment complex tucked with indie boutiques, vintage clothing stores, cocktail bars, and cozy hidden cafés.',
+            vi: 'Chung cư cũ đậm chất Sài Gòn với nhiều shop thời trang local, đồ vintage, quán bar nhỏ và cà phê ẩn mình.'
+          },
+          tip: {
+            en: 'Right next to Nguyễn Huệ Walking Street — easy to pair with 42 Nguyễn Huệ and 26 Lý Tự Trọng.',
+            vi: 'Ngay sát Phố đi bộ Nguyễn Huệ — rất tiện ghé cùng chung cư 42 Nguyễn Huệ và 26 Lý Tự Trọng.'
+          }
+        },
+        {
+          id: 'sg-day-tours',
+          num: 22,
+          type: 'sight',
+          cat: 'sights',
+          pick: false,
+          lat: 10.77660,
+          lng: 106.70310,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Cu+Chi+Tunnels+Ho+Chi+Minh+City',
+          title: {
+            en: 'Day Tours: Củ Chi, Mekong & Bike Food Tours',
+            vi: 'Tour Trong Ngày: Củ Chi, Miền Tây & Food Tour Xe Máy'
+          },
+          tag: {
+            en: 'Day Tour',
+            vi: 'Tour trong ngày'
+          },
+          area: {
+            en: 'Pickup from District 1',
+            vi: 'Đón từ Quận 1'
+          },
+          duration: {
+            en: 'Half Day – Full Day',
+            vi: 'Nửa ngày – Cả ngày'
+          },
+          address: 'District 1 Hotel Pickup, Ho Chi Minh City',
+          desc: {
+            en: 'Have an extra day or evening? Book a half-day trip to the Củ Chi Tunnels, a Mekong Delta river tour, or an evening Saigon street food tour on the back of motorbikes.',
+            vi: 'Nếu dư thêm thời gian, bạn có thể đặt tour Địa đạo Củ Chi, tour sông nước miền Tây hoặc food tour khám phá ẩm thực Sài Gòn bằng xe máy buổi tối.'
+          },
+          tip: {
+            en: 'Bike food tours are one of the best ways to experience Saigon traffic and hidden alleys safely with a local guide.',
+            vi: 'Food tour xe máy là cách cực vui và an toàn để khám phá hẻm nhỏ và ẩm thực địa phương cùng hướng dẫn viên.'
+          }
+        },
+        {
+          id: 'sg-com-que-muoi-kho',
+          num: 23,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.78190,
+          lng: 106.68890,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Com+Que+Muoi+Kho+Ho+Chi+Minh+City',
+          title: {
+            en: 'Cơm Quê Mười Khó',
+            vi: 'Cơm Quê Mười Khó'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 3 (3 locations)',
+            vi: 'Quận 3 (3 chi nhánh)'
+          },
+          duration: {
+            en: '1 hr · Lunch or Dinner',
+            vi: '1 tiếng · Trưa hoặc Tối'
+          },
+          address: '27 Trần Quốc Thảo, Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Cozy rustic restaurant specializing in home-style Quảng Nam / Central Vietnamese dishes — unique regional specialties beyond the usual bún bò Huế.',
+            vi: 'Nhà hàng ấm cúng chuyên đặc sản cơm quê Quảng Nam & miền Trung với nhiều món lạ miệng khó tìm.'
+          },
+          tip: {
+            en: 'Great for groups to share several family-style dishes together.',
+            vi: 'Rất hợp đi theo nhóm để gọi nhiều món ăn chung kiểu cơm gia đình.'
+          }
+        },
+        {
+          id: 'sg-chay-garden',
+          num: 24,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.77790,
+          lng: 106.68940,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Chay+Garden+District+3+Ho+Chi+Minh+City',
+          title: {
+            en: 'Chay Garden & Bê An (Vegetarian)',
+            vi: 'Chay Garden & Bê An (Đồ Chay)'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 3, District 2 & District 1',
+            vi: 'Quận 3, Quận 2 & Quận 1'
+          },
+          duration: {
+            en: '1–1.5 hrs · Lunch or Dinner',
+            vi: '1–1,5 tiếng · Trưa hoặc Tối'
+          },
+          address: '52 Võ Văn Tần, Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Our top vegetarian picks in Saigon — Chay Garden (D3 & D2) offers a serene garden setting with elevated Vietnamese plant-based dishes, and Bê An Vegetarian Café (D1) is great downtown.',
+            vi: 'Hai quán chay ngon nhất Sài Gòn — Chay Garden (Q3 & Q2) có không gian sân vườn cực yên bình, còn Bê An Vegetarian Café nằm ngay trung tâm Quận 1.'
+          },
+          tip: {
+            en: 'Even non-vegetarians love the mushroom hotpot and crispy rolls at Chay Garden.',
+            vi: 'Ngay cả người không ăn chay cũng rất mê các món nấm và gỏi cuốn tại Chay Garden.'
+          }
+        },
+        {
+          id: 'sg-banh-cuon-tay-ho',
+          num: 25,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.78890,
+          lng: 106.69680,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Banh+Cuon+Tay+Ho+127+Dinh+Tien+Hoang+Ho+Chi+Minh+City',
+          title: {
+            en: 'Bánh Cuốn Tây Hồ 127',
+            vi: 'Bánh Cuốn Tây Hồ 127'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 1 (near GEM Center)',
+            vi: 'Quận 1 (gần GEM Center)'
+          },
+          duration: {
+            en: '45 mins · Breakfast or Lunch',
+            vi: '45 phút · Sáng hoặc Trưa'
+          },
+          address: '127 Đinh Tiên Hoàng, Đa Kao, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Long-standing Saigon institution for freshly steamed rice rolls (bánh cuốn) filled with savory pork and wood-ear mushrooms, served with herbs and crispy shallots.',
+            vi: 'Tiệm bánh cuốn nóng lâu đời ở Sài Gòn với lớp bánh mỏng mịn, nhân thịt mộc nhĩ thơm ngon và chả lụa.'
+          },
+          tip: {
+            en: 'Also check out Bánh Cuốn Hồng Hạnh for another great Saigon bánh cuốn spot.',
+            vi: 'Bạn cũng có thể thử thêm Bánh Cuốn Hồng Hạnh nhé!'
+          }
+        },
+        {
+          id: 'sg-com-tam-nvc',
+          num: 26,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.76150,
+          lng: 106.68730,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Com+Tam+Nguyen+Van+Cu+74+Nguyen+Van+Cu+Ho+Chi+Minh+City',
+          title: {
+            en: 'Cơm Tấm Nguyễn Văn Cừ (& Top Picks)',
+            vi: 'Cơm Tấm Nguyễn Văn Cừ (& Quán Ngon)'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 1',
+            vi: 'Quận 1'
+          },
+          duration: {
+            en: '45 mins · Morning or Lunch',
+            vi: '45 phút · Sáng hoặc Trưa'
+          },
+          address: '74 Nguyễn Văn Cừ, Nguyễn Cư Trinh, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Famous for massive, smoky charcoal-grilled pork chops over broken rice (cơm tấm) — the quintessential Saigon comfort dish.',
+            vi: 'Nổi tiếng với miếng sườn nướng than hoa siêu dày và thơm trên đĩa cơm tấm — món ăn đặc trưng không thể thiếu của Sài Gòn.'
+          },
+          tip: {
+            en: 'Other top cơm tấm picks: Cơm Tấm Sa Bì Chưởng (D5), Cơm Tấm Kiều Giang (192E Trần Quang Khải, D1), and Cơm Tấm Bà Chị Hai.',
+            vi: 'Các quán cơm tấm ngon khác: Sa Bì Chưởng (Q5), Kiều Giang (192E Trần Quang Khải, Q1) và Bà Chị Hai.'
+          }
+        },
+        {
+          id: 'sg-chi-tuyen',
+          num: 27,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.76340,
+          lng: 106.69480,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bun+Thit+Nuong+Chi+Tuyen+175C+Co+Giang+Ho+Chi+Minh+City',
+          title: {
+            en: 'Bún Thịt Nướng Chị Tuyền',
+            vi: 'Bún Thịt Nướng Chị Tuyền'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 1',
+            vi: 'Quận 1'
+          },
+          duration: {
+            en: '45 mins · Lunch or Dinner',
+            vi: '45 phút · Trưa hoặc Tối'
+          },
+          address: '175C Cô Giang, Phường Cô Giang, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Beloved District 1 spot serving smoky grilled pork vermicelli bowls topped with crispy spring rolls (chả giò), pickled veggies, crushed peanuts, and sweet fish sauce.',
+            vi: 'Quán bún thịt nướng nổi tiếng Quận 1 với thịt nướng đậm đà, chả giò giòn rụm, đồ chua và nước mắm pha vừa miệng.'
+          },
+          tip: {
+            en: 'Order the full combo bowl (đặc biệt) with extra spring rolls!',
+            vi: 'Gọi tô đặc biệt thêm chả giò ăn cực đã!'
+          }
+        },
+        {
+          id: 'sg-hu-tieu-nam-vang',
+          num: 28,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.77050,
+          lng: 106.69390,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hu+Tieu+Nam+Vang+Thanh+Dat+Ho+Chi+Minh+City',
+          title: {
+            en: 'Hủ Tiếu Nam Vang Thành Đạt & Cá Nam Lợi',
+            vi: 'Hủ Tiếu Nam Vang Thành Đạt & Cá Nam Lợi'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 1',
+            vi: 'Quận 1'
+          },
+          duration: {
+            en: '45 mins · Breakfast or Anytime',
+            vi: '45 phút · Ăn sáng / Bất cứ lúc nào'
+          },
+          address: '34 Cô Bắc, Cầu Ông Lãnh, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Classic Southern Vietnamese noodle soups — try Thành Đạt (or Nhân Quán) for pork-and-shrimp Hủ Tiếu Nam Vang, and Hủ Tiếu Cá Nam Lợi (43 Tôn Thất Đạm) for a must-try fish noodle breakfast.',
+            vi: 'Hai hương vị hủ tiếu trứ danh Sài Gòn — Thành Đạt (hoặc Nhân Quán) cho hủ tiếu Nam Vang, và Hủ Tiếu Cá Nam Lợi (43 Tôn Thất Đạm) cực kỳ đáng thử vào buổi sáng.'
+          },
+          tip: {
+            en: 'Order hủ tiếu khô (dry noodles with broth on the side) for the most flavorful version!',
+            vi: 'Gọi hủ tiếu khô (nước súp riêng) là chuẩn bài nhất!'
+          }
+        },
+        {
+          id: 'sg-thuy-94',
+          num: 29,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.78970,
+          lng: 106.69740,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Quan+Thuy+94+Mien+Cua+Dinh+Tien+Hoang+Ho+Chi+Minh+City',
+          title: {
+            en: 'Quán Thủy 94 (Miến Cua — Crab Noodles)',
+            vi: 'Quán Thủy 94 (Miến Cua)'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 1 (near GEM Center)',
+            vi: 'Quận 1 (gần GEM Center)'
+          },
+          duration: {
+            en: '1 hr · Lunch or Dinner',
+            vi: '1 tiếng · Trưa hoặc Tối'
+          },
+          address: '94 Đinh Tiên Hoàng, Đa Kao, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Legendary Saigon crab spot just minutes from GEM Center — famous for stir-fried crab glass noodles (miến xào cua), crab spring rolls, and crispy soft-shell crab.',
+            vi: 'Quán cua huyền thoại ngay gần GEM Center — nổi tiếng với miến xào cua đầy thịt, chả giò cua và cua lột chiên giòn.'
+          },
+          tip: {
+            en: 'Also try Bún Riêu Tóp Mỡ Cô Hương Béo or Bún Quậy Kiến Xây for other local noodle favorites.',
+            vi: 'Gợi ý thêm món nước địa phương: Bún Riêu Tóp Mỡ Cô Hương Béo hoặc Bún Quậy Kiến Xây.'
+          }
+        },
+        {
+          id: 'sg-bun-dau-homemade',
+          num: 30,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.77020,
+          lng: 106.69280,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bun+Dau+Homemade+Ho+Chi+Minh+City',
+          title: {
+            en: 'Bún Đậu Homemade',
+            vi: 'Bún Đậu Homemade'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'Multiple locations (D1, D3, D2)',
+            vi: 'Nhiều chi nhánh (Q1, Q3, Q2)'
+          },
+          duration: {
+            en: '1 hr · Lunch or Dinner',
+            vi: '1 tiếng · Trưa hoặc Tối'
+          },
+          address: '1 Nguyễn Văn Tráng, Phạm Ngũ Lão, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Clean, cozy Northern Vietnamese street-food chain serving bamboo platters of crispy fried tofu, rice vermicelli, pork, chả cốm, and fresh herbs.',
+            vi: 'Chuỗi quán món Bắc sạch sẽ, nổi tiếng với mẹt bún đậu mắm tôm đầy đủ đậu hũ chiên giòn, chả cốm, thịt luộc và rau thơm.'
+          },
+          tip: {
+            en: 'Not a fan of shrimp paste (mắm tôm)? Ask for fish sauce (nước mắm) instead! Also check out Ngõ 8 for more Hanoi food.',
+            vi: 'Nếu không ăn được mắm tôm thì có thể xin nước mắm nhé! Có thể thử thêm Ngõ 8 cho đồ ăn Hà Nội.'
+          }
+        },
+        {
+          id: 'sg-nguyen-thuong-hien',
+          num: 31,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.77240,
+          lng: 106.68450,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Nguyen+Thuong+Hien+Food+Street+District+3+Ho+Chi+Minh+City',
+          title: {
+            en: 'Nguyễn Thượng Hiền Street Food Alley',
+            vi: 'Phố Ăn Vặt Nguyễn Thượng Hiền'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 3',
+            vi: 'Quận 3'
+          },
+          duration: {
+            en: '1 hr · Late Afternoon / Evening',
+            vi: '1 tiếng · Chiều muộn / Tối'
+          },
+          address: 'Đường Nguyễn Thượng Hiền (giao Nguyễn Thị Minh Khai), Quận 3, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Lively Saigon snack street lined with stalls selling bánh tráng trộn (rice paper salad), grilled skewers, sweet soups (chè), and fresh juices — perfect for adventurous eaters!',
+            vi: 'Con phố ăn vặt nức tiếng Quận 3 với đủ món bánh tráng trộn, xiên nướng, chè và nước ép — thiên đường cho team thích khám phá ẩm thực đường phố!'
+          },
+          tip: {
+            en: 'Come hungry in the late afternoon or evening and graze from stall to stall.',
+            vi: 'Đi tầm chiều tối khi các hàng quán lên đèn là vui và nhiều món nhất.'
+          }
+        },
+        {
+          id: 'sg-tan-sanh-hoat',
+          num: 32,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 10.76950,
+          lng: 106.69560,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Tan+Sanh+Hoat+Restaurant+District+1+Ho+Chi+Minh+City',
+          title: {
+            en: 'Tân Sanh Hoạt (40-Year Family Dim Sum)',
+            vi: 'Tân Sanh Hoạt (Mì & Dimsum Lâu Năm)'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 1',
+            vi: 'Quận 1'
+          },
+          duration: {
+            en: '45 mins · Morning or Lunch',
+            vi: '45 phút · Sáng hoặc Trưa'
+          },
+          address: 'Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Low-key, no-frills Chinese noodle and dim sum stall that Thy’s whole family has been eating at for almost 40 years.',
+            vi: 'Quán mì Hoa và dimsum bình dân mà cả gia đình Thy đã gắn bó gần 40 năm nay.'
+          },
+          tip: {
+            en: 'Also check out Sủi Cảo Tân Tòng Lợi or Thiêm Huy Mì Gia for more classic Saigon-Chinese noodles.',
+            vi: 'Có thể thử thêm Sủi Cảo Tân Tòng Lợi hoặc Thiêm Huy Mì Gia nếu mê mì & sủi cảo kiểu Hoa.'
+          }
+        },
+        {
+          id: 'sg-noir',
+          num: 33,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.78730,
+          lng: 106.69490,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Noir+Dining+in+the+Dark+Ho+Chi+Minh+City',
+          title: {
+            en: 'Noir — Dining in the Dark',
+            vi: 'Noir — Trải Nghiệm Ăn Tối Trong Bóng Tối'
+          },
+          tag: {
+            en: 'Food & Experience',
+            vi: 'Ẩm thực & Trải nghiệm'
+          },
+          area: {
+            en: 'District 1',
+            vi: 'Quận 1'
+          },
+          duration: {
+            en: '2 hrs · Evening (Reservation Required)',
+            vi: '2 tiếng · Buổi tối (Cần đặt trước)'
+          },
+          address: '178–180D Hai Bà Trưng, Đa Kao, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Unforgettable pitch-black sensory dining experience guided by visually impaired hosts, serving a surprise multi-course Eastern or Western tasting menu.',
+            vi: 'Trải nghiệm ẩm thực độc đáo trong không gian tối hoàn toàn với thực đơn bí mật nhiều món, được phục vụ bởi đội ngũ nhân viên khiếm thị tận tâm.'
+          },
+          tip: {
+            en: 'Book ahead online — a super memorable date night or small-group experience.',
+            vi: 'Nhớ đặt bàn trước — trải nghiệm cực kỳ đáng nhớ cho cặp đôi hoặc nhóm bạn nhỏ.'
+          }
+        },
+        {
+          id: 'sg-phe-la',
+          num: 34,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 10.77960,
+          lng: 106.69890,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Phe+La+Coffee+District+1+Ho+Chi+Minh+City',
+          title: {
+            en: 'Phê La Coffee (Best Boba & Milk Tea)',
+            vi: 'Phê La Coffee (Trà Sữa & Trân Châu Đỉnh Nhất)'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'Multiple locations across Saigon',
+            vi: 'Nhiều chi nhánh khắp Sài Gòn'
+          },
+          duration: {
+            en: '30–45 mins · Anytime',
+            vi: '30–45 phút · Bất cứ lúc nào'
+          },
+          address: 'Quận 1 & nhiều chi nhánh tại TP. Hồ Chí Minh',
+          desc: {
+            en: 'Our #1 pick for milk tea and boba in Saigon — crafted with specialty Đà Lạt oolong tea, velvety cream, and chewy oolong pearls in a camping-chic space.',
+            vi: 'Quán trà sữa ngon nhất Sài Gòn theo tụi mình — dùng trà ô long đặc sản Đà Lạt thơm đậm cùng trân châu ô long siêu dẻo.'
+          },
+          tip: {
+            en: 'Also check out Katinat, The Coffee House, and Trung Nguyên Legend for easy grab-and-go drinks around town.',
+            vi: 'Ngoài ra Katinat, The Coffee House và Trung Nguyên Legend cũng rất tiện ghé khắp thành phố.'
+          }
+        },
+        {
+          id: 'sg-vagabond',
+          num: 35,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.77840,
+          lng: 106.69660,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=The+Vagabond+Patisserie+and+Cafe+Ho+Chi+Minh+City',
+          title: {
+            en: 'The Vagabond Patisserie & Dessert Picks',
+            vi: 'The Vagabond Patisserie & Quán Bánh Ngọt'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 1 & Thảo Điền',
+            vi: 'Quận 1 & Thảo Điền'
+          },
+          duration: {
+            en: '1 hr · Afternoon',
+            vi: '1 tiếng · Buổi chiều'
+          },
+          address: '9 Trần Cao Vân, Đa Kao, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Elegant artisanal patisserie and café known for delicate entremets and plated desserts — a lovely afternoon recharge spot.',
+            vi: 'Tiệm bánh ngọt và cà phê tinh tế nổi tiếng với các loại bánh Âu cầu kỳ — điểm nghỉ chân buổi chiều cực lý tưởng.'
+          },
+          tip: {
+            en: 'More sweet tooth picks: SOO Phan Kế Bính (highly recommended!), The 350F Bakery, Mille Mille, NOS Yogurt, Tokyo Moon, and Cheesecake Ngon Thảo Điền.',
+            vi: 'Thêm gợi ý cho team hảo ngọt: SOO Phan Kế Bính (cực nên thử!), The 350F, Mille Mille, NOS Yogurt, Tokyo Moon và Cheesecake Ngon Thảo Điền.'
+          }
+        },
+        {
+          id: 'sg-okkio-cong',
+          num: 36,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.77230,
+          lng: 106.70090,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Okkio+Caffe+Le+Loi+Ho+Chi+Minh+City',
+          title: {
+            en: 'Okkio Caffe & Cộng Cà Phê',
+            vi: 'Okkio Caffe & Cộng Cà Phê'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 1 (multiple locations)',
+            vi: 'Quận 1 (nhiều chi nhánh)'
+          },
+          duration: {
+            en: '45 mins · Morning or Afternoon',
+            vi: '45 phút · Sáng hoặc Chiều'
+          },
+          address: '120–122 Lê Lợi, Bến Thành, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Two iconic Saigon coffee experiences: Okkio Caffe for stylish specialty coffee & egg coffee, and Cộng Cà Phê for its retro vintage concept and famous coconut coffee.',
+            vi: 'Hai trải nghiệm cà phê rất riêng của Sài Gòn: Okkio Caffe với không gian đẹp cùng cà phê trứng/specialty, và Cộng Cà Phê phong cách hoài cổ với cà phê cốt dừa trứ danh.'
+          },
+          tip: {
+            en: 'Don’t miss Cộng Cà Phê’s iced coconut coffee (cà phê cốt dừa)!',
+            vi: 'Đừng bỏ qua món cà phê cốt dừa ở Cộng Cà Phê nhé!'
+          }
+        },
+        {
+          id: 'sg-esta-fusion',
+          num: 37,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 10.78470,
+          lng: 106.70100,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Esta+Eatery+Ho+Chi+Minh+City',
+          title: {
+            en: 'Esta Eatery & Modern Fusion Picks',
+            vi: 'Esta Eatery & Nhà Hàng Fusion Nổi Bật'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 1',
+            vi: 'Quận 1'
+          },
+          duration: {
+            en: '1.5–2 hrs · Dinner',
+            vi: '1,5–2 tiếng · Bữa tối'
+          },
+          address: '27 Trần Quý Khoách, Tân Định, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Wood-fired contemporary Asian fusion spotlighting local Vietnamese ingredients — part of Saigon’s booming modern dining scene.',
+            vi: 'Nhà hàng fusion Á – Âu nướng củi hiện đại tôn vinh nguyên liệu Việt Nam — một trong những điểm ăn tối đáng thử nhất Sài Gòn.'
+          },
+          tip: {
+            en: 'More highly recommended fusion spots: The Monkey Gallery, Sol Kitchen & Bar, Zumwhere, 5G Saigon, 030 Cuisine, LUCA, and Nage Eatery.',
+            vi: 'Các quán fusion rất đáng thử khác: The Monkey Gallery, Sol Kitchen & Bar, Zumwhere, 5G Saigon, 030 Cuisine, LUCA và Nage Eatery.'
+          }
+        },
+        {
+          id: 'sg-kyota-japanese',
+          num: 38,
+          type: 'food',
+          cat: 'food',
+          pick: true,
+          lat: 10.77930,
+          lng: 106.70480,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Kyota+Sushi+Ho+Chi+Minh+City',
+          title: {
+            en: 'Kyota Sushi & Saigon Japanese Picks',
+            vi: 'Kyota Sushi & Ẩm Thực Nhật Bản'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 1 (Japan Town)',
+            vi: 'Quận 1 (Khu phố Nhật)'
+          },
+          duration: {
+            en: '1.5 hrs · Dinner',
+            vi: '1,5 tiếng · Bữa tối'
+          },
+          address: 'Khu phố Nhật Lê Thánh Tôn, Bến Nghé, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Saigon has incredible Japanese food — Kyota Sushi’s omakase set is a MUST TRY, right around District 1’s famous Lê Thánh Tôn Japan Town.',
+            vi: 'Sài Gòn có cực kỳ nhiều quán Nhật ngon — set omakase tại Kyota Sushi là món NHẤT ĐỊNH PHẢI THỬ!'
+          },
+          tip: {
+            en: 'More top Japanese picks: Tròn’s Kitchen, Sushi Hokkaido, Kanpai, MORICO, Gyu Shige, Ussina Sky 77 (in Landmark 81!), Matsuki Izakaya, Danbo Ramen, Oedo Alley, and FUJIRO.',
+            vi: 'Thêm gợi ý quán Nhật ngon: Tròn’s Kitchen, Sushi Hokkaido, Kanpai, MORICO, Gyu Shige, Ussina Sky 77 (tầng 77 Landmark 81!), Matsuki Izakaya, Danbo Ramen, Oedo Alley và FUJIRO.'
+          }
+        },
+        {
+          id: 'sg-lusine-brunch',
+          num: 39,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.77640,
+          lng: 106.70390,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=L%27Usine+Le+Thanh+Ton+Ho+Chi+Minh+City',
+          title: {
+            en: 'L’Usine & Saigon Brunch Spots',
+            vi: 'L’Usine & Các Quán Brunch Đẹp'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'District 1 & Thảo Điền',
+            vi: 'Quận 1 & Thảo Điền'
+          },
+          duration: {
+            en: '1–1.5 hrs · Brunch',
+            vi: '1–1,5 tiếng · Brunch'
+          },
+          address: '19 Lê Thánh Tôn, Bến Nghé, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Stylish Saigon café-boutique serving great all-day brunch, coffee, and pastries in a sunlit industrial-chic space.',
+            vi: 'Quán cà phê kết hợp cửa hàng concept cực chất với thực đơn brunch cả ngày, cà phê và bánh ngọt ngon.'
+          },
+          tip: {
+            en: 'Other favorite brunch spots: Godmother, Cafe Marcel, The Vintage Emporium, and I Hate Monday Dining.',
+            vi: 'Các quán brunch được yêu thích khác: Godmother, Cafe Marcel, The Vintage Emporium và I Hate Monday Dining.'
+          }
+        },
+        {
+          id: 'sg-the-log-buffet',
+          num: 40,
+          type: 'food',
+          cat: 'food',
+          pick: false,
+          lat: 10.79070,
+          lng: 106.70095,
+          mapsUrl: 'https://www.google.com/maps/search/?api=1&query=The+Log+Restaurant+GEM+Center+Ho+Chi+Minh+City',
+          title: {
+            en: 'The Log & Saigon Seafood Buffets',
+            vi: 'The Log & Buffet Hải Sản Sài Gòn'
+          },
+          tag: {
+            en: 'Food & Coffee',
+            vi: 'Ẩm thực & Cà phê'
+          },
+          area: {
+            en: 'GEM Center Rooftop, District 1',
+            vi: 'Tầng thượng GEM Center, Quận 1'
+          },
+          duration: {
+            en: '2 hrs · Evening Buffet',
+            vi: '2 tiếng · Buffet tối'
+          },
+          address: 'Rooftop, GEM Center, 8 Nguyễn Bỉnh Khiêm, Đa Kao, Quận 1, TP. Hồ Chí Minh',
+          desc: {
+            en: 'Warm wood-clad treehouse restaurant right on the rooftop of our wedding venue (GEM Center!) offering an upscale seafood & grill dinner buffet.',
+            vi: 'Nhà hàng kiến trúc gỗ ấm cúng nằm ngay trên tầng thượng GEM Center (nơi tổ chức tiệc cưới!) với buffet hải sản và đồ nướng cao cấp.'
+          },
+          tip: {
+            en: 'Other top Saigon buffets: Hotel Nikko (La Brasserie), Lotte Hotel Legend, and ROS Yacht Club on the Saigon River.',
+            vi: 'Các buffet nổi tiếng khác ở Sài Gòn: Hotel Nikko, Lotte Legend và ROS Yacht Club ven sông Sài Gòn.'
+          }
         }
       ]
     },
