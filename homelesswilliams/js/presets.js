@@ -1103,7 +1103,7 @@ export function createEastPrimaryCenterKitchen() {
   );
 
   plan.walls = plan.walls.filter(
-    (w) => !['w_north_main', 'w_kit_step', 'w_kit_north', 'w_kit_east', 'w_gar_step', 'w_clo_ul_east', 'w_bath_east', 'w_bath_south', 'w_liv_north_hall'].includes(w.id)
+    (w) => !['w_north_main', 'w_kit_step', 'w_kit_north', 'w_kit_east', 'w_gar_step', 'w_clo_ul_east', 'w_bath_east', 'w_bath_south'].includes(w.id)
   );
   plan.walls.push(
     { id: 'w_ep_bed1_n', x1: 0, z1: 2.5, x2: 10.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: false },
@@ -1228,7 +1228,7 @@ export function createCourtyardEastWingPool() {
   );
 
   plan.walls = plan.walls.filter(
-    (w) => !['w_north_main', 'w_kit_step', 'w_kit_north', 'w_kit_east', 'w_gar_step', 'w_bed1_east', 'w_clo_ul_east', 'w_bath_east', 'w_bath_south', 'w_liv_north_hall'].includes(w.id)
+    (w) => !['w_north_main', 'w_kit_step', 'w_kit_north', 'w_kit_east', 'w_gar_step', 'w_bed1_east', 'w_clo_ul_east', 'w_bath_east', 'w_bath_south'].includes(w.id)
   );
   plan.walls.push(
     // West Culinary Wing Exterior
@@ -1355,7 +1355,7 @@ export function createFrontKitchenZenStudio() {
   );
 
   plan.walls = plan.walls.filter(
-    (w) => !['w_north_main', 'w_kit_step', 'w_kit_north', 'w_kit_east', 'w_gar_step', 'w_clo_ul_east', 'w_bath_east', 'w_bath_south', 'w_liv_north_hall', 'w_liv_south', 'w_entry_step'].includes(w.id)
+    (w) => !['w_north_main', 'w_kit_step', 'w_kit_north', 'w_kit_east', 'w_gar_step', 'w_clo_ul_east', 'w_bath_east', 'w_bath_south', 'w_liv_south', 'w_entry_step'].includes(w.id)
   );
   plan.walls.push(
     // Front Foyer + Front Kitchen Exterior
