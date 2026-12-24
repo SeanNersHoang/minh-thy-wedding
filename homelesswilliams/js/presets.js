@@ -132,17 +132,17 @@ export function createEmptyLot() {
 // -----------------------------------------------------------------------------
 export function createOriginalHouse() {
   const rooms = [
-    { id: 'r_bed1', name: 'Bedroom 1', type: 'bedroom', x: 0, z: 2.5, w: 10.5, h: 11.5, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: false },
-    { id: 'r_clo_ul', name: 'Closet', type: 'closet', x: 10.5, z: 2.5, w: 3.5, h: 6.0, floor: 'carpet_warm', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
+    { id: 'r_bed1', name: 'Bedroom 1', type: 'bedroom', x: 0, z: 2.5, w: 10.5, h: 11.5, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: false },
+    { id: 'r_clo_ul', name: 'Closet', type: 'closet', x: 10.5, z: 2.5, w: 3.5, h: 6.0, floor: 'hardwood_walnut', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
     { id: 'r_bath1', name: 'Bathroom', type: 'bathroom', x: 14.0, z: 2.5, w: 7.5, h: 6.0, floor: 'tile_bath', wallPaint: 'sage_soft', floorLevel: 1, isNew: false },
-    { id: 'r_clo_ml', name: 'Closet', type: 'closet', x: 0, z: 14.0, w: 5.25, h: 3.0, floor: 'carpet_warm', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
-    { id: 'r_clo_mr', name: 'Closet', type: 'closet', x: 5.25, z: 14.0, w: 5.25, h: 3.0, floor: 'carpet_warm', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
-    { id: 'r_bed2', name: 'Bedroom 2', type: 'bedroom', x: 0, z: 17.0, w: 15.0, h: 11.5, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: false },
-    { id: 'r_hall1', name: 'Hallway', type: 'hallway', x: 10.5, z: 8.5, w: 4.5, h: 8.5, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: false },
-    { id: 'r_hall2', name: 'Gallery', type: 'hallway', x: 15.0, z: 8.5, w: 6.5, h: 4.0, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: false },
-    { id: 'r_dining', name: 'Dining Area', type: 'dining', x: 21.5, z: 2.5, w: 8.5, h: 10.0, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: false },
+    { id: 'r_clo_ml', name: 'Closet', type: 'closet', x: 0, z: 14.0, w: 5.25, h: 3.0, floor: 'hardwood_walnut', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
+    { id: 'r_clo_mr', name: 'Closet', type: 'closet', x: 5.25, z: 14.0, w: 5.25, h: 3.0, floor: 'hardwood_walnut', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
+    { id: 'r_bed2', name: 'Bedroom 2', type: 'bedroom', x: 0, z: 17.0, w: 15.0, h: 11.5, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: false },
+    { id: 'r_hall1', name: 'Hallway', type: 'hallway', x: 10.5, z: 8.5, w: 4.5, h: 8.5, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: false },
+    { id: 'r_hall2', name: 'Gallery', type: 'hallway', x: 15.0, z: 8.5, w: 6.5, h: 4.0, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: false },
+    { id: 'r_dining', name: 'Dining Area', type: 'dining', x: 21.5, z: 2.5, w: 8.5, h: 10.0, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: false },
     { id: 'r_kitchen', name: 'Kitchen', type: 'kitchen', x: 30.0, z: 0.0, w: 10.0, h: 12.5, floor: 'tile_slate', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
-    { id: 'r_living', name: 'Living Room', type: 'living', x: 15.0, z: 12.5, w: 15.0, h: 14.0, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: false },
+    { id: 'r_living', name: 'Living Room', type: 'living', x: 15.0, z: 12.5, w: 15.0, h: 14.0, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: false },
     { id: 'r_garage', name: 'Garage', type: 'garage', x: 30.0, z: 12.5, w: 12.5, h: 21.5, floor: 'concrete', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
   ];
 
@@ -174,12 +174,13 @@ export function createOriginalHouse() {
     { id: 'w_clom_south', x1: 0, z1: 17.0, x2: 15.0, z2: 17.0, kind: 'interior', floorLevel: 1, isNew: false },
     { id: 'w_clom_mid', x1: 5.25, z1: 14.0, x2: 5.25, z2: 17.0, kind: 'interior', floorLevel: 1, isNew: false },
     { id: 'w_clom_east', x1: 10.5, z1: 14.0, x2: 10.5, z2: 17.0, kind: 'interior', floorLevel: 1, isNew: false },
-    { id: 'w_bed2_east', x1: 15.0, z1: 17.0, x2: 15.0, z2: 26.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_bed2_east', x1: 15.0, z1: 12.5, x2: 15.0, z2: 26.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_liv_north_hall', x1: 15.0, z1: 12.5, x2: 21.5, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: false },
   ];
 
   const doors = [
     { id: 'd_entry', wallId: 'w_liv_south', offset: 2.6, width: 3.2, type: 'entry', swing: -1, hinge: -1, isNew: false },
-    { id: 'd_back_dining', wallId: 'w_north_main', offset: 25.5, width: 3.2, type: 'entry', swing: 1, hinge: -1, isNew: false },
+    { id: 'd_back_dining', wallId: 'w_north_main', offset: 25.5, width: 5.5, type: 'double', swing: 1, hinge: -1, isNew: false },
     { id: 'd_gar_kit', wallId: 'w_gar_north', offset: 2.8, width: 2.8, type: 'interior', swing: 1, hinge: -1, isNew: false },
     { id: 'd_gar_side', wallId: 'w_gar_east', offset: 3.5, width: 2.8, type: 'entry', swing: -1, hinge: -1, isNew: false },
     { id: 'd_gar_main', wallId: 'w_gar_south', offset: 6.25, width: 10.0, type: 'garage', swing: 1, hinge: -1, isNew: false },
