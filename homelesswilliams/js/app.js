@@ -116,6 +116,7 @@ class HomelessWilliamsGame {
     this.activeTab = 'rooms';
     this.paintSubTab = 'exterior'; // 'exterior' | 'interior' | 'floor'
     this.furnCat = 'all';
+    this.presetFilter = 'all'; // 'all' | 'east_beds' | 'moved_kitchen' | 'backyard' | 'classics'
     this.tool = { mode: 'select', subType: null, rot: 0 };
     this.selection = null;
     this.activeFloor = 1;
@@ -1364,6 +1365,32 @@ class HomelessWilliamsGame {
     }
 
     if (this.activeTab === 'exterior') {
+      sub.hidden = false;
+      const curYard = this.plan.meta?.backyardStyle || 'real_current';
+      const yardStyles = [
+        { id: 'real_current', label: 'Your Real Yard' },
+        { id: 'entertainer_bbq', label: 'BBQ & Lawn' },
+        { id: 'pool_resort', label: 'Pool Resort' },
+        { id: 'zen_studio', label: 'Zen Garden' },
+        { id: 'edible_garden', label: 'Edible Garden' },
+      ];
+      for (const ys of yardStyles) {
+        sub.appendChild(
+          el('button', {
+            type: 'button',
+            className: `sub-pill${curYard === ys.id ? ' active' : ''}`,
+            text: ys.label,
+            onClick: () => {
+              this._pushHistory();
+              if (!this.plan.meta) this.plan.meta = {};
+              this.plan.meta.backyardStyle = ys.id;
+              this._syncAll(false);
+              this._renderDock();
+              this.notify(`Backyard ground: ${ys.label}`);
+            },
+          })
+        );
+      }
       for (const ex of EXTERIOR_CATALOG) {
         addCard(
           ex.name,
@@ -1376,24 +1403,48 @@ class HomelessWilliamsGame {
       return;
     }
 
-    // Presets Tab (Empty Lot, Current 3726 Martin Dr, ~2,000 sf Single-Story Max-Out, 2-Story Dream, etc.)
-    for (const p of PRESET_LIST) {
-      const isCur = this.plan.meta?.presetId === p.id;
-      strip.appendChild(
-        el(
-          'button',
-          {
-            type: 'button',
-            className: `cat-card preset-card${isCur ? ' active' : ''}`,
-            onClick: () => this.loadPreset(p.id),
+    // Presets Tab with Architectural Filter Pills!
+    sub.hidden = false;
+    const filters = [
+      { id: 'all', label: 'All Ideas' },
+      { id: 'east_beds', label: 'Right-Side Beds' },
+      { id: 'moved_kitchen', label: 'New Kitchen Spot' },
+      { id: 'backyard', label: 'Backyard Designs' },
+      { id: 'classics', label: '94403 & Starter' },
+    ];
+    for (const flt of filters) {
+      sub.appendChild(
+        el('button', {
+          type: 'button',
+          className: `sub-pill${this.presetFilter === flt.id ? ' active' : ''}`,
+          text: flt.label,
+          onClick: () => {
+            this.presetFilter = flt.id;
+            this._renderDock();
           },
-          [
-            el('span', { className: 'preset-badge', text: p.badge }),
-            el('span', { className: 'cat-name', text: p.title }),
-            el('span', { className: 'preset-desc', text: p.desc }),
-          ]
-        )
+        })
       );
+    }
+    const visiblePresets = PRESET_LIST.filter(
+      (p) => this.presetFilter === 'all' || (p.tags || []).includes(this.presetFilter)
+    );
+    for (const p of visiblePresets) {
+      const isCur = this.plan.meta?.presetId === p.id;
+      const card = el(
+        'button',
+        {
+          type: 'button',
+          className: `cat-card preset-card${isCur ? ' active' : ''}`,
+          onClick: () => this.loadPreset(p.id),
+        },
+        [
+          el('span', { className: 'preset-badge', text: p.badge }),
+          el('span', { className: 'cat-name', text: p.title }),
+          el('span', { className: 'preset-desc', text: p.desc }),
+        ]
+      );
+      card.dataset.preset = p.id;
+      strip.appendChild(card);
     }
   }
 

@@ -79,11 +79,11 @@ export class World3D {
     // Scene registries
     this.textures = {};
     this.wallRecords = [];
-    this.neighborCutaways = [];
     this.pickables = [];
     this.gizmoHandles = [];
     this.roofGroup = null;
     this.lotOverlayGroup = null;
+    this.existingBackyardGroup = null;
 
     // Interaction state
     this.pointers = new Map();
@@ -278,9 +278,20 @@ export class World3D {
     for (const f of OTHER_FENCES) addFence(f.y2 - f.y1, f.x, (f.y1 + f.y2) / 2, false, 5.8, weatheredFenceMat, false);
     addFence(REAR_FENCE.x2 - REAR_FENCE.x1, (REAR_FENCE.x1 + REAR_FENCE.x2) / 2, REAR_FENCE.y, true, 6.4, weatheredFenceMat, true);
 
-    // Our renovated backyard (concrete patio, semicircular brick apron, DG center yard, dark mulch beds,
-    // white rock + square terracotta stepping paver path, 5 East cedar planters, 2 West raised beds, renovated shed!)
-    flat(BACKYARD.concrete.w, BACKYARD.concrete.h, '#D7D5CE', BACKYARD.concrete.x + BACKYARD.concrete.w / 2, BACKYARD.concrete.y + BACKYARD.concrete.h / 2, -0.15);
+    // Our existing renovated backyard (wrapped in existingBackyardGroup so custom landscape designs swap cleanly!)
+    this.existingBackyardGroup = new THREE.Group();
+    const byFlat = (w, d, color, x, z, y = -0.15) => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, d),
+        new THREE.MeshLambertMaterial({ color })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, y, z);
+      m.receiveShadow = true;
+      this.existingBackyardGroup.add(m);
+    };
+
+    byFlat(BACKYARD.concrete.w, BACKYARD.concrete.h, '#D7D5CE', BACKYARD.concrete.x + BACKYARD.concrete.w / 2, BACKYARD.concrete.y + BACKYARD.concrete.h / 2, -0.15);
 
     // Red-brick border along the North edge of the concrete patio connecting into the semicircular brick apron!
     const patioBrickEdge = new THREE.Mesh(
@@ -289,7 +300,7 @@ export class World3D {
     );
     patioBrickEdge.position.set(12.1, -0.12, -18.0);
     patioBrickEdge.receiveShadow = true;
-    this.envGroup.add(patioBrickEdge);
+    this.existingBackyardGroup.add(patioBrickEdge);
 
     // Semicircular brick-edged concrete apron curving north under the pergola (Photo 1)
     const ap = BACKYARD.brickApron;
@@ -299,32 +310,32 @@ export class World3D {
     );
     brickRim.position.set(ap.cx, -0.14, ap.cz);
     brickRim.receiveShadow = true;
-    this.envGroup.add(brickRim);
+    this.existingBackyardGroup.add(brickRim);
     const apronFill = new THREE.Mesh(
       new THREE.CylinderGeometry(ap.r, ap.r, 0.16, 28, 1, false, Math.PI * 0.5, Math.PI),
       new THREE.MeshLambertMaterial({ color: '#D7D5CE' })
     );
     apronFill.position.set(ap.cx, -0.135, ap.cz);
     apronFill.receiveShadow = true;
-    this.envGroup.add(apronFill);
+    this.existingBackyardGroup.add(apronFill);
 
     // Warm decomposed-granite center yard (Photo 5)
-    flat(BACKYARD.dgYard.w, BACKYARD.dgYard.h, '#B29B7E', BACKYARD.dgYard.x + BACKYARD.dgYard.w / 2, BACKYARD.dgYard.y + BACKYARD.dgYard.h / 2, -0.17);
+    byFlat(BACKYARD.dgYard.w, BACKYARD.dgYard.h, '#B29B7E', BACKYARD.dgYard.x + BACKYARD.dgYard.w / 2, BACKYARD.dgYard.y + BACKYARD.dgYard.h / 2, -0.17);
 
     // Dark red-brown mulch planting beds along West & Back fences (Photos 4 & 5)
-    flat(BACKYARD.mulchWest.w, BACKYARD.mulchWest.h, '#5A3122', BACKYARD.mulchWest.x + BACKYARD.mulchWest.w / 2, BACKYARD.mulchWest.y + BACKYARD.mulchWest.h / 2, -0.16);
-    flat(BACKYARD.mulchBack.w, BACKYARD.mulchBack.h, '#5A3122', BACKYARD.mulchBack.x + BACKYARD.mulchBack.w / 2, BACKYARD.mulchBack.y + BACKYARD.mulchBack.h / 2, -0.16);
+    byFlat(BACKYARD.mulchWest.w, BACKYARD.mulchWest.h, '#5A3122', BACKYARD.mulchWest.x + BACKYARD.mulchWest.w / 2, BACKYARD.mulchWest.y + BACKYARD.mulchWest.h / 2, -0.16);
+    byFlat(BACKYARD.mulchBack.w, BACKYARD.mulchBack.h, '#5A3122', BACKYARD.mulchBack.x + BACKYARD.mulchBack.w / 2, BACKYARD.mulchBack.y + BACKYARD.mulchBack.h / 2, -0.16);
 
     // Crisp white marble-chip gravel path + square terracotta-pink stepping pavers (Photos 4 & 5!)
-    flat(BACKYARD.paverPathWest.w, BACKYARD.paverPathWest.h, '#F1F3F5', BACKYARD.paverPathWest.x + BACKYARD.paverPathWest.w / 2, BACKYARD.paverPathWest.y + BACKYARD.paverPathWest.h / 2, -0.145);
-    flat(BACKYARD.paverPathBack.w, BACKYARD.paverPathBack.h, '#F1F3F5', BACKYARD.paverPathBack.x + BACKYARD.paverPathBack.w / 2, BACKYARD.paverPathBack.y + BACKYARD.paverPathBack.h / 2, -0.145);
+    byFlat(BACKYARD.paverPathWest.w, BACKYARD.paverPathWest.h, '#F1F3F5', BACKYARD.paverPathWest.x + BACKYARD.paverPathWest.w / 2, BACKYARD.paverPathWest.y + BACKYARD.paverPathWest.h / 2, -0.145);
+    byFlat(BACKYARD.paverPathBack.w, BACKYARD.paverPathBack.h, '#F1F3F5', BACKYARD.paverPathBack.x + BACKYARD.paverPathBack.w / 2, BACKYARD.paverPathBack.y + BACKYARD.paverPathBack.h / 2, -0.145);
 
     const paverMat = new THREE.MeshLambertMaterial({ color: '#C8897A' });
     const addPaver = (px, pz) => {
       const pv = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.14, 1.55), paverMat);
       pv.position.set(px, -0.11, pz);
       pv.receiveShadow = true;
-      this.envGroup.add(pv);
+      this.existingBackyardGroup.add(pv);
     };
     for (let pz = -20.5; pz >= -44.0; pz -= 2.75) addPaver(BACKYARD.paverPathWest.x + BACKYARD.paverPathWest.w / 2, pz);
     for (let px = 4.2; px <= 28.2; px += 2.75) addPaver(px, BACKYARD.paverPathBack.y + BACKYARD.paverPathBack.h / 2);
@@ -340,22 +351,21 @@ export class World3D {
       box.position.set(ep.x + ep.boxW / 2, 0.82, bz);
       box.castShadow = true;
       box.receiveShadow = true;
-      this.envGroup.add(box);
+      this.existingBackyardGroup.add(box);
       const soil = new THREE.Mesh(new THREE.BoxGeometry(ep.boxW - 0.35, 0.15, ep.boxL - 0.35), soilMat);
       soil.position.set(ep.x + ep.boxW / 2, 1.8, bz);
-      this.envGroup.add(soil);
+      this.existingBackyardGroup.add(soil);
       for (let k = -1; k <= 1; k += 1) {
         const fl = new THREE.Mesh(
           new THREE.DodecahedronGeometry(0.55, 0),
           new THREE.MeshLambertMaterial({ color: flowerCols[(i + k + 5) % flowerCols.length] })
         );
         fl.position.set(ep.x + ep.boxW / 2 + (k === 0 ? 0.2 : -0.2), 2.25, bz + k * 1.15);
-        this.envGroup.add(fl);
+        this.existingBackyardGroup.add(fl);
       }
     }
 
     // Two large redwood-stained raised garden beds inside the West white-rock paver path (+ A-frame wood trellis!)
-    // Stored in its own group so it cleanly auto-hides if the user builds a rear addition over that spot.
     this.existingGardenBedsGroup = new THREE.Group();
     const redwoodMat = new THREE.MeshLambertMaterial({ color: '#7E442B' });
     const trellisWoodMat = new THREE.MeshLambertMaterial({ color: '#B28455' });
@@ -372,14 +382,12 @@ export class World3D {
       const soil = new THREE.Mesh(new THREE.BoxGeometry(wb.w - 0.4, 0.14, wb.h - 0.4), soilMat);
       soil.position.set(cx, 1.82, cz);
       this.existingGardenBedsGroup.add(soil);
-      // Small leafy vegetable sprouts inside the beds
       for (let gx = wb.x + 1.1; gx <= wb.x + wb.w - 1.1; gx += 1.5) {
         const sp = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), sproutMat);
         sp.position.set(gx, 2.15, cz + ((Math.round(gx) % 2 === 0) ? 0.4 : -0.4));
         this.existingGardenBedsGroup.add(sp);
       }
       if (wb.trellis) {
-        // Tall wooden garden trellis frame + twine lines rising over the rear garden bed!
         const tH = 5.4;
         for (const tx of [wb.x + 0.5, wb.x + wb.w - 0.5]) {
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, tH, 0.18), trellisWoodMat);
@@ -400,7 +408,7 @@ export class World3D {
         }
       }
     }
-    this.envGroup.add(this.existingGardenBedsGroup);
+    this.existingBackyardGroup.add(this.existingGardenBedsGroup);
 
     // Small decorative mulch shrubs (purple barberry + hydrangea from Photos 4 & 5)
     for (const [sx, sz, col] of [[-1.6, -37.5, '#7E2E3B'], [2.0, -47.8, '#9A88C4'], [13.0, -48.0, '#4E7D43']]) {
@@ -408,17 +416,18 @@ export class World3D {
       sh.position.set(sx, 0.8, sz);
       sh.scale.y = 0.75;
       sh.castShadow = true;
-      this.envGroup.add(sh);
+      this.existingBackyardGroup.add(sh);
     }
 
-    // Renovated light blue-gray shed (Photos 2 & 3) + real backyard trees
-    this.envGroup.add(this._makeYardStructure({ ...BACKYARD.shed, kind: 'shed' }));
-    this.envGroup.add(this._flatLabel('SHED', BACKYARD.shed.x + BACKYARD.shed.w / 2, BACKYARD.shed.y + BACKYARD.shed.h + 1.6, 6, '#5F513E'));
-    for (const t of BACKYARD.trees) this.envGroup.add(this._makeSiteTree(t));
-
-    // Existing renovated cedar pergola + string lights + dining table (auto-hides if user builds a room over it!)
+    // Renovated light blue-gray shed (Photos 2 & 3) + existing cedar pergola
+    this.existingBackyardGroup.add(this._makeYardStructure({ ...BACKYARD.shed, kind: 'shed' }));
+    this.existingBackyardGroup.add(this._flatLabel('SHED', BACKYARD.shed.x + BACKYARD.shed.w / 2, BACKYARD.shed.y + BACKYARD.shed.h + 1.6, 6, '#5F513E'));
     this.existingPergolaGroup = this._buildRenovatedPergola(BACKYARD.pergola);
-    this.envGroup.add(this.existingPergolaGroup);
+    this.existingBackyardGroup.add(this.existingPergolaGroup);
+    this.envGroup.add(this.existingBackyardGroup);
+
+    // Permanent perimeter trees (East palm & rear privacy trees always stay!)
+    for (const t of BACKYARD.trees) this.envGroup.add(this._makeSiteTree(t));
 
     // Front-yard & street trees
     for (const [tx, tz, sc] of [[-16, 46, 0.9], [7, 40.5, 0.72], [66, 46, 0.95]]) {
@@ -563,16 +572,10 @@ export class World3D {
 
   _makeNeighborHouse(n) {
     const g = new THREE.Group();
-    const extFullGroup = new THREE.Group();
-    const cutInteriorGroup = new THREE.Group();
-    g.add(extFullGroup);
-    g.add(cutInteriorGroup);
-
     const wallMat = new THREE.MeshLambertMaterial({ color: n.wall });
     const defaultRoofMat = new THREE.MeshLambertMaterial({ color: n.roof, side: THREE.DoubleSide });
     const trimMat = new THREE.MeshLambertMaterial({ color: n.trim || '#FFFFFF' });
     const glass = new THREE.MeshLambertMaterial({ color: '#90B4C7' });
-    const capMat = new THREE.MeshLambertMaterial({ color: '#525C66' });
     const H = n.wallH || 9.5;
     const over = 1.2;
 
@@ -585,11 +588,11 @@ export class World3D {
       body.position.set(b.x + b.w / 2, bH / 2, b.y + b.h / 2);
       body.castShadow = true;
       body.receiveShadow = true;
-      extFullGroup.add(body);
+      g.add(body);
 
       const fascia = new THREE.Mesh(new THREE.BoxGeometry(b.w + over * 2, 0.55, b.h + over * 2), trimMat);
       fascia.position.set(b.x + b.w / 2, bH - 0.1, b.y + b.h / 2);
-      extFullGroup.add(fascia);
+      g.add(fascia);
 
       let roof;
       if (b.roof === 'gable') {
@@ -611,7 +614,7 @@ export class World3D {
         roof.position.y = bH + 0.18;
       }
       roof.castShadow = true;
-      extFullGroup.add(roof);
+      g.add(roof);
     }
 
     // Framed windows on street & yard faces (both 1F and 2F for 2-story rear neighbors!)
@@ -626,10 +629,10 @@ export class World3D {
         for (const wx of n.windows || []) {
           const frame = new THREE.Mesh(new THREE.BoxGeometry(4.8, 4.0, 0.24), trimMat);
           frame.position.set(wx, wy, z);
-          extFullGroup.add(frame);
+          g.add(frame);
           const win = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.4, 0.3), glass);
           win.position.set(wx, wy, z + (north === (z === streetZ) ? -0.05 : 0.05));
-          extFullGroup.add(win);
+          g.add(win);
         }
       }
     }
@@ -638,10 +641,10 @@ export class World3D {
     if (n.door) {
       const door = new THREE.Mesh(new THREE.BoxGeometry(3.2, 7.0, 0.3), new THREE.MeshLambertMaterial({ color: '#5A4A3C' }));
       door.position.set(n.door.x, 3.5, streetZ + 0.05);
-      extFullGroup.add(door);
+      g.add(door);
     }
 
-    // Elevated rear wood deck (always visible in both exterior & cutaway!)
+    // Elevated rear wood deck
     if (n.deck) {
       const d = n.deck;
       const deck = new THREE.Mesh(new THREE.BoxGeometry(d.w, 1.2, d.h), new THREE.MeshLambertMaterial({ color: '#9B7350' }));
@@ -658,7 +661,7 @@ export class World3D {
       for (let z = sideBlock.y + 6; z < sideBlock.y + sideBlock.h - 3; z += 10) {
         const win = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.0, 3.6), glass);
         win.position.set(facingX, 5.2, z);
-        extFullGroup.add(win);
+        g.add(win);
       }
     }
 
@@ -673,481 +676,16 @@ export class World3D {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, H - 0.6, 0.5), trimMat);
         post.position.set(px, (H - 0.6) / 2 + 0.6, p.y + p.h - 0.4);
         post.castShadow = true;
-        extFullGroup.add(post);
+        g.add(post);
       }
       const cover = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.8, 0.4, p.h + 0.6), defaultRoofMat);
       cover.position.set(p.x + p.w / 2, H + 0.1, p.y + p.h / 2);
       cover.castShadow = true;
-      extFullGroup.add(cover);
+      g.add(cover);
     }
-
-    // Prepopulated Furnished Interior for Cutaway / Low / Top-Down peek-inside view!
-    this._populateNeighborInterior(cutInteriorGroup, n, wallMat, capMat);
-
-    const showFull = this.wallMode === 'full' && this.showRoof;
-    extFullGroup.visible = showFull;
-    cutInteriorGroup.visible = !showFull;
-    this.neighborCutaways.push({ extFullGroup, cutInteriorGroup });
 
     g.position.y = -0.18;
     return g;
-  }
-
-  _populateNeighborInterior(group, n, extWallMat, capMat) {
-    const cutH = 2.4;
-    const intWallMat = new THREE.MeshLambertMaterial({ color: '#F3EFE7' });
-    const palettes = {
-      west: { floor: '#CFA97A', sofa: '#557282', sofa2: '#7A6A5C', bed1: '#879B86', bed2: '#C0835E', bed3: '#6E8296', cab: '#4B5B64', car: '#CBD2D9' },
-      east: { floor: '#D6B78C', sofa: '#7D6352', sofa2: '#5B766B', bed1: '#6D7F94', bed2: '#9F8672', bed3: '#7F9382', cab: '#596A5E', car: '#4A5562' },
-      back_left: { floor: '#C4A37B', sofa: '#6A7A6E', sofa2: '#8B7562', bed1: '#8D7B91', bed2: '#7D929E', bed3: '#B4886A', cab: '#4A525A', car: '#B84A44' },
-      back_center: { floor: '#D1B184', sofa: '#4F6E5D', sofa2: '#8A735C', bed1: '#B58463', bed2: '#6C8496', bed3: '#7D8E78', cab: '#3E544C', car: '#E6E9EC' },
-      back_right: { floor: '#C8A175', sofa: '#7D637A', sofa2: '#596D7E', bed1: '#5E8078', bed2: '#C29563', bed3: '#7A899C', cab: '#554E46', car: '#354F6B' },
-    };
-    const pal = palettes[n.id] || palettes.west;
-    const mats = {
-      wood: new THREE.MeshLambertMaterial({ color: pal.floor }),
-      garage: new THREE.MeshLambertMaterial({ color: '#C6C8CA' }),
-      kitchen: new THREE.MeshLambertMaterial({ color: '#E4DFD5' }),
-      bath: new THREE.MeshLambertMaterial({ color: '#D3E3E8' }),
-      closet: new THREE.MeshLambertMaterial({ color: '#E2D8C8' }),
-      sunroom: new THREE.MeshLambertMaterial({ color: '#EAE5DB' }),
-      furnWood: new THREE.MeshLambertMaterial({ color: '#7D5B3B' }),
-      darkWood: new THREE.MeshLambertMaterial({ color: '#4E3926' }),
-      white: new THREE.MeshLambertMaterial({ color: '#F7F8F9' }),
-      rug: new THREE.MeshLambertMaterial({ color: '#E6DDD0' }),
-      rugAlt: new THREE.MeshLambertMaterial({ color: '#D8DDE0' }),
-      steel: new THREE.MeshLambertMaterial({ color: '#BFC7CE' }),
-      glass: new THREE.MeshLambertMaterial({ color: '#9AC3D8', transparent: true, opacity: 0.72 }),
-      cab: new THREE.MeshLambertMaterial({ color: pal.cab }),
-      counter: new THREE.MeshLambertMaterial({ color: '#F2EFE9' }),
-      tv: new THREE.MeshLambertMaterial({ color: '#1F2429' }),
-      chair: new THREE.MeshLambertMaterial({ color: '#DCD4C6' }),
-      plant: new THREE.MeshLambertMaterial({ color: '#4C7A46' }),
-      pot: new THREE.MeshLambertMaterial({ color: '#B86A42' }),
-    };
-
-    const addBox = (w, h, d, x, y, z, mat) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.set(x, y, z);
-      m.castShadow = h > 0.4;
-      m.receiveShadow = true;
-      group.add(m);
-    };
-
-    const addFloor = (x, z, w, d, kind = 'wood') => {
-      const mat = mats[kind] || mats.wood;
-      const y = kind === 'wood' ? 0.18 : 0.21;
-      addBox(w, 0.36, d, x + w / 2, y, z + d / 2, mat);
-    };
-
-    // Wall helper with optional doorway gap [gapStart, gapEnd] along wall length
-    const addWall = (x1, z1, x2, z2, isExt = false, gap = null) => {
-      const dx = x2 - x1;
-      const dz = z2 - z1;
-      const len = Math.hypot(dx, dz);
-      if (len < 0.4) return;
-      const drawSeg = (t0, t1) => {
-        const sx1 = x1 + dx * t0;
-        const sz1 = z1 + dz * t0;
-        const sx2 = x1 + dx * t1;
-        const sz2 = z1 + dz * t1;
-        const slen = Math.hypot(sx2 - sx1, sz2 - sz1);
-        if (slen < 0.35) return;
-        const thick = isExt ? 0.55 : 0.32;
-        const ang = Math.atan2(sz2 - sz1, sx2 - sx1);
-        const wg = new THREE.Group();
-        wg.position.set((sx1 + sx2) / 2, cutH / 2 + 0.15, (sz1 + sz2) / 2);
-        wg.rotation.y = -ang;
-        const wallM = new THREE.Mesh(new THREE.BoxGeometry(slen, cutH, thick), isExt ? extWallMat : intWallMat);
-        wallM.castShadow = true;
-        wallM.receiveShadow = true;
-        wg.add(wallM);
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(slen + 0.1, 0.12, thick + 0.05), capMat);
-        cap.position.y = cutH / 2 + 0.05;
-        wg.add(cap);
-        group.add(wg);
-      };
-      if (gap && gap.length === 2) {
-        const g0 = Math.max(0, gap[0] / len);
-        const g1 = Math.min(1, gap[1] / len);
-        if (g0 > 0.02) drawSeg(0, g0);
-        if (g1 < 0.98) drawSeg(g1, 1);
-      } else {
-        drawSeg(0, 1);
-      }
-    };
-
-    const addBed = (cx, cz, bedColor, rotY = 0, king = false) => {
-      const bg = new THREE.Group();
-      bg.position.set(cx, 0.36, cz);
-      bg.rotation.y = rotY;
-      const bw = king ? 6.0 : 4.8;
-      const bl = king ? 6.6 : 6.2;
-      const bMat = new THREE.MeshLambertMaterial({ color: bedColor });
-      const addB = (w, h, d, x, y, z, mat) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-        m.position.set(x, y, z);
-        m.castShadow = true;
-        bg.add(m);
-      };
-      addB(bw + 2.2, 0.05, bl + 1.4, 0, 0.03, 0.2, mats.rug);
-      addB(bw + 0.2, 0.65, bl + 0.2, 0, 0.36, 0, mats.furnWood);
-      addB(bw, 0.72, bl, 0, 1.0, 0, mats.white);
-      addB(bw + 0.06, 0.38, bl * 0.64, 0, 1.34, bl * 0.16, bMat);
-      addB(bw + 0.2, 2.5, 0.32, 0, 1.25, -bl / 2 - 0.05, mats.furnWood);
-      addB(bw * 0.36, 0.34, 1.05, -bw * 0.24, 1.48, -bl / 2 + 1.0, mats.white);
-      addB(bw * 0.36, 0.34, 1.05, bw * 0.24, 1.48, -bl / 2 + 1.0, mats.white);
-      addB(1.5, 1.65, 1.4, -(bw / 2 + 1.05), 0.85, -bl / 2 + 0.8, mats.furnWood);
-      addB(1.5, 1.65, 1.4, bw / 2 + 1.05, 0.85, -bl / 2 + 0.8, mats.furnWood);
-      group.add(bg);
-    };
-
-    const addDresser = (cx, cz, rotY = 0) => {
-      const dg = new THREE.Group();
-      dg.position.set(cx, 0.36, cz);
-      dg.rotation.y = rotY;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.4, 1.6), mats.furnWood);
-      m.position.y = 1.2;
-      m.castShadow = true;
-      dg.add(m);
-      group.add(dg);
-    };
-
-    const addLivingSet = (cx, cz, sofaColor, rotY = 0, withChair = true) => {
-      const lg = new THREE.Group();
-      lg.position.set(cx, 0.36, cz);
-      lg.rotation.y = rotY;
-      const sMat = new THREE.MeshLambertMaterial({ color: sofaColor });
-      const addL = (w, h, d, x, y, z, mat) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-        m.position.set(x, y, z);
-        m.castShadow = true;
-        lg.add(m);
-      };
-      addL(8.6, 0.05, 6.8, 0, 0.03, 0, mats.rug);
-      addL(7.0, 1.1, 2.8, 0, 0.6, -2.2, sMat);
-      addL(7.0, 1.35, 0.65, 0, 1.55, -3.3, sMat);
-      addL(3.8, 1.15, 2.0, 0, 0.6, 0.6, mats.furnWood);
-      if (withChair) {
-        addL(2.4, 1.1, 2.4, -4.4, 0.6, 0.6, sMat);
-      }
-      addL(5.4, 1.45, 1.4, 0, 0.75, 3.6, mats.darkWood);
-      addL(4.2, 1.85, 0.16, 0, 2.35, 3.6, mats.tv);
-      group.add(lg);
-    };
-
-    const addDiningSet = (cx, cz, round = false, rotY = 0) => {
-      const dg = new THREE.Group();
-      dg.position.set(cx, 0.36, cz);
-      dg.rotation.y = rotY;
-      const addD = (w, h, d, x, y, z, mat) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-        m.position.set(x, y, z);
-        m.castShadow = true;
-        dg.add(m);
-      };
-      if (round) {
-        const top = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.22, 16), mats.furnWood);
-        top.position.y = 2.35;
-        top.castShadow = true;
-        dg.add(top);
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.85, 2.2, 12), mats.furnWood);
-        leg.position.y = 1.15;
-        dg.add(leg);
-        for (const [ox, oz] of [[0, -2.8], [0, 2.8], [-2.8, 0], [2.8, 0]]) {
-          addD(1.15, 1.45, 1.15, ox, 0.75, oz, mats.chair);
-        }
-      } else {
-        addD(5.8, 0.22, 3.4, 0, 2.35, 0, mats.furnWood);
-        for (const [lx, lz] of [[-2.3, -1.2], [2.3, -1.2], [-2.3, 1.2], [2.3, 1.2]]) {
-          addD(0.35, 2.25, 0.35, lx, 1.12, lz, mats.furnWood);
-        }
-        for (const ox of [-1.7, 0, 1.7]) {
-          addD(1.1, 1.45, 1.1, ox, 0.75, -2.15, mats.chair);
-          addD(1.1, 1.45, 1.1, ox, 0.75, 2.15, mats.chair);
-        }
-      }
-      group.add(dg);
-    };
-
-    const addGarageSet = (bx, bz, bw, bd, carRotY = 0, laundryNorth = true) => {
-      addFloor(bx, bz, bw, bd, 'garage');
-      const cx = bx + bw / 2;
-      const cz = bz + bd / 2 + (laundryNorth ? 1.6 : -1.6);
-      const cg = new THREE.Group();
-      cg.position.set(cx, 0.38, cz);
-      cg.rotation.y = carRotY;
-      const carMat = new THREE.MeshLambertMaterial({ color: pal.car });
-      const winMat = new THREE.MeshLambertMaterial({ color: '#394652' });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.0, 13.0), carMat);
-      body.position.y = 1.3;
-      body.castShadow = true;
-      cg.add(body);
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.6, 6.8), carMat);
-      cabin.position.set(0, 2.9, -0.4);
-      cabin.castShadow = true;
-      cg.add(cabin);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(4.9, 1.1, 5.4), winMat);
-      glass.position.set(0, 2.95, -0.4);
-      cg.add(glass);
-      group.add(cg);
-
-      // Washer + Dryer laundry pair against rear wall of garage (like Regan/Santiago/49 E 38th!)
-      const lz = laundryNorth ? bz + 1.6 : bz + bd - 1.6;
-      addBox(2.3, 2.8, 2.2, bx + 2.1, 1.75, lz, mats.white);
-      addBox(2.3, 2.8, 2.2, bx + 4.7, 1.75, lz, mats.white);
-    };
-
-    const addKitchenSet = (bx, bz, bw, bd, opts = {}) => {
-      addFloor(bx, bz, bw, bd, 'kitchen');
-      const { uShape = true, island = false, openSide = 'east' } = opts;
-      // Back counter run (along North by default, or South if openSide === 'north')
-      if (openSide !== 'north') {
-        addBox(bw - 1.0, 2.6, 2.1, bx + bw / 2, 1.65, bz + 1.35, mats.cab);
-        addBox(bw - 0.9, 0.18, 2.25, bx + bw / 2, 3.02, bz + 1.35, mats.counter);
-      }
-      if (openSide !== 'west') {
-        addBox(2.1, 2.6, bd - 2.4, bx + 1.35, 1.65, bz + bd / 2, mats.cab);
-        addBox(2.25, 0.18, bd - 2.3, bx + 1.35, 3.02, bz + bd / 2, mats.counter);
-      }
-      if (uShape && openSide !== 'east') {
-        addBox(2.1, 2.6, bd - 2.4, bx + bw - 1.35, 1.65, bz + bd / 2, mats.cab);
-        addBox(2.25, 0.18, bd - 2.3, bx + bw - 1.35, 3.02, bz + bd / 2, mats.counter);
-      }
-      // Stainless fridge
-      const fx = openSide === 'west' ? bx + bw - 1.8 : bx + 1.8;
-      const fz = bz + bd - 2.0;
-      addBox(2.8, 5.2, 2.4, fx, 2.95, fz, mats.steel);
-      // Center island if room is wide enough
-      if (island && bw >= 10 && bd >= 10) {
-        addBox(Math.min(5.8, bw * 0.44), 2.6, 2.8, bx + bw * 0.52, 1.65, bz + bd * 0.56, mats.cab);
-        addBox(Math.min(6.0, bw * 0.46), 0.2, 3.0, bx + bw * 0.52, 3.02, bz + bd * 0.56, mats.counter);
-      }
-    };
-
-    const addBathSet = (bx, bz, bw, bd, primary = false) => {
-      addFloor(bx, bz, bw, bd, 'bath');
-      if (primary && bd >= 8) {
-        // Soaking tub + glass walk-in shower + dual vanity + toilet (like 3612 Santiago & 313 Del Rosa!)
-        addBox(Math.min(5.2, bw * 0.56), 1.7, 2.6, bx + 2.9, 1.2, bz + 1.7, mats.white);
-        addBox(3.0, 2.2, 3.0, bx + bw - 1.9, 1.45, bz + 1.9, mats.glass);
-        addBox(Math.min(5.4, bw * 0.58), 2.5, 1.8, bx + 3.1, 1.6, bz + bd - 1.3, mats.furnWood);
-        addBox(Math.min(5.5, bw * 0.6), 0.16, 1.9, bx + 3.1, 2.92, bz + bd - 1.3, mats.white);
-        addBox(1.5, 2.0, 2.1, bx + bw - 1.5, 1.35, bz + bd - 1.8, mats.white);
-      } else {
-        // Classic San Mateo hall bath: alcove tub, vanity, toilet
-        addBox(Math.min(4.8, bw - 2.2), 1.65, 2.4, bx + Math.min(2.7, bw * 0.4), 1.18, bz + 1.55, mats.white);
-        addBox(Math.min(3.4, bw * 0.46), 2.45, 1.7, bx + bw - 2.1, 1.58, bz + bd - 1.25, mats.furnWood);
-        addBox(Math.min(3.5, bw * 0.48), 0.16, 1.8, bx + bw - 2.1, 2.88, bz + bd - 1.25, mats.white);
-        addBox(1.5, 2.0, 2.0, bx + 1.4, 1.35, bz + bd - 1.6, mats.white);
-      }
-    };
-
-    // -------------------------------------------------------------------------
-    // Neighbor-specific realistic San Mateo 94403 floor plans!
-    // -------------------------------------------------------------------------
-    if (n.id === 'west') {
-      // 3730 Martin Dr — inspired by 3944 Regan Dr (San Mateo 94403):
-      // Front block (-50.5..-6, 4..33.5) + deep Rear Expansion (-47..-10, -30.5..4)
-      addFloor(-50.5, 4, 44.5, 29.5, 'wood');
-      addFloor(-47, -30.5, 37, 34.5, 'wood');
-      addFloor(-20, 15.5, 14, 3.0, 'closet'); // Bedroom 2/3 closets
-      addFloor(-22, -13, 12, 4.5, 'closet');  // Primary WIC
-
-      // True outer perimeter (no internal seam wall!)
-      addWall(-50.5, 33.5, -6, 33.5, true);
-      addWall(-6, 33.5, -6, 4, true);
-      addWall(-6, 4, -10, 4, true);
-      addWall(-10, 4, -10, -30.5, true);
-      addWall(-10, -30.5, -47, -30.5, true);
-      addWall(-47, -30.5, -47, 4, true);
-      addWall(-47, 4, -50.5, 4, true);
-      addWall(-50.5, 4, -50.5, 33.5, true);
-
-      // Garage (SW, aligned with driveway -50..-35)
-      addGarageSet(-50.5, 12.5, 13.0, 21.0, 0, true);
-      addWall(-37.5, 12.5, -37.5, 33.5, false);
-      addWall(-50.5, 12.5, -37.5, 12.5, false, [8.5, 11.2]);
-
-      // Kitchen (West-mid, behind garage, opening into Dining/Family Great Room!)
-      addKitchenSet(-50.5, 0.5, 13.0, 12.0, { uShape: false, island: true, openSide: 'east' });
-
-      // Front Living Room (South-center, off porch)
-      addLivingSet(-29.0, 22.8, pal.sofa, -Math.PI / 2, true);
-
-      // East Bedroom Wing (facing 3726 Martin Dr) + Hallway (-21..-17.5)
-      addWall(-20.0, 18.5, -20.0, 33.5, false, [0.8, 3.6]); // Bed 3 west wall
-      addWall(-20.0, 18.5, -6.0, 18.5, false);              // Bed 3 / closet divider
-      addWall(-20.0, 15.5, -6.0, 15.5, false);              // Closet / Bed 2 divider
-      addWall(-17.5, 4.0, -17.5, 15.5, false, [8.0, 10.8]); // Bed 2 west wall
-      addBed(-13.0, 26.2, pal.bed3, Math.PI / 2);
-      addDresser(-13.0, 20.0, 0);
-      addBed(-11.8, 9.6, pal.bed2, Math.PI / 2);
-
-      // Hall Bath (center, back-to-back with Primary Bath!)
-      addBathSet(-27.5, 4.0, 7.0, 8.0, false);
-      addWall(-27.5, 4.0, -27.5, 12.0, false);
-      addWall(-27.5, 12.0, -20.5, 12.0, false, [3.6, 6.2]);
-      addWall(-20.5, 4.0, -20.5, 12.0, false);
-
-      // Rear Great Room: Dining + Family Room (West-rear -47..-25, -30.5..0.5)
-      addDiningSet(-36.5, -6.5, false, 0);
-      addLivingSet(-36.0, -20.5, pal.sofa2, 0, true);
-
-      // Rear Primary Suite Wing (East-rear -25..-10, -30.5..4)
-      addWall(-25.0, -30.5, -25.0, 4.0, false, [26.5, 29.8]); // Suite spine wall
-      addBathSet(-25.0, -8.5, 15.0, 12.5, true);              // Primary Bath back-to-back with Hall Bath!
-      addWall(-25.0, -8.5, -10.0, -8.5, false, [1.0, 3.6]);
-      addWall(-25.0, -13.0, -10.0, -13.0, false, [1.2, 4.0]); // Walk-In Closet
-      addBed(-17.5, -22.2, pal.bed1, Math.PI, true);
-      addDresser(-17.5, -14.8, 0);
-    } else if (n.id === 'east') {
-      // 3722 Martin Dr — inspired by 313 Del Rosa Way & Image 2 (Sun Room / Family Room):
-      // Main block (48.5..93, -5..36) + Rear NE Sunroom/Family bump-out (75..93, -15..-5)
-      addFloor(48.5, -5, 44.5, 41, 'wood');
-      addFloor(75, -15, 18, 10.5, 'sunroom');
-      addFloor(48.5, 6.5, 13.0, 2.8, 'closet'); // Bedroom closets
-
-      // True outer perimeter
-      addWall(48.5, 36, 93, 36, true);
-      addWall(93, 36, 93, -15, true);
-      addWall(93, -15, 75, -15, true);
-      addWall(75, -15, 75, -5, true);
-      addWall(75, -5, 48.5, -5, true);
-      addWall(48.5, -5, 48.5, 36, true);
-
-      // Garage (SE corner, aligned with East driveway at x=93.5!)
-      addGarageSet(80.0, 14.5, 13.0, 21.5, 0, true);
-      addWall(80.0, 14.5, 80.0, 36.0, false);
-      addWall(80.0, 14.5, 93.0, 14.5, false, [1.5, 4.3]);
-
-      // Open Kitchen + Rear Family / Sun Room (East side flowing straight to backyard!)
-      addKitchenSet(78.5, 1.5, 14.5, 13.0, { uShape: false, island: true, openSide: 'west' });
-      addLivingSet(84.0, -7.8, pal.sofa2, Math.PI, false);
-
-      // Front Living Room (SW) + Dining Room (South-center)
-      addLivingSet(56.5, 28.2, pal.sofa, Math.PI / 2, false);
-      addDiningSet(71.5, 26.8, false, Math.PI / 2);
-      addWall(48.5, 21.5, 63.0, 21.5, false, [11.0, 14.0]);
-
-      // West Bedroom Wing (facing 3726 Martin Dr) + Center Hall Bath + Rear Primary Suite
-      addWall(61.5, 9.3, 61.5, 21.5, false, [8.2, 11.0]); // Bed 3 east wall
-      addWall(48.5, 9.3, 61.5, 9.3, false);
-      addWall(48.5, 6.5, 61.5, 6.5, false);
-      addBed(54.8, 15.4, pal.bed2, -Math.PI / 2);
-
-      // Hall Bath (center) + Back-to-back Primary Bath (north-center)
-      addBathSet(66.0, 6.0, 9.0, 8.5, false);
-      addWall(66.0, 6.0, 66.0, 14.5, false, [5.0, 7.6]);
-      addWall(66.0, 14.5, 75.0, 14.5, false);
-      addWall(75.0, -5.0, 75.0, 14.5, false);
-
-      addBathSet(64.5, -5.0, 10.5, 11.0, true);
-      addWall(64.5, -5.0, 64.5, 6.0, false, [7.2, 9.8]);
-      addWall(64.5, 6.0, 75.0, 6.0, false);
-
-      // Primary Suite (NW corner)
-      addBed(56.2, 0.8, pal.bed1, -Math.PI / 2, true);
-    } else if (n.id === 'back_left') {
-      // 3729 Casanova Dr (facing North -Z) — inspired by 49 E 38th Ave (compact 3B/2BA) + rear Sunroom!
-      addFloor(-52, -138, 46, 36, 'wood');
-      addFloor(-42, -102, 20, 6, 'sunroom');
-
-      addWall(-52, -138, -6, -138, true);
-      addWall(-6, -138, -6, -102, true);
-      addWall(-6, -102, -22, -102, true);
-      addWall(-22, -102, -22, -96, true);
-      addWall(-22, -96, -42, -96, true);
-      addWall(-42, -96, -42, -102, true);
-      addWall(-42, -102, -52, -102, true);
-      addWall(-52, -102, -52, -138, true);
-
-      // NW Garage (facing Casanova Dr)
-      addGarageSet(-52, -138, 13.0, 22.0, Math.PI, false);
-      addWall(-39, -138, -39, -116, false);
-      addWall(-52, -116, -39, -116, false, [8.5, 11.3]);
-
-      // Kitchen (SW) + Dining (South-center) + Living (North-center)
-      addKitchenSet(-52, -116, 13.0, 14.0, { uShape: true, island: false, openSide: 'east' });
-      addLivingSet(-30.0, -128.0, pal.sofa, Math.PI / 2, true);
-      addDiningSet(-32.0, -109.0, true, 0);
-
-      // Back-to-back Hall Bath + Primary Bath
-      addBathSet(-24.0, -118.0, 7.5, 8.0, false);
-      addBathSet(-24.0, -110.0, 7.5, 8.0, false);
-      addWall(-24.0, -118.0, -24.0, -102.0, false);
-      addWall(-24.0, -110.0, -16.5, -110.0, false);
-      addWall(-24.0, -118.0, -16.5, -118.0, false);
-
-      // East 3-Bedroom Wing
-      addWall(-16.5, -138, -16.5, -102, false, [14.0, 22.0]);
-      addWall(-16.5, -126, -6, -126, false);
-      addWall(-16.5, -114, -6, -114, false);
-      addBed(-11.2, -132.0, pal.bed3, Math.PI / 2);
-      addBed(-11.2, -120.0, pal.bed2, Math.PI / 2);
-      addBed(-11.2, -108.0, pal.bed1, Math.PI / 2);
-    } else if (n.id === 'back_center') {
-      // 3725 Casanova Dr (facing North -Z) — inspired by Image 2 (Family/Dining + Sunroom + Primary)
-      addFloor(0, -131, 32, 48, 'wood');
-      addFloor(15, -96, 17, 13, 'sunroom');
-
-      addWall(0, -131, 32, -131, true);
-      addWall(32, -131, 32, -137, true);
-      addWall(32, -137, 45, -137, true);
-      addWall(45, -137, 45, -110, true);
-      addWall(45, -110, 32, -110, true);
-      addWall(32, -110, 32, -83, true);
-      addWall(32, -83, 0, -83, true);
-      addWall(0, -83, 0, -131, true);
-
-      // East Garage wing (blocks[1])
-      addGarageSet(32, -137, 13, 27, Math.PI, false);
-      addWall(32, -131, 32, -110, false, [16.5, 19.3]);
-
-      // East-Center Living + Kitchen + Family/Sun Room opening onto deck
-      addLivingSet(23.5, -121.0, pal.sofa, Math.PI, false);
-      addKitchenSet(19.5, -111.5, 12.5, 12.5, { uShape: false, island: false, openSide: 'west' });
-      addDiningSet(23.5, -91.0, false, 0);
-
-      // West Bedroom Wing + Back-to-back Baths + Rear Primary Suite
-      addWall(14.5, -131, 14.5, -83, false, [16.0, 22.0]);
-      addWall(0, -118, 14.5, -118, false);
-      addWall(0, -104, 14.5, -104, false);
-      addBed(7.2, -124.5, pal.bed3, -Math.PI / 2);
-      addBed(7.2, -111.0, pal.bed2, -Math.PI / 2);
-      addBathSet(0, -104, 8.5, 8.5, false);
-      addWall(0, -95.5, 14.5, -95.5, false, [9.5, 12.5]);
-      addBed(7.5, -89.2, pal.bed1, -Math.PI / 2, true);
-    } else if (n.id === 'back_right') {
-      // 3721 Casanova Dr (facing North -Z) — inspired by 3612 Santiago St
-      addFloor(51, -124, 32, 39, 'wood');
-
-      addWall(51, -124, 77, -124, true);
-      addWall(77, -124, 77, -135, true);
-      addWall(77, -135, 94, -135, true);
-      addWall(94, -135, 94, -109, true);
-      addWall(94, -109, 83, -109, true);
-      addWall(83, -109, 83, -85, true);
-      addWall(83, -85, 51, -85, true);
-      addWall(51, -85, 51, -124, true);
-
-      // NE Garage Wing
-      addGarageSet(77, -135, 17, 26, Math.PI, false);
-      addWall(77, -124, 77, -109, false, [10.0, 12.8]);
-
-      // East-Center Kitchen + Dining + Living
-      addKitchenSet(70, -109, 13, 12, { uShape: false, island: true, openSide: 'west' });
-      addLivingSet(74, -92.5, pal.sofa, Math.PI, false);
-      addDiningSet(68.5, -117, true, 0);
-
-      // West Bedroom Wing + Primary Suite
-      addWall(63.5, -124, 63.5, -85, false, [14.0, 19.5]);
-      addWall(51, -111, 63.5, -111, false);
-      addWall(51, -99, 63.5, -99, false);
-      addBed(57.2, -117.5, pal.bed2, -Math.PI / 2);
-      addBathSet(51, -111, 8.5, 12.0, true);
-      addBed(57.2, -92.0, pal.bed1, -Math.PI / 2, true);
-    }
   }
 
   _makeYardStructure(st) {
@@ -1606,16 +1144,7 @@ export class World3D {
     if (this.roofGroup) {
       this.roofGroup.visible = this.showRoof && this.wallMode === 'full';
     }
-    this._syncNeighborCutaways();
     this.needsRender = true;
-  }
-
-  _syncNeighborCutaways() {
-    const showFull = this.wallMode === 'full' && this.showRoof && this.cameraView !== 'top';
-    for (const nc of this.neighborCutaways) {
-      nc.extFullGroup.visible = showFull;
-      nc.cutInteriorGroup.visible = !showFull;
-    }
   }
 
   setLightingMode(mode) {
@@ -1878,19 +1407,28 @@ export class World3D {
       this.houseGroup.add(porchG);
     }
 
-    // Auto-hide existing cedar pergola & redwood garden beds if the user builds a room/deck directly over them!
-    if (this.existingPergolaGroup) {
-      const pg = BACKYARD.pergola;
-      const blocked = this.plan.rooms.some(
-        (r) => (r.floorLevel || 1) === 1 && r.x < pg.x + pg.w - 0.5 && r.x + r.w > pg.x + 0.5 && r.z < pg.y + pg.h - 0.5 && r.z + r.h > pg.y + 0.5
-      );
-      this.existingPergolaGroup.visible = !blocked;
+    // Toggle between real existing renovated backyard vs. custom redesigned backyard landscape style!
+    const customYard = this.plan.meta?.backyardStyle && this.plan.meta.backyardStyle !== 'real_current';
+    if (this.existingBackyardGroup) {
+      this.existingBackyardGroup.visible = !customYard;
     }
-    if (this.existingGardenBedsGroup) {
-      const blocked = this.plan.rooms.some(
-        (r) => (r.floorLevel || 1) === 1 && r.x < 10.6 && r.x + r.w > 3.8 && r.z < -19.8 && r.z + r.h > -29.8
-      );
-      this.existingGardenBedsGroup.visible = !blocked;
+    if (customYard) {
+      this._buildCustomBackyardGround(this.plan.meta.backyardStyle);
+    } else {
+      // Auto-hide existing cedar pergola & redwood garden beds if the user builds a room/deck directly over them!
+      if (this.existingPergolaGroup) {
+        const pg = BACKYARD.pergola;
+        const blocked = this.plan.rooms.some(
+          (r) => (r.floorLevel || 1) === 1 && r.x < pg.x + pg.w - 0.5 && r.x + r.w > pg.x + 0.5 && r.z < pg.y + pg.h - 0.5 && r.z + r.h > pg.y + 0.5
+        );
+        this.existingPergolaGroup.visible = !blocked;
+      }
+      if (this.existingGardenBedsGroup) {
+        const blocked = this.plan.rooms.some(
+          (r) => (r.floorLevel || 1) === 1 && r.x < 10.6 && r.x + r.w > 3.8 && r.z < -19.8 && r.z + r.h > -29.8
+        );
+        this.existingGardenBedsGroup.visible = !blocked;
+      }
     }
 
     if (recenter) {
@@ -1900,6 +1438,68 @@ export class World3D {
     this._applyWallCutaway();
     this._rebuildSelectionGizmos();
     this.needsRender = true;
+  }
+
+  _buildCustomBackyardGround(styleId) {
+    const yg = new THREE.Group();
+    const pad = (w, d, col, x, z, y = -0.16) => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, d),
+        new THREE.MeshLambertMaterial({ color: col })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, y, z);
+      m.receiveShadow = true;
+      yg.add(m);
+    };
+    const stepStone = (x, z, w = 2.6, d = 1.6, col = '#DED9CF') => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), new THREE.MeshLambertMaterial({ color: col }));
+      m.position.set(x, -0.11, z);
+      m.receiveShadow = true;
+      yg.add(m);
+    };
+
+    // Perimeter planting beds along West, Back & East fences (clean modern landscape framing!)
+    pad(4.2, 50.0, '#4E3324', -1.5, -25.8, -0.165);
+    pad(49.5, 4.5, '#4E3324', 21.25, -48.6, -0.165);
+    pad(3.6, 48.0, '#4E3324', 44.2, -26.5, -0.165);
+
+    if (styleId === 'pool_resort') {
+      // Resort Pool & Travertine Terrace + Lush Green Lawn
+      pad(42.5, 44.0, '#6FA253', 21.25, -25.0, -0.16);
+      pad(36.0, 17.0, '#E3DDD2', 21.0, -35.0, -0.145);
+      for (let z = -17; z >= -26; z -= 2.8) stepStone(21.5, z, 3.6, 1.8, '#E6E0D5');
+      for (let x = 2; x <= 40; x += 6.5) {
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2, 1), new THREE.MeshLambertMaterial({ color: '#45763D' }));
+        bush.position.set(x, 0.75, -48.2);
+        bush.scale.y = 0.75;
+        bush.castShadow = true;
+        yg.add(bush);
+      }
+    } else if (styleId === 'entertainer_bbq') {
+      // Modern Entertainer's Lawn + Warm Limestone Firepit Terrace + Spa Terrace
+      pad(42.5, 44.0, '#6CA050', 21.25, -25.0, -0.16);
+      pad(17.0, 15.0, '#DCD6CA', 10.0, -34.5, -0.145);
+      pad(14.0, 12.0, '#DDD7CB', 35.0, -31.0, -0.145);
+      for (let x = 19.5; x <= 27.5; x += 2.6) stepStone(x, -32.0, 1.8, 2.8, '#E2DCD0');
+      for (let z = -24; z >= -31; z -= 2.6) stepStone(12.0, z, 3.0, 1.6, '#E2DCD0');
+    } else if (styleId === 'zen_studio') {
+      // Japanese Zen Gravel Courtyard + Lush East Lawn + Winding Flagstone Path to Backyard Office Studio
+      pad(42.5, 44.0, '#DDD6C9', 21.25, -25.0, -0.16);
+      pad(18.0, 22.0, '#6B9952', 33.0, -34.5, -0.15);
+      pad(15.0, 14.0, '#CFC8BC', 7.5, -41.5, -0.145);
+      for (const [sx, sz] of [[16, -23], [14.5, -26], [13, -29], [11.5, -32], [10, -35], [22, -25], [26, -27], [30, -29]]) {
+        stepStone(sx, sz, 2.4, 1.8, '#8E9396');
+      }
+    } else {
+      // 'edible_garden': Lush California Garden Lawn + Decomposed Granite Kitchen-Garden Path
+      pad(42.5, 44.0, '#6FA254', 21.25, -25.0, -0.16);
+      pad(16.0, 22.0, '#C7B49A', 8.5, -34.0, -0.148);
+      for (let x = 18; x <= 34; x += 2.8) stepStone(x, -32.0, 2.0, 2.0, '#C88D7B');
+      for (let z = -25; z >= -42; z -= 3.0) stepStone(16.0, z, 2.0, 2.0, '#C88D7B');
+    }
+
+    this.houseGroup.add(yg);
   }
 
   _recenterCamera() {
@@ -2479,7 +2079,6 @@ export class World3D {
     if (this.roofGroup) {
       this.roofGroup.visible = this.showRoof && this.wallMode === 'full';
     }
-    this._syncNeighborCutaways();
 
     for (const wm of this.wallRecords) {
       if (this.wallMode === 'full') {
@@ -2817,6 +2416,106 @@ export class World3D {
     };
 
     switch (spec.shape) {
+      case 'outdoor_kitchen': {
+        const steelMat = new THREE.MeshLambertMaterial({ color: '#C5CDD4' });
+        const grateMat = new THREE.MeshLambertMaterial({ color: '#1E2328' });
+        addBox(spec.w, 2.9, spec.d, 0, 1.45, 0, mainMat);
+        addBox(spec.w + 0.25, 0.22, spec.d + 0.3, 0, 3.0, 0, accMat);
+        addBox(3.0, 0.9, 1.9, -1.6, 3.55, -0.15, steelMat);
+        addBox(2.6, 0.14, 1.5, -1.6, 3.16, 0.15, grateMat);
+        addBox(1.8, 0.12, 1.5, 2.2, 3.12, 0, steelMat);
+        addBox(2.0, 2.1, 0.14, 2.2, 1.35, spec.d / 2 + 0.04, steelMat);
+        addBox(2.6, 1.8, 0.14, -1.6, 1.45, spec.d / 2 + 0.04, steelMat);
+        break;
+      }
+      case 'plunge_pool': {
+        const waterMat = new THREE.MeshPhongMaterial({ color: isSel ? '#F27C54' : '#3AB7CF', shininess: 90, transparent: true, opacity: 0.9 });
+        const innerMat = new THREE.MeshLambertMaterial({ color: '#267A92' });
+        addBox(spec.w, 0.35, spec.d, 0, 0.18, 0, accMat);
+        addBox(spec.w - 1.5, 0.28, spec.d - 1.5, 0, 0.24, 0, innerMat);
+        addBox(spec.w - 1.7, 0.12, spec.d - 1.7, 0, 0.36, 0, waterMat);
+        addBox(3.2, 0.22, 1.5, -spec.w / 2 + 2.4, 0.32, -spec.d / 2 + 1.5, accMat);
+        break;
+      }
+      case 'hot_tub': {
+        const waterMat = new THREE.MeshPhongMaterial({ color: isSel ? '#F27C54' : '#42C2D4', shininess: 90 });
+        addBox(spec.w, 2.8, spec.d, 0, 1.4, 0, accMat);
+        addBox(spec.w + 0.2, 0.25, spec.d + 0.2, 0, 2.85, 0, accMat);
+        addBox(spec.w - 1.1, 0.16, spec.d - 1.1, 0, 2.88, 0, waterMat);
+        addBox(3.6, 1.1, 1.2, 0, 0.55, spec.d / 2 + 0.55, accMat);
+        break;
+      }
+      case 'garden_studio': {
+        const glassMat = new THREE.MeshPhongMaterial({ color: '#8BC5DC', transparent: true, opacity: 0.62 });
+        const trimMat = new THREE.MeshLambertMaterial({ color: '#2F363D' });
+        const bulbMat = new THREE.MeshBasicMaterial({ color: '#FFE38E' });
+        addBox(spec.w, 7.6, spec.d, 0, 3.8, 0, mainMat);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(spec.w + 1.8, 0.45, spec.d + 2.0), trimMat);
+        roof.position.set(0, 8.2, 0);
+        roof.rotation.x = 0.08;
+        roof.castShadow = true;
+        roof.userData = { pickKind: 'exterior', pickId: ex.id };
+        g.add(roof);
+        this.pickables.push(roof);
+        addBox(7.2, 6.4, 0.24, 0, 3.3, spec.d / 2 + 0.04, trimMat);
+        addBox(6.6, 5.9, 0.3, 0, 3.3, spec.d / 2 + 0.06, glassMat);
+        addBox(0.22, 6.0, 0.32, 0, 3.3, spec.d / 2 + 0.08, trimMat);
+        addBox(0.25, 2.2, 5.2, spec.w / 2 + 0.04, 5.2, 0, glassMat);
+        const sconce = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), bulbMat);
+        sconce.position.set(4.3, 5.8, spec.d / 2 + 0.25);
+        g.add(sconce);
+        addBox(8.6, 0.22, 2.6, 0, 0.11, spec.d / 2 + 1.3, new THREE.MeshLambertMaterial({ color: '#D6D2C8' }));
+        break;
+      }
+      case 'water_fountain': {
+        const waterMat = new THREE.MeshPhongMaterial({ color: isSel ? '#F27C54' : '#4CA8B8', shininess: 95 });
+        addBox(spec.w, 1.0, spec.d, 0, 0.5, 0, accMat);
+        addBox(spec.w - 0.9, 0.16, spec.d - 0.9, 0, 0.98, 0, waterMat);
+        addBox(1.6, 2.1, 1.2, 0, 1.4, -spec.d / 2 + 1.1, accMat);
+        addBox(0.9, 1.4, 0.9, 1.3, 1.1, -spec.d / 2 + 1.2, accMat);
+        addBox(0.8, 0.9, 0.8, -1.2, 0.9, -spec.d / 2 + 1.2, accMat);
+        break;
+      }
+      case 'dining_umbrella': {
+        const poleMat = new THREE.MeshLambertMaterial({ color: '#4B4844' });
+        addBox(5.4, 0.22, 3.4, 0, 2.45, 0, accMat);
+        for (const [lx, lz] of [[-2.2, -1.2], [2.2, -1.2], [-2.2, 1.2], [2.2, 1.2]]) {
+          addBox(0.28, 2.4, 0.28, lx, 1.2, lz, accMat);
+        }
+        for (const ox of [-1.6, 0, 1.6]) {
+          addBox(1.05, 1.4, 1.05, ox, 0.72, -2.25, mainMat);
+          addBox(1.05, 1.4, 1.05, ox, 0.72, 2.25, mainMat);
+        }
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 7.6, 8), poleMat);
+        pole.position.y = 3.8;
+        g.add(pole);
+        const canopy = new THREE.Mesh(new THREE.ConeGeometry(4.2, 1.35, 8), mainMat);
+        canopy.position.y = 7.7;
+        canopy.castShadow = true;
+        canopy.userData = { pickKind: 'exterior', pickId: ex.id };
+        g.add(canopy);
+        this.pickables.push(canopy);
+        break;
+      }
+      case 'lounge_chairs': {
+        for (const ox of [-1.85, 1.85]) {
+          addBox(2.2, 0.55, 5.6, ox, 0.65, 0, accMat);
+          addBox(2.05, 0.25, 3.6, ox, 1.05, 0.85, mainMat);
+          const back = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.26, 2.0), mainMat);
+          back.position.set(ox, 1.55, -1.6);
+          back.rotation.x = 0.55;
+          back.castShadow = true;
+          back.userData = { pickKind: 'exterior', pickId: ex.id };
+          g.add(back);
+          this.pickables.push(back);
+        }
+        addBox(1.1, 1.15, 1.1, 0, 0.58, -0.5, accMat);
+        break;
+      }
+      case 'lawn_pad': {
+        addBox(spec.w, 0.12, spec.d, 0, 0.06, 0, mainMat);
+        break;
+      }
       case 'picnic': {
         addBox(spec.w, 0.22, 2.2, 0, 2.35, 0, mainMat);
         addBox(spec.w, 0.2, 1.0, 0, 1.35, -1.75, accMat);
