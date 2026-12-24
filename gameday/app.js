@@ -16,17 +16,15 @@
     floorFilter: 'all',
     doneTimeline: {},
     doneActions: {},
-    drinkStartMs: null,
     incCounts: {}
   };
 
-  // Load persisted non-sensitive UI state (checkmarks, drink timer, language)
+  // Load persisted non-sensitive UI state (checkmarks, language)
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     if (saved.lang === 'vi' || saved.lang === 'en') state.lang = saved.lang;
     if (saved.doneTimeline && typeof saved.doneTimeline === 'object') state.doneTimeline = saved.doneTimeline;
     if (saved.doneActions && typeof saved.doneActions === 'object') state.doneActions = saved.doneActions;
-    if (typeof saved.drinkStartMs === 'number') state.drinkStartMs = saved.drinkStartMs;
     if (saved.incCounts && typeof saved.incCounts === 'object') state.incCounts = saved.incCounts;
   } catch (_) {
     // Ignore storage access errors in private browsing
@@ -38,7 +36,6 @@
         lang: state.lang,
         doneTimeline: state.doneTimeline,
         doneActions: state.doneActions,
-        drinkStartMs: state.drinkStartMs,
         incCounts: state.incCounts
       }));
     } catch (_) {
@@ -218,60 +215,6 @@
         })
       );
     }
-
-    // 2.5-Hour Drink Package Timer Box
-    const drinkBox = document.getElementById('gd-drink-box');
-    if (drinkBox) {
-      const ui = t();
-      const DURATION_MS = 150 * 60 * 1000;
-      if (!state.drinkStartMs) {
-        drinkBox.classList.remove('is-warning');
-        drinkBox.replaceChildren(
-          el('div', { className: 'gd-now-meta' }, [
-            el('span', { className: 'gd-drink-label', text: '🍺 ' + ui.drinkIdle }),
-            el('span', { className: 'gd-drink-time', text: '02:30:00' })
-          ]),
-          el('button', {
-            type: 'button',
-            className: 'gd-mini-btn',
-            text: ui.drinkStart,
-            onclick: () => {
-              state.drinkStartMs = Date.now();
-              persist();
-              renderClockAndBars();
-            }
-          })
-        );
-      } else {
-        const remMs = state.drinkStartMs + DURATION_MS - Date.now();
-        const isWarn = remMs <= 15 * 60 * 1000;
-        drinkBox.classList.toggle('is-warning', isWarn);
-        let timeStr = '00:00:00';
-        if (remMs > 0) {
-          const totalSec = Math.floor(remMs / 1000);
-          const h = Math.floor(totalSec / 3600);
-          const m = Math.floor((totalSec % 3600) / 60);
-          const s = totalSec % 60;
-          timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-        }
-        drinkBox.replaceChildren(
-          el('div', { className: 'gd-now-meta' }, [
-            el('span', { className: 'gd-drink-label', text: remMs > 0 ? '🍺 ' + ui.drinkRunning : '⚠️ ' + ui.drinkExpired }),
-            el('span', { className: 'gd-drink-time', text: timeStr })
-          ]),
-          el('button', {
-            type: 'button',
-            className: 'gd-mini-btn gd-mini-btn--ghost',
-            text: ui.drinkReset,
-            onclick: () => {
-              state.drinkStartMs = null;
-              persist();
-              renderClockAndBars();
-            }
-          })
-        );
-      }
-    }
   }
 
   function setTab(tabId) {
@@ -345,30 +288,6 @@
     const parts = getSaigonParts();
     const liveMatch = getLiveTimelineMatch(parts);
     const liveId = liveMatch && liveMatch.kind === 'live' ? liveMatch.item.id : null;
-
-    // Quick KPI Strip
-    const kpiStrip = el('div', { className: 'gd-kpi-strip' }, [
-      el('div', { className: 'gd-kpi' }, [
-        el('span', { className: 'gd-kpi-label', text: state.lang === 'vi' ? 'Khách đảm bảo' : 'Guaranteed Guests' }),
-        el('span', { className: 'gd-kpi-val', text: '315 + 15' }),
-        el('span', { className: 'gd-kpi-sub', text: state.lang === 'vi' ? '33 bàn · 305 mặn, 3 dị ứng, 2 chay, 5 bé' : '33 tables · 305 std, 3 allergy, 2 veg, 5 kids' })
-      ]),
-      el('div', { className: 'gd-kpi' }, [
-        el('span', { className: 'gd-kpi-label', text: state.lang === 'vi' ? 'Còn thanh toán GEM' : 'GEM Final Balance' }),
-        el('span', { className: 'gd-kpi-val', text: '188.9M ₫' }),
-        el('span', { className: 'gd-kpi-sub', text: state.lang === 'vi' ? '188.919.170 ₫ + phát sinh' : '188,919,170 ₫ + incidentals' })
-      ]),
-      el('div', { className: 'gd-kpi' }, [
-        el('span', { className: 'gd-kpi-label', text: state.lang === 'vi' ? 'Giờ chốt sảnh' : 'Hard Out Time' }),
-        el('span', { className: 'gd-kpi-val', text: '22:00' }),
-        el('span', { className: 'gd-kpi-sub', text: state.lang === 'vi' ? 'Overtime: 48tr++/giờ!' : 'Overtime: 48M++/hr!' })
-      ]),
-      el('div', { className: 'gd-kpi' }, [
-        el('span', { className: 'gd-kpi-label', text: state.lang === 'vi' ? 'Bàn cần chốt dị ứng' : 'Allergy Tables TBD' }),
-        el('span', { className: 'gd-kpi-val', text: 'D3 / E6' }),
-        el('span', { className: 'gd-kpi-sub', text: 'Penny (shellfish) · Jamie (gluten/soy)' })
-      ])
-    ]);
 
     // Phase filter pills
     const pills = el('div', { className: 'gd-pills' },
@@ -456,7 +375,7 @@
       list.appendChild(card);
     });
 
-    root.replaceChildren(kpiStrip, pills, list);
+    root.replaceChildren(pills, list);
   }
 
   // ================= TAB 2: MUSIC & CUES =================

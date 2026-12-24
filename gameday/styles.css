@@ -193,22 +193,13 @@ body {
   color: var(--forest-deep);
 }
 
-/* Status Strip: Now/Next + 2.5h Drink Timer */
+/* Status Strip: Now/Next */
 .gd-status-strip {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
+  display: block;
   margin-top: 10px;
 }
 
-@media (max-width: 700px) {
-  .gd-status-strip {
-    grid-template-columns: 1fr;
-  }
-}
-
-.gd-now-box,
-.gd-drink-box {
+.gd-now-box {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -242,27 +233,6 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.gd-drink-box.is-warning {
-  background: rgba(220, 38, 38, 0.25);
-  border-color: rgba(254, 202, 202, 0.55);
-}
-
-.gd-drink-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #f0d48c;
-  display: block;
-}
-
-.gd-drink-time {
-  font-size: 14px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--white);
 }
 
 .gd-mini-btn {
