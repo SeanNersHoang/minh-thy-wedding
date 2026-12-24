@@ -11,6 +11,7 @@
     lang: 'en',
     tab: 'timeline',
     phase: 'all',
+    teaHouse: 'all',
     search: '',
     selectedTable: 'D4',
     floorFilter: 'all',
@@ -304,6 +305,11 @@
       )
     );
 
+    if (state.phase === 'tea-script') {
+      root.replaceChildren(pills, renderTeaScriptView());
+      return;
+    }
+
     const list = el('div', { className: 'gd-timeline-list' });
     const filtered = state.phase === 'all'
       ? DATA.timeline
@@ -350,6 +356,26 @@
         bodyChildren.push(el('div', { className: 'gd-cue-box' }, cueChildren));
       }
 
+      if (item.scriptJump) {
+        bodyChildren.push(
+          el('div', { className: 'gd-btn-row' }, [
+            el('button', {
+              type: 'button',
+              className: 'gd-btn gd-btn--primary gd-btn--sm',
+              text: item.scriptJump === 'bride'
+                ? (state.lang === 'vi' ? '📜 Mở Kịch Bản Lễ Hỏi & Vu Quy (Nhà Gái) →' : '📜 Open Full Script: Bride’s Home (17 steps) →')
+                : (state.lang === 'vi' ? '📜 Mở Kịch Bản Lễ Tân Hôn (Nhà Trai) →' : '📜 Open Full Script: Groom’s Home (7 steps) →'),
+              onclick: () => {
+                state.phase = 'tea-script';
+                state.teaHouse = item.scriptJump;
+                renderActiveTab();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            })
+          ])
+        );
+      }
+
       if (item.owners && item.owners.length) {
         bodyChildren.push(
           el('div', { className: 'gd-owners' }, item.owners.map((o) => el('span', { className: 'gd-badge gd-badge--sage', text: o })))
@@ -376,6 +402,121 @@
     });
 
     root.replaceChildren(pills, list);
+  }
+
+  function renderTeaScriptView() {
+    const tc = DATA.teaCeremony;
+    const wrap = el('div', { className: 'gd-script-wrap' });
+
+    // Sub-filter: Both / Bride's House / Groom's House
+    const houseBtns = [
+      { id: 'all', label: state.lang === 'vi' ? 'Cả 2 Nhà (Nhà Gái + Nhà Trai)' : 'Both Houses (All 24 Steps)' },
+      { id: 'bride', label: state.lang === 'vi' ? '1. Nhà Gái · Lễ Hỏi & Vu Quy (9h–10h)' : '1. Bride’s Home · Lễ Hỏi & Vu Quy (9–10 AM)' },
+      { id: 'groom', label: state.lang === 'vi' ? '2. Nhà Trai · Lễ Tân Hôn (10h30–11h)' : '2. Groom’s Home · Lễ Tân Hôn (10:30–11 AM)' }
+    ];
+    wrap.appendChild(
+      el('div', { className: 'gd-pills' },
+        houseBtns.map((b) =>
+          el('button', {
+            type: 'button',
+            className: 'gd-pill' + (state.teaHouse === b.id ? ' is-active' : ''),
+            text: b.label,
+            onclick: () => {
+              state.teaHouse = b.id;
+              renderActiveTab();
+            }
+          })
+        )
+      )
+    );
+
+    // Quick Meta & Key Roles card
+    wrap.appendChild(
+      el('div', { className: 'gd-card gd-card--warn' }, [
+        el('span', { className: 'gd-card-kicker', text: loc(tc.meta.lunarDate) + ' · ' + (state.lang === 'vi' ? 'Xuất phát: ' : 'Depart: ') + tc.meta.departTime }),
+        el('h2', { className: 'gd-card-title', text: state.lang === 'vi' ? 'Đại Diện Hai Họ & Vai Trò Quan Trọng' : 'Family Representatives & Critical Morning Roles' }),
+        el('ul', { className: 'gd-bullets gd-mt-8' }, [
+          el('li', { text: (state.lang === 'vi' ? 'Đại diện Nhà Trai: ' : 'Groom’s Rep: ') + loc(tc.meta.groomRep) }),
+          el('li', { text: (state.lang === 'vi' ? 'Đại diện Nhà Gái: ' : 'Bride’s Rep: ') + loc(tc.meta.brideRep) }),
+          ...(tc.meta.specialRoles[state.lang] || tc.meta.specialRoles.en).map((r) => el('li', { text: r }))
+        ])
+      ])
+    );
+
+    const buildStepCard = (step) => {
+      const children = [
+        el('div', { className: 'gd-script-step-head' }, [
+          el('h4', { className: 'gd-script-step-title' }, [
+            el('span', { className: 'gd-step-num', text: String(step.num) }),
+            loc(step.ritual)
+          ]),
+          el('span', { className: 'gd-badge gd-badge--sage', text: loc(step.speaker) })
+        ])
+      ];
+      if (step.alert) {
+        children.push(el('div', { className: 'gd-script-alert', text: loc(step.alert) }));
+      }
+      children.push(el('p', { className: 'gd-script-summary', text: loc(step.summary) }));
+      if (step.quote) {
+        children.push(el('blockquote', { className: 'gd-script-quote', text: step.quote }));
+      }
+      return el('article', { id: step.id, className: 'gd-script-step' + (step.alert ? ' is-alert' : '') }, children);
+    };
+
+    // PART 1: BRIDE'S HOUSE
+    if (state.teaHouse === 'all' || state.teaHouse === 'bride') {
+      const bh = tc.brideHouse;
+      wrap.appendChild(el('div', { className: 'gd-phase-banner', text: loc(bh.title) + ' · ' + bh.time + ' · ' + bh.address }));
+
+      // 07 Mâm Quả card
+      wrap.appendChild(
+        el('div', { className: 'gd-card' }, [
+          el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'SÍNH LỄ NHÀ TRAI' : 'GROOM’S BETROTHAL OFFERINGS' }),
+          el('h3', { className: 'gd-card-title', text: state.lang === 'vi' ? '07 Mâm Quả + Tiền Nạp Tài' : '07 Gift Trays (Mâm Quả) + Tiền Nạp Tài' }),
+          el('div', { className: 'gd-tray-grid' },
+            tc.trays.map((tr) =>
+              el('div', { className: 'gd-tray-item' }, [
+                el('span', { className: 'gd-tray-num', text: String(tr.num) }),
+                el('div', null, [
+                  el('span', { className: 'gd-tray-name', text: tr.vi }),
+                  state.lang === 'en' ? el('span', { className: 'gd-tray-sub', text: tr.en }) : null
+                ])
+              ])
+            )
+          )
+        ])
+      );
+
+      // Gate reception card
+      wrap.appendChild(
+        el('div', { className: 'gd-card' }, [
+          el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'TRƯỚC CỔNG NHÀ GÁI' : 'GATE RECEPTION PROTOCOL' }),
+          el('h3', { className: 'gd-card-title', text: state.lang === 'vi' ? '1/ Đón Tiếp Nhà Trai & Trao Mâm Quả' : '1/ Gate Greeting, Wine Tray & Tray Handover' }),
+          el('ul', { className: 'gd-bullets gd-mt-8' }, (bh.gateReception[state.lang] || bh.gateReception.en).map((b) => el('li', { text: b })))
+        ])
+      );
+
+      wrap.appendChild(el('div', { className: 'gd-script-list' }, bh.steps.map(buildStepCard)));
+    }
+
+    // PART 2: GROOM'S HOUSE
+    if (state.teaHouse === 'all' || state.teaHouse === 'groom') {
+      const gh = tc.groomHouse;
+      wrap.appendChild(el('div', { className: 'gd-phase-banner', text: loc(gh.title) + ' · ' + gh.time + ' · ' + gh.address }));
+
+      wrap.appendChild(
+        el('div', { className: 'gd-card gd-card--alert' }, [
+          el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'DI CHUYỂN TỪ NHÀ GÁI VỀ NHÀ TRAI' : 'CONVOY TRANSFER RULES' }),
+          el('h3', { className: 'gd-card-title', text: state.lang === 'vi' ? 'Chú Rể Ở Lại · Khay Rượu Về Bàn Họ · Cách Nhau 10 Phút' : 'Groom Stays Behind · Bring Wine Tray Back · 10-Min Gap' }),
+          el('ul', { className: 'gd-bullets gd-mt-8' }, (gh.convoy[state.lang] || gh.convoy.en).map((b) => el('li', { text: b }))),
+          el('p', { className: 'gd-note-small', text: '🎁 ' + loc(gh.returnTray) })
+        ])
+      );
+
+      wrap.appendChild(el('div', { className: 'gd-script-list' }, gh.steps.map(buildStepCard)));
+    }
+
+    return wrap;
   }
 
   // ================= TAB 2: MUSIC & CUES =================
@@ -427,19 +568,22 @@
     root.replaceChildren(head, grid);
   }
 
-  // ================= TAB 3: INTERACTIVE FLOOR PLAN =================
+  // ================= TAB 3: INTERACTIVE FLOOR PLAN & SEATING CHART =================
   function renderFloorTab(root) {
     const head = el('div', { className: 'gd-section-head' }, [
       el('div', null, [
-        el('h2', { className: 'gd-section-title', text: state.lang === 'vi' ? 'Sơ Đồ Sảnh Castor 4 (33 Bàn)' : 'Castor 4 Floor Plan (33 Tables)' }),
-        el('p', { className: 'gd-section-sub', text: state.lang === 'vi' ? 'Tầng 5 GEM Center (~27 × 28m) · Nhấn vào từng bàn để xem chi tiết thực đơn đặc biệt.' : 'Floor 5 GEM Center (~27 × 28m) · Tap any table to inspect dietary & location notes.' })
+        el('h2', { className: 'gd-section-title', text: state.lang === 'vi' ? 'Sơ Đồ Sảnh Castor 4 & Bảng Chỗ Ngồi (33 Bàn)' : 'Castor 4 Floor Plan & Seating Chart (33 Tables)' }),
+        el('p', { className: 'gd-section-sub', text: state.lang === 'vi' ? 'Tầng 5 GEM Center (~27 × 28m) · Nhấn từng bàn để xem nhóm khách, danh sách bạn bè & thực đơn đặc biệt.' : 'Floor 5 GEM Center (~27 × 28m) · Tap any table to inspect group tag, friend guest list, usher guide flags & dietary notes.' })
       ])
     ]);
 
+    const guideTableIds = new Set(['C4', 'D4', 'E5', 'F5']);
     const filters = [
-      { id: 'all', label: state.lang === 'vi' ? 'Tất cả 33 bàn' : 'All 33 Tables' },
-      { id: 'special', label: state.lang === 'vi' ? 'Bàn dị ứng / Chay / Halal (4)' : 'Dietary / Allergy Tables (4)' },
-      { id: 'vip', label: state.lang === 'vi' ? 'Bàn tròn VIP (C2, D2, E1)' : 'Round VIP Tables (C2, D2, E1)' }
+      { id: 'all', label: state.lang === 'vi' ? 'Tất cả 33 bàn (+F7)' : 'All 33 Tables (+F7)' },
+      { id: 'friends', label: state.lang === 'vi' ? 'Bạn bè CDCR (6 bàn)' : 'Friends Rosters (6)' },
+      { id: 'guide', label: state.lang === 'vi' ? '★ Cần hướng dẫn (Tô đậm)' : '★ Needs Guide (Bold)' },
+      { id: 'special', label: state.lang === 'vi' ? 'Dị ứng / Chay / Halal (4)' : 'Dietary / Allergy (4)' },
+      { id: 'vip', label: state.lang === 'vi' ? 'VIP & Bàn 2 Họ (4)' : 'VIP & 2 Họ (4)' }
     ];
 
     const pills = el('div', { className: 'gd-pills' },
@@ -509,17 +653,26 @@
       let dimmed = false;
       if (state.floorFilter === 'special' && !tb.special) dimmed = true;
       if (state.floorFilter === 'vip' && !tb.vip) dimmed = true;
+      if (state.floorFilter === 'friends' && !tb.friends) dimmed = true;
+      if (state.floorFilter === 'guide' && !guideTableIds.has(tb.id)) dimmed = true;
 
       let fill = '#ffffff';
       let stroke = '#4b6153';
       let textFill = '#0a3d1f';
 
-      if (tb.special === 'confirmed') {
+      if (tb.standby) {
+        fill = '#f3f4f6';
+        stroke = '#9ca3af';
+        textFill = '#6b7280';
+      } else if (tb.special === 'confirmed') {
         fill = '#ecfdf3';
         stroke = '#166534';
       } else if (tb.special === 'tbd') {
         fill = '#fef3f2';
         stroke = '#b42318';
+      } else if (tb.friends) {
+        fill = '#eff6ff';
+        stroke = '#1d4ed8';
       } else if (tb.vip) {
         fill = '#f7eed6';
         stroke = '#b54708';
@@ -533,10 +686,10 @@
 
       const g = svgEl('g', {
         class: 'fp-table',
-        opacity: dimmed ? '0.26' : '1',
+        opacity: dimmed ? '0.24' : '1',
         tabindex: '0',
         role: 'button',
-        'aria-label': 'Table ' + tb.id,
+        'aria-label': 'Table ' + tb.id + ' ' + (tb.tag || ''),
         onclick: () => {
           state.selectedTable = tb.id;
           renderActiveTab();
@@ -546,7 +699,9 @@
       if (tb.shape === 'round') {
         g.appendChild(svgEl('circle', { cx: tb.x, cy: tb.y, r: 21, fill, stroke, 'stroke-width': isSelected ? 3 : 1.6 }));
       } else {
-        g.appendChild(svgEl('rect', { x: tb.x - 24, y: tb.y - 16, width: 48, height: 32, rx: 6, fill, stroke, 'stroke-width': isSelected ? 3 : 1.5 }));
+        const rectAttrs = { x: tb.x - 24, y: tb.y - 16, width: 48, height: 32, rx: 6, fill, stroke, 'stroke-width': isSelected ? 3 : 1.5 };
+        if (tb.standby) rectAttrs['stroke-dasharray'] = '3 2';
+        g.appendChild(svgEl('rect', rectAttrs));
       }
       g.appendChild(svgEl('text', { x: tb.x, y: tb.y + 4, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: textFill, text: tb.id }));
 
@@ -566,38 +721,73 @@
     });
 
     const legend = el('div', { className: 'gd-legend' }, [
-      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--veg' }), state.lang === 'vi' ? 'Xác nhận chay/Halal (D4, F4)' : 'Confirmed Veg/Halal (D4, F4)']),
-      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--tbd' }), state.lang === 'vi' ? 'Chờ chốt dị ứng (D3 / E6)' : 'Allergy TBD (D3 / E6)']),
-      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--vip' }), state.lang === 'vi' ? 'Bàn tròn VIP (C2, D2, E1)' : 'Round VIP (C2, D2, E1)'])
+      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--friends' }), state.lang === 'vi' ? 'Bạn bè CDCR (C4, D3, D4, E5, E6, F5)' : 'Friends Rosters (C4, D3, D4, E5, E6, F5)']),
+      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--veg' }), state.lang === 'vi' ? 'Chay/Halal (D4, F4)' : 'Veg/Halal (D4, F4)']),
+      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--tbd' }), state.lang === 'vi' ? 'Dị ứng TBD (D3 / E6)' : 'Allergy TBD (D3 / E6)']),
+      el('span', { className: 'gd-legend-item' }, [el('span', { className: 'gd-swatch gd-swatch--vip' }), state.lang === 'vi' ? 'VIP / Bàn 2 Họ (C2, D2, E1, E2)' : 'VIP / 2 Họ (C2, D2, E1, E2)'])
     ]);
 
     const svgCard = el('div', { className: 'gd-svg-wrap' }, [svg, legend]);
 
     // Right inspector column
     const sel = DATA.tables.find((x) => x.id === state.selectedTable) || DATA.tables[0];
+    const selRoster = sel.rosterId && DATA.seatingRosters ? DATA.seatingRosters[sel.rosterId] : null;
     const selChildren = [
       el('div', { className: 'gd-card-head' }, [
         el('div', null, [
-          el('span', { className: 'gd-card-kicker', text: (state.lang === 'vi' ? 'ĐANG CHỌN · DÃY ' : 'SELECTED · LINE ') + sel.col }),
-          el('h3', { className: 'gd-card-title', text: (state.lang === 'vi' ? 'Bàn ' : 'Table ') + sel.id + (sel.vip ? ' · Round VIP' : '') })
+          el('span', { className: 'gd-card-kicker', text: (state.lang === 'vi' ? 'ĐANG CHỌN · DÃY ' : 'SELECTED · LINE ') + sel.col + (sel.standby ? (state.lang === 'vi' ? ' · DỰ PHÒNG' : ' · STANDBY') : '') }),
+          el('h3', { className: 'gd-card-title', text: (state.lang === 'vi' ? 'Bàn ' : 'Table ') + sel.id + ' · ' + (sel.tag || '—') })
         ]),
         sel.special === 'tbd'
           ? el('span', { className: 'gd-badge gd-badge--alert', text: state.lang === 'vi' ? 'Chờ chốt dị ứng' : 'Allergy TBD' })
           : sel.special === 'confirmed'
             ? el('span', { className: 'gd-badge gd-badge--veg', text: state.lang === 'vi' ? 'Có suất đặc biệt' : 'Special Meal' })
-            : el('span', { className: 'gd-badge gd-badge--sage', text: state.lang === 'vi' ? 'Thực đơn tiêu chuẩn' : 'Standard Menu' })
+            : sel.standby
+              ? el('span', { className: 'gd-badge gd-badge--sage', text: state.lang === 'vi' ? 'Trống / Dự phòng' : 'Empty / Standby' })
+              : el('span', { className: 'gd-badge gd-badge--gold', text: sel.vip ? (sel.shape === 'round' ? 'Round VIP' : 'VIP / 2 Họ') : (state.lang === 'vi' ? 'Tiêu chuẩn' : 'Standard') })
       ])
     ];
 
     if (sel.notes) {
       selChildren.push(el('ul', { className: 'gd-bullets' }, (sel.notes[state.lang] || sel.notes.en).map((n) => el('li', { text: n }))));
-    } else {
+    } else if (sel.standby) {
+      selChildren.push(el('p', {
+        className: 'gd-note-small',
+        text: state.lang === 'vi' ? 'Bàn F7 hiện chưa gán khách (trống / dự phòng trên sơ đồ).' : 'Table F7 is currently unassigned / standby on the seating sheet.'
+      }));
+    } else if (!selRoster) {
       selChildren.push(el('p', {
         className: 'gd-note-small',
         text: state.lang === 'vi'
-          ? 'Phục vụ Set Menu 01 tiêu chuẩn (theo khẩu phần). Bàn có hoa Pure Grac tông trắng lá xanh và bảng tên từ Orange Blossom.'
-          : 'Standard Set Menu 01 (portion-served). Pure Grac white/green floral centerpiece & Orange Blossom table nameplate.'
+          ? 'Nhóm khách: ' + sel.tag + ' · Phục vụ Set Menu 01 tiêu chuẩn (theo khẩu phần).'
+          : 'Group: ' + sel.tag + ' · Standard Set Menu 01 (portion-served).'
       }));
+    }
+
+    const renderGuestRows = (roster) =>
+      el('ul', { className: 'gd-guest-list' },
+        roster.guests.map((g) =>
+          el('li', { className: 'gd-guest-row' + (g.guide ? ' is-guide' : '') }, [
+            el('div', { className: 'gd-guest-main' }, [
+              el('span', { className: 'gd-guest-name', text: g.name }),
+              g.guide ? el('span', { className: 'gd-badge gd-badge--warn', text: state.lang === 'vi' ? '★ Cần hướng dẫn' : '★ Needs Guide' }) : null,
+              g.allergy ? el('span', { className: 'gd-badge gd-badge--alert', text: g.allergy }) : null
+            ]),
+            el('span', { className: 'gd-guest-pax', text: String(g.pax) })
+          ])
+        )
+      );
+
+    if (selRoster) {
+      selChildren.push(
+        el('div', { className: 'gd-mt-12' }, [
+          el('span', {
+            className: 'gd-card-kicker',
+            text: (state.lang === 'vi' ? 'DANH SÁCH BẠN BÈ CDCR · ' : 'FRIENDS GUEST ROSTER · ') + selRoster.title + ' (' + selRoster.totalPax + ' pax)'
+          }),
+          renderGuestRows(selRoster)
+        ])
+      );
     }
 
     const inspector = el('div', { className: 'gd-card' }, selChildren);
@@ -607,20 +797,20 @@
       el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'TỔNG HỢP 5 SUẤT ĐẶC BIỆT + 5 TRẺ EM' : 'ALL 5 SPECIAL MEALS + 5 KIDS' }),
       el('h3', { className: 'gd-card-title', text: state.lang === 'vi' ? 'Vị Trí Thực Đơn Đặc Biệt' : 'Dietary & Allergy Quick Map' }),
       el('ul', { className: 'gd-bullets gd-mt-8' }, state.lang === 'vi' ? [
-        el('li', { text: 'Bàn D4: 1 × Không Heo / Halal (Set Menu 02) + 1 × Chay (Menu Chay)' }),
-        el('li', { text: 'Bàn F4: 1 × Chay (Menu Chay)' }),
-        el('li', { text: '⚠️ D3 hoặc E6 (chốt với GEM): Penny — Dị ứng hải sản có vỏ (Set Menu 03)' }),
-        el('li', { text: '⚠️ D3 hoặc E6 (chốt với GEM): Jamie — Dị ứng gluten + đậu nành + óc chó (Set Menu 04)' }),
-        el('li', { text: 'Suất trẻ em: 5 × Menu Kid (cánh gà/khoai tây + mì Ý bò bằm) · GEM chuẩn bị ghế em bé' })
+        el('li', { text: 'Bàn D4 (Gettysburg + Dance): 1 × Không Heo / Halal (Menu 02) + 1 × Chay' }),
+        el('li', { text: 'Bàn F4 (Hàng xóm): 1 × Chay (Menu Chay)' }),
+        el('li', { text: '⚠️ D3 hoặc E6 (Dance Friends): Penny — Dị ứng hải sản có vỏ (Menu 03)' }),
+        el('li', { text: '⚠️ D3 hoặc E6 (Dance Friends): Jamie — Dị ứng gluten + đậu nành + óc chó (Menu 04)' }),
+        el('li', { text: 'Suất trẻ em: 5 × Menu Kid · GEM chuẩn bị ghế em bé' })
       ] : [
-        el('li', { text: 'Table D4: 1 × No Pork / Halal (Menu 02) + 1 × Vegetarian (Menu Chay)' }),
-        el('li', { text: 'Table F4: 1 × Vegetarian (Menu Chay)' }),
-        el('li', { text: '⚠️ D3 or E6 (confirm with GEM): Penny — Shellfish allergy (Menu 03)' }),
-        el('li', { text: '⚠️ D3 or E6 (confirm with GEM): Jamie — Gluten + Soy + Walnut allergy (Menu 04)' }),
-        el('li', { text: 'Kids Meals: 5 × Menu Kid (wings/fries + bolognese) · high chairs ready by GEM' })
+        el('li', { text: 'Table D4 (Gettysburg + Dance): 1 × No Pork / Halal (Menu 02) + 1 × Vegetarian' }),
+        el('li', { text: 'Table F4 (Hàng xóm): 1 × Vegetarian (Menu Chay)' }),
+        el('li', { text: '⚠️ D3 or E6 (Dance Friends): Penny — Shellfish allergy (Menu 03)' }),
+        el('li', { text: '⚠️ D3 or E6 (Dance Friends): Jamie — Gluten + Soy + Walnut allergy (Menu 04)' }),
+        el('li', { text: 'Kids Meals: 5 × Menu Kid · high chairs ready by GEM' })
       ]),
       el('div', { className: 'gd-table-chips' },
-        ['D4', 'F4', 'D3', 'E6', 'C2', 'D2', 'E1'].map((id) =>
+        ['C4', 'D4', 'D3', 'E6', 'E5', 'F5', 'F4', 'E2'].map((id) =>
           el('button', {
             type: 'button',
             className: 'gd-tchip' + (id === state.selectedTable ? ' is-selected' : ' gd-tchip--special'),
@@ -635,7 +825,64 @@
     ]);
 
     const layout = el('div', { className: 'gd-floor-layout' }, [svgCard, el('div', null, [inspector, dietaryCard])]);
-    root.replaceChildren(head, pills, layout);
+
+    // Friends Detailed Seating Plan (4 groups)
+    const friendsHead = el('div', { className: 'gd-section-head gd-mt-12' }, [
+      el('div', null, [
+        el('h3', { className: 'gd-section-title', text: state.lang === 'vi' ? 'Seating Plan Bạn Bè CDCR (58 Khách)' : 'Couple’s Friends Seating Plan (58 Guests)' }),
+        el('p', { className: 'gd-section-sub', text: state.lang === 'vi' ? 'Tô vàng + ★ Cần hướng dẫn = khách cần hỗ trợ dẫn vào bàn.' : 'Highlighted + ★ Needs Guide = bolded guests on seating sheet needing usher guidance.' })
+      ])
+    ]);
+
+    const rosterCards = el('div', { className: 'gd-grid-2' },
+      Object.values(DATA.seatingRosters || {}).map((roster) =>
+        el('article', { className: 'gd-card' }, [
+          el('div', { className: 'gd-card-head' }, [
+            el('div', null, [
+              el('span', { className: 'gd-card-kicker', text: roster.tables.join(' + ') + ' · ' + roster.totalPax + ' pax' }),
+              el('h4', { className: 'gd-card-title', text: roster.title })
+            ]),
+            el('button', {
+              type: 'button',
+              className: 'gd-btn gd-btn--sm',
+              text: state.lang === 'vi' ? 'Xem trên sơ đồ ↑' : 'Locate ↑',
+              onclick: () => {
+                state.selectedTable = roster.tables[0];
+                state.floorFilter = 'all';
+                renderActiveTab();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            })
+          ]),
+          renderGuestRows(roster)
+        ])
+      )
+    );
+
+    // Complete 33-table Tag Directory
+    const dirCard = el('div', { className: 'gd-card gd-mt-12' }, [
+      el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'DANH SÁCH TOÀN BỘ 33 BÀN (+F7)' : 'COMPLETE 33-TABLE TAG DIRECTORY (+F7)' }),
+      el('h3', { className: 'gd-card-title', text: state.lang === 'vi' ? 'Nhấn Bất Kỳ Bàn Nào Để Highlight Trên Sơ Đồ' : 'Tap Any Table to Highlight on Floor Plan' }),
+      el('div', { className: 'gd-dir-grid' },
+        DATA.tables.map((tb) =>
+          el('button', {
+            type: 'button',
+            className: 'gd-dir-chip' + (tb.id === state.selectedTable ? ' is-selected' : ''),
+            onclick: () => {
+              state.selectedTable = tb.id;
+              state.floorFilter = 'all';
+              renderActiveTab();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }, [
+            el('span', { className: 'gd-dir-id', text: tb.id }),
+            el('span', { className: 'gd-dir-tag', text: tb.tag || '—' })
+          ])
+        )
+      )
+    ]);
+
+    root.replaceChildren(head, pills, layout, friendsHead, rosterCards, dirCard);
   }
 
   // ================= TAB 4: MENUS & DRINKS =================
@@ -923,16 +1170,64 @@
     });
     DATA.tables.forEach((tb) => {
       const notes = tb.notes ? [...tb.notes.en, ...tb.notes.vi] : [];
-      const hay = ['table bàn ' + tb.id, tb.vip ? 'vip round tròn' : '', ...notes].join(' ');
+      const hay = ['table bàn ' + tb.id, tb.tag || '', tb.vip ? 'vip round tròn' : '', ...notes].join(' ');
       hits.push({
         tab: 'floor',
         tableId: tb.id,
-        tag: '🗺️ Table ' + tb.id,
-        title: (state.lang === 'vi' ? 'Bàn ' : 'Table ') + tb.id + (tb.vip ? ' (Round VIP)' : ''),
-        body: tb.notes ? (tb.notes[state.lang] || tb.notes.en).join(' · ') : (state.lang === 'vi' ? 'Thực đơn tiêu chuẩn · Dãy ' : 'Standard menu · Line ') + tb.col,
+        tag: '🗺️ Table ' + tb.id + (tb.tag ? ' · ' + tb.tag : ''),
+        title: (state.lang === 'vi' ? 'Bàn ' : 'Table ') + tb.id + ' — ' + (tb.tag || '—'),
+        body: tb.notes ? (tb.notes[state.lang] || tb.notes.en).join(' · ') : (state.lang === 'vi' ? 'Dãy ' : 'Line ') + tb.col + (tb.vip ? ' · VIP' : ''),
         hay
       });
     });
+    Object.values(DATA.seatingRosters || {}).forEach((roster) => {
+      roster.guests.forEach((g) => {
+        const hay = [g.name, roster.title, ...roster.tables, g.guide ? 'cần hướng dẫn guide bold usher' : '', g.allergy || '', 'guest seat seating bạn bè'].join(' ');
+        hits.push({
+          tab: 'floor',
+          tableId: roster.tables[0],
+          tag: '🪑 ' + roster.tables.join(' / '),
+          title: g.name + ' (' + g.pax + ' pax)' + (g.guide ? ' ★' : ''),
+          body: roster.title + (g.guide ? (state.lang === 'vi' ? ' · Cần hướng dẫn' : ' · Needs usher guide') : '') + (g.allergy ? ' · ' + g.allergy : ''),
+          hay
+        });
+      });
+    });
+    if (DATA.teaCeremony) {
+      const tc = DATA.teaCeremony;
+      hits.push({
+        tab: 'timeline',
+        teaHouse: 'bride',
+        tag: '📜 07 Mâm Quả',
+        title: state.lang === 'vi' ? '07 Mâm Quả + Tiền Nạp Tài (Nhà Gái)' : '07 Gift Trays (Mâm Quả) + Tiền Nạp Tài',
+        body: tc.trays.map((tr) => tr.num + '. ' + tr.vi).join(' · '),
+        hay: 'mâm quả sính lễ nạp tài rồng phụng trầu cau trà ô long rượu cặp đèn bánh phu thê bánh cốm xôi 7 trays'
+      });
+      tc.brideHouse.steps.forEach((s) => {
+        const hay = [s.ritual.en, s.ritual.vi, s.speaker.en, s.speaker.vi, s.summary.en, s.summary.vi, s.quote || '', s.alert ? s.alert.en + ' ' + s.alert.vi : '', 'lễ hỏi vu quy nhà gái tea ceremony script'].join(' ');
+        hits.push({
+          tab: 'timeline',
+          teaHouse: 'bride',
+          jumpId: s.id,
+          tag: '📜 Nhà Gái #' + s.num,
+          title: loc(s.ritual) + ' (' + loc(s.speaker) + ')',
+          body: s.alert ? loc(s.alert) : loc(s.summary),
+          hay
+        });
+      });
+      tc.groomHouse.steps.forEach((s) => {
+        const hay = [s.ritual.en, s.ritual.vi, s.speaker.en, s.speaker.vi, s.summary.en, s.summary.vi, s.quote || '', 'lễ tân hôn nhà trai khay rượu xe dâu rể tea ceremony script'].join(' ');
+        hits.push({
+          tab: 'timeline',
+          teaHouse: 'groom',
+          jumpId: s.id,
+          tag: '📜 Nhà Trai #' + s.num,
+          title: loc(s.ritual) + ' (' + loc(s.speaker) + ')',
+          body: loc(s.summary),
+          hay
+        });
+      });
+    }
     DATA.menus.forEach((m) => {
       const hay = [m.title.en, m.title.vi, m.badge.en, m.badge.vi, m.restriction ? m.restriction.en + ' ' + m.restriction.vi : '', ...m.courses, 'menu food allergy'].join(' ');
       hits.push({ tab: 'menus', tag: '🍽️ ' + loc(m.badge), title: loc(m.title), body: m.courses.slice(0, 3).join(' · '), hay });
@@ -1000,7 +1295,12 @@
               state.selectedTable = hit.tableId;
               state.floorFilter = 'all';
             }
-            if (hit.jumpId) state.phase = 'all';
+            if (hit.teaHouse) {
+              state.phase = 'tea-script';
+              state.teaHouse = hit.teaHouse;
+            } else if (hit.jumpId) {
+              state.phase = 'all';
+            }
             setTab(hit.tab);
             if (hit.jumpId) {
               requestAnimationFrame(() => {
