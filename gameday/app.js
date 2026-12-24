@@ -687,7 +687,13 @@
     const dietaryCard = el('div', { className: 'gd-card gd-card--warn gd-mt-12' }, [
       el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'TỔNG HỢP 5 SUẤT ĐẶC BIỆT + 5 TRẺ EM' : 'ALL 5 SPECIAL MEALS + 5 KIDS' }),
       el('h3', { className: 'gd-card-title', text: state.lang === 'vi' ? 'Vị Trí Thực Đơn Đặc Biệt' : 'Dietary & Allergy Quick Map' }),
-      el('ul', { className: 'gd-bullets gd-mt-8' }, [
+      el('ul', { className: 'gd-bullets gd-mt-8' }, state.lang === 'vi' ? [
+        el('li', { text: 'Bàn D4: 1 × Không Heo / Halal (Set Menu 02) + 1 × Chay (Menu Chay)' }),
+        el('li', { text: 'Bàn F4: 1 × Chay (Menu Chay)' }),
+        el('li', { text: '⚠️ D3 hoặc E6 (chốt với GEM): Penny — Dị ứng hải sản có vỏ (Set Menu 03)' }),
+        el('li', { text: '⚠️ D3 hoặc E6 (chốt với GEM): Jamie — Dị ứng gluten + đậu nành + óc chó (Set Menu 04)' }),
+        el('li', { text: 'Suất trẻ em: 5 × Menu Kid (cánh gà/khoai tây + mì Ý bò bằm) · GEM chuẩn bị ghế em bé' })
+      ] : [
         el('li', { text: 'Table D4: 1 × No Pork / Halal (Menu 02) + 1 × Vegetarian (Menu Chay)' }),
         el('li', { text: 'Table F4: 1 × Vegetarian (Menu Chay)' }),
         el('li', { text: '⚠️ D3 or E6 (confirm with GEM): Penny — Shellfish allergy (Menu 03)' }),

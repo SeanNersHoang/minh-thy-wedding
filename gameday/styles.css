@@ -75,13 +75,20 @@ body {
 
 /* ================= HEADER ================= */
 .gd-header {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 40;
   background: linear-gradient(180deg, var(--forest) 0%, var(--forest-deep) 100%);
   color: var(--cream);
-  padding: 12px 16px 12px;
+  padding: 10px 14px 12px;
   box-shadow: 0 6px 22px rgba(7, 44, 22, 0.22);
+}
+
+@media (min-width: 820px) {
+  .gd-header {
+    position: sticky;
+    top: 0;
+    padding: 12px 16px 12px;
+  }
 }
 
 .gd-header-top,
@@ -119,7 +126,7 @@ body {
 .gd-title {
   margin: 1px 0 0;
   font-family: var(--font-display);
-  font-size: clamp(22px, 3vw, 30px);
+  font-size: clamp(20px, 3vw, 30px);
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.1;
@@ -314,6 +321,11 @@ body {
 .gd-search-input:focus {
   border-color: var(--gold);
   box-shadow: 0 0 0 3px rgba(201, 152, 58, 0.25);
+}
+
+.gd-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .gd-search-clear {
