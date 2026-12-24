@@ -6,12 +6,14 @@
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js';
 import { FURNITURE_BY_ID, EXTERIOR_BY_ID, DOOR_TYPES } from './catalog.js';
+import { WATER_TABLE_Y } from './world3d.js';
 
 const GRAVITY = -34.0;
 const PLAYER_RADIUS = 0.68;
 const MAX_DEBRIS = 260;
 const FP_EYE_H = 5.25;
 const FP_SEATED_EYE_H = 3.75;
+const WATER_SURFACE_Y = WATER_TABLE_Y + 0.16; // Player Y corresponding to groundwater surface (-3.24 ft)
 
 function pointToSeg2D(px, pz, x1, z1, x2, z2) {
   const dx = x2 - x1;
@@ -44,6 +46,7 @@ export class WalkPhysicsController {
 
     this.active = false;
     this.tool = 'hand'; // 'hand' | 'hammer' | 'shovel'
+    this.shovelMode = 'dig'; // 'dig' | 'raise' | 'smooth'
     this.viewMode = 'first'; // 'first' (default natural eye-level) | 'third' (over-shoulder)
 
     // Player physical state
@@ -51,6 +54,10 @@ export class WalkPhysicsController {
     this.vel = new THREE.Vector3(0, 0, 0);
     this.facing = Math.PI; // Facing North (-Z) toward front door
     this.grounded = true;
+    this.inWater = false;
+    this.isSwimming = false;
+    this.underwater = false;
+    this.splashTimer = 0;
     this.walkPhase = 0;
     this.seatedOn = null; // { id, x, z, y, rot }
 
@@ -112,6 +119,13 @@ export class WalkPhysicsController {
     this._buildFirstPersonRig();
     this.fpLight = new THREE.PointLight('#FFF9EE', 1.15, 36, 1.1);
     this.fxGroup.add(this.fpLight);
+
+    // Enshrouded-style glowing 3D terrain excavation aim ring!
+    this.digCursor = null;
+    this.digCursorMat = null;
+    this.lastAimHit = null;
+    this._buildDigCursor();
+    this._aimRaycaster = new THREE.Raycaster();
 
     // Dynamic physics pools & structural trackers
     this.debris = [];
@@ -366,6 +380,40 @@ export class WalkPhysicsController {
     this.fxGroup.add(rig);
   }
 
+  _buildDigCursor() {
+    const g = new THREE.Group();
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: '#F59E0B',
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(3.15, 3.6, 28), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.12;
+    g.add(ring);
+
+    // Subtle translucent Enshrouded-style spherical volume guide so sloped crater walls read clearly!
+    const domeMat = new THREE.MeshBasicMaterial({
+      color: '#F59E0B',
+      transparent: true,
+      opacity: 0.14,
+      wireframe: true,
+      depthWrite: false,
+    });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(3.4, 12, 8), domeMat);
+    dome.scale.y = 0.55;
+    g.add(dome);
+
+    g.visible = false;
+    g.renderOrder = 4;
+    this.digCursor = g;
+    this.digCursorMat = ringMat;
+    this.digCursorDomeMat = domeMat;
+    this.fxGroup.add(g);
+  }
+
   // ---------------------------------------------------------------------------
   // Enter / Exit / Reset Walk Mode
   // ---------------------------------------------------------------------------
@@ -373,9 +421,15 @@ export class WalkPhysicsController {
     this.active = true;
     this.viewMode = 'first';
     this.fxGroup.visible = true;
+    this.world.setTerrainWalkMode(true);
     this.clearInputs();
     this._clearDynamicFx();
     this.seatedOn = null;
+    this.inWater = false;
+    this.isSwimming = false;
+    this.underwater = false;
+    this.splashTimer = 0;
+    this.shovelMode = 'dig';
     this.destroyedCounts = { walls: 0, doors: 0, windows: 0, furniture: 0, exterior: 0, fences: 0, backyard: 0, neighbors: 0 };
     this.interactionCount = 0;
 
@@ -420,9 +474,15 @@ export class WalkPhysicsController {
     this.active = false;
     this.exitPointerLock();
     this.fxGroup.visible = false;
+    this.world.setTerrainWalkMode(false);
+    if (this.digCursor) this.digCursor.visible = false;
     this.clearInputs();
     this._clearDynamicFx();
     this.seatedOn = null;
+    if (this.underwater) {
+      this.underwater = false;
+      this.cb.onUnderwaterChange?.(false);
+    }
     // Restore crisp 40° Build Mode dollhouse camera projection & exterior hemisphere bounce!
     if (this.world.hemiLight && this._savedHemiGround != null) {
       this.world.hemiLight.groundColor.setHex(this._savedHemiGround);
@@ -595,8 +655,23 @@ export class WalkPhysicsController {
       this.fpParts.fpShovel.visible = this.tool === 'shovel';
     }
     this.fpSwapBounce = 1.0;
+    if (this.digCursor && this.tool !== 'shovel') this.digCursor.visible = false;
     if (this.cb.onToolChange) this.cb.onToolChange(this.tool);
     this._emitHud(true);
+  }
+
+  setShovelMode(mode) {
+    this.shovelMode = ['dig', 'raise', 'smooth'].includes(mode) ? mode : 'dig';
+    if (this.cb.onShovelModeChange) this.cb.onShovelModeChange(this.shovelMode);
+    this._emitHud(true);
+  }
+
+  cycleShovelMode() {
+    const order = ['dig', 'raise', 'smooth'];
+    const next = order[(order.indexOf(this.shovelMode) + 1) % order.length];
+    this.setShovelMode(next);
+    const lbl = next === 'dig' ? '⬇ Dig Down' : next === 'raise' ? '⬆ Raise / Fill Earth' : '〰 Smooth Slopes';
+    if (this.cb.onToast) this.cb.onToast(`Shovel Mode: ${lbl}`);
   }
 
   setJoystick(dx, dy) {
@@ -619,6 +694,7 @@ export class WalkPhysicsController {
     if (k === '1') this.setTool('hand');
     else if (k === '2') this.setTool('hammer');
     else if (k === '3') this.setTool('shovel');
+    else if (k === 'r' && this.tool === 'shovel') this.cycleShovelMode();
     else if (k === 'v') this.toggleViewMode();
     else if (k === ' ') this.jump();
     else if (k === 'e') this.interact();
@@ -661,13 +737,19 @@ export class WalkPhysicsController {
       return;
     }
 
-    // 2. Desktop while Pointer Lock is active: Left-click aims & swings, Right-click interacts!
+    // 2. Desktop while Pointer Lock is active: Left-click aims & swings/digs,
+    // Right-click raises earth when holding Shovel (Enshrouded style!) or interacts otherwise!
     if (this.isPointerLocked) {
       if (e.button === 0) {
         this.facing = normalizeAngle(this.camYaw + Math.PI);
         this.useTool();
       } else if (e.button === 2) {
-        this.interact();
+        if (this.tool === 'shovel') {
+          this.facing = normalizeAngle(this.camYaw + Math.PI);
+          this.useTool('raise');
+        } else {
+          this.interact();
+        }
       }
       return;
     }
@@ -724,7 +806,8 @@ export class WalkPhysicsController {
       }
       this.useTool();
     } else if (drag.button === 2) {
-      this.interact();
+      if (this.tool === 'shovel') this.useTool('raise');
+      else this.interact();
     } else if (drag.button === 0 && !drag.requestedLock) {
       this.useTool();
     }
@@ -737,14 +820,21 @@ export class WalkPhysicsController {
       this.grounded = false;
       return;
     }
+    if (this.inWater || this.isSwimming) {
+      // Swim upward / hop cleanly out onto pond bank!
+      this.vel.y = 11.8;
+      this.grounded = false;
+      this._spawnWaterSplash(this.pos.x, WATER_TABLE_Y + 0.1, this.pos.z, 8);
+      return;
+    }
     if (this.grounded) {
       this.vel.y = 13.5;
       this.grounded = false;
-      this._spawnDust(this.pos.x, 0.3, this.pos.z, 4, '#DDD6CA', 0.45);
+      this._spawnDust(this.pos.x, this.pos.y + 0.3, this.pos.z, 4, '#DDD6CA', 0.45);
     }
   }
 
-  useTool() {
+  useTool(overrideShovelMode = null) {
     if (this.tool === 'hand') {
       return this.interact();
     }
@@ -753,11 +843,12 @@ export class WalkPhysicsController {
     this.swing = {
       active: true,
       t: 0,
-      duration: this.tool === 'shovel' ? 0.40 : 0.32,
+      duration: this.tool === 'shovel' ? 0.28 : 0.32,
       hitDone: false,
       tool: this.tool,
+      actionMode: overrideShovelMode || this.shovelMode,
     };
-    return { startedSwing: true, tool: this.tool };
+    return { startedSwing: true, tool: this.tool, actionMode: this.swing.actionMode };
   }
 
   // ---------------------------------------------------------------------------
@@ -970,11 +1061,68 @@ export class WalkPhysicsController {
   }
 
   // ---------------------------------------------------------------------------
-  // Demolition & Digging: Swing Hammer / Shovel against Walls, Furniture,
-  // Backyard Structures, Fences, Neighbor Houses & Yard Ground!
+  // Enshrouded-Style 3D Terrain Raycast Aim, Sculpting & Demolition Combat!
   // ---------------------------------------------------------------------------
+  _raycastTerrainAim(maxRange = 20) {
+    if (!this.world.terrainMesh) return null;
+    this._aimRaycaster.setFromCamera(new THREE.Vector2(0, 0), this.world.camera);
+    this._aimRaycaster.far = maxRange;
+    const hits = this._aimRaycaster.intersectObject(this.world.terrainMesh, false);
+    if (hits.length === 0) return null;
+    return { point: hits[0].point, dist: hits[0].distance, normal: hits[0].face?.normal || null };
+  }
+
+  _updateDigCursor() {
+    if (!this.digCursor) return;
+    if (!this.active || this.tool !== 'shovel') {
+      this.digCursor.visible = false;
+      this.lastAimHit = null;
+      return;
+    }
+    const hit = this._raycastTerrainAim(20);
+    if (!hit) {
+      this.digCursor.visible = false;
+      this.lastAimHit = null;
+      return;
+    }
+    this.lastAimHit = hit;
+    this.digCursor.visible = true;
+    this.digCursor.position.set(hit.point.x, hit.point.y + 0.06, hit.point.z);
+    if (hit.normal) {
+      this.digCursor.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hit.normal.clone().normalize());
+    } else {
+      this.digCursor.quaternion.identity();
+    }
+    if (this.digCursorMat) {
+      const col =
+        this.shovelMode === 'raise'
+          ? '#22C55E'
+          : this.shovelMode === 'smooth'
+            ? '#38BDF8'
+            : hit.point.y <= WATER_TABLE_Y + 0.25
+              ? '#22D3EE'
+              : '#F59E0B';
+      this.digCursorMat.color.set(col);
+      if (this.digCursorDomeMat) this.digCursorDomeMat.color.set(col);
+    }
+  }
+
+  _getGroundYAt(x, z) {
+    const ty = this.world.sampleTerrainY(x, z) + 0.16;
+    const inRoom = (this.world.plan?.rooms || []).some(
+      (r) => (r.floorLevel || 1) === 1 && r.type !== 'patio' && x >= r.x - 0.1 && x <= r.x + r.w + 0.1 && z >= r.z - 0.1 && z <= r.z + r.h + 0.1
+    );
+    return inRoom ? Math.max(ty, 0) : ty;
+  }
+
+  _spawnWaterSplash(x, y, z, count = 10) {
+    this._spawnDebris(x, y + 0.35, z, '#5FD6EA', count, 0.85, 0.22, 0, 0, 1.15);
+    this._spawnShockwave(x, WATER_TABLE_Y + 0.08, z, '#9CEEFB', 3.4);
+  }
+
   _executeSwingImpact() {
     const isShovel = this.swing.tool === 'shovel';
+    const actMode = this.swing.actionMode || this.shovelMode || 'dig';
     const damage = isShovel ? 3 : 1;
     const reach = isShovel ? 9.0 : 6.6;
     const maxHits = isShovel ? 3 : 1;
@@ -983,6 +1131,21 @@ export class WalkPhysicsController {
     const fwdZ = Math.cos(this.facing);
     const strikeX = this.pos.x + fwdX * (reach * 0.48);
     const strikeZ = this.pos.z + fwdZ * (reach * 0.48);
+
+    // Enshrouded-style Shovel terrain priority:
+    // 1. Raise or Smooth mode ALWAYS sculpts terrain cleanly without damaging walls.
+    // 2. Dig mode when deliberately aiming downward at the earth (camPitch > 0.26) ALWAYS excavates right at the crosshair!
+    if (isShovel && (actMode === 'raise' || actMode === 'smooth' || this.camPitch > 0.26)) {
+      const aim = this._raycastTerrainAim(20);
+      if (aim) {
+        this._sculptAt(aim.point.x, aim.point.z, fwdX, fwdZ, actMode);
+        return;
+      }
+      if (actMode !== 'dig') {
+        this._sculptAt(strikeX, strikeZ, fwdX, fwdZ, actMode);
+        return;
+      }
+    }
 
     const candidates = [];
     const scoreCand = (cand, dist) => {
@@ -1077,17 +1240,20 @@ export class WalkPhysicsController {
 
     if (chosen.length === 0) {
       if (isShovel) {
-        this._digYardHole(strikeX, strikeZ, fwdX, fwdZ);
+        const aim = this._raycastTerrainAim(20);
+        const tx = aim ? aim.point.x : strikeX;
+        const tz = aim ? aim.point.z : strikeZ;
+        this._sculptAt(tx, tz, fwdX, fwdZ, actMode);
         return;
       }
       // Whiff dust puff on ground
-      this._spawnDust(strikeX, 0.35, strikeZ, 3, '#D4CFC5', 0.45);
+      this._spawnDust(strikeX, this.pos.y + 0.35, strikeZ, 3, '#D4CFC5', 0.45);
       return;
     }
 
     this.camShake = Math.max(this.camShake, isShovel ? 0.44 : 0.24);
     // Juicy expanding impact shockwave ring at primary strike point!
-    this._spawnShockwave(chosen[0].hx, 0.35, chosen[0].hz, isShovel ? '#B47B48' : '#FFFFFF', isShovel ? 4.4 : 2.8);
+    this._spawnShockwave(chosen[0].hx, this.pos.y + 0.35, chosen[0].hz, isShovel ? '#B47B48' : '#FFFFFF', isShovel ? 4.4 : 2.8);
     for (const c of chosen) {
       if (c.kind === 'wall') this._damageWall(c.obj, damage, c.hx, c.hz, fwdX, fwdZ);
       else if (c.kind === 'furniture') this._smashFurniture(c.obj, c.spec, fwdX, fwdZ);
@@ -1098,57 +1264,45 @@ export class WalkPhysicsController {
     this._emitHud(true);
   }
 
-  _digYardHole(x, z, dirX, dirZ) {
-    // Only dig dirt holes outdoors (not through interior hardwood/tile room slabs!)
-    const inRoom = (this.world.plan?.rooms || []).some(
-      (r) => (r.floorLevel || 1) === 1 && r.type !== 'patio' && x >= r.x && x <= r.x + r.w && z >= r.z && z <= r.z + r.h
-    );
-    if (inRoom) {
-      this._spawnDust(x, 0.35, z, 3, '#D4CFC5', 0.45);
+  _sculptAt(x, z, dirX, dirZ, mode = 'dig') {
+    const radius = mode === 'smooth' ? 4.4 : 3.8;
+    const delta = mode === 'dig' ? -2.2 : 1.85;
+    const res = this.world.sculptTerrain(x, z, radius, delta, mode);
+    if (!res) {
+      this._spawnDust(x, this.pos.y + 0.4, z, 3, '#D4CFC5', 0.45);
+      if (this.cb.onToast) this.cb.onToast('Aim at the yard or dirt outside to dig!');
       return;
     }
 
-    if (this.dugHoles.length >= 40) {
-      this.fxGroup.remove(this.dugHoles.shift());
+    // Break any undermined pavers / brick borders with flying chips!
+    for (const bp of res.brokenProps || []) {
+      this._spawnDebris(bp.x, res.centerY + 1.0, bp.z, bp.color || '#C8897A', 8, 0.9, 0.32, dirX, dirZ, 2.2);
     }
 
-    const hg = new THREE.Group();
-    hg.position.set(x, -0.06, z);
+    const spawnY = Math.max(res.centerY + 0.6, WATER_TABLE_Y + 0.2);
+    // Transient soil/clay clods fly dramatically out of the crater & dissolve cleanly after landing!
+    this._spawnDebris(x, spawnY, z, res.materialColor, mode === 'smooth' ? 5 : 14, 1.0, 0.28, -dirX * 0.4, -dirZ * 0.4, 1.45);
+    this._spawnDust(x, spawnY + 0.3, z, 4, res.materialColor, 0.65);
+    if (res.underwater) {
+      this._spawnWaterSplash(x, WATER_TABLE_Y + 0.15, z, 10);
+    } else {
+      this._spawnShockwave(x, res.centerY + 0.18, z, mode === 'raise' ? '#22C55E' : '#B47B48', 3.5);
+    }
+    this.camShake = Math.max(this.camShake, 0.18);
 
-    // Recessed dark soil pit
-    const pit = new THREE.Mesh(
-      new THREE.CircleGeometry(1.45, 14),
-      new THREE.MeshLambertMaterial({ color: '#3B2514' })
-    );
-    pit.rotation.x = -Math.PI / 2;
-    pit.position.y = 0.04;
-    hg.add(pit);
+    if (res.hitWaterFirstTime) {
+      if (this.cb.onToast) this.cb.onToast('💧 Struck groundwater (-3.4 ft)! Keep digging to carve a pond!');
+    } else if (mode === 'raise') {
+      if (this.cb.onToast) this.cb.onToast('Raised earth mound');
+    } else if (mode === 'smooth') {
+      if (this.cb.onToast) this.cb.onToast('Smoothed terrain slope');
+    } else if (res.underwater) {
+      if (this.cb.onToast) this.cb.onToast(`💧 Pond depth: ${res.depthFt} ft`);
+    } else if (res.depthFt >= 2.0) {
+      if (this.cb.onToast) this.cb.onToast(`Excavated ${res.depthFt} ft deep`);
+    }
 
-    // Raised freshly dug dirt rim
-    const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(1.5, 0.32, 6, 14),
-      new THREE.MeshLambertMaterial({ color: '#6E4827' })
-    );
-    rim.rotation.x = Math.PI / 2;
-    rim.scale.set(1, 1, 0.55);
-    rim.position.y = 0.08;
-    hg.add(rim);
-
-    // Side soil mound
-    const mound = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.95, 1),
-      new THREE.MeshLambertMaterial({ color: '#78502C' })
-    );
-    mound.position.set(1.45, 0.25, 0.6);
-    mound.scale.set(1.2, 0.55, 1.0);
-    hg.add(mound);
-
-    this.fxGroup.add(hg);
-    this.dugHoles.push(hg);
-    this._spawnDebris(x, 0.65, z, '#6E4827', 12, 0.95, 0.35, dirX, dirZ);
-    this._spawnDust(x, 0.5, z, 5, '#8F6A46', 0.7);
-    this.camShake = Math.max(this.camShake, 0.16);
-    if (this.cb.onToast) this.cb.onToast('Dug a hole in the yard!');
+    this._emitHud(true);
   }
 
   _damageWall(wall, dmg, hx, hz, dirX, dirZ) {
@@ -1417,7 +1571,7 @@ export class WalkPhysicsController {
   // ---------------------------------------------------------------------------
   // Rigid-Body Debris & Dust Particle Systems
   // ---------------------------------------------------------------------------
-  _spawnDebris(x, y, z, colorHex, count, speedScale = 1.0, sizeScale = 0.5, biasX = 0, biasZ = 0) {
+  _spawnDebris(x, y, z, colorHex, count, speedScale = 1.0, sizeScale = 0.5, biasX = 0, biasZ = 0, maxLife = 0) {
     const mat = new THREE.MeshLambertMaterial({ color: colorHex });
     for (let i = 0; i < count; i += 1) {
       if (this.debris.length >= MAX_DEBRIS) {
@@ -1431,7 +1585,7 @@ export class WalkPhysicsController {
       m.scale.set(sx, sy, sz);
       m.position.set(
         x + (Math.random() - 0.5) * 3.4,
-        Math.max(0.4, y + (Math.random() - 0.5) * 2.2),
+        Math.max(y - 0.8, y + (Math.random() - 0.5) * 1.6),
         z + (Math.random() - 0.5) * 3.4
       );
       m.castShadow = true;
@@ -1449,6 +1603,8 @@ export class WalkPhysicsController {
         rz: (Math.random() - 0.5) * 8.0,
         halfH: sy * 0.5,
         settled: false,
+        age: 0,
+        maxLife,
       });
     }
   }
@@ -1520,7 +1676,9 @@ export class WalkPhysicsController {
     this._updateRoofPhysics(dt);
     this._updateEnvCollapses(dt);
     this._updateDebrisAndParticles(dt);
+    this.world.updateTerrainWater(dt);
     this._updateCamera(dt);
+    this._updateDigCursor();
 
     this._hudThrottle += dt;
     if (this._hudThrottle >= 0.12) {
@@ -1588,7 +1746,8 @@ export class WalkPhysicsController {
 
       const moveX = nf * fwdX + nr * rightX;
       const moveZ = nf * fwdZ + nr * rightZ;
-      const speed = (this.keys.has('shift') ? 19.5 : 13.0) * norm;
+      const waterDrag = this.isSwimming ? 0.64 : this.inWater ? 0.76 : 1.0;
+      const speed = (this.keys.has('shift') ? 19.5 : 13.0) * norm * waterDrag;
 
       this.vel.x = moveX * speed;
       this.vel.z = moveZ * speed;
@@ -1617,19 +1776,87 @@ export class WalkPhysicsController {
       this.vel.z *= Math.max(0, 1 - dt * 14);
     }
 
-    // Apply horizontal motion + wall/fence/neighbor sliding collision
+    // Apply horizontal motion + steep carved-cliff sliding + wall/fence/neighbor collision + pond buoyancy!
     if (!this.seatedOn) {
-      this.pos.x += this.vel.x * dt;
-      this.pos.z += this.vel.z * dt;
+      const oldX = this.pos.x;
+      const oldZ = this.pos.z;
+      const curGroundY = this._getGroundYAt(oldX, oldZ);
+
+      const candX = oldX + this.vel.x * dt;
+      const candZ = oldZ + this.vel.z * dt;
+      const nextGroundY = this._getGroundYAt(candX, candZ);
+      const maxStepUp = this.inWater || this.isSwimming ? 2.4 : 1.75;
+
+      // Enshrouded-style steep cliff resistance: slide along vertical excavated earth walls!
+      // Jump (Space) or dig/smooth a ramp to climb out of deep pits!
+      if (this.pos.y < nextGroundY - 0.95 && nextGroundY - curGroundY > maxStepUp) {
+        const gX = this._getGroundYAt(candX, oldZ);
+        const gZ = this._getGroundYAt(oldX, candZ);
+        if (gX - curGroundY <= maxStepUp || this.pos.y >= gX - 0.95) this.pos.x = candX;
+        if (gZ - curGroundY <= maxStepUp || this.pos.y >= gZ - 0.95) this.pos.z = candZ;
+      } else {
+        this.pos.x = candX;
+        this.pos.z = candZ;
+      }
       this._resolveCollisions();
 
-      // Vertical jump & gravity
-      this.vel.y += GRAVITY * dt;
-      this.pos.y += this.vel.y * dt;
-      if (this.pos.y <= 0) {
-        this.pos.y = 0;
-        this.vel.y = 0;
-        this.grounded = true;
+      const groundY = this._getGroundYAt(this.pos.x, this.pos.z);
+      const hasPondWater = Boolean(this.world.terrain?.hasPond);
+      const swimSurfaceY = WATER_SURFACE_Y - 3.65; // Eyes skim nicely right above shimmering pond water!
+
+      // Check water immersion & buoyant swimming vs normal terrain gravity
+      if (hasPondWater && groundY < WATER_SURFACE_Y - 0.35 && this.pos.y < WATER_SURFACE_Y) {
+        this.inWater = true;
+        const deepEnoughToSwim = groundY < swimSurfaceY + 0.15;
+        this.isSwimming = deepEnoughToSwim && this.pos.y <= swimSurfaceY + 0.55;
+
+        if (this.isSwimming) {
+          // Buoyant floating physics in your hand-dug pond!
+          const bob = Math.sin(performance.now() * 0.0032) * 0.12;
+          const targetY = swimSurfaceY + bob;
+          const buoyAccel = (targetY - this.pos.y) * 18.0 - this.vel.y * 5.5;
+          this.vel.y += buoyAccel * dt;
+          this.pos.y += this.vel.y * dt;
+          if (this.pos.y < groundY) {
+            this.pos.y = groundY;
+            this.vel.y = Math.max(0, this.vel.y);
+          }
+          this.grounded = false;
+        } else {
+          // Wading in shallow pond bank
+          this.vel.y += GRAVITY * 0.65 * dt;
+          this.pos.y += this.vel.y * dt;
+          if (this.pos.y <= groundY) {
+            this.pos.y = groundY;
+            this.vel.y = 0;
+            this.grounded = true;
+          }
+        }
+
+        // Periodic water ripples & splashes while wading/swimming!
+        const horizSpeed = Math.hypot(this.vel.x, this.vel.z);
+        if (horizSpeed > 1.2) {
+          this.splashTimer += dt;
+          if (this.splashTimer > 0.34) {
+            this.splashTimer = 0;
+            this._spawnShockwave(this.pos.x, WATER_TABLE_Y + 0.06, this.pos.z, '#9CEEFB', 2.4);
+          }
+        }
+      } else {
+        this.inWater = false;
+        this.isSwimming = false;
+        // Normal gravity onto carved 3D terrain height!
+        this.vel.y += GRAVITY * dt;
+        this.pos.y += this.vel.y * dt;
+        if (this.pos.y <= groundY) {
+          this.pos.y = groundY;
+          this.vel.y = 0;
+          this.grounded = true;
+        } else if (this.grounded && this.pos.y - groundY < 0.75 && this.vel.y <= 0) {
+          // Smoothly hug downward terrain slopes while walking into a pit/pond!
+          this.pos.y = groundY;
+          this.vel.y = 0;
+        }
       }
     }
 
@@ -1861,7 +2088,20 @@ export class WalkPhysicsController {
   }
 
   _updateDebrisAndParticles(dt) {
-    for (const d of this.debris) {
+    for (let di = this.debris.length - 1; di >= 0; di -= 1) {
+      const d = this.debris[di];
+      if (d.maxLife > 0) {
+        d.age += dt;
+        if (d.age >= d.maxLife) {
+          this.fxGroup.remove(d.mesh);
+          this.debris.splice(di, 1);
+          continue;
+        }
+        if (d.age > d.maxLife * 0.7) {
+          const shrink = Math.max(0.05, 1 - (d.age - d.maxLife * 0.7) / (d.maxLife * 0.3));
+          d.mesh.scale.multiplyScalar(Math.pow(shrink, dt * 8));
+        }
+      }
       if (d.settled) continue;
       d.vy += GRAVITY * dt;
       d.mesh.position.x += d.vx * dt;
@@ -1870,8 +2110,9 @@ export class WalkPhysicsController {
       d.mesh.rotation.x += d.rx * dt;
       d.mesh.rotation.y += d.ry * dt;
       d.mesh.rotation.z += d.rz * dt;
-      if (d.mesh.position.y <= d.halfH) {
-        d.mesh.position.y = d.halfH;
+      const floorY = this._getGroundYAt(d.mesh.position.x, d.mesh.position.z);
+      if (d.mesh.position.y <= floorY + d.halfH) {
+        d.mesh.position.y = floorY + d.halfH;
         d.vy = Math.abs(d.vy) > 2.4 ? -d.vy * 0.32 : 0;
         d.vx *= 0.65;
         d.vz *= 0.65;
@@ -1955,6 +2196,13 @@ export class WalkPhysicsController {
       this.world.camera.position.set(eyeX, eyeY, eyeZ);
       this.world.camera.lookAt(eyeX + lookDirX * 10, eyeY + lookDirY * 10, eyeZ + lookDirZ * 10);
 
+      // Smooth aqua underwater vignette when camera eyes dip below pond groundwater surface!
+      const isSub = Boolean(this.world.terrain?.hasPond) && eyeY < WATER_TABLE_Y + 0.04;
+      if (isSub !== this.underwater) {
+        this.underwater = isSub;
+        this.cb.onUnderwaterChange?.(isSub);
+      }
+
       // Sync First-Person held viewmodel cleanly onto the camera!
       if (this.fpRig) {
         this.fpRig.visible = true;
@@ -2021,7 +2269,33 @@ export class WalkPhysicsController {
 
     if (this.swing.active) {
       const frac = this.swing.t / this.swing.duration;
-      if (frac < 0.28) {
+      if (this.swing.tool === 'shovel') {
+        // Real Enshrouded-style Shovel thrust-in, scoop & toss dirt animation!
+        if (frac < 0.34) {
+          const u = frac / 0.34;
+          rx = -0.82 * u;
+          rz = 0.22 * u;
+          ox -= 0.08 * u;
+          oy -= 0.14 * u;
+          oz -= 0.24 * u;
+        } else if (frac < 0.72) {
+          const u = (frac - 0.34) / 0.38;
+          rx = -0.82 + u * 1.48;
+          ry = -0.32 * u;
+          rz = 0.22 - u * 0.72;
+          ox += -0.08 + 0.16 * u;
+          oy += -0.14 + 0.24 * u;
+          oz += -0.24 + 0.14 * u;
+        } else {
+          const u = (frac - 0.72) / 0.28;
+          rx = 0.66 * (1 - u);
+          ry = -0.32 * (1 - u);
+          rz = -0.5 * (1 - u);
+          ox += 0.08 * (1 - u);
+          oy += 0.1 * (1 - u);
+          oz -= 0.1 * (1 - u);
+        }
+      } else if (frac < 0.28) {
         const u = frac / 0.28;
         rx = 0.55 * u;
         rz = -0.38 * u;
@@ -2055,7 +2329,7 @@ export class WalkPhysicsController {
     const curRoom = (this.world.plan?.rooms || []).find(
       (r) => (r.floorLevel || 1) === 1 && this.pos.x >= r.x && this.pos.x <= r.x + r.w && this.pos.z >= r.z && this.pos.z <= r.z + r.h
     );
-    const location = curRoom
+    const baseLoc = curRoom
       ? curRoom.name
       : this.pos.x < -4
         ? '3730 Martin Dr Yard'
@@ -2068,6 +2342,13 @@ export class WalkPhysicsController {
               : this.pos.z > 25.5
                 ? 'Front Porch / Yard'
                 : '3726 Backyard';
+    const curGround = this._getGroundYAt(this.pos.x, this.pos.z);
+    const depthLabel = curGround < -0.5 ? ` (${Math.abs(curGround).toFixed(1)}' deep)` : '';
+    const location = this.isSwimming
+      ? `💧 Swimming in Pond${depthLabel}`
+      : this.inWater
+        ? `💧 Wading in Pond${depthLabel}`
+        : `${baseLoc}${depthLabel}`;
 
     const prompt = this.seatedOn ? 'Stand Up' : (this.nearestInteract?.prompt || null);
 
@@ -2109,7 +2390,11 @@ export class WalkPhysicsController {
       destroyed: { ...this.destroyedCounts },
       interactions: this.interactionCount,
       activeDebris: this.debris.length,
-      dugHoles: this.dugHoles.length,
+      shovelMode: this.shovelMode,
+      groundY: Number(this._getGroundYAt(this.pos.x, this.pos.z).toFixed(2)),
+      inWater: this.inWater,
+      isSwimming: this.isSwimming,
+      terrain: this.world.getTerrainStats(),
       seated: Boolean(this.seatedOn),
       nearestPrompt: this.nearestInteract?.prompt || null,
     };

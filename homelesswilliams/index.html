@@ -178,12 +178,22 @@
         </div>
       </div>
 
+      <!-- Underwater Pond Immersion Tint (active when eyes dip below groundwater surface) -->
+      <div id="walk-water-tint" class="walk-water-tint" hidden aria-hidden="true"></div>
+
       <!-- Desktop Pointer-Lock Mouse-Look Crosshair & Unlock Prompt -->
       <div id="walk-crosshair" class="walk-crosshair" hidden aria-hidden="true"></div>
       <button type="button" id="walk-lock-hint" class="walk-lock-hint" hidden>🖱 Click scene for mouse look · Esc to release</button>
 
       <!-- Contextual Interact Prompt -->
       <button type="button" id="walk-prompt" class="walk-prompt" hidden>[E] Interact</button>
+
+      <!-- Enshrouded-Style Shovel Sculpt Mode Selector (shown when Shovel is equipped) -->
+      <div id="walk-shovel-modes" class="walk-shovel-modes" hidden role="group" aria-label="Shovel Sculpt Mode">
+        <button type="button" class="ws-mode-btn active" data-shovel-mode="dig">⬇ Dig</button>
+        <button type="button" class="ws-mode-btn" data-shovel-mode="raise">⬆ Raise</button>
+        <button type="button" class="ws-mode-btn" data-shovel-mode="smooth">〰 Smooth</button>
+      </div>
 
       <!-- Bottom Tool Hotbar (1: Hand, 2: Sledgehammer, 3: Shovel) -->
       <div class="walk-bottom-center">

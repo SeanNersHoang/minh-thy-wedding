@@ -1193,6 +1193,14 @@ select {
 }
 .walk-status-pill.integrity.danger strong { color: #FCA5A5; }
 
+.walk-water-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(14, 165, 198, 0.24), rgba(8, 76, 97, 0.56));
+  backdrop-filter: blur(1.5px);
+}
+
 .walk-crosshair {
   position: absolute;
   left: 50%;
@@ -1235,7 +1243,7 @@ select {
 .walk-prompt {
   position: absolute;
   left: 50%;
-  bottom: calc(108px + env(safe-area-inset-bottom, 0));
+  bottom: calc(146px + env(safe-area-inset-bottom, 0));
   transform: translateX(-50%);
   pointer-events: auto;
   border: 1px solid rgba(255, 255, 255, 0.24);
@@ -1261,6 +1269,51 @@ select {
   align-items: center;
   gap: 6px;
   pointer-events: auto;
+}
+
+.walk-shovel-modes {
+  position: absolute;
+  left: 50%;
+  bottom: calc(106px + env(safe-area-inset-bottom, 0));
+  transform: translateX(-50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--glass-dark);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: var(--shadow-sm);
+}
+
+.ws-mode-btn {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
+}
+
+.ws-mode-btn.active {
+  background: #F59E0B;
+  color: #18222B;
+}
+
+.ws-mode-btn[data-shovel-mode="raise"].active {
+  background: #22C55E;
+  color: #0F2316;
+}
+
+.ws-mode-btn[data-shovel-mode="smooth"].active {
+  background: #38BDF8;
+  color: #0B2233;
 }
 
 .walk-hotbar {
@@ -1382,6 +1435,12 @@ select {
     bottom: calc(10px + env(safe-area-inset-bottom, 0));
   }
 
+  .walk-shovel-modes {
+    top: calc(48px + env(safe-area-inset-top, 0));
+    bottom: auto;
+    z-index: 36;
+  }
+
   .walk-hotbar {
     padding: 4px;
     gap: 4px;
@@ -1401,7 +1460,15 @@ select {
     font-size: 9.5px;
   }
 
-  .walk-crosshair {
+  .walk-water-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(14, 165, 198, 0.24), rgba(8, 76, 97, 0.56));
+  backdrop-filter: blur(1.5px);
+}
+
+.walk-crosshair {
   position: absolute;
   left: 50%;
   top: 50%;
