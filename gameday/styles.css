@@ -38,7 +38,7 @@
 }
 
 html {
-  background: var(--cream);
+  background: var(--forest);
   color: var(--forest);
   font-family: var(--font-sans);
   -webkit-text-size-adjust: 100%;
@@ -79,7 +79,7 @@ body {
   z-index: 40;
   background: linear-gradient(180deg, var(--forest) 0%, var(--forest-deep) 100%);
   color: var(--cream);
-  padding: 10px 14px 12px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 12px max(14px, env(safe-area-inset-left, 0px));
   box-shadow: 0 6px 22px rgba(7, 44, 22, 0.22);
 }
 
