@@ -603,7 +603,17 @@
     $('#map-title').textContent = locText(city.name);
     $('#map-weather-badge').textContent = locText(city.weather);
     $('#map-subtitle').textContent = locText(city.tagline);
-    $('#travel-stay-tip').textContent = locText(city.stayTip);
+    const stayTipEl = $('#travel-stay-tip');
+    stayTipEl.replaceChildren(document.createTextNode(locText(city.stayTip)));
+    if (city.guideLink && city.guideLink.url) {
+      stayTipEl.appendChild(document.createTextNode(' · '));
+      const guideA = document.createElement('a');
+      guideA.href = city.guideLink.url;
+      guideA.target = '_blank';
+      guideA.rel = 'noopener noreferrer';
+      guideA.textContent = locText(city.guideLink.label);
+      stayTipEl.appendChild(guideA);
+    }
 
     // 3. Category Filter Pills
     const catKeys = ['all', 'sights', 'food', 'gaming'];
