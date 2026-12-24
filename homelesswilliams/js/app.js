@@ -137,6 +137,11 @@ class HomelessWilliamsGame {
     this._initCloud();
     this._bindUI();
     this._renderDock();
+    // On mobile (Option B), start with the bottom thumb rail collapsed for ~86% pure 3D canvas!
+    if (window.innerWidth <= 880) {
+      this.dom.buildDock.classList.add('collapsed');
+      this.dom.btnDockCollapse.textContent = '⌃';
+    }
     this._syncAll(true);
     this._syncFloatingBarOffsets();
 
@@ -241,6 +246,15 @@ class HomelessWilliamsGame {
       modalTitle: document.getElementById('modal-title'),
       modalBody: document.getElementById('modal-body'),
       btnModalClose: document.getElementById('btn-modal-close'),
+      // Mobile Option B controls
+      btnMMenu: document.getElementById('btn-m-menu'),
+      btnMStats: document.getElementById('btn-m-stats'),
+      mCost: document.getElementById('m-cost'),
+      mSqft: document.getElementById('m-sqft'),
+      btnMUndo: document.getElementById('btn-m-undo'),
+      btnMView: document.getElementById('btn-m-view'),
+      btnMFloor: document.getElementById('btn-m-floor'),
+      btnMSledge: document.getElementById('btn-m-sledge'),
     };
   }
 
@@ -362,13 +376,47 @@ class HomelessWilliamsGame {
 
       this.dom.dockTabs.forEach((tab) => {
         tab.addEventListener('click', () => {
+          const isMobile = window.innerWidth <= 880;
+          const sameTab = this.activeTab === tab.dataset.tab;
+          const isCollapsed = this.dom.buildDock.classList.contains('collapsed');
           this.activeTab = tab.dataset.tab;
-          this.dom.buildDock.classList.remove('collapsed');
-          this.dom.btnDockCollapse.textContent = '⌄';
+          if (isMobile && sameTab && !isCollapsed) {
+            this.dom.buildDock.classList.add('collapsed');
+            this.dom.btnDockCollapse.textContent = '⌃';
+          } else {
+            this.dom.buildDock.classList.remove('collapsed');
+            this.dom.btnDockCollapse.textContent = '⌄';
+          }
           this._renderDock();
           this._syncFloatingBarOffsets();
         });
       });
+
+    // Mobile Option B bar listeners
+    if (this.dom.btnMMenu) {
+      this.dom.btnMMenu.addEventListener('click', () => this.openModal('plans'));
+      this.dom.btnMStats.addEventListener('click', () => this.openModal('budget'));
+      this.dom.btnMUndo.addEventListener('click', () => this.undo());
+      this.dom.btnMFloor.addEventListener('click', () => this.setActiveFloor(this.activeFloor === 1 ? 2 : 1));
+      this.dom.btnMSledge.addEventListener('click', () =>
+        this.setTool(this.tool.mode === 'sledge' ? { mode: 'select', subType: null } : { mode: 'sledge', subType: null })
+      );
+      this.dom.btnMView.addEventListener('click', () => {
+        // One-tap cycle on mobile: Cutaway -> Full + Roof -> Top-Down -> Cutaway
+        if (this.cameraView === 'top') {
+          this.setCameraView('3d');
+          this.setWallMode('cutaway');
+        } else if (this.wallMode !== 'full' || !this.showRoof) {
+          this.showRoof = true;
+          this.world.setShowRoof(true);
+          this.setWallMode('full');
+        } else {
+          this.setWallMode('cutaway');
+          this.setCameraView('top');
+        }
+        this._syncMobileControls();
+      });
+    }
     this.dom.btnDockCollapse.addEventListener('click', () => {
       const collapsed = this.dom.buildDock.classList.toggle('collapsed');
       this.dom.btnDockCollapse.textContent = collapsed ? '⌃' : '⌄';
@@ -454,6 +502,7 @@ class HomelessWilliamsGame {
   _updateUndoButtons() {
     this.dom.btnUndo.disabled = this.undoStack.length === 0;
     this.dom.btnRedo.disabled = this.redoStack.length === 0;
+    if (this.dom.btnMUndo) this.dom.btnMUndo.disabled = this.undoStack.length === 0;
   }
 
   _syncAll(recenter = false) {
@@ -483,20 +532,41 @@ class HomelessWilliamsGame {
     if (!st.compliant) this.dom.btnZoning.classList.add('error');
     else if (st.triggersSFDDR || st.far >= 0.44) this.dom.btnZoning.classList.add('warn');
     this.dom.btnRoof.classList.toggle('active', this.showRoof && this.wallMode === 'full');
+
+    // Sync ultra-clean Mobile Option B top chip (Cost + SqFt only, no FAR!)
+    if (this.dom.mCost && this.dom.mSqft) {
+      this.dom.mCost.textContent = formatMoney(costs.grandTotal);
+      this.dom.mSqft.textContent = `${st.livingSqFt.toLocaleString()} sf`;
+    }
+    this._syncMobileControls();
+  }
+
+  _syncMobileControls() {
+    if (!this.dom.btnMView) return;
+    const isRoof = this.showRoof && this.wallMode === 'full' && this.cameraView !== 'top';
+    this.dom.btnMView.textContent = this.cameraView === 'top' ? 'Top' : isRoof ? 'Roof' : 'Cut';
+    this.dom.btnMView.classList.toggle('active', isRoof || this.cameraView === 'top');
+    this.dom.btnMFloor.textContent = `${this.activeFloor}F`;
+    this.dom.btnMFloor.classList.toggle('active', this.activeFloor === 2);
+    this.dom.btnMSledge.classList.toggle('danger-active', this.tool.mode === 'sledge');
   }
 
   _updateCloudButton() {
     const btn = this.dom.btnCloud;
     const lbl = this.dom.cloudLabel;
     btn.classList.remove('synced', 'syncing', 'error');
+    if (this.dom.btnMMenu) this.dom.btnMMenu.classList.remove('synced', 'syncing', 'error');
     if (this.cloudStatus === 'synced') {
       btn.classList.add('synced');
+      if (this.dom.btnMMenu) this.dom.btnMMenu.classList.add('synced');
       lbl.textContent = 'Synced';
     } else if (this.cloudStatus === 'syncing') {
       btn.classList.add('syncing');
+      if (this.dom.btnMMenu) this.dom.btnMMenu.classList.add('syncing');
       lbl.textContent = 'Syncing…';
     } else if (this.cloudStatus === 'error') {
       btn.classList.add('error');
+      if (this.dom.btnMMenu) this.dom.btnMMenu.classList.add('error');
       lbl.textContent = this.cloudUser ? 'Offline' : 'Sync';
     } else {
       lbl.textContent = 'Sign In';
@@ -603,7 +673,13 @@ class HomelessWilliamsGame {
       this.dom.activeToolText.textContent = msg;
       this.dom.btnRotateTool.hidden = !showRot;
       this.dom.activeToolBar.hidden = false;
+      // On mobile (Option B), auto-collapse the bottom tray once a placement tool is picked so the 3D lot is wide open!
+      if (window.innerWidth <= 880 && this.tool.mode !== 'sledge') {
+        this.dom.buildDock.classList.add('collapsed');
+        this.dom.btnDockCollapse.textContent = '⌃';
+      }
     }
+    this._syncMobileControls();
     this._renderDock();
     this._syncFloatingBarOffsets();
   }

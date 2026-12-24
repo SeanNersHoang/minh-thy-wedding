@@ -94,7 +94,28 @@
       </div>
     </header>
 
-    <!-- Camera Compass Mini-Controls (Right Edge) -->
+    <!-- Ultra-Clean Mobile Top Bar (Option B: Menu · Cost & SqFt (no FAR) · Undo; hidden on Desktop) -->
+    <div id="mobile-hud-top" class="mobile-hud-top" aria-label="Mobile Quick Bar">
+      <button type="button" id="btn-m-menu" class="m-circle-btn" title="Plans, Presets & Cloud Sync" aria-label="Menu">
+        <span aria-hidden="true">☰</span>
+        <span id="m-cloud-dot" class="m-cloud-dot" aria-hidden="true"></span>
+      </button>
+      <button type="button" id="btn-m-stats" class="m-stat-chip" title="View Bay Area Cost & Zoning">
+        <span id="m-cost">$0</span>
+        <span class="m-sep" aria-hidden="true">·</span>
+        <span id="m-sqft">875 sf</span>
+      </button>
+      <button type="button" id="btn-m-undo" class="m-circle-btn" title="Undo" aria-label="Undo" disabled>↩</button>
+    </div>
+
+    <!-- Mobile One-Handed Quick View/Tool Cluster (Bottom-Right Thumb Zone; hidden on Desktop) -->
+    <div id="mobile-quick-stack" class="mobile-quick-stack" aria-label="Quick View Controls">
+      <button type="button" id="btn-m-view" class="m-quick-btn" title="Cycle Cutaway / Roof / Top">Cut</button>
+      <button type="button" id="btn-m-floor" class="m-quick-btn" title="Switch Floor 1F / 2F">1F</button>
+      <button type="button" id="btn-m-sledge" class="m-quick-btn" title="Sledgehammer / Demolish">🔨</button>
+    </div>
+
+    <!-- Camera Compass Mini-Controls (Right Edge, Desktop only) -->
     <div class="cam-stack" aria-label="Camera Controls (WASD to pan, Q/E to rotate)">
       <button type="button" class="cam-btn" data-cam="front" title="Front View (Martin Dr) · WASD to pan, Q/E to rotate">S</button>
       <button type="button" class="cam-btn" data-cam="back" title="Backyard View (Casanova side)">N</button>

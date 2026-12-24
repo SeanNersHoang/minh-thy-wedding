@@ -79,6 +79,7 @@ export class World3D {
     // Scene registries
     this.textures = {};
     this.wallRecords = [];
+    this.neighborCutaways = [];
     this.pickables = [];
     this.gizmoHandles = [];
     this.roofGroup = null;
@@ -562,10 +563,16 @@ export class World3D {
 
   _makeNeighborHouse(n) {
     const g = new THREE.Group();
+    const extFullGroup = new THREE.Group();
+    const cutInteriorGroup = new THREE.Group();
+    g.add(extFullGroup);
+    g.add(cutInteriorGroup);
+
     const wallMat = new THREE.MeshLambertMaterial({ color: n.wall });
     const defaultRoofMat = new THREE.MeshLambertMaterial({ color: n.roof, side: THREE.DoubleSide });
     const trimMat = new THREE.MeshLambertMaterial({ color: n.trim || '#FFFFFF' });
     const glass = new THREE.MeshLambertMaterial({ color: '#90B4C7' });
+    const capMat = new THREE.MeshLambertMaterial({ color: '#525C66' });
     const H = n.wallH || 9.5;
     const over = 1.2;
 
@@ -578,11 +585,11 @@ export class World3D {
       body.position.set(b.x + b.w / 2, bH / 2, b.y + b.h / 2);
       body.castShadow = true;
       body.receiveShadow = true;
-      g.add(body);
+      extFullGroup.add(body);
 
       const fascia = new THREE.Mesh(new THREE.BoxGeometry(b.w + over * 2, 0.55, b.h + over * 2), trimMat);
       fascia.position.set(b.x + b.w / 2, bH - 0.1, b.y + b.h / 2);
-      g.add(fascia);
+      extFullGroup.add(fascia);
 
       let roof;
       if (b.roof === 'gable') {
@@ -604,7 +611,7 @@ export class World3D {
         roof.position.y = bH + 0.18;
       }
       roof.castShadow = true;
-      g.add(roof);
+      extFullGroup.add(roof);
     }
 
     // Framed windows on street & yard faces (both 1F and 2F for 2-story rear neighbors!)
@@ -619,10 +626,10 @@ export class World3D {
         for (const wx of n.windows || []) {
           const frame = new THREE.Mesh(new THREE.BoxGeometry(4.8, 4.0, 0.24), trimMat);
           frame.position.set(wx, wy, z);
-          g.add(frame);
+          extFullGroup.add(frame);
           const win = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.4, 0.3), glass);
           win.position.set(wx, wy, z + (north === (z === streetZ) ? -0.05 : 0.05));
-          g.add(win);
+          extFullGroup.add(win);
         }
       }
     }
@@ -631,10 +638,10 @@ export class World3D {
     if (n.door) {
       const door = new THREE.Mesh(new THREE.BoxGeometry(3.2, 7.0, 0.3), new THREE.MeshLambertMaterial({ color: '#5A4A3C' }));
       door.position.set(n.door.x, 3.5, streetZ + 0.05);
-      g.add(door);
+      extFullGroup.add(door);
     }
 
-    // Elevated rear wood deck (e.g., 3725 Casanova 2-story green house)
+    // Elevated rear wood deck (always visible in both exterior & cutaway!)
     if (n.deck) {
       const d = n.deck;
       const deck = new THREE.Mesh(new THREE.BoxGeometry(d.w, 1.2, d.h), new THREE.MeshLambertMaterial({ color: '#9B7350' }));
@@ -651,7 +658,7 @@ export class World3D {
       for (let z = sideBlock.y + 6; z < sideBlock.y + sideBlock.h - 3; z += 10) {
         const win = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.0, 3.6), glass);
         win.position.set(facingX, 5.2, z);
-        g.add(win);
+        extFullGroup.add(win);
       }
     }
 
@@ -666,16 +673,181 @@ export class World3D {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, H - 0.6, 0.5), trimMat);
         post.position.set(px, (H - 0.6) / 2 + 0.6, p.y + p.h - 0.4);
         post.castShadow = true;
-        g.add(post);
+        extFullGroup.add(post);
       }
       const cover = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.8, 0.4, p.h + 0.6), defaultRoofMat);
       cover.position.set(p.x + p.w / 2, H + 0.1, p.y + p.h / 2);
       cover.castShadow = true;
-      g.add(cover);
+      extFullGroup.add(cover);
     }
+
+    // Prepopulated Furnished Interior for Cutaway / Low / Top-Down peek-inside view!
+    this._populateNeighborInterior(cutInteriorGroup, n, wallMat, capMat);
+
+    const showFull = this.wallMode === 'full' && this.showRoof;
+    extFullGroup.visible = showFull;
+    cutInteriorGroup.visible = !showFull;
+    this.neighborCutaways.push({ extFullGroup, cutInteriorGroup });
 
     g.position.y = -0.18;
     return g;
+  }
+
+  _populateNeighborInterior(group, n, extWallMat, capMat) {
+    const cutH = 2.4;
+    const intWallMat = new THREE.MeshLambertMaterial({ color: '#F3EFE7' });
+    const palettes = {
+      west: { floor: '#C8A376', sofa: '#557282', bed1: '#879B86', bed2: '#C0835E', cab: '#4B5B64' },
+      east: { floor: '#D4B68C', sofa: '#8B6854', bed1: '#6D7F94', bed2: '#9F8672', cab: '#596A5E' },
+      back_left: { floor: '#BFA07A', sofa: '#6A7A6E', bed1: '#8D7B91', bed2: '#7D929E', cab: '#4A525A' },
+      back_center: { floor: '#CFAF82', sofa: '#4F6E5D', bed1: '#B58463', bed2: '#6C8496', cab: '#3E544C' },
+      back_right: { floor: '#C49E72', sofa: '#7D637A', bed1: '#5E8078', bed2: '#C29563', cab: '#554E46' },
+    };
+    const pal = palettes[n.id] || palettes.west;
+    const floorMat = new THREE.MeshLambertMaterial({ color: pal.floor });
+    const kitchenTileMat = new THREE.MeshLambertMaterial({ color: '#E2DDD3' });
+    const bathTileMat = new THREE.MeshLambertMaterial({ color: '#D6E3E7' });
+    const woodMat = new THREE.MeshLambertMaterial({ color: '#7D5B3B' });
+    const whiteMat = new THREE.MeshLambertMaterial({ color: '#F7F8F9' });
+    const rugMat = new THREE.MeshLambertMaterial({ color: '#E3DACB' });
+
+    const addBox = (w, h, d, x, y, z, mat) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = h > 0.4;
+      m.receiveShadow = true;
+      group.add(m);
+    };
+
+    const addCutWall = (x1, z1, x2, z2, isExt = true) => {
+      const len = Math.hypot(x2 - x1, z2 - z1);
+      if (len < 0.5) return;
+      const thick = isExt ? 0.55 : 0.34;
+      const ang = Math.atan2(z2 - z1, x2 - x1);
+      const wg = new THREE.Group();
+      wg.position.set((x1 + x2) / 2, cutH / 2 + 0.15, (z1 + z2) / 2);
+      wg.rotation.y = -ang;
+      const wallM = new THREE.Mesh(new THREE.BoxGeometry(len, cutH, thick), isExt ? extWallMat : intWallMat);
+      wallM.castShadow = true;
+      wallM.receiveShadow = true;
+      wg.add(wallM);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(len + 0.15, 0.12, thick + 0.06), capMat);
+      cap.position.y = cutH / 2 + 0.05;
+      wg.add(cap);
+      group.add(wg);
+    };
+
+    const addBed = (cx, cz, bedColor, rotY = 0) => {
+      const bg = new THREE.Group();
+      bg.position.set(cx, 0.35, cz);
+      bg.rotation.y = rotY;
+      const addB = (w, h, d, x, y, z, mat) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        bg.add(m);
+      };
+      addB(7.2, 0.06, 8.0, 0, 0.03, 0, rugMat);
+      addB(5.2, 0.7, 6.6, 0, 0.4, 0, woodMat);
+      addB(5.0, 0.75, 6.4, 0, 1.05, 0, whiteMat);
+      addB(5.05, 0.42, 4.3, 0, 1.4, 0.9, new THREE.MeshLambertMaterial({ color: bedColor }));
+      addB(5.2, 2.6, 0.35, 0, 1.3, -3.15, woodMat);
+      addB(1.8, 0.38, 1.1, -1.2, 1.55, -2.2, whiteMat);
+      addB(1.8, 0.38, 1.1, 1.2, 1.55, -2.2, whiteMat);
+      addB(1.7, 1.8, 1.5, -3.7, 0.9, -2.3, woodMat);
+      addB(1.7, 1.8, 1.5, 3.7, 0.9, -2.3, woodMat);
+      group.add(bg);
+    };
+
+    const addLivingSet = (cx, cz, sofaColor, rotY = 0) => {
+      const lg = new THREE.Group();
+      lg.position.set(cx, 0.35, cz);
+      lg.rotation.y = rotY;
+      const sMat = new THREE.MeshLambertMaterial({ color: sofaColor });
+      const addL = (w, h, d, x, y, z, mat) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        lg.add(m);
+      };
+      addL(9.5, 0.06, 7.5, 0, 0.03, 0, rugMat);
+      addL(7.6, 1.15, 3.1, 0, 0.65, -2.4, sMat);
+      addL(7.6, 1.45, 0.7, 0, 1.65, -3.6, sMat);
+      addL(4.2, 1.25, 2.2, 0, 0.65, 0.8, woodMat);
+      addL(6.2, 1.6, 1.6, 0, 0.8, 4.2, woodMat);
+      addL(4.8, 2.0, 0.18, 0, 2.6, 4.2, new THREE.MeshLambertMaterial({ color: '#1F2429' }));
+      group.add(lg);
+    };
+
+    const addDiningSet = (cx, cz) => {
+      addBox(6.2, 0.25, 3.8, cx, 2.55, cz, woodMat);
+      addBox(0.4, 2.3, 0.4, cx - 2.4, 1.3, cz - 1.3, woodMat);
+      addBox(0.4, 2.3, 0.4, cx + 2.4, 1.3, cz - 1.3, woodMat);
+      addBox(0.4, 2.3, 0.4, cx - 2.4, 1.3, cz + 1.3, woodMat);
+      addBox(0.4, 2.3, 0.4, cx + 2.4, 1.3, cz + 1.3, woodMat);
+      const chMat = new THREE.MeshLambertMaterial({ color: '#DAD2C5' });
+      for (const ox of [-1.8, 0, 1.8]) {
+        addBox(1.15, 1.5, 1.15, cx + ox, 1.0, cz - 2.3, chMat);
+        addBox(1.15, 1.5, 1.15, cx + ox, 1.0, cz + 2.3, chMat);
+      }
+    };
+
+    const addKitchenSet = (bx, bz, bw, bd) => {
+      addBox(bw, 0.1, bd, bx + bw / 2, 0.36, bz + bd / 2, kitchenTileMat);
+      const cabM = new THREE.MeshLambertMaterial({ color: pal.cab });
+      const topM = new THREE.MeshLambertMaterial({ color: '#F3F0EA' });
+      addBox(bw - 1.2, 2.8, 2.2, bx + bw / 2, 1.75, bz + 1.4, cabM);
+      addBox(bw - 1.1, 0.2, 2.35, bx + bw / 2, 3.2, bz + 1.4, topM);
+      addBox(3.0, 5.4, 2.6, bx + bw - 2.0, 3.0, bz + 4.4, new THREE.MeshLambertMaterial({ color: '#C6CDD2' }));
+      if (bw >= 12 && bd >= 10) {
+        addBox(6.2, 2.8, 3.0, bx + bw * 0.44, 1.75, bz + bd * 0.62, cabM);
+        addBox(6.4, 0.22, 3.2, bx + bw * 0.44, 3.2, bz + bd * 0.62, topM);
+      }
+    };
+
+    const addBathSet = (bx, bz, bw, bd) => {
+      addBox(bw, 0.1, bd, bx + bw / 2, 0.36, bz + bd / 2, bathTileMat);
+      addBox(5.2, 1.8, 2.6, bx + 3.0, 1.25, bz + 1.7, whiteMat);
+      addBox(3.8, 2.6, 1.8, bx + bw - 2.4, 1.65, bz + 1.4, woodMat);
+      addBox(3.9, 0.18, 1.9, bx + bw - 2.4, 3.0, bz + 1.4, whiteMat);
+      addBox(1.6, 2.2, 2.2, bx + bw - 1.5, 1.45, bz + bd - 2.0, whiteMat);
+    };
+
+    for (let bi = 0; bi < n.blocks.length; bi += 1) {
+      const b = n.blocks[bi];
+      addBox(b.w, 0.36, b.h, b.x + b.w / 2, 0.18, b.y + b.h / 2, floorMat);
+      addCutWall(b.x, b.y, b.x + b.w, b.y, true);
+      addCutWall(b.x + b.w, b.y, b.x + b.w, b.y + b.h, true);
+      addCutWall(b.x + b.w, b.y + b.h, b.x, b.y + b.h, true);
+      addCutWall(b.x, b.y + b.h, b.x, b.y, true);
+
+      if (bi === 0) {
+        const midX = b.x + b.w * 0.52;
+        const midZ = b.y + b.h * 0.5;
+        addCutWall(midX, b.y + 0.3, midX, b.y + b.h - 0.3, false);
+        addCutWall(b.x + 0.3, midZ, midX - 2.5, midZ, false);
+        addCutWall(midX + 2.5, midZ, b.x + b.w - 0.3, midZ, false);
+
+        addBed(b.x + b.w * 0.25, b.y + b.h * 0.25, pal.bed1, 0);
+        addLivingSet(b.x + b.w * 0.26, b.y + b.h * 0.74, pal.sofa, 0);
+        const kitW = Math.max(9, b.w * 0.28);
+        addKitchenSet(b.x + b.w - kitW - 0.4, b.y + 0.4, kitW, Math.max(9, b.h * 0.42));
+        if (b.w * 0.46 - kitW >= 6.5) {
+          addBathSet(midX + 0.4, b.y + 0.4, b.w * 0.46 - kitW, Math.max(7, b.h * 0.36));
+        }
+        addDiningSet(b.x + b.w * 0.75, b.y + b.h * 0.75);
+      } else if (b.w >= 12 && b.h >= 12) {
+        const splitZ = b.y + b.h * 0.52;
+        addCutWall(b.x + 0.3, splitZ, b.x + b.w - 3.5, splitZ, false);
+        addBed(b.x + b.w * 0.34, b.y + b.h * 0.26, pal.bed2, Math.PI / 2);
+        if (b.w >= 20) {
+          addBathSet(b.x + b.w - 10.5, b.y + 0.5, 10.0, Math.min(10.0, b.h * 0.44));
+        }
+        addLivingSet(b.x + b.w * 0.5, b.y + b.h * 0.76, pal.sofa, Math.PI);
+      } else if (b.w >= 9 && b.h >= 8) {
+        addBed(b.x + b.w / 2, b.y + b.h / 2, pal.bed2, 0);
+      }
+    }
   }
 
   _makeYardStructure(st) {
@@ -1134,7 +1306,16 @@ export class World3D {
     if (this.roofGroup) {
       this.roofGroup.visible = this.showRoof && this.wallMode === 'full';
     }
+    this._syncNeighborCutaways();
     this.needsRender = true;
+  }
+
+  _syncNeighborCutaways() {
+    const showFull = this.wallMode === 'full' && this.showRoof && this.cameraView !== 'top';
+    for (const nc of this.neighborCutaways) {
+      nc.extFullGroup.visible = showFull;
+      nc.cutInteriorGroup.visible = !showFull;
+    }
   }
 
   setLightingMode(mode) {
@@ -1998,6 +2179,7 @@ export class World3D {
     if (this.roofGroup) {
       this.roofGroup.visible = this.showRoof && this.wallMode === 'full';
     }
+    this._syncNeighborCutaways();
 
     for (const wm of this.wallRecords) {
       if (this.wallMode === 'full') {
@@ -2758,13 +2940,16 @@ export class World3D {
     dom.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    // Two-finger pinch zoom & pan on mobile/trackpad
+    // Two-finger gesture on mobile/trackpad: pinch to zoom + twist to rotate angle + vertical drag to tilt pitch!
     if (this.pointers.size === 2) {
       const pts = Array.from(this.pointers.values());
       this.drag = null;
       this.pinch = {
         dist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+        angle: Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x),
         radius: this.radius,
+        theta: this.theta,
+        phi: this.phi,
         midX: (pts[0].x + pts[1].x) / 2,
         midY: (pts[0].y + pts[1].y) / 2,
       };
@@ -2932,9 +3117,11 @@ export class World3D {
       }
     }
 
-    // Default left-drag in Select mode orbits smoothly (and a tap without dragging selects what you clicked!)
+    // Mobile touch (1 finger): drag pans/moves around smoothly!
+    // Desktop mouse (left click): drag orbits smoothly (right/shift-drag pans).
+    // Tapping without dragging selects whatever you tapped!
     this.drag = {
-      type: 'orbit',
+      type: e.pointerType === 'touch' ? 'pan' : 'orbit',
       startX: e.clientX,
       startY: e.clientY,
       lastX: e.clientX,
@@ -2949,16 +3136,27 @@ export class World3D {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
 
-    // Two-finger pinch zoom & pan
+    // Two-finger pinch to zoom + twist to rotate angle + vertical drag to tilt pitch!
     if (this.pointers.size === 2 && this.pinch) {
       const pts = Array.from(this.pointers.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      const midX = (pts[0].x + pts[1].x) / 2;
+      const angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
       const midY = (pts[0].y + pts[1].y) / 2;
-      this.radius = Math.max(22, Math.min(165, this.pinch.radius * (this.pinch.dist / Math.max(10, dist))));
-      this._panByScreenDelta(midX - this.pinch.midX, midY - this.pinch.midY);
-      this.pinch.midX = midX;
-      this.pinch.midY = midY;
+
+      // Zoom
+      this.radius = Math.max(22, Math.min(185, this.pinch.radius * (this.pinch.dist / Math.max(10, dist))));
+
+      // Rotate horizontal angle & tilt vertical pitch
+      if (this.cameraView !== 'top') {
+        let dAng = angle - this.pinch.angle;
+        while (dAng > Math.PI) dAng -= Math.PI * 2;
+        while (dAng < -Math.PI) dAng += Math.PI * 2;
+        this.theta = this.pinch.theta - dAng * 1.15;
+
+        const dyMid = midY - this.pinch.midY;
+        this.phi = Math.max(0.08, Math.min(Math.PI * 0.46, this.pinch.phi - dyMid * 0.0055));
+      }
+
       this._updateCamera();
       this._applyWallCutaway();
       this.needsRender = true;
@@ -3109,7 +3307,7 @@ export class World3D {
     const d = this.drag;
     this.drag = null;
 
-    if (d.type === 'orbit' && !d.moved && e.type === 'pointerup') {
+    if ((d.type === 'orbit' || d.type === 'pan') && !d.moved && e.type === 'pointerup') {
       this._selectAt(e.clientX, e.clientY);
       return;
     }
@@ -3162,13 +3360,13 @@ export class World3D {
   }
 
   _panByScreenDelta(dx, dy) {
-    const scale = this.radius * 0.0014;
+    const scale = this.radius * 0.0018;
     const rightX = Math.cos(this.theta);
     const rightZ = -Math.sin(this.theta);
     const fwdX = -Math.sin(this.theta);
     const fwdZ = -Math.cos(this.theta);
-    this.target.x -= (dx * rightX - dy * fwdX) * scale;
-    this.target.z -= (dx * rightZ - dy * fwdZ) * scale;
+    this.target.x = Math.max(-95, Math.min(135, this.target.x - (dx * rightX - dy * fwdX) * scale));
+    this.target.z = Math.max(-175, Math.min(95, this.target.z - (dx * rightZ - dy * fwdZ) * scale));
   }
 
   _updateCamera() {
