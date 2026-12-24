@@ -36,6 +36,7 @@ import {
 } from './presets.js';
 import { applyAutoFillToRoom, applyAutoFillWholeHouse } from './autofill.js';
 import { World3D } from './world3d.js';
+import { WalkPhysicsController } from './walk-physics.js';
 import { CloudSync } from './cloud-sync.js';
 
 const STORAGE_KEY_ACTIVE = 'homelesswilliams_v2_active';
@@ -125,6 +126,8 @@ class HomelessWilliamsGame {
     this.cameraView = '3d';
     this.lightingMode = 'day';
     this.roomAutoFillCount = new Map();
+    this.walkMode = false;
+    this.preWalkSnapshot = null;
 
     this.cloudStatus = 'signed_out';
     this.cloudUser = null;
@@ -157,6 +160,39 @@ class HomelessWilliamsGame {
       setCameraAngle: (a) => this.world.setCameraAngle(a),
       project3D: (x, y, z) => this.world.project3D(x, y, z),
       getPlan: () => clonePlan(this.plan),
+      walk: {
+        enter: () => this.enterWalkMode(),
+        exit: (restore = false) => this.exitWalkMode(restore),
+        restore: () => this.restoreWalkHouse(),
+        setTool: (t) => this.walkCtrl?.setTool(t),
+        useTool: () => this.walkCtrl?.useTool(),
+        interact: () => this.walkCtrl?.interact(),
+        jump: () => this.walkCtrl?.jump(),
+        setJoystick: (x, y) => this.walkCtrl?.setJoystick(x, y),
+        setCamera: (yaw, pitch, dist) => {
+          if (!this.walkCtrl) return;
+          if (Number.isFinite(yaw)) this.walkCtrl.camYaw = yaw;
+          if (Number.isFinite(pitch)) this.walkCtrl.camPitch = pitch;
+          if (Number.isFinite(dist)) this.walkCtrl.camDist = dist;
+        },
+        teleport: (x, z, facing) => {
+          if (!this.walkCtrl) return;
+          this.walkCtrl.seatedOn = null;
+          this.walkCtrl.pos.set(x, 0, z);
+          if (Number.isFinite(facing)) this.walkCtrl.facing = facing;
+        },
+        getTelemetry: () => this.walkCtrl?.getTelemetry() || null,
+        listEnv: () => this.world.destructibleEnv.map((d) => ({
+          id: d.id,
+          kind: d.kind,
+          label: d.label,
+          cx: Number(d.cx.toFixed(1)),
+          cz: Number(d.cz.toFixed(1)),
+          visible: d.mesh.visible,
+          hp: this.walkCtrl?.envState.get(d.id)?.hp ?? d.maxHp,
+          state: this.walkCtrl?.envState.get(d.id)?.state || 'intact',
+        })),
+      },
     };
   }
 
@@ -222,6 +258,24 @@ class HomelessWilliamsGame {
       btnRoof: document.getElementById('btn-roof'),
       btnCamView: document.getElementById('btn-cam-view'),
       btnLight: document.getElementById('btn-light'),
+      btnWalkMode: document.getElementById('btn-walk-mode'),
+      btnMWalk: document.getElementById('btn-m-walk'),
+      appShell: document.getElementById('app'),
+      walkHud: document.getElementById('walk-hud'),
+      btnWalkExit: document.getElementById('btn-walk-exit'),
+      btnWalkRestore: document.getElementById('btn-walk-restore'),
+      walkLocation: document.getElementById('walk-location'),
+      walkWrecked: document.getElementById('walk-wrecked'),
+      walkWreckedVal: document.getElementById('walk-wrecked-val'),
+      walkIntegrity: document.getElementById('walk-integrity'),
+      walkIntegrityVal: document.getElementById('walk-integrity-val'),
+      walkPrompt: document.getElementById('walk-prompt'),
+      walkToolBtns: Array.from(document.querySelectorAll('.walk-tool-btn')),
+      walkJoystick: document.getElementById('walk-joystick'),
+      walkJoyKnob: document.getElementById('walk-joy-knob'),
+      btnWalkJump: document.getElementById('btn-walk-jump'),
+      btnWalkInteract: document.getElementById('btn-walk-interact'),
+      btnWalkUse: document.getElementById('btn-walk-use'),
       btnBudget: document.getElementById('btn-budget'),
       hudCost: document.getElementById('hud-cost'),
       btnZoning: document.getElementById('btn-zoning'),
@@ -288,6 +342,12 @@ class HomelessWilliamsGame {
       onLiveTooltip: (info) => this._renderLiveTooltip(info),
       onNotify: (msg) => this.notify(msg),
     });
+    this.walkCtrl = new WalkPhysicsController(this.world, {
+      onToast: (msg) => this.notify(msg),
+      onToolChange: (tool) => this._syncWalkToolUI(tool),
+      onHudUpdate: (info) => this._renderWalkHud(info),
+    });
+    this.world.walkController = this.walkCtrl;
   }
 
   _initCloud() {
@@ -363,6 +423,20 @@ class HomelessWilliamsGame {
       this.world.setLightingMode(this.lightingMode);
       this.dom.btnLight.textContent = this.lightingMode === 'day' ? '☀' : '🌇';
     });
+
+    // Third-Person Walk & Wreck Mode bindings
+    if (this.dom.btnWalkMode) this.dom.btnWalkMode.addEventListener('click', () => this.enterWalkMode());
+    if (this.dom.btnMWalk) this.dom.btnMWalk.addEventListener('click', () => this.enterWalkMode());
+    if (this.dom.btnWalkExit) this.dom.btnWalkExit.addEventListener('click', () => this.exitWalkMode(false));
+    if (this.dom.btnWalkRestore) this.dom.btnWalkRestore.addEventListener('click', () => this.restoreWalkHouse());
+    if (this.dom.walkPrompt) this.dom.walkPrompt.addEventListener('click', () => this.walkCtrl?.interact());
+    for (const btn of this.dom.walkToolBtns || []) {
+      btn.addEventListener('click', () => this.walkCtrl?.setTool(btn.dataset.walkTool));
+    }
+    if (this.dom.btnWalkJump) this.dom.btnWalkJump.addEventListener('click', () => this.walkCtrl?.jump());
+    if (this.dom.btnWalkInteract) this.dom.btnWalkInteract.addEventListener('click', () => this.walkCtrl?.interact());
+    if (this.dom.btnWalkUse) this.dom.btnWalkUse.addEventListener('click', () => this.walkCtrl?.useTool());
+    this._bindWalkJoystick();
 
     this.dom.btnZoomIn.addEventListener('click', () => this.world.zoomBy(1.22));
     this.dom.btnZoomOut.addEventListener('click', () => this.world.zoomBy(1 / 1.22));
@@ -451,9 +525,15 @@ class HomelessWilliamsGame {
         e.preventDefault();
         this.redo();
       } else if (e.key === 'Escape') {
+        if (this.walkMode) {
+          this.exitWalkMode(false);
+          return;
+        }
         this.setTool({ mode: 'select', subType: null });
         this.setSelection(null);
         this.closeModal();
+      } else if (this.walkMode) {
+        return;
       } else if (k === 'k') {
         this.setTool({ mode: 'sledge', subType: null });
       } else if (k === 'r') {
@@ -550,6 +630,157 @@ class HomelessWilliamsGame {
     this.dom.btnMFloor.textContent = `${this.activeFloor}F`;
     this.dom.btnMFloor.classList.toggle('active', this.activeFloor === 2);
     this.dom.btnMSledge.classList.toggle('danger-active', this.tool.mode === 'sledge');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Third-Person Walk, Interact & Demolition Mode Lifecycle
+  // ---------------------------------------------------------------------------
+  enterWalkMode() {
+    if (this.walkMode) return;
+    this.walkMode = true;
+    this.preWalkSnapshot = {
+      plan: clonePlan(this.plan),
+      wallMode: this.wallMode,
+      showRoof: this.showRoof,
+      cameraView: this.cameraView,
+      activeFloor: this.activeFloor,
+    };
+    this.setSelection(null);
+    this.setTool({ mode: 'select', subType: null });
+    this.closeModal();
+
+    // Full 3D house + visible roofs so walls, doors & roof collapse physics shine!
+    this.activeFloor = 1;
+    this.cameraView = '3d';
+    this.wallMode = 'full';
+    this.showRoof = true;
+    this.world.activeFloor = 1;
+    this.world.cameraView = '3d';
+    this.world.wallMode = 'full';
+    this.world.showRoof = true;
+    this.world.rebuild(false);
+
+    this.dom.appShell.classList.add('walk-mode');
+    this.dom.walkHud.hidden = false;
+    this.walkCtrl.enter();
+    this._syncWalkToolUI(this.walkCtrl.tool);
+    this.notify('3rd-Person Mode! WASD move · E interact · 2 Hammer · 3 Heavy Maul');
+  }
+
+  exitWalkMode(restoreOriginal = false) {
+    if (!this.walkMode) return;
+    this.walkCtrl.exit();
+    this.walkMode = false;
+    this.dom.appShell.classList.remove('walk-mode');
+    this.dom.walkHud.hidden = true;
+    this.world.restoreEnvironment();
+
+    const snap = this.preWalkSnapshot;
+    if (restoreOriginal && snap?.plan) {
+      this.plan = clonePlan(snap.plan);
+    } else if (snap?.plan) {
+      this._pushHistory(snap.plan);
+    }
+    this.preWalkSnapshot = null;
+
+    this.wallMode = snap?.wallMode || 'cutaway';
+    this.showRoof = snap?.showRoof ?? true;
+    this.cameraView = snap?.cameraView || '3d';
+    this.activeFloor = snap?.activeFloor || 1;
+    this.world.wallMode = this.wallMode;
+    this.world.showRoof = this.showRoof;
+    this.world.cameraView = this.cameraView;
+    this.world.activeFloor = this.activeFloor;
+    this.dom.btnWalls.textContent = this.wallMode === 'full' ? 'Full' : this.wallMode === 'down' ? 'Low' : 'Cut';
+    this.dom.btnFloor.textContent = `${this.activeFloor}F`;
+    this.dom.btnCamView.textContent = this.cameraView === 'top' ? '3D' : 'Top';
+
+    this._syncAll(true);
+    this._syncFloatingBarOffsets();
+  }
+
+  restoreWalkHouse() {
+    if (!this.walkMode || !this.preWalkSnapshot?.plan) return;
+    this.plan = clonePlan(this.preWalkSnapshot.plan);
+    this.world.restoreEnvironment();
+    this.world.setPlan(this.plan, false);
+    this.walkCtrl.resetStructuralTrackers();
+    this.notify('House, roof, fences & neighborhood restored!');
+  }
+
+  _syncWalkToolUI(tool) {
+    for (const btn of this.dom.walkToolBtns || []) {
+      btn.classList.toggle('active', btn.dataset.walkTool === tool);
+    }
+    if (this.dom.btnWalkUse) {
+      this.dom.btnWalkUse.textContent = tool === 'hand' ? '✋' : tool === 'hammer' ? '🔨' : '🪓';
+    }
+  }
+
+  _renderWalkHud(info) {
+    if (!this.walkMode) return;
+    if (this.dom.walkLocation) this.dom.walkLocation.textContent = info.location;
+    if (this.dom.walkWrecked && this.dom.walkWreckedVal) {
+      const totalWrecked = Object.values(info.destroyed || {}).reduce((a, b) => a + b, 0);
+      this.dom.walkWrecked.hidden = totalWrecked === 0;
+      this.dom.walkWreckedVal.textContent = String(totalWrecked);
+    }
+    if (this.dom.walkIntegrityVal && this.dom.walkIntegrity) {
+      const pct = info.roofIntegrity;
+      this.dom.walkIntegrityVal.textContent = info.collapsedRoofs > 0 && pct <= 5 ? 'COLLAPSED!' : `${pct}%`;
+      this.dom.walkIntegrity.classList.remove('ok', 'warn', 'danger');
+      if (pct <= 48 || info.collapsedRoofs > 0) this.dom.walkIntegrity.classList.add('danger');
+      else if (pct <= 76) this.dom.walkIntegrity.classList.add('warn');
+      else this.dom.walkIntegrity.classList.add('ok');
+    }
+    if (this.dom.walkPrompt) {
+      if (info.prompt) {
+        this.dom.walkPrompt.textContent = `[E] ${info.prompt}`;
+        this.dom.walkPrompt.hidden = false;
+      } else {
+        this.dom.walkPrompt.hidden = true;
+      }
+    }
+  }
+
+  _bindWalkJoystick() {
+    const pad = this.dom.walkJoystick;
+    const knob = this.dom.walkJoyKnob;
+    if (!pad || !knob) return;
+    let activeId = null;
+    const maxR = 32;
+    const updateJoy = (clientX, clientY) => {
+      const rect = pad.getBoundingClientRect();
+      const dx = clientX - (rect.left + rect.width / 2);
+      const dy = clientY - (rect.top + rect.height / 2);
+      const dist = Math.hypot(dx, dy);
+      const clamped = Math.min(maxR, dist);
+      const ang = Math.atan2(dy, dx);
+      const kx = Math.cos(ang) * clamped;
+      const ky = Math.sin(ang) * clamped;
+      knob.style.transform = `translate(${kx.toFixed(1)}px, ${ky.toFixed(1)}px)`;
+      this.walkCtrl?.setJoystick(kx / maxR, ky / maxR);
+    };
+    const resetJoy = () => {
+      activeId = null;
+      knob.style.transform = 'translate(0px, 0px)';
+      this.walkCtrl?.setJoystick(0, 0);
+    };
+    pad.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      activeId = e.pointerId;
+      pad.setPointerCapture(e.pointerId);
+      updateJoy(e.clientX, e.clientY);
+    });
+    pad.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== activeId) return;
+      e.stopPropagation();
+      updateJoy(e.clientX, e.clientY);
+    });
+    pad.addEventListener('pointerup', (e) => {
+      if (e.pointerId === activeId) resetJoy();
+    });
+    pad.addEventListener('pointercancel', resetJoy);
   }
 
   _updateCloudButton() {

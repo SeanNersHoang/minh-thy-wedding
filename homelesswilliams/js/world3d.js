@@ -79,11 +79,15 @@ export class World3D {
     // Scene registries
     this.textures = {};
     this.wallRecords = [];
+    this.doorRecords = new Map();
+    this.roofWings = [];
+    this.destructibleEnv = [];
     this.pickables = [];
     this.gizmoHandles = [];
     this.roofGroup = null;
     this.lotOverlayGroup = null;
     this.existingBackyardGroup = null;
+    this.walkController = null;
 
     // Interaction state
     this.pointers = new Map();
@@ -207,14 +211,29 @@ export class World3D {
 
     // Side Neighbors (3730 Martin Dr SE & 3722 Martin Dr NW): multi-block hip/gable roofs, porches, windows, driveways & lawns
     for (const n of NEIGHBORS) {
-      this.envGroup.add(this._makeNeighborHouse(n));
+      const nh = this._makeNeighborHouse(n);
+      this.envGroup.add(nh);
+      this.destructibleEnv.push({
+        id: `neighbor_${n.id}`,
+        kind: 'neighbor',
+        label: n.label.split(' · ')[0],
+        mesh: nh,
+        box: { minX: n.x, maxX: n.x + n.w, minZ: n.y, maxZ: n.y + n.h },
+        boxes: n.blocks.map((b) => ({ minX: b.x, maxX: b.x + b.w, minZ: b.y, maxZ: b.y + b.h })),
+        cx: n.x + n.w / 2,
+        cz: n.y + n.h / 2,
+        height: n.wallH || 10,
+        color: n.wall,
+        roofColor: n.roof,
+        origPos: nh.position.clone(),
+        maxHp: 5,
+      });
       if (n.driveway) {
         flat(n.driveway.w, n.driveway.h, '#C8CBC6', n.driveway.x + n.driveway.w / 2, n.driveway.y + n.driveway.h / 2, -0.14);
       }
       if (n.lawn) {
         flat(n.lawn.w, n.lawn.h, '#93B872', n.lawn.x + n.lawn.w / 2, n.lawn.y + n.lawn.h / 2, -0.15);
         if (n.lawn.brickEdging) {
-          // 3730's distinctive red brick edging border around front lawn (visible in photos 02 & 17)
           const bm = new THREE.MeshLambertMaterial({ color: '#A6543D' });
           const addEdge = (ew, ed, ex, ez) => {
             const m = new THREE.Mesh(new THREE.BoxGeometry(ew, 0.35, ed), bm);
@@ -231,7 +250,23 @@ export class World3D {
 
     // Back Neighbors (3729, 3725, 3721 Casanova Dr) + Casanova Dr street & driveways
     for (const n of BACK_NEIGHBORS) {
-      this.envGroup.add(this._makeNeighborHouse(n));
+      const nh = this._makeNeighborHouse(n);
+      this.envGroup.add(nh);
+      this.destructibleEnv.push({
+        id: `neighbor_${n.id}`,
+        kind: 'neighbor',
+        label: n.label.split(' · ')[0],
+        mesh: nh,
+        box: { minX: n.x, maxX: n.x + n.w, minZ: n.y, maxZ: n.y + n.h },
+        boxes: n.blocks.map((b) => ({ minX: b.x, maxX: b.x + b.w, minZ: b.y, maxZ: b.y + b.h })),
+        cx: n.x + n.w / 2,
+        cz: n.y + n.h / 2,
+        height: n.wallH || 14,
+        color: n.wall,
+        roofColor: n.roof,
+        origPos: nh.position.clone(),
+        maxHp: 6,
+      });
       this.envGroup.add(this._flatLabel(n.label, n.x + n.w / 2, n.y + n.h + 4, 22, '#6E6254'));
       flat(12, n.y - BACK_STREET.sidewalkY2, '#C8CBC6', n.x + n.w - 8, (n.y + BACK_STREET.sidewalkY2) / 2, -0.14);
     }
@@ -239,44 +274,114 @@ export class World3D {
     flat(roadLen, BACK_STREET.roadY2 - BACK_STREET.roadY1, '#5B6168', 20, (BACK_STREET.roadY1 + BACK_STREET.roadY2) / 2, -0.13);
     this.envGroup.add(this._flatLabel(BACK_STREET.label, 21, (BACK_STREET.roadY1 + BACK_STREET.roadY2) / 2, 24, '#FFFFFF'));
 
-    // Over-the-fence structures & real trees in neighbors' yards (pergola, greenhouse, shed, purple maple, palm!)
-    for (const st of NEIGHBOR_YARD.structures) this.envGroup.add(this._makeYardStructure(st));
-    for (const t of NEIGHBOR_YARD.trees) this.envGroup.add(this._makeSiteTree(t));
+    // Over-the-fence structures & real trees in neighbors' yards (destructible in Walk Mode!)
+    NEIGHBOR_YARD.structures.forEach((st, idx) => {
+      const m = this._makeYardStructure(st);
+      this.envGroup.add(m);
+      this.destructibleEnv.push({
+        id: `nyard_st_${idx}`,
+        kind: 'yard_struct',
+        label: st.kind === 'pergola' ? 'Neighbor Pergola' : st.kind === 'greenhouse' ? 'Neighbor Greenhouse' : 'Neighbor Shed',
+        mesh: m,
+        box: { minX: st.x, maxX: st.x + st.w, minZ: st.y, maxZ: st.y + st.h },
+        cx: st.x + st.w / 2,
+        cz: st.y + st.h / 2,
+        height: 7.5,
+        color: st.kind === 'greenhouse' ? '#B9DFEA' : '#8A735B',
+        origPos: m.position.clone(),
+        maxHp: 3,
+      });
+    });
+    NEIGHBOR_YARD.trees.forEach((t, idx) => {
+      const m = this._makeSiteTree(t);
+      this.envGroup.add(m);
+      this.destructibleEnv.push({
+        id: `nyard_tr_${idx}`,
+        kind: 'tree',
+        label: t.kind === 'palm' ? 'Neighbor Palm' : 'Neighbor Tree',
+        mesh: m,
+        cx: t.x,
+        cz: t.y,
+        radius: 2.2,
+        height: t.h || 14,
+        color: t.kind === 'maple' ? '#7E2E3B' : '#4E7D43',
+        origPos: m.position.clone(),
+        maxHp: 2,
+      });
+    });
 
-    // Wood privacy fences: new warm cedar on West (3730), weathered dark lattice-top on East (3722) & Rear!
+    // Modular 10' breakable wood privacy fence panels (smash through to enter neighbors' yards!)
     const weatheredFenceMat = new THREE.MeshLambertMaterial({ color: '#6E5B4C' });
     const newCedarFenceMat = new THREE.MeshLambertMaterial({ color: '#C47A42' });
     const latticeMat = new THREE.MeshLambertMaterial({ color: '#5A4A3E' });
-    const addFence = (len, x, z, alongX, h = 5.8, mat = weatheredFenceMat, withLattice = true) => {
+    const latticeCapMat = new THREE.MeshLambertMaterial({ color: '#7D6857', transparent: true, opacity: 0.78 });
+    let fenceSeq = 0;
+    const addFence = (x1, z1, x2, z2, h = 5.8, mat = weatheredFenceMat, withLattice = true, label = 'Wood Fence') => {
+      const totalLen = Math.hypot(x2 - x1, z2 - z1);
+      const alongX = Math.abs(x2 - x1) >= Math.abs(z2 - z1);
+      const panelCount = Math.max(1, Math.round(totalLen / 10));
       const mainH = withLattice ? h - 1.0 : h;
-      const fence = new THREE.Mesh(
-        new THREE.BoxGeometry(alongX ? len : 0.35, mainH, alongX ? 0.35 : len),
-        mat
-      );
-      fence.position.set(x, mainH / 2 - 0.16, z);
-      fence.castShadow = true;
-      fence.receiveShadow = true;
-      this.envGroup.add(fence);
-      if (withLattice) {
-        const topRail = new THREE.Mesh(
-          new THREE.BoxGeometry(alongX ? len : 0.38, 0.25, alongX ? 0.38 : len),
-          latticeMat
+      const colHex = `#${mat.color.getHexString()}`;
+      for (let i = 0; i < panelCount; i += 1) {
+        const t0 = i / panelCount;
+        const t1 = (i + 1) / panelCount;
+        const px1 = x1 + (x2 - x1) * t0;
+        const pz1 = z1 + (z2 - z1) * t0;
+        const px2 = x1 + (x2 - x1) * t1;
+        const pz2 = z1 + (z2 - z1) * t1;
+        const pLen = Math.hypot(px2 - px1, pz2 - pz1);
+        const mx = (px1 + px2) / 2;
+        const mz = (pz1 + pz2) / 2;
+        const pg = new THREE.Group();
+        pg.position.set(mx, 0, mz);
+        const fence = new THREE.Mesh(
+          new THREE.BoxGeometry(alongX ? pLen : 0.35, mainH, alongX ? 0.35 : pLen),
+          mat
         );
-        topRail.position.set(x, h - 0.28, z);
-        this.envGroup.add(topRail);
-        const cap = new THREE.Mesh(
-          new THREE.BoxGeometry(alongX ? len : 0.36, 0.72, alongX ? 0.36 : len),
-          new THREE.MeshLambertMaterial({ color: '#7D6857', transparent: true, opacity: 0.78 })
-        );
-        cap.position.set(x, mainH + 0.36 - 0.16, z);
-        this.envGroup.add(cap);
+        fence.position.set(0, mainH / 2 - 0.16, 0);
+        fence.castShadow = true;
+        fence.receiveShadow = true;
+        pg.add(fence);
+        // Vertical fence post on start end
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.45, h, 0.45), latticeMat);
+        post.position.set(alongX ? -pLen / 2 : 0, h / 2 - 0.16, alongX ? 0 : -pLen / 2);
+        post.castShadow = true;
+        pg.add(post);
+        if (withLattice) {
+          const topRail = new THREE.Mesh(
+            new THREE.BoxGeometry(alongX ? pLen : 0.38, 0.25, alongX ? 0.38 : pLen),
+            latticeMat
+          );
+          topRail.position.set(0, h - 0.28, 0);
+          pg.add(topRail);
+          const cap = new THREE.Mesh(
+            new THREE.BoxGeometry(alongX ? pLen : 0.36, 0.72, alongX ? 0.36 : pLen),
+            latticeCapMat
+          );
+          cap.position.set(0, mainH + 0.36 - 0.16, 0);
+          pg.add(cap);
+        }
+        this.envGroup.add(pg);
+        fenceSeq += 1;
+        this.destructibleEnv.push({
+          id: `fence_${fenceSeq}`,
+          kind: 'fence',
+          label,
+          mesh: pg,
+          seg: { x1: px1, z1: pz1, x2: px2, z2: pz2 },
+          cx: mx,
+          cz: mz,
+          height: h,
+          color: colHex,
+          origPos: pg.position.clone(),
+          maxHp: 2,
+        });
       }
     };
-    // West side fence (brand-new warm cedar!), East side fence (weathered dark lattice-top)
-    addFence(SIDE_FENCES[0].y2 - SIDE_FENCES[0].y1, SIDE_FENCES[0].x, (SIDE_FENCES[0].y1 + SIDE_FENCES[0].y2) / 2, false, 6.2, newCedarFenceMat, false);
-    addFence(SIDE_FENCES[1].y2 - SIDE_FENCES[1].y1, SIDE_FENCES[1].x, (SIDE_FENCES[1].y1 + SIDE_FENCES[1].y2) / 2, false, 6.4, weatheredFenceMat, true);
-    for (const f of OTHER_FENCES) addFence(f.y2 - f.y1, f.x, (f.y1 + f.y2) / 2, false, 5.8, weatheredFenceMat, false);
-    addFence(REAR_FENCE.x2 - REAR_FENCE.x1, (REAR_FENCE.x1 + REAR_FENCE.x2) / 2, REAR_FENCE.y, true, 6.4, weatheredFenceMat, true);
+    addFence(SIDE_FENCES[0].x, SIDE_FENCES[0].y1, SIDE_FENCES[0].x, SIDE_FENCES[0].y2, 6.2, newCedarFenceMat, false, 'West Cedar Fence');
+    addFence(SIDE_FENCES[1].x, SIDE_FENCES[1].y1, SIDE_FENCES[1].x, SIDE_FENCES[1].y2, 6.4, weatheredFenceMat, true, 'East Lattice Fence');
+    for (const f of OTHER_FENCES) addFence(f.x, f.y1, f.x, f.y2, 5.8, weatheredFenceMat, false, 'Neighbor Fence');
+    addFence(REAR_FENCE.x1, REAR_FENCE.y, REAR_FENCE.x2, REAR_FENCE.y, 6.4, weatheredFenceMat, true, 'Back Fence');
 
     // Our existing renovated backyard (wrapped in existingBackyardGroup so custom landscape designs swap cleanly!)
     this.existingBackyardGroup = new THREE.Group();
@@ -340,29 +445,45 @@ export class World3D {
     for (let pz = -20.5; pz >= -44.0; pz -= 2.75) addPaver(BACKYARD.paverPathWest.x + BACKYARD.paverPathWest.w / 2, pz);
     for (let px = 4.2; px <= 28.2; px += 2.75) addPaver(px, BACKYARD.paverPathBack.y + BACKYARD.paverPathBack.h / 2);
 
-    // Row of 5 fresh cedar raised planter boxes along the East fence (Photo 2!)
+    // Row of 5 fresh cedar raised planter boxes along the East fence (destructible in Walk Mode!)
     const ep = BACKYARD.eastPlanters;
     const cedarMat = new THREE.MeshLambertMaterial({ color: '#CFA06A' });
     const soilMat = new THREE.MeshLambertMaterial({ color: '#3F2D21' });
     const flowerCols = ['#F4F6F0', '#C44D73', '#E88B3A', '#6A9B52', '#D96688'];
     for (let i = 0; i < ep.count; i += 1) {
       const bz = ep.zStart - i * (ep.boxL + ep.gap) - ep.boxL / 2;
+      const pg = new THREE.Group();
       const box = new THREE.Mesh(new THREE.BoxGeometry(ep.boxW, 2.0, ep.boxL), cedarMat);
       box.position.set(ep.x + ep.boxW / 2, 0.82, bz);
       box.castShadow = true;
       box.receiveShadow = true;
-      this.existingBackyardGroup.add(box);
+      pg.add(box);
       const soil = new THREE.Mesh(new THREE.BoxGeometry(ep.boxW - 0.35, 0.15, ep.boxL - 0.35), soilMat);
       soil.position.set(ep.x + ep.boxW / 2, 1.8, bz);
-      this.existingBackyardGroup.add(soil);
+      pg.add(soil);
       for (let k = -1; k <= 1; k += 1) {
         const fl = new THREE.Mesh(
           new THREE.DodecahedronGeometry(0.55, 0),
           new THREE.MeshLambertMaterial({ color: flowerCols[(i + k + 5) % flowerCols.length] })
         );
         fl.position.set(ep.x + ep.boxW / 2 + (k === 0 ? 0.2 : -0.2), 2.25, bz + k * 1.15);
-        this.existingBackyardGroup.add(fl);
+        pg.add(fl);
       }
+      this.existingBackyardGroup.add(pg);
+      this.destructibleEnv.push({
+        id: `by_planter_${i}`,
+        kind: 'yard_struct',
+        label: 'East Cedar Planter',
+        mesh: pg,
+        box: { minX: ep.x, maxX: ep.x + ep.boxW, minZ: bz - ep.boxL / 2, maxZ: bz + ep.boxL / 2 },
+        cx: ep.x + ep.boxW / 2,
+        cz: bz,
+        height: 2.2,
+        color: '#CFA06A',
+        origPos: pg.position.clone(),
+        maxHp: 1,
+        inExistingYard: true,
+      });
     }
 
     // Two large redwood-stained raised garden beds inside the West white-rock paver path (+ A-frame wood trellis!)
@@ -371,21 +492,22 @@ export class World3D {
     const trellisWoodMat = new THREE.MeshLambertMaterial({ color: '#B28455' });
     const sproutMat = new THREE.MeshLambertMaterial({ color: '#4E8240' });
     const wireMat = new THREE.LineBasicMaterial({ color: '#D6D3CB' });
-    for (const wb of BACKYARD.westBeds) {
+    BACKYARD.westBeds.forEach((wb, wbi) => {
+      const bg = new THREE.Group();
       const cx = wb.x + wb.w / 2;
       const cz = wb.y + wb.h / 2;
       const bed = new THREE.Mesh(new THREE.BoxGeometry(wb.w, 2.0, wb.h), redwoodMat);
       bed.position.set(cx, 0.85, cz);
       bed.castShadow = true;
       bed.receiveShadow = true;
-      this.existingGardenBedsGroup.add(bed);
+      bg.add(bed);
       const soil = new THREE.Mesh(new THREE.BoxGeometry(wb.w - 0.4, 0.14, wb.h - 0.4), soilMat);
       soil.position.set(cx, 1.82, cz);
-      this.existingGardenBedsGroup.add(soil);
+      bg.add(soil);
       for (let gx = wb.x + 1.1; gx <= wb.x + wb.w - 1.1; gx += 1.5) {
         const sp = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), sproutMat);
         sp.position.set(gx, 2.15, cz + ((Math.round(gx) % 2 === 0) ? 0.4 : -0.4));
-        this.existingGardenBedsGroup.add(sp);
+        bg.add(sp);
       }
       if (wb.trellis) {
         const tH = 5.4;
@@ -393,21 +515,36 @@ export class World3D {
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, tH, 0.18), trellisWoodMat);
           post.position.set(tx, 1.85 + tH / 2, wb.y + wb.h - 0.45);
           post.castShadow = true;
-          this.existingGardenBedsGroup.add(post);
+          bg.add(post);
         }
         const topBar = new THREE.Mesh(new THREE.BoxGeometry(wb.w - 0.7, 0.2, 0.2), trellisWoodMat);
         topBar.position.set(cx, 1.85 + tH, wb.y + wb.h - 0.45);
         topBar.castShadow = true;
-        this.existingGardenBedsGroup.add(topBar);
+        bg.add(topBar);
         for (let ty = 3.0; ty <= 6.2; ty += 1.05) {
           const lineGeo = new THREE.BufferGeometry().setFromPoints([
             new THREE.Vector3(wb.x + 0.5, ty, wb.y + wb.h - 0.45),
             new THREE.Vector3(wb.x + wb.w - 0.5, ty, wb.y + wb.h - 0.45),
           ]);
-          this.existingGardenBedsGroup.add(new THREE.Line(lineGeo, wireMat));
+          bg.add(new THREE.Line(lineGeo, wireMat));
         }
       }
-    }
+      this.existingGardenBedsGroup.add(bg);
+      this.destructibleEnv.push({
+        id: `by_garden_bed_${wbi}`,
+        kind: 'yard_struct',
+        label: wb.trellis ? 'Trellis Garden Box' : 'Redwood Garden Box',
+        mesh: bg,
+        box: { minX: wb.x, maxX: wb.x + wb.w, minZ: wb.y, maxZ: wb.y + wb.h },
+        cx,
+        cz,
+        height: wb.trellis ? 6.5 : 2.2,
+        color: '#7E442B',
+        origPos: bg.position.clone(),
+        maxHp: 2,
+        inExistingYard: true,
+      });
+    });
     this.existingBackyardGroup.add(this.existingGardenBedsGroup);
 
     // Small decorative mulch shrubs (purple barberry + hydrangea from Photos 4 & 5)
@@ -419,15 +556,61 @@ export class World3D {
       this.existingBackyardGroup.add(sh);
     }
 
-    // Renovated light blue-gray shed (Photos 2 & 3) + existing cedar pergola
-    this.existingBackyardGroup.add(this._makeYardStructure({ ...BACKYARD.shed, kind: 'shed' }));
+    // Renovated light blue-gray shed (Photos 2 & 3) + existing cedar pergola (both destructible in Walk Mode!)
+    const shedMesh = this._makeYardStructure({ ...BACKYARD.shed, kind: 'shed' });
+    this.existingBackyardGroup.add(shedMesh);
+    this.destructibleEnv.push({
+      id: 'by_shed',
+      kind: 'yard_struct',
+      label: 'Renovated Backyard Shed',
+      mesh: shedMesh,
+      box: { minX: BACKYARD.shed.x, maxX: BACKYARD.shed.x + BACKYARD.shed.w, minZ: BACKYARD.shed.y, maxZ: BACKYARD.shed.y + BACKYARD.shed.h },
+      cx: BACKYARD.shed.x + BACKYARD.shed.w / 2,
+      cz: BACKYARD.shed.y + BACKYARD.shed.h / 2,
+      height: 8.5,
+      color: '#C6CED5',
+      roofColor: '#4D565F',
+      origPos: shedMesh.position.clone(),
+      maxHp: 4,
+      inExistingYard: true,
+    });
     this.existingBackyardGroup.add(this._flatLabel('SHED', BACKYARD.shed.x + BACKYARD.shed.w / 2, BACKYARD.shed.y + BACKYARD.shed.h + 1.6, 6, '#5F513E'));
     this.existingPergolaGroup = this._buildRenovatedPergola(BACKYARD.pergola);
     this.existingBackyardGroup.add(this.existingPergolaGroup);
+    this.destructibleEnv.push({
+      id: 'by_pergola',
+      kind: 'yard_struct',
+      label: 'Cedar Backyard Pergola',
+      mesh: this.existingPergolaGroup,
+      box: { minX: BACKYARD.pergola.x, maxX: BACKYARD.pergola.x + BACKYARD.pergola.w, minZ: BACKYARD.pergola.y, maxZ: BACKYARD.pergola.y + BACKYARD.pergola.h },
+      cx: BACKYARD.pergola.x + BACKYARD.pergola.w / 2,
+      cz: BACKYARD.pergola.y + BACKYARD.pergola.h / 2,
+      height: 8.6,
+      color: '#B8783E',
+      origPos: this.existingPergolaGroup.position.clone(),
+      maxHp: 3,
+      inExistingYard: true,
+    });
     this.envGroup.add(this.existingBackyardGroup);
 
-    // Permanent perimeter trees (East palm & rear privacy trees always stay!)
-    for (const t of BACKYARD.trees) this.envGroup.add(this._makeSiteTree(t));
+    // Permanent perimeter trees (destructible in Walk Mode!)
+    BACKYARD.trees.forEach((t, idx) => {
+      const m = this._makeSiteTree(t);
+      this.envGroup.add(m);
+      this.destructibleEnv.push({
+        id: `by_tree_${idx}`,
+        kind: 'tree',
+        label: t.kind === 'palm' ? 'Backyard Palm Tree' : 'Backyard Tree',
+        mesh: m,
+        cx: t.x,
+        cz: t.y,
+        radius: 2.0,
+        height: t.h || 14,
+        color: '#4F7E44',
+        origPos: m.position.clone(),
+        maxHp: 2,
+      });
+    });
 
     // Front-yard & street trees
     for (const [tx, tz, sc] of [[-16, 46, 0.9], [7, 40.5, 0.72], [66, 46, 0.95]]) {
@@ -1233,6 +1416,8 @@ export class World3D {
       this.houseGroup.remove(this.houseGroup.children.pop());
     }
     this.wallRecords = [];
+    this.doorRecords = new Map();
+    this.roofWings = [];
     this.pickables = [];
     this.roofGroup = null;
 
@@ -1358,20 +1543,30 @@ export class World3D {
       cabFront.position.set(20.4, 1.3, 28.1);
       porchG.add(cabFront);
 
-      // Helper for matte-black gooseneck barn sconces (1 by front door + 2 flanking garage!)
-      const addBarnSconce = (sx, sy, sz) => {
+      // Helper for matte-black gooseneck barn sconces (tagged by host wall so they never float if wall is demolished!)
+      this.porchFixtures = new Map();
+      const addWallFixture = (wallId, obj) => {
+        if (!this.porchFixtures.has(wallId)) this.porchFixtures.set(wallId, []);
+        this.porchFixtures.get(wallId).push(obj);
+      };
+      addWallFixture('w_liv_south', col);
+      addWallFixture('w_liv_south', addrPlate);
+      const addBarnSconce = (wallId, sx, sy, sz) => {
+        const sg = new THREE.Group();
         const shade = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.42, 12), blackM);
         shade.position.set(sx, sy, sz);
-        porchG.add(shade);
+        sg.add(shade);
         const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), bulbM);
         bulb.position.set(sx, sy - 0.25, sz);
-        porchG.add(bulb);
+        sg.add(bulb);
+        porchG.add(sg);
+        addWallFixture(wallId, sg);
       };
-      addBarnSconce(20.1, 6.85, 27.35);
+      addBarnSconce('w_liv_south', 20.1, 6.85, 27.35);
 
       if (this.plan.doors.some((d) => d.id === 'd_gar_main' && d.wallId === 'w_gar_south')) {
-        addBarnSconce(30.9, 6.85, 34.75);
-        addBarnSconce(41.6, 6.85, 34.75);
+        addBarnSconce('w_gar_south', 30.9, 6.85, 34.75);
+        addBarnSconce('w_gar_south', 41.6, 6.85, 34.75);
       }
 
       // Front yard rose tree mulch bed with terracotta brick border (x: 22.5..29.0, z: 34.5..38.5)
@@ -1725,21 +1920,54 @@ export class World3D {
               leaf.add(groove);
             }
           }
+          this.doorRecords.set(d.id, {
+            door: d,
+            wall: w,
+            leaf,
+            pivot: null,
+            isGarage,
+            isSliding,
+            isCloset: d.type === 'closet',
+            opMid,
+            opW,
+            opTop: op.top,
+            baseRot: 0,
+            isOpen: false,
+            openAmount: 0,
+          });
         } else {
           const hingeRight = d.hinge === 1;
           const swingDir = d.swing >= 0 ? 1 : -1;
           const pivot = new THREE.Group();
+          const closedRot = this.walkController?.active ? 0 : (hingeRight ? (swingDir > 0 ? 0.55 : -0.55) : (swingDir > 0 ? -0.55 : 0.55));
+          const openRot = hingeRight ? (swingDir > 0 ? 1.52 : -1.52) : (swingDir > 0 ? -1.52 : 1.52);
           if (hingeRight) {
             pivot.position.set(op.end - 0.08, 0, 0);
-            pivot.rotation.y = swingDir > 0 ? 0.55 : -0.55;
+            pivot.rotation.y = closedRot;
             leaf.position.set(-(opW - 0.14) / 2, op.top / 2, 0);
           } else {
             pivot.position.set(op.start + 0.08, 0, 0);
-            pivot.rotation.y = swingDir > 0 ? -0.55 : 0.55;
+            pivot.rotation.y = closedRot;
             leaf.position.set((opW - 0.14) / 2, op.top / 2, 0);
           }
           pivot.add(leaf);
           upperGroup.add(pivot);
+          this.doorRecords.set(d.id, {
+            door: d,
+            wall: w,
+            leaf,
+            pivot,
+            isGarage: false,
+            isSliding: false,
+            isCloset: false,
+            opMid,
+            opW,
+            opTop: op.top,
+            closedRot,
+            openRot,
+            isOpen: false,
+            openAmount: 0,
+          });
         }
       }
       cursor = Math.max(cursor, op.end);
@@ -2014,6 +2242,7 @@ export class World3D {
       const wings = this._computeRoofWings(enclosed);
 
       const yTop = (fl === 1 ? FLOOR_H : FLOOR_H * 2) + 0.25;
+      const roofBaseCol = (ROOF_MAT_BY_ID[this.plan.style?.roofMaterial] || ROOF_MAT_BY_ID.shingle_light).base;
       for (let wi = 0; wi < wings.length; wi += 1) {
         const wg = wings[wi];
         const rw = wg.maxX - wg.minX + 1.8;
@@ -2021,19 +2250,24 @@ export class World3D {
         const cx = (wg.minX + wg.maxX) / 2;
         const cz = (wg.minZ + wg.maxZ) / 2;
         const roofH = Math.max(2.4, Math.min(10.5, Math.min(rw, rd) * pitch));
+        const wingId = `roof_${fl}_${wi}`;
+
+        // Dedicated pivot group centered on each wing so Walk Mode structural physics can tilt & collapse it!
+        const wingGroup = new THREE.Group();
+        wingGroup.position.set(cx, yTop + wi * 0.02, cz);
 
         // Fascia trim
         const fascia = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.45, rd), trimMat);
-        fascia.position.set(cx, yTop + wi * 0.02, cz);
+        fascia.position.set(0, 0, 0);
         fascia.castShadow = true;
-        fascia.userData = { pickKind: 'roof', pickId: `roof_${fl}_${wi}` };
-        rg.add(fascia);
+        fascia.userData = { pickKind: 'roof', pickId: wingId };
+        wingGroup.add(fascia);
         this.pickables.push(fascia);
 
         let topMesh;
         if (style === 'flat') {
           topMesh = new THREE.Mesh(new THREE.BoxGeometry(rw - 0.5, 0.75, rd - 0.5), roofMat);
-          topMesh.position.set(cx, yTop + 0.52 + wi * 0.02, cz);
+          topMesh.position.set(0, 0.52, 0);
         } else if (style === 'shed') {
           const hw = rw / 2, hd = rd / 2;
           const shedH = roofH * 0.72;
@@ -2046,24 +2280,41 @@ export class World3D {
           sg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 5, 0, 5, 5, 0, 0, 5, 5, 0, 5]), 2));
           sg.computeVertexNormals();
           topMesh = new THREE.Mesh(sg, roofMat);
-          topMesh.position.set(cx, yTop + 0.22 + wi * 0.02, cz);
+          topMesh.position.set(0, 0.22, 0);
         } else if (style === 'gable') {
           topMesh = this._createGableRoofMesh(rw, rd, roofH, roofMat, gableWallMat);
-          topMesh.position.set(cx, yTop + 0.18 + wi * 0.02, cz);
+          topMesh.position.set(0, 0.18, 0);
         } else {
           topMesh = this._createHipRoofMesh(rw, rd, roofH, roofMat);
-          topMesh.position.set(cx, yTop + 0.18 + wi * 0.02, cz);
+          topMesh.position.set(0, 0.18, 0);
         }
 
         topMesh.traverse((child) => {
           if (child.isMesh) {
             child.castShadow = true;
             child.receiveShadow = true;
-            child.userData = { pickKind: 'roof', pickId: `roof_${fl}_${wi}` };
+            child.userData = { pickKind: 'roof', pickId: wingId };
             this.pickables.push(child);
           }
         });
-        rg.add(topMesh);
+        wingGroup.add(topMesh);
+        rg.add(wingGroup);
+        this.roofWings.push({
+          id: wingId,
+          floorLevel: fl,
+          minX: wg.minX,
+          maxX: wg.maxX,
+          minZ: wg.minZ,
+          maxZ: wg.maxZ,
+          rw,
+          rd,
+          cx,
+          cz,
+          origY: yTop + wi * 0.02,
+          roofH,
+          color: roofBaseCol,
+          group: wingGroup,
+        });
       }
     }
 
@@ -2909,32 +3160,49 @@ export class World3D {
       'wheel',
       (e) => {
         e.preventDefault();
+        if (this.walkController?.active) {
+          this.walkController.onWheel(e.deltaY);
+          return;
+        }
         this.zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12);
       },
       { passive: false }
     );
 
-    // Sims 4-style smooth keyboard camera movement: WASD / Arrows to pan, Q/E or ,/. to rotate, Shift for boost!
-    const CAM_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', ',', '.', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift']);
+    // Sims 4-style smooth keyboard camera movement (or 3rd-Person Walk Mode controls when active!)
+    const CAM_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', ',', '.', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', ' ', 'f', '1', '2', '3']);
     window.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
       const k = e.key.toLowerCase();
-      if (CAM_KEYS.has(k)) {
+      if (this.walkController?.active) {
+        if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
+        this.walkController.onKeyDown(k);
+        return;
+      }
+      if (CAM_KEYS.has(k) && k !== ' ' && k !== 'f' && k !== '1' && k !== '2' && k !== '3') {
         if (k.startsWith('arrow')) e.preventDefault();
         this.keysHeld.add(k);
       }
     });
     window.addEventListener('keyup', (e) => {
-      this.keysHeld.delete(e.key.toLowerCase());
+      const k = e.key.toLowerCase();
+      this.keysHeld.delete(k);
+      if (this.walkController?.active) this.walkController.onKeyUp(k);
     });
     window.addEventListener('blur', () => {
       this.keysHeld.clear();
+      if (this.walkController?.active) this.walkController.clearInputs();
     });
   }
 
   _onPointerDown(e) {
     if (!this.plan) return;
+    if (this.walkController?.active) {
+      this.renderer.domElement.setPointerCapture(e.pointerId);
+      this.walkController.onPointerDown(e);
+      return;
+    }
     const dom = this.renderer.domElement;
     dom.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -3131,6 +3399,10 @@ export class World3D {
 
   _onPointerMove(e) {
     if (!this.plan) return;
+    if (this.walkController?.active) {
+      this.walkController.onPointerMove(e);
+      return;
+    }
     if (this.pointers.has(e.pointerId)) {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
@@ -3300,6 +3572,10 @@ export class World3D {
   }
 
   _onPointerUp(e) {
+    if (this.walkController?.active) {
+      this.walkController.onPointerUp(e);
+      return;
+    }
     this.pointers.delete(e.pointerId);
     if (this.pointers.size < 2) this.pinch = null;
     if (!this.drag) return;
@@ -3418,12 +3694,28 @@ export class World3D {
     return true;
   }
 
+  restoreEnvironment() {
+    for (const d of this.destructibleEnv) {
+      d.mesh.visible = true;
+      if (d.origPos) d.mesh.position.copy(d.origPos);
+      d.mesh.rotation.set(0, 0, 0);
+      d.mesh.scale.set(1, 1, 1);
+    }
+    this.needsRender = true;
+  }
+
   _startLoop() {
     let lastTime = performance.now();
     const tick = (now) => {
       requestAnimationFrame(tick);
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
+      if (this.walkController?.active) {
+        this.walkController.update(dt);
+        this.renderer.render(this.scene, this.camera);
+        this.needsRender = false;
+        return;
+      }
       this._updateKeyboardCamera(dt);
       if (this.needsRender) {
         this.renderer.render(this.scene, this.camera);

@@ -1087,3 +1087,323 @@ select {
     padding: 6px;
   }
 }
+
+/* =========================================================================
+   Third-Person Walk, Interact & Demolition Physics Mode HUD
+   ========================================================================= */
+.walk-enter-btn {
+  background: rgba(34, 197, 94, 0.14);
+  color: #15803D;
+}
+
+.walk-enter-btn:hover:not(:disabled) {
+  background: #16A34A;
+  color: #FFFFFF;
+}
+
+.game-shell.walk-mode .hud-top,
+.game-shell.walk-mode .mobile-hud-top,
+.game-shell.walk-mode .mobile-quick-stack,
+.game-shell.walk-mode .cam-stack,
+.game-shell.walk-mode .build-dock,
+.game-shell.walk-mode .context-bar,
+.game-shell.walk-mode .active-tool-bar {
+  display: none !important;
+}
+
+.walk-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 35;
+}
+
+.walk-top {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.walk-top-left,
+.walk-top-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.walk-pill-btn {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  color: var(--ink);
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
+
+.walk-pill-btn.primary {
+  background: #18222B;
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+
+.walk-pill-btn:hover {
+  filter: brightness(1.06);
+}
+
+.walk-status-pill {
+  background: var(--glass-dark);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
+
+.walk-status-pill.integrity.ok strong { color: #4ADE80; }
+.walk-status-pill.integrity.warn { border-color: rgba(250, 204, 21, 0.55); }
+.walk-status-pill.integrity.warn strong { color: #FACC15; }
+.walk-status-pill.integrity.danger {
+  background: rgba(153, 27, 27, 0.92);
+  border-color: rgba(248, 113, 113, 0.65);
+}
+.walk-status-pill.integrity.danger strong { color: #FCA5A5; }
+
+.walk-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: calc(108px + env(safe-area-inset-bottom, 0));
+  transform: translateX(-50%);
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(24, 34, 43, 0.92);
+  backdrop-filter: blur(10px);
+  color: #FFFFFF;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
+
+.walk-bottom-center {
+  position: absolute;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.walk-hotbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: var(--shadow-md);
+}
+
+.walk-tool-btn {
+  position: relative;
+  border: 1.5px solid transparent;
+  background: rgba(24, 34, 43, 0.05);
+  color: var(--ink);
+  min-width: 78px;
+  height: 50px;
+  padding: 4px 10px;
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, transform 0.1s;
+}
+
+.walk-tool-btn.active {
+  background: #18222B;
+  color: #FFFFFF;
+  border-color: #22C55E;
+  transform: translateY(-2px);
+}
+
+.wt-key {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  opacity: 0.55;
+}
+
+.wt-ico {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.wt-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.walk-hints {
+  background: rgba(24, 34, 43, 0.72);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.walk-joystick,
+.walk-touch-actions {
+  display: none;
+}
+
+@media (max-width: 880px), (pointer: coarse) {
+  .walk-hints {
+    display: none;
+  }
+
+  .walk-top {
+    left: 8px;
+    right: 8px;
+  }
+
+  .walk-pill-btn,
+  .walk-status-pill {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+
+  #walk-location {
+    display: none;
+  }
+
+  .walk-bottom-center {
+    bottom: calc(10px + env(safe-area-inset-bottom, 0));
+  }
+
+  .walk-hotbar {
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .walk-tool-btn {
+    min-width: 56px;
+    height: 44px;
+    padding: 3px 6px;
+  }
+
+  .wt-key {
+    display: none;
+  }
+
+  .wt-lbl {
+    font-size: 9.5px;
+  }
+
+  .walk-prompt {
+    bottom: calc(156px + env(safe-area-inset-bottom, 0));
+    font-size: 11.5px;
+    padding: 6px 12px;
+  }
+
+  .walk-joystick {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    left: 14px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0));
+    width: 96px;
+    height: 96px;
+    border-radius: 999px;
+    background: rgba(24, 34, 43, 0.34);
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(6px);
+    pointer-events: auto;
+    touch-action: none;
+  }
+
+  .walk-joy-knob {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+  }
+
+  .walk-touch-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    position: absolute;
+    right: 14px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0));
+    pointer-events: auto;
+  }
+
+  .walk-act-btn {
+    border: 1.5px solid rgba(255, 255, 255, 0.7);
+    border-radius: 999px;
+    background: rgba(24, 34, 43, 0.78);
+    backdrop-filter: blur(8px);
+    color: #FFFFFF;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    touch-action: manipulation;
+  }
+
+  .walk-act-btn.sm {
+    width: 42px;
+    height: 42px;
+    font-size: 14px;
+  }
+
+  .walk-act-btn.lg {
+    width: 56px;
+    height: 56px;
+    font-size: 22px;
+    background: #16A34A;
+    border-color: rgba(255, 255, 255, 0.9);
+  }
+}
