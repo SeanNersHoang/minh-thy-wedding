@@ -8,6 +8,7 @@ export const PRESET_LIST = [
     id: 'original',
     title: '3726 Martin Dr (Current)',
     badge: 'Start Here',
+    tags: ['classics'],
     desc: 'Your exact existing 2 Bed / 1 Bath house (875 sf + 269 sf garage) in repainted Dove Gray with navy entry.',
     build: createOriginalHouse,
   },
@@ -15,13 +16,47 @@ export const PRESET_LIST = [
     id: 'empty_lot',
     title: 'Empty Lot (Build from Scratch)',
     badge: 'Sandbox',
+    tags: ['classics'],
     desc: 'Cleared 50\' × 100\' parcel at 3726 Martin Dr surrounded by all 5 real neighbors.',
     build: createEmptyLot,
+  },
+  {
+    id: 'east_primary_center_kitchen',
+    title: 'Right-Side Primary + Center Kitchen',
+    badge: 'Right Wing',
+    tags: ['east_beds', 'moved_kitchen', 'backyard'],
+    desc: '3 Bed / 2 Bath · ~1,535 sf · Private East Primary Suite behind garage, relocated Center-Heart Island Kitchen & BBQ/Spa Yard.',
+    build: createEastPrimaryCenterKitchen,
+  },
+  {
+    id: 'courtyard_east_primary_pool',
+    title: 'U-Shape Courtyard + Pool & East Wing',
+    badge: 'Courtyard Pool',
+    tags: ['east_beds', 'moved_kitchen', 'backyard'],
+    desc: '3 Bed / 2 Bath · ~1,510 sf · West-Rear Chef\'s Kitchen, Right-Side 2-Bed Wing, Central Courtyard Deck & Plunge Pool.',
+    build: createCourtyardEastWingPool,
+  },
+  {
+    id: 'front_kitchen_panoramic_studio',
+    title: 'Front Kitchen + Backyard Studio & Zen',
+    badge: 'Moved Kitchen',
+    tags: ['east_beds', 'moved_kitchen', 'backyard'],
+    desc: '3 Bed / 2 Bath · ~1,475 sf · Kitchen moved to Front, Panoramic Rear Great Room, East Primary Suite & Detached 120sf Office Studio.',
+    build: createFrontKitchenZenStudio,
+  },
+  {
+    id: 'east_inlaw_multigen',
+    title: 'Right-Side In-Law Suite + Edible Garden',
+    badge: '4B/3BA Multi-Gen',
+    tags: ['east_beds', 'moved_kitchen', 'backyard'],
+    desc: '4 Bed / 3 Bath · ~1,655 sf · Private East In-Law Suite w/ patio, Center-North Kitchen, West Primary & Pergola Edible Garden.',
+    build: createEastInlawMultiGen,
   },
   {
     id: 'modern_rustic_tiny',
     title: 'Modern Rustic Tiny House',
     badge: 'Sims Short',
+    tags: ['classics'],
     desc: '1 Bed Studio · 314 sf · Stepped tan metal gables, rustic cedar accent wall, tall 3-panel glass & cedar deck.',
     build: createModernRusticTinyHouse,
   },
@@ -29,6 +64,7 @@ export const PRESET_LIST = [
     id: 'max_2000_1story',
     title: 'Max-Out ~2,000 sf Single Story',
     badge: 'No 2F SFDDR',
+    tags: ['classics', 'backyard'],
     desc: '4 Bed / 3 Bath · 2,010 sf living (FAR 0.46 / 0.50) + Front Foyer + Island Kitchen + 27\' backyard left.',
     build: createMax2000SingleStory,
   },
@@ -36,6 +72,7 @@ export const PRESET_LIST = [
     id: 'two_story_2000',
     title: '2-Story Dream (1,879 sf)',
     badge: '2 Stories',
+    tags: ['classics'],
     desc: '5 Bed / 3 Bath · 1,879 sf living (FAR 0.43 / 0.50) · Adds 2nd-story Primary Wing & keeps huge backyard.',
     build: createTwoStoryDream,
   },
@@ -43,6 +80,7 @@ export const PRESET_LIST = [
     id: 'rear_primary_foyer',
     title: 'Rear Primary + Entry Foyer',
     badge: 'Balanced',
+    tags: ['classics'],
     desc: '3 Bed / 2 Bath · ~1,268 sf living + Entry Foyer & Island Kitchen (keeps Garage).',
     build: createRearPrimaryFoyer,
   },
@@ -50,6 +88,7 @@ export const PRESET_LIST = [
     id: 'garage_conversion',
     title: 'Garage Suite + Open Kitchen',
     badge: 'Lowest Cost',
+    tags: ['east_beds', 'classics'],
     desc: '3 Bed / 2 Bath · ~1,258 sf living inside existing garage footprint + Front Entry Foyer.',
     build: createGarageSuiteBudget,
   },
@@ -57,21 +96,24 @@ export const PRESET_LIST = [
     id: 'san_mateo_compact_3b2ba',
     title: 'Compact 3B/2BA (49 E 38th Style)',
     badge: '94403 Idea',
-    desc: '3 Bed / 2 Bath · ~1,175 sf living · Back-to-back Primary Bath & compact rear suite keeping 38\'+ backyard.',
+    tags: ['classics'],
+    desc: '3 Bed / 2 Bath · 1,144 sf living · Back-to-back Primary Bath & compact rear suite keeping 38\'+ backyard.',
     build: createCompactSanMateo3B2BA,
   },
   {
     id: 'san_mateo_family_sunroom',
     title: 'Family + Sun Room & Primary',
     badge: '94403 Idea',
-    desc: '3 Bed / 2 Bath · ~1,690 sf living · Rear Primary Suite + Family/Dining + glass Sun Room & side Patio.',
+    tags: ['classics', 'backyard'],
+    desc: '3 Bed / 2 Bath · 1,576 sf living · Rear Primary Suite + Family/Dining + glass Sun Room & side Patio.',
     build: createFamilySunroomPlan,
   },
   {
     id: 'san_mateo_del_rosa',
     title: 'Del Rosa Open Kitchen + Family',
     badge: '94403 Idea',
-    desc: '3 Bed / 2 Bath · ~1,580 sf living · Flowing East Kitchen + Rear Family Room, West Primary Suite & WIC.',
+    tags: ['classics', 'backyard'],
+    desc: '3 Bed / 2 Bath · 1,566 sf living · Flowing East Kitchen + Rear Family Room, West Primary Suite & WIC.',
     build: createDelRosaGreatRoom,
   },
 ];
@@ -1016,4 +1058,524 @@ export function createModernRusticTinyHouse() {
     furniture,
     exterior,
   };
+}
+
+// -----------------------------------------------------------------------------
+// 11. Right-Side Primary Suite + Relocated Center-Heart Kitchen + BBQ/Spa Yard
+//     - Bedrooms SPLIT: Kids/guests on West, private Primary Suite on RIGHT (East)!
+//     - Primary Bath sits in the old East kitchen plumbing footprint (huge savings!)
+//     - Kitchen MOVED out of the corner into a bright 18'x15.5' Center-Rear Heart!
+//     - Full Entertainer's Backyard: Outdoor BBQ Kitchen, Firepit Lounge & Hot Tub Spa!
+// -----------------------------------------------------------------------------
+export function createEastPrimaryCenterKitchen() {
+  const plan = createOriginalHouse();
+  plan.meta = {
+    name: 'Right-Side Primary + Center Kitchen (3B/2BA)',
+    presetId: 'east_primary_center_kitchen',
+    mode: 'remodel',
+    backyardStyle: 'entertainer_bbq',
+  };
+  plan.style = {
+    exterior: 'modern_white',
+    exteriorChanged: true,
+    roofStyle: 'hip',
+    roofMaterial: 'shingle_charcoal',
+    roofPitch: 0.28,
+    roofChanged: true,
+  };
+
+  plan.rooms = plan.rooms.filter((r) => !['r_clo_ul', 'r_bath1', 'r_hall1', 'r_hall2', 'r_dining', 'r_kitchen'].includes(r.id));
+  plan.rooms.push(
+    // West Hall + Relocated West Bath + Mudroom/Laundry
+    { id: 'r_hall_ep', name: 'West Hall', type: 'hallway', x: 10.5, z: 2.5, w: 4.5, h: 14.5, floor: 'hardwood_oak', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_bath1_w', name: 'West Hall Bath', type: 'bathroom', x: 0.0, z: -5.5, w: 10.5, h: 8.0, floor: 'tile_bath', wallPaint: 'tile_subway', floorLevel: 1, isNew: true },
+    { id: 'r_laundry_w', name: 'Laundry / Pantry', type: 'laundry', x: 0.0, z: -13.0, w: 10.5, h: 7.5, floor: 'tile_stone', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    // Center Open Spine: Dining + Relocated Center-Heart Showpiece Kitchen!
+    { id: 'r_dining_ep', name: 'Central Dining', type: 'dining', x: 15.0, z: 2.5, w: 13.5, h: 10.0, floor: 'hardwood_oak', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_kitchen_center', name: 'Center Chef’s Kitchen', type: 'kitchen', x: 10.5, z: -13.0, w: 18.0, h: 15.5, floor: 'tile_stone', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    // EAST (RIGHT-SIDE!) Private Primary Suite Wing behind Garage!
+    { id: 'r_east_vest', name: 'Suite Vestibule', type: 'hallway', x: 28.5, z: 2.5, w: 6.0, h: 3.0, floor: 'hardwood_oak', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_prim_wic_e', name: 'Primary Walk-In', type: 'closet', x: 28.5, z: 5.5, w: 6.0, h: 7.0, floor: 'carpet_warm', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_prim_bath_e', name: 'East Primary Bath', type: 'bathroom', x: 34.5, z: 2.5, w: 8.0, h: 10.0, floor: 'tile_bath', wallPaint: 'sage_soft', floorLevel: 1, isNew: true },
+    { id: 'r_prim_bed_e', name: 'East Primary Suite', type: 'primary_bedroom', x: 28.5, z: -13.0, w: 14.0, h: 15.5, floor: 'hardwood_oak', wallPaint: 'sage_soft', floorLevel: 1, isNew: true },
+    // Wide Rear Entertainer Cedar Deck spanning Center Kitchen & East Primary Suite!
+    { id: 'r_deck_ep', name: 'BBQ & Dining Deck', type: 'patio', x: 10.5, z: -22.5, w: 32.0, h: 9.5, floor: 'deck_cedar', wallPaint: 'crisp_white', floorLevel: 1, isNew: true }
+  );
+
+  plan.walls = plan.walls.filter(
+    (w) => !['w_north_main', 'w_kit_step', 'w_kit_north', 'w_kit_east', 'w_gar_step', 'w_clo_ul_east', 'w_bath_east', 'w_bath_south', 'w_liv_north_hall'].includes(w.id)
+  );
+  plan.walls.push(
+    { id: 'w_ep_bed1_n', x1: 0, z1: 2.5, x2: 10.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_ep_west', x1: 0, z1: -13.0, x2: 0, z2: 2.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_ep_north', x1: 0, z1: -13.0, x2: 42.5, z2: -13.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_ep_east', x1: 42.5, z1: -13.0, x2: 42.5, z2: 12.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_ep_gar_ext', x1: 40.0, z1: 12.5, x2: 42.5, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true },
+    // West Bath + Laundry partitions
+    { id: 'w_ep_bath_n', x1: 0, z1: -5.5, x2: 10.5, z2: -5.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_ep_w_spine', x1: 10.5, z1: -13.0, x2: 10.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true },
+    // East Primary Suite partitions
+    { id: 'w_ep_e_spine', x1: 28.5, z1: -13.0, x2: 28.5, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_ep_e_bed_s', x1: 28.5, z1: 2.5, x2: 42.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_ep_e_pb_w', x1: 34.5, z1: 2.5, x2: 34.5, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_ep_e_wic_n', x1: 28.5, z1: 5.5, x2: 34.5, z2: 5.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_ep_e_wic_s', x1: 28.5, z1: 12.5, x2: 30.0, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true }
+  );
+
+  const wallIds = new Set(plan.walls.map((w) => w.id));
+  plan.doors = plan.doors.filter((d) => wallIds.has(d.wallId));
+  plan.windows = plan.windows.filter((w) => wallIds.has(w.wallId));
+
+  plan.doors.push(
+    { id: 'd_ep_bath_w', wallId: 'w_ep_w_spine', offset: 11.5, width: 2.6, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_ep_laun_w', wallId: 'w_ep_w_spine', offset: 3.8, width: 2.6, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_ep_suite_in', wallId: 'w_ep_e_spine', offset: 17.0, width: 2.8, type: 'interior', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_ep_prim_bed', wallId: 'w_ep_e_bed_s', offset: 3.0, width: 2.8, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_ep_prim_bath', wallId: 'w_ep_e_pb_w', offset: 1.5, width: 2.6, type: 'interior', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_ep_prim_wic', wallId: 'w_ep_e_wic_n', offset: 3.0, width: 2.6, type: 'closet', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_ep_kit_slide', wallId: 'w_ep_north', offset: 19.5, width: 6.5, type: 'sliding', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_ep_prim_fr', wallId: 'w_ep_north', offset: 35.5, width: 5.5, type: 'double', swing: 1, hinge: -1, isNew: true }
+  );
+  plan.windows.push(
+    { id: 'win_ep_kit_n', wallId: 'w_ep_north', offset: 13.0, width: 4.5, type: 'wide', isNew: true },
+    { id: 'win_ep_laun_n', wallId: 'w_ep_north', offset: 5.2, width: 3.6, type: 'standard', isNew: true },
+    { id: 'win_ep_bath_w', wallId: 'w_ep_west', offset: 11.5, width: 2.4, type: 'small', isNew: true },
+    { id: 'win_ep_prim_e', wallId: 'w_ep_east', offset: 7.5, width: 5.0, type: 'tall_triple', isNew: true },
+    { id: 'win_ep_pb_e', wallId: 'w_ep_east', offset: 20.0, width: 2.6, type: 'small', isNew: true }
+  );
+
+  plan.furniture = plan.furniture.filter((f) => !(f.z < 12.5 && f.x >= 10.5));
+  applyAutoFillToRoom(plan, 'r_bath1_w', 1, true);
+  applyAutoFillToRoom(plan, 'r_laundry_w', 0, true);
+  applyAutoFillToRoom(plan, 'r_prim_bed_e', 1, true);
+  applyAutoFillToRoom(plan, 'r_prim_bath_e', 1, true);
+
+  plan.furniture.push(
+    { id: 'fep_wic_sh', catalogId: 'wardrobe', x: 31.5, z: 11.2, rot: 180, floorLevel: 1, isNew: true },
+    // Central Dining + Center-Heart Showpiece Kitchen with big island facing backyard!
+    { id: 'fep_din', catalogId: 'dining_6', x: 21.5, z: 7.5, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'fep_sink', catalogId: 'kitchen_sink', x: 14.5, z: -11.6, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'fep_c1', catalogId: 'counter', x: 11.9, z: -8.5, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'fep_st', catalogId: 'stove', x: 11.9, z: -4.5, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'fep_fr', catalogId: 'fridge', x: 12.1, z: -0.6, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'fep_pan', catalogId: 'pantry', x: 27.1, z: -2.0, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'fep_c2', catalogId: 'counter', x: 27.1, z: -6.2, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'fep_isl', catalogId: 'island', x: 19.8, z: -5.2, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'fep_pl', catalogId: 'plant', x: 27.0, z: -11.4, rot: 0, floorLevel: 1, isNew: true }
+  );
+
+  // Full Entertainer's Backyard: Outdoor BBQ Kitchen, Umbrella Dining, Firepit Lounge & Private Cedar Hot Tub!
+  plan.exterior = [
+    { id: 'ex_front_shrub1', catalogId: 'shrub_cluster', x: 4.5, z: 31.2, rot: 0, isNew: false },
+    { id: 'ex_front_shrub2', catalogId: 'shrub_cluster', x: 10.5, z: 31.2, rot: 180, isNew: false },
+    { id: 'ex_ep_bbq', catalogId: 'outdoor_kitchen', x: 15.5, z: -19.8, rot: 0, isNew: true },
+    { id: 'ex_ep_din', catalogId: 'dining_umbrella', x: 26.5, z: -17.8, rot: 0, isNew: true },
+    { id: 'ex_ep_spa', catalogId: 'hot_tub', x: 35.5, z: -31.0, rot: 0, isNew: true },
+    { id: 'ex_ep_fp', catalogId: 'firepit', x: 10.5, z: -34.5, rot: 0, isNew: true },
+    { id: 'ex_ep_lng', catalogId: 'patio_lounge', x: 10.5, z: -40.0, rot: 0, isNew: true },
+    { id: 'ex_ep_maple', catalogId: 'maple_tree', x: 4.5, z: -44.5, rot: 0, isNew: true },
+    { id: 'ex_ep_citrus', catalogId: 'citrus_tree', x: 39.0, z: -43.0, rot: 0, isNew: true },
+    { id: 'ex_ep_cyp1', catalogId: 'cypress_hedge', x: 14.0, z: -48.2, rot: 0, isNew: true },
+    { id: 'ex_ep_cyp2', catalogId: 'cypress_hedge', x: 21.0, z: -48.2, rot: 0, isNew: true },
+    { id: 'ex_ep_cyp3', catalogId: 'cypress_hedge', x: 28.0, z: -48.2, rot: 0, isNew: true },
+    { id: 'ex_ep_cyp4', catalogId: 'cypress_hedge', x: 35.0, z: -48.2, rot: 0, isNew: true },
+    { id: 'ex_ep_fern1', catalogId: 'potted_fern', x: 39.8, z: -20.8, rot: 0, isNew: true },
+    { id: 'ex_ep_lamp', catalogId: 'string_lights', x: 18.0, z: -33.0, rot: 0, isNew: true },
+  ];
+
+  return plan;
+}
+
+// -----------------------------------------------------------------------------
+// 12. U-Shape Courtyard Oasis — Relocated West Kitchen + Right-Side 2-Bed Wing + Plunge Pool!
+//     - Kitchen MOVED to WEST-REAR (15'x18' Culinary Wing opening sideways into Courtyard!)
+//     - Bedrooms on RIGHT (East): East Shared Bath, Right-Side Bed 2, Primary Bath & Rear-Right Primary Suite!
+//     - Central open-air Courtyard Cedar Deck framed on 3 sides + Resort Plunge Pool & Loungers!
+// -----------------------------------------------------------------------------
+export function createCourtyardEastWingPool() {
+  const plan = createOriginalHouse();
+  plan.meta = {
+    name: 'U-Shape Courtyard + Pool & East Wing (3B/2BA)',
+    presetId: 'courtyard_east_primary_pool',
+    mode: 'remodel',
+    backyardStyle: 'pool_resort',
+  };
+  plan.style = {
+    exterior: 'warm_sand',
+    exteriorChanged: true,
+    roofStyle: 'shed',
+    roofMaterial: 'metal_black',
+    roofPitch: 0.24,
+    roofChanged: true,
+  };
+
+  plan.rooms = plan.rooms.filter((r) => !['r_bed1', 'r_clo_ul', 'r_bath1', 'r_hall1', 'r_hall2', 'r_dining', 'r_kitchen'].includes(r.id));
+  plan.rooms.push(
+    { id: 'r_hall_cy', name: 'Bed 3 Hall', type: 'hallway', x: 10.5, z: 14.0, w: 4.5, h: 3.0, floor: 'hardwood_light', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    // WEST WING: Open Dining + Relocated West-Rear Chef's Kitchen opening into Central Courtyard!
+    { id: 'r_din_w', name: 'Courtyard Dining', type: 'dining', x: 0.0, z: 2.5, w: 15.0, h: 11.5, floor: 'hardwood_light', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_kit_w', name: 'West Chef’s Kitchen', type: 'kitchen', x: 0.0, z: -15.5, w: 15.0, h: 18.0, floor: 'tile_stone', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    // CENTER LINK: Sunlit Glass Gallery looking straight out onto the Central Courtyard & Plunge Pool!
+    { id: 'r_gallery_cy', name: 'Glass Gallery', type: 'hallway', x: 15.0, z: 2.5, w: 13.5, h: 10.0, floor: 'hardwood_light', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    // RIGHT-SIDE (EAST) 2-BEDROOM + 2-BATH WING!
+    { id: 'r_east_corr', name: 'Courtyard Hall', type: 'hallway', x: 28.5, z: -10.5, w: 3.5, h: 23.0, floor: 'hardwood_light', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_bath_e1', name: 'East Hall Bath', type: 'bathroom', x: 32.0, z: 6.0, w: 10.5, h: 6.5, floor: 'tile_bath', wallPaint: 'tile_subway', floorLevel: 1, isNew: true },
+    { id: 'r_bed_e2', name: 'East Bedroom 2', type: 'bedroom', x: 32.0, z: -4.5, w: 10.5, h: 10.5, floor: 'hardwood_light', wallPaint: 'ivory', floorLevel: 1, isNew: true },
+    { id: 'r_prim_bath_cy', name: 'East Primary Bath', type: 'bathroom', x: 32.0, z: -10.5, w: 10.5, h: 6.0, floor: 'tile_bath', wallPaint: 'sage_soft', floorLevel: 1, isNew: true },
+    { id: 'r_prim_bed_cy', name: 'East Primary Suite', type: 'primary_bedroom', x: 28.5, z: -23.5, w: 14.0, h: 13.0, floor: 'hardwood_light', wallPaint: 'sage_soft', floorLevel: 1, isNew: true },
+    // CENTRAL U-SHAPE COURTYARD CEDAR DECK!
+    { id: 'r_courtyard_deck', name: 'Central Courtyard', type: 'patio', x: 15.0, z: -15.5, w: 13.5, h: 18.0, floor: 'deck_cedar', wallPaint: 'crisp_white', floorLevel: 1, isNew: true }
+  );
+
+  plan.walls = plan.walls.filter(
+    (w) => !['w_north_main', 'w_kit_step', 'w_kit_north', 'w_kit_east', 'w_gar_step', 'w_bed1_east', 'w_clo_ul_east', 'w_bath_east', 'w_bath_south', 'w_liv_north_hall'].includes(w.id)
+  );
+  plan.walls.push(
+    // West Culinary Wing Exterior
+    { id: 'w_cy_west', x1: 0, z1: -15.5, x2: 0, z2: 2.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_cy_kw_n', x1: 0, z1: -15.5, x2: 15.0, z2: -15.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_cy_kw_e', x1: 15.0, z1: -15.5, x2: 15.0, z2: 2.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    // Central Gallery Glass Wall facing Courtyard
+    { id: 'w_cy_gal_n', x1: 15.0, z1: 2.5, x2: 28.5, z2: 2.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    // East Right-Side Bedroom Wing Exterior
+    { id: 'w_cy_e_court', x1: 28.5, z1: -23.5, x2: 28.5, z2: 2.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_cy_e_north', x1: 28.5, z1: -23.5, x2: 42.5, z2: -23.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_cy_east', x1: 42.5, z1: -23.5, x2: 42.5, z2: 12.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_cy_gar_ext', x1: 40.0, z1: 12.5, x2: 42.5, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true },
+    // East Wing Interior Partitions
+    { id: 'w_cy_corr_e', x1: 32.0, z1: -10.5, x2: 32.0, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_cy_b1_n', x1: 32.0, z1: 6.0, x2: 42.5, z2: 6.0, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_cy_bed2_n', x1: 32.0, z1: -4.5, x2: 42.5, z2: -4.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_cy_prim_s', x1: 28.5, z1: -10.5, x2: 42.5, z2: -10.5, kind: 'interior', floorLevel: 1, isNew: true }
+  );
+
+  const wallIds = new Set(plan.walls.map((w) => w.id));
+  plan.doors = plan.doors.filter((d) => wallIds.has(d.wallId));
+  plan.windows = plan.windows.filter((w) => wallIds.has(w.wallId));
+
+  plan.doors.push(
+    { id: 'd_cy_gal_sl', wallId: 'w_cy_gal_n', offset: 6.75, width: 6.5, type: 'sliding', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_cy_kw_sl', wallId: 'w_cy_kw_e', offset: 9.0, width: 6.5, type: 'sliding', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_cy_bath1', wallId: 'w_cy_corr_e', offset: 19.5, width: 2.6, type: 'interior', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_cy_bed2', wallId: 'w_cy_corr_e', offset: 12.0, width: 2.8, type: 'interior', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_cy_prim_in', wallId: 'w_cy_prim_s', offset: 1.8, width: 2.8, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_cy_pbath', wallId: 'w_cy_prim_s', offset: 8.0, width: 2.6, type: 'interior', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_cy_prim_pool', wallId: 'w_cy_e_north', offset: 7.0, width: 5.5, type: 'double', swing: 1, hinge: -1, isNew: true }
+  );
+  plan.windows.push(
+    { id: 'win_cy_kw_n', wallId: 'w_cy_kw_n', offset: 7.5, width: 6.0, type: 'tall_triple', isNew: true },
+    { id: 'win_cy_kw_w', wallId: 'w_cy_west', offset: 9.0, width: 4.5, type: 'wide', isNew: true },
+    { id: 'win_cy_corr', wallId: 'w_cy_e_court', offset: 17.5, width: 6.0, type: 'tall_triple', isNew: true },
+    { id: 'win_cy_prim_w', wallId: 'w_cy_e_court', offset: 6.5, width: 5.0, type: 'tall_triple', isNew: true },
+    { id: 'win_cy_bed2_e', wallId: 'w_cy_east', offset: 24.5, width: 3.8, type: 'standard', isNew: true }
+  );
+
+  plan.furniture = plan.furniture.filter((f) => !(f.z < 12.5));
+  applyAutoFillToRoom(plan, 'r_bath_e1', 1, true);
+  applyAutoFillToRoom(plan, 'r_bed_e2', 0, true);
+  applyAutoFillToRoom(plan, 'r_prim_bath_cy', 1, true);
+  applyAutoFillToRoom(plan, 'r_prim_bed_cy', 1, true);
+
+  plan.furniture.push(
+    // West-Rear Relocated Chef's Kitchen + Dining!
+    { id: 'fcy_din', catalogId: 'dining_6', x: 7.5, z: 8.2, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'fcy_sink', catalogId: 'kitchen_sink', x: 1.4, z: -8.5, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'fcy_c1', catalogId: 'counter', x: 1.4, z: -12.5, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'fcy_st', catalogId: 'stove', x: 1.4, z: -4.2, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'fcy_fr', catalogId: 'fridge', x: 1.6, z: -0.2, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'fcy_pan', catalogId: 'pantry', x: 12.8, z: -14.1, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'fcy_isl', catalogId: 'island', x: 8.2, z: -6.5, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'fcy_gal_ch', catalogId: 'armchair', x: 21.5, z: 8.0, rot: 180, floorLevel: 1, isNew: true },
+    { id: 'fcy_gal_pl', catalogId: 'plant', x: 26.5, z: 4.0, rot: 0, floorLevel: 1, isNew: true }
+  );
+
+  // Resort Pool & Central Courtyard Backyard!
+  plan.exterior = [
+    { id: 'ex_front_shrub1', catalogId: 'shrub_cluster', x: 4.5, z: 31.2, rot: 0, isNew: false },
+    { id: 'ex_front_shrub2', catalogId: 'shrub_cluster', x: 10.5, z: 31.2, rot: 180, isNew: false },
+    { id: 'ex_cy_lounge', catalogId: 'patio_lounge', x: 21.8, z: -6.5, rot: 180, isNew: true },
+    { id: 'ex_cy_fp', catalogId: 'firepit', x: 21.8, z: -12.2, rot: 0, isNew: true },
+    { id: 'ex_cy_bbq', catalogId: 'outdoor_kitchen', x: 7.5, z: -19.0, rot: 0, isNew: true },
+    { id: 'ex_cy_pool', catalogId: 'plunge_pool', x: 17.5, z: -34.5, rot: 0, isNew: true },
+    { id: 'ex_cy_sun', catalogId: 'lounge_chairs', x: 32.5, z: -34.5, rot: 270, isNew: true },
+    { id: 'ex_cy_palm', catalogId: 'palm_tree', x: 4.5, z: -38.5, rot: 0, isNew: true },
+    { id: 'ex_cy_cyp1', catalogId: 'cypress_hedge', x: 11.0, z: -47.5, rot: 0, isNew: true },
+    { id: 'ex_cy_cyp2', catalogId: 'cypress_hedge', x: 19.0, z: -47.5, rot: 0, isNew: true },
+    { id: 'ex_cy_cyp3', catalogId: 'cypress_hedge', x: 27.0, z: -47.5, rot: 0, isNew: true },
+    { id: 'ex_cy_cyp4', catalogId: 'cypress_hedge', x: 35.0, z: -47.5, rot: 0, isNew: true },
+    { id: 'ex_cy_fern1', catalogId: 'potted_fern', x: 16.5, z: 0.8, rot: 0, isNew: true },
+    { id: 'ex_cy_fern2', catalogId: 'potted_fern', x: 27.0, z: 0.8, rot: 0, isNew: true },
+  ];
+
+  return plan;
+}
+
+// -----------------------------------------------------------------------------
+// 13. Front-Center Kitchen + Panoramic Rear Great Room + East Primary + Detached Studio & Zen Garden!
+//     - Kitchen MOVED to FRONT-CENTER (15'x14' Chef's Kitchen overlooking front porch!)
+//     - 18'x27' Open Panoramic Rear Great Room with wall of glass to the Zen Garden!
+//     - Right-Side (East) Primary Suite + Primary Bath behind Garage!
+//     - Detached 120sf Backyard Office Studio (like 3612 Santiago & 3944 Regan!) + Zen Water Pond!
+// -----------------------------------------------------------------------------
+export function createFrontKitchenZenStudio() {
+  const plan = createOriginalHouse();
+  plan.meta = {
+    name: 'Front Kitchen + Backyard Studio & Zen (3B/2BA)',
+    presetId: 'front_kitchen_panoramic_studio',
+    mode: 'remodel',
+    backyardStyle: 'zen_studio',
+  };
+  plan.style = {
+    exterior: 'charcoal_mod',
+    exteriorChanged: true,
+    roofStyle: 'shed',
+    roofMaterial: 'metal_black',
+    roofPitch: 0.22,
+    roofChanged: true,
+  };
+
+  plan.rooms = plan.rooms.filter((r) => !['r_clo_ul', 'r_bath1', 'r_hall1', 'r_hall2', 'r_dining', 'r_kitchen', 'r_living'].includes(r.id));
+  plan.rooms.push(
+    { id: 'r_foyer_fk', name: 'Entry Foyer', type: 'hallway', x: 15.0, z: 26.5, w: 7.5, h: 5.0, floor: 'tile_stone', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    // RELOCATED FRONT-CENTER CHEF'S KITCHEN!
+    { id: 'r_kit_front', name: 'Front Chef’s Kitchen', type: 'kitchen', x: 15.0, z: 12.5, w: 15.0, h: 14.0, floor: 'tile_stone', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    // West Hall + Relocated West Bath
+    { id: 'r_hall_fk', name: 'West Hall', type: 'hallway', x: 10.5, z: 2.5, w: 4.5, h: 14.5, floor: 'hardwood_oak', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_bath_fk_w', name: 'West Bath', type: 'bathroom', x: 0.0, z: -5.5, w: 10.5, h: 8.0, floor: 'tile_bath', wallPaint: 'tile_subway', floorLevel: 1, isNew: true },
+    // Panoramic Open Dining + Rear Living Great Room facing Zen Garden!
+    { id: 'r_din_fk', name: 'Open Dining', type: 'dining', x: 15.0, z: 2.5, w: 13.5, h: 10.0, floor: 'hardwood_oak', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_great_fk', name: 'Panoramic Great Room', type: 'living', x: 10.5, z: -12.5, w: 18.0, h: 15.0, floor: 'hardwood_oak', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    // RIGHT-SIDE (EAST) Private Primary Suite Wing behind Garage!
+    { id: 'r_fk_vest', name: 'Suite Hall', type: 'hallway', x: 28.5, z: 2.5, w: 6.0, h: 3.0, floor: 'hardwood_oak', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_fk_wic', name: 'Primary Walk-In', type: 'closet', x: 28.5, z: 5.5, w: 6.0, h: 7.0, floor: 'carpet_warm', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_fk_pbath', name: 'East Primary Bath', type: 'bathroom', x: 34.5, z: 2.5, w: 8.0, h: 10.0, floor: 'tile_bath', wallPaint: 'sage_soft', floorLevel: 1, isNew: true },
+    { id: 'r_fk_pbed', name: 'East Primary Suite', type: 'primary_bedroom', x: 28.5, z: -12.5, w: 14.0, h: 15.0, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: true },
+    // Zen Viewing Cedar Deck!
+    { id: 'r_deck_zen', name: 'Zen Viewing Deck', type: 'patio', x: 10.5, z: -21.0, w: 32.0, h: 8.5, floor: 'deck_cedar', wallPaint: 'crisp_white', floorLevel: 1, isNew: true }
+  );
+
+  plan.walls = plan.walls.filter(
+    (w) => !['w_north_main', 'w_kit_step', 'w_kit_north', 'w_kit_east', 'w_gar_step', 'w_clo_ul_east', 'w_bath_east', 'w_bath_south', 'w_liv_north_hall', 'w_liv_south', 'w_entry_step'].includes(w.id)
+  );
+  plan.walls.push(
+    // Front Foyer + Front Kitchen Exterior
+    { id: 'w_fk_foy_w_int', x1: 15.0, z1: 26.5, x2: 15.0, z2: 28.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_fk_foy_w', x1: 15.0, z1: 28.5, x2: 15.0, z2: 31.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_foy_s', x1: 15.0, z1: 31.5, x2: 22.5, z2: 31.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_foy_e', x1: 22.5, z1: 26.5, x2: 22.5, z2: 31.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_kit_s', x1: 22.5, z1: 26.5, x2: 30.0, z2: 26.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    // Rear Exterior Envelope
+    { id: 'w_fk_bed1_n', x1: 0, z1: 2.5, x2: 10.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_fk_bath_w', x1: 0, z1: -5.5, x2: 0, z2: 2.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_bath_n', x1: 0, z1: -5.5, x2: 10.5, z2: -5.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_gr_w', x1: 10.5, z1: -12.5, x2: 10.5, z2: -5.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_north', x1: 10.5, z1: -12.5, x2: 42.5, z2: -12.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_east', x1: 42.5, z1: -12.5, x2: 42.5, z2: 12.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_gar_ext', x1: 40.0, z1: 12.5, x2: 42.5, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true },
+    // Interior Partitions
+    { id: 'w_fk_bath_e', x1: 10.5, z1: -5.5, x2: 10.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_e_spine', x1: 28.5, z1: -12.5, x2: 28.5, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_e_bed_s', x1: 28.5, z1: 2.5, x2: 42.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_e_pb_w', x1: 34.5, z1: 2.5, x2: 34.5, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_e_wic_n', x1: 28.5, z1: 5.5, x2: 34.5, z2: 5.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_fk_e_wic_s', x1: 28.5, z1: 12.5, x2: 30.0, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true }
+  );
+
+  const wallIds = new Set(plan.walls.map((w) => w.id));
+  plan.doors = plan.doors.filter((d) => wallIds.has(d.wallId));
+  plan.windows = plan.windows.filter((w) => wallIds.has(w.wallId));
+
+  plan.doors.push(
+    { id: 'd_fk_entry', wallId: 'w_fk_foy_s', offset: 3.75, width: 3.2, type: 'entry', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_fk_bath_w', wallId: 'w_fk_bath_e', offset: 4.5, width: 2.6, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_fk_suite', wallId: 'w_fk_e_spine', offset: 16.5, width: 2.8, type: 'interior', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_fk_pbed', wallId: 'w_fk_e_bed_s', offset: 3.0, width: 2.8, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_fk_pbath', wallId: 'w_fk_e_pb_w', offset: 1.5, width: 2.6, type: 'interior', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_fk_wic', wallId: 'w_fk_e_wic_n', offset: 3.0, width: 2.6, type: 'closet', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_fk_gr_sl', wallId: 'w_fk_north', offset: 9.0, width: 6.5, type: 'sliding', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_fk_prim_fr', wallId: 'w_fk_north', offset: 25.0, width: 5.5, type: 'double', swing: 1, hinge: -1, isNew: true }
+  );
+  plan.windows.push(
+    { id: 'win_fk_kit_s', wallId: 'w_fk_kit_s', offset: 3.75, width: 4.5, type: 'wide', isNew: true },
+    { id: 'win_fk_gr_w', wallId: 'w_fk_gr_w', offset: 3.5, width: 4.5, type: 'tall_triple', isNew: true },
+    { id: 'win_fk_gr_n', wallId: 'w_fk_north', offset: 16.5, width: 5.5, type: 'tall_triple', isNew: true },
+    { id: 'win_fk_prim_e', wallId: 'w_fk_east', offset: 7.5, width: 5.0, type: 'tall_triple', isNew: true },
+    { id: 'win_fk_bath_w', wallId: 'w_fk_bath_w', offset: 4.0, width: 2.4, type: 'small', isNew: true }
+  );
+
+  plan.furniture = plan.furniture.filter((f) => !(f.x >= 10.5 && f.z < 26.5) || f.id === 'f_gar_car' || f.id === 'f_gar_wb');
+  applyAutoFillToRoom(plan, 'r_bath_fk_w', 1, true);
+  applyAutoFillToRoom(plan, 'r_fk_pbed', 1, true);
+  applyAutoFillToRoom(plan, 'r_fk_pbath', 1, true);
+
+  plan.furniture.push(
+    { id: 'ffk_wic_sh', catalogId: 'wardrobe', x: 31.5, z: 11.2, rot: 180, floorLevel: 1, isNew: true },
+    // Front-Center Relocated Kitchen!
+    { id: 'ffk_sink', catalogId: 'kitchen_sink', x: 26.2, z: 25.2, rot: 180, floorLevel: 1, isNew: true },
+    { id: 'ffk_c1', catalogId: 'counter', x: 28.6, z: 22.0, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'ffk_st', catalogId: 'stove', x: 28.6, z: 18.0, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'ffk_fr', catalogId: 'fridge', x: 28.4, z: 14.2, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'ffk_isl', catalogId: 'island', x: 21.8, z: 18.5, rot: 90, floorLevel: 1, isNew: true },
+    // Open Dining + Panoramic Rear Great Room!
+    { id: 'ffk_din', catalogId: 'dining_6', x: 21.8, z: 7.5, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'ffk_rug', catalogId: 'rug_living', x: 19.5, z: -5.2, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'ffk_sec', catalogId: 'sectional', x: 19.5, z: -3.2, rot: 180, floorLevel: 1, isNew: true },
+    { id: 'ffk_ct', catalogId: 'coffee_table', x: 19.5, z: -7.8, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'ffk_tv', catalogId: 'tv_console', x: 27.2, z: -6.2, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'ffk_pl', catalogId: 'plant', x: 12.2, z: -10.8, rot: 0, floorLevel: 1, isNew: true }
+  );
+
+  // Detached 120sf Backyard Office Studio + Zen Reflecting Pond + Firepit Garden!
+  plan.exterior = [
+    { id: 'ex_front_shrub1', catalogId: 'shrub_cluster', x: 4.5, z: 31.2, rot: 0, isNew: false },
+    { id: 'ex_front_shrub2', catalogId: 'shrub_cluster', x: 10.5, z: 31.2, rot: 180, isNew: false },
+    { id: 'ex_zen_studio', catalogId: 'garden_studio', x: 7.5, z: -41.0, rot: 0, isNew: true },
+    { id: 'ex_zen_pond', catalogId: 'water_fountain', x: 21.5, z: -32.0, rot: 0, isNew: true },
+    { id: 'ex_zen_din', catalogId: 'dining_umbrella', x: 19.5, z: -16.8, rot: 0, isNew: true },
+    { id: 'ex_zen_lng', catalogId: 'patio_lounge', x: 34.5, z: -16.8, rot: 180, isNew: true },
+    { id: 'ex_zen_fp', catalogId: 'firepit', x: 34.0, z: -34.0, rot: 0, isNew: true },
+    { id: 'ex_zen_m1', catalogId: 'maple_tree', x: 16.5, z: -43.5, rot: 0, isNew: true },
+    { id: 'ex_zen_m2', catalogId: 'maple_tree', x: 39.0, z: -42.0, rot: 0, isNew: true },
+    { id: 'ex_zen_cyp1', catalogId: 'cypress_hedge', x: 24.0, z: -47.5, rot: 0, isNew: true },
+    { id: 'ex_zen_cyp2', catalogId: 'cypress_hedge', x: 30.0, z: -47.5, rot: 0, isNew: true },
+    { id: 'ex_zen_lamp1', catalogId: 'string_lights', x: 14.2, z: -34.5, rot: 0, isNew: true },
+    { id: 'ex_zen_fern', catalogId: 'potted_fern', x: 13.0, z: -19.5, rot: 0, isNew: true },
+  ];
+
+  return plan;
+}
+
+// -----------------------------------------------------------------------------
+// 14. Right-Side Private In-Law Suite + Center-North Kitchen + West Primary (4 Bed / 3 Bath!)
+//     - Bedrooms on BOTH Left & Right sides! Dedicated East In-Law / Multi-Gen Suite behind Garage!
+//     - Kitchen MOVED to Center-North overlooking a Pergola BBQ Terrace & Edible Kitchen Garden!
+// -----------------------------------------------------------------------------
+export function createEastInlawMultiGen() {
+  const plan = createOriginalHouse();
+  plan.meta = {
+    name: 'Right-Side In-Law Suite + Edible Garden (4B/3BA)',
+    presetId: 'east_inlaw_multigen',
+    mode: 'remodel',
+    backyardStyle: 'edible_garden',
+  };
+  plan.style = {
+    exterior: 'sage_board',
+    exteriorChanged: true,
+    roofStyle: 'gable',
+    roofMaterial: 'shingle_charcoal',
+    roofPitch: 0.30,
+    roofChanged: true,
+  };
+
+  const origBath = plan.rooms.find((r) => r.id === 'r_bath1');
+  if (origBath) {
+    origBath.x = 15.0;
+    origBath.w = 6.5;
+  }
+
+  plan.rooms = plan.rooms.filter((r) => !['r_clo_ul', 'r_hall1', 'r_dining', 'r_kitchen'].includes(r.id));
+  plan.rooms.push(
+    { id: 'r_hall_mg', name: 'West Hall', type: 'hallway', x: 10.5, z: 2.5, w: 4.5, h: 14.5, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: true },
+    // West Rear Primary Suite + Bath + WIC
+    { id: 'r_mg_prim_w', name: 'West Primary Suite', type: 'primary_bedroom', x: 0.0, z: -10.5, w: 14.0, h: 13.0, floor: 'hardwood_oak', wallPaint: 'ivory', floorLevel: 1, isNew: true },
+    { id: 'r_mg_pbath_w', name: 'West Primary Bath', type: 'bathroom', x: 0.0, z: -18.5, w: 8.5, h: 8.0, floor: 'tile_bath', wallPaint: 'tile_subway', floorLevel: 1, isNew: true },
+    { id: 'r_mg_wic_w', name: 'West Walk-In', type: 'closet', x: 8.5, z: -18.5, w: 5.5, h: 8.0, floor: 'carpet_warm', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    // Center Hub: Dining + Relocated Center-North Chef's Kitchen!
+    { id: 'r_mg_din', name: 'Dining Area', type: 'dining', x: 21.5, z: 2.5, w: 8.0, h: 10.0, floor: 'hardwood_oak', wallPaint: 'crisp_white', floorLevel: 1, isNew: false },
+    { id: 'r_mg_kit', name: 'Center-North Kitchen', type: 'kitchen', x: 14.0, z: -14.5, w: 15.5, h: 17.0, floor: 'tile_stone', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    // RIGHT-SIDE (EAST) Private In-Law / Multi-Gen Suite behind Garage!
+    { id: 'r_inlaw_foyer', name: 'In-Law Entry & Closet', type: 'hallway', x: 29.5, z: 2.5, w: 5.5, h: 10.0, floor: 'hardwood_oak', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_inlaw_bath', name: 'East In-Law Bath', type: 'bathroom', x: 35.0, z: 2.5, w: 7.5, h: 10.0, floor: 'tile_bath', wallPaint: 'sage_soft', floorLevel: 1, isNew: true },
+    { id: 'r_inlaw_bed', name: 'East In-Law Suite', type: 'bedroom', x: 29.5, z: -14.5, w: 13.0, h: 17.0, floor: 'hardwood_oak', wallPaint: 'sage_soft', floorLevel: 1, isNew: true },
+    // Dual Backyard Patios: Central Pergola Dining Terrace + Private East In-Law Deck!
+    { id: 'r_mg_patio_c', name: 'Pergola BBQ Patio', type: 'patio', x: 14.0, z: -24.5, w: 15.5, h: 10.0, floor: 'deck_cedar', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_mg_patio_e', name: 'In-Law Private Deck', type: 'patio', x: 30.5, z: -22.5, w: 12.0, h: 8.0, floor: 'deck_cedar', wallPaint: 'crisp_white', floorLevel: 1, isNew: true }
+  );
+
+  plan.walls = plan.walls.filter(
+    (w) => !['w_north_main', 'w_kit_step', 'w_kit_north', 'w_kit_east', 'w_gar_step', 'w_clo_ul_east', 'w_bath_south'].includes(w.id)
+  );
+  plan.walls.push(
+    { id: 'w_mg_bed1_n', x1: 0, z1: 2.5, x2: 10.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_mg_bath1_w', x1: 15.0, z1: 2.5, x2: 15.0, z2: 8.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_mg_bath1_n', x1: 15.0, z1: 2.5, x2: 21.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_mg_bath1_s', x1: 15.0, z1: 8.5, x2: 21.5, z2: 8.5, kind: 'interior', floorLevel: 1, isNew: false },
+    // Rear Exterior Envelope
+    { id: 'w_mg_west', x1: 0, z1: -18.5, x2: 0, z2: 2.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_mg_w_north', x1: 0, z1: -18.5, x2: 14.0, z2: -18.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_mg_w_step', x1: 14.0, z1: -18.5, x2: 14.0, z2: -14.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_mg_north', x1: 14.0, z1: -14.5, x2: 42.5, z2: -14.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_mg_east', x1: 42.5, z1: -14.5, x2: 42.5, z2: 12.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_mg_gar_ext', x1: 40.0, z1: 12.5, x2: 42.5, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true },
+    // Interior Partitions
+    { id: 'w_mg_w_spine', x1: 14.0, z1: -14.5, x2: 14.0, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_mg_pw_n', x1: 0, z1: -10.5, x2: 14.0, z2: -10.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_mg_wic_w', x1: 8.5, z1: -18.5, x2: 8.5, z2: -10.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_mg_pw_entry', x1: 10.5, z1: 2.5, x2: 14.0, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_mg_e_spine', x1: 29.5, z1: -14.5, x2: 29.5, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_mg_inlaw_s', x1: 29.5, z1: 2.5, x2: 42.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_mg_ibath_w', x1: 35.0, z1: 2.5, x2: 35.0, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true }
+  );
+
+  const wallIds = new Set(plan.walls.map((w) => w.id));
+  plan.doors = plan.doors.filter((d) => wallIds.has(d.wallId));
+  plan.windows = plan.windows.filter((w) => wallIds.has(w.wallId));
+
+  plan.doors.push(
+    { id: 'd_mg_b1', wallId: 'w_mg_bath1_s', offset: 3.2, width: 2.5, type: 'interior', swing: -1, hinge: -1, isNew: false },
+    { id: 'd_mg_pw', wallId: 'w_mg_pw_entry', offset: 1.75, width: 2.8, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_mg_pbw', wallId: 'w_mg_pw_n', offset: 5.5, width: 2.6, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_mg_wicw', wallId: 'w_mg_pw_n', offset: 11.2, width: 2.6, type: 'closet', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_mg_inlaw_in', wallId: 'w_mg_e_spine', offset: 21.5, width: 2.8, type: 'interior', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_mg_inlaw_bed', wallId: 'w_mg_inlaw_s', offset: 2.8, width: 2.8, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_mg_ibath', wallId: 'w_mg_ibath_w', offset: 4.5, width: 2.6, type: 'interior', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_mg_kit_sl', wallId: 'w_mg_north', offset: 7.8, width: 6.5, type: 'sliding', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_mg_inlaw_fr', wallId: 'w_mg_north', offset: 22.0, width: 5.5, type: 'double', swing: 1, hinge: -1, isNew: true }
+  );
+  plan.windows.push(
+    { id: 'win_mg_pw_w', wallId: 'w_mg_west', offset: 14.5, width: 4.5, type: 'standard', isNew: true },
+    { id: 'win_mg_pbw_n', wallId: 'w_mg_w_north', offset: 4.2, width: 2.6, type: 'small', isNew: true },
+    { id: 'win_mg_inlaw_e', wallId: 'w_mg_east', offset: 8.5, width: 4.5, type: 'tall_triple', isNew: true },
+    { id: 'win_mg_ibath_e', wallId: 'w_mg_east', offset: 21.5, width: 2.6, type: 'small', isNew: true }
+  );
+
+  plan.furniture = plan.furniture.filter((f) => !(f.x >= 29.5 && f.z <= 12.5));
+  applyAutoFillToRoom(plan, 'r_mg_prim_w', 1, true);
+  applyAutoFillToRoom(plan, 'r_mg_pbath_w', 1, true);
+  applyAutoFillToRoom(plan, 'r_mg_wic_w', 0, true);
+  applyAutoFillToRoom(plan, 'r_inlaw_bath', 1, true);
+  applyAutoFillToRoom(plan, 'r_inlaw_bed', 1, true);
+
+  plan.furniture.push(
+    // Relocated Center-North Chef's Kitchen!
+    { id: 'fmg_sink', catalogId: 'kitchen_sink', x: 15.4, z: -8.0, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'fmg_c1', catalogId: 'counter', x: 15.4, z: -12.0, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'fmg_st', catalogId: 'stove', x: 15.4, z: -3.8, rot: 270, floorLevel: 1, isNew: true },
+    { id: 'fmg_fr', catalogId: 'fridge', x: 28.0, z: -3.2, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'fmg_pan', catalogId: 'pantry', x: 28.1, z: -7.5, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'fmg_isl', catalogId: 'island', x: 22.0, z: -6.5, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'fmg_inlaw_cl', catalogId: 'wardrobe', x: 31.4, z: 11.2, rot: 180, floorLevel: 1, isNew: true }
+  );
+
+  // Edible Garden + Central Pergola BBQ Courtyard + Private East In-Law Terrace!
+  plan.exterior = [
+    { id: 'ex_front_shrub1', catalogId: 'shrub_cluster', x: 4.5, z: 31.2, rot: 0, isNew: false },
+    { id: 'ex_front_shrub2', catalogId: 'shrub_cluster', x: 10.5, z: 31.2, rot: 180, isNew: false },
+    { id: 'ex_mg_perg', catalogId: 'pergola', x: 21.8, z: -19.5, rot: 0, isNew: true },
+    { id: 'ex_mg_din', catalogId: 'picnic_table', x: 21.8, z: -19.5, rot: 0, isNew: true },
+    { id: 'ex_mg_bbq', catalogId: 'outdoor_kitchen', x: 21.8, z: -26.5, rot: 0, isNew: true },
+    { id: 'ex_mg_inlaw_lng', catalogId: 'patio_lounge', x: 36.5, z: -18.5, rot: 180, isNew: true },
+    { id: 'ex_mg_pl1', catalogId: 'planter_box', x: 6.5, z: -26.5, rot: 0, isNew: true },
+    { id: 'ex_mg_pl2', catalogId: 'planter_box', x: 6.5, z: -32.0, rot: 0, isNew: true },
+    { id: 'ex_mg_pl3', catalogId: 'planter_box', x: 6.5, z: -37.5, rot: 0, isNew: true },
+    { id: 'ex_mg_cit1', catalogId: 'citrus_tree', x: 3.5, z: -43.5, rot: 0, isNew: true },
+    { id: 'ex_mg_cit2', catalogId: 'citrus_tree', x: 39.5, z: -31.0, rot: 0, isNew: true },
+    { id: 'ex_mg_fp', catalogId: 'firepit', x: 26.5, z: -36.5, rot: 0, isNew: true },
+    { id: 'ex_mg_shed', catalogId: 'shed', x: 35.5, z: -42.5, rot: 0, isNew: true },
+    { id: 'ex_mg_cyp1', catalogId: 'cypress_hedge', x: 13.0, z: -47.5, rot: 0, isNew: true },
+    { id: 'ex_mg_cyp2', catalogId: 'cypress_hedge', x: 20.0, z: -47.5, rot: 0, isNew: true },
+    { id: 'ex_mg_cyp3', catalogId: 'cypress_hedge', x: 27.0, z: -47.5, rot: 0, isNew: true },
+  ];
+
+  return plan;
 }

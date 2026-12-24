@@ -282,8 +282,16 @@ export const FURNITURE_CATALOG = [
   { id: 'workbench', name: 'Workbench', category: 'office', w: 5.5, d: 2.2, h: 3.0, color: '#8E6743', accent: '#525B63', shape: 'table', cost: 680 },
 ];
 
-// Exterior Landscaping, Yard & Outdoor Decor (inspired by the Sims 4 Short!)
+// Exterior Landscaping, Yard & Outdoor Decor (inspired by Bay Area outdoor living & Sims 4!)
 export const EXTERIOR_CATALOG = [
+  { id: 'outdoor_kitchen', name: 'Outdoor BBQ Kitchen', w: 8.0, d: 3.0, h: 3.6, color: '#8F8B83', accent: '#282E33', shape: 'outdoor_kitchen', cost: 9500 },
+  { id: 'plunge_pool', name: 'Plunge Pool', w: 14.0, d: 8.0, h: 0.45, color: '#45B6CC', accent: '#E4DDD0', shape: 'plunge_pool', cost: 38000 },
+  { id: 'hot_tub', name: 'Cedar Hot Tub Spa', w: 7.0, d: 7.0, h: 3.0, color: '#47B8CC', accent: '#9B6A3F', shape: 'hot_tub', cost: 12500 },
+  { id: 'garden_studio', name: 'Backyard Office (120sf)', w: 12.0, d: 10.0, h: 8.8, color: '#B48252', accent: '#363E45', shape: 'garden_studio', cost: 42000 },
+  { id: 'water_fountain', name: 'Zen Water Pond', w: 8.0, d: 5.0, h: 1.6, color: '#56A9B8', accent: '#686D70', shape: 'water_fountain', cost: 4800 },
+  { id: 'dining_umbrella', name: 'Patio Dining + Umbrella', w: 7.0, d: 6.0, h: 8.2, color: '#F2ECE1', accent: '#9B6F46', shape: 'dining_umbrella', cost: 1850 },
+  { id: 'lounge_chairs', name: 'Twin Sun Loungers', w: 6.5, d: 6.0, h: 2.0, color: '#EFE9DD', accent: '#9C724A', shape: 'lounge_chairs', cost: 1400 },
+  { id: 'lawn_pad', name: 'Lush Lawn Zone', w: 12.0, d: 10.0, h: 0.12, color: '#5F9648', accent: '#4C7C38', shape: 'lawn_pad', cost: 1600 },
   { id: 'picnic_table', name: 'Picnic Table', w: 6.0, d: 4.6, h: 2.5, color: '#838C5C', accent: '#6B7447', shape: 'picnic', cost: 850 },
   { id: 'patio_lounge', name: 'Patio Lounge', w: 7.0, d: 5.5, h: 2.5, color: '#7D8B77', accent: '#EFE8DB', shape: 'patio_lounge', cost: 2400 },
   { id: 'pergola', name: 'Cedar Pergola', w: 12.0, d: 10.0, h: 8.5, color: '#8D5E38', accent: '#6E4728', shape: 'pergola', cost: 8500 },
