@@ -211,18 +211,18 @@ window.GAMEDAY_DATA = {
     {
       id: 'tl-prep-vows',
       phase: 'prep',
-      startMin: 930,
+      startMin: 900,
       endMin: 1035,
-      time: '3:30 – 5:15 PM',
+      time: '3:00 – 5:15 PM',
       critical: true,
-      title: { en: 'Groom Arrives at GEM → First Look & Private Vows', vi: 'Chú Rể tới GEM → First Look & Private Vows' },
+      title: { en: 'Groom Arrives at GEM (3:00 PM) → First Look & Private Vows', vi: 'Chú Rể tới GEM (15:00) → First Look & Private Vows' },
       bullets: {
         en: [
-          '3:30 PM: Groom arrives at GEM Center → solo portraits first.',
+          '3:00 PM: Groom arrives at GEM Center → solo portraits first (note: tight transition from 2:00–3:00 PM hair/makeup at home!).',
           '4:30 – 5:15 PM: First Look + Private Vows on stage (GEM cleared center-stage setup for 30 min starting 4:30 PM).'
         ],
         vi: [
-          '15:30: Chú rể có mặt tại GEM → chụp hình một mình trước.',
+          '15:00: Chú rể có mặt tại GEM → chụp hình một mình trước (lưu ý sát giờ makeup 14:00–15:00 ở nhà!).',
           '16:30 – 17:15: First Look + Private Vows trên sân khấu (GEM hỗ trợ 30 phút không setup khu trung tâm từ 16:30).'
         ]
       },
@@ -344,13 +344,16 @@ window.GAMEDAY_DATA = {
       startMin: 1150,
       endMin: 1155,
       time: '7:10 – 7:15 PM',
+      critical: true,
       title: { en: 'Ceremony Ritual: Wooden Box + Handwritten Letters', vi: 'Nghi Thức: Đóng Hộp Gỗ + Thư Tay' },
       bullets: {
         en: [
-          'Minh & Thy seal the wooden box & handwritten letters (managed by Orange Blossom, with cold-smoke effect; no cake cutting or champagne tower).',
+          'GROOM BRINGS TO GEM: Remember to bring the wooden box + handwritten letters up to GEM!',
+          'Minh & Thy seal the wooden box & letters (managed by Orange Blossom, cold-smoke effect; no cake cutting or champagne tower).',
           'Audio cue alert: Skip Bewitched intro to 0:17s!'
         ],
         vi: [
+          'CHÚ RỂ MANG LÊN GEM: Nhớ mang theo hộp gỗ + thư tay lên GEM!',
           'CDCR thực hiện nghi thức đóng hộp gỗ + thư tay (OB phụ trách, có khói lạnh; không cắt bánh hay rót rượu).',
           'Lưu ý nhạc: Tua bỏ đoạn intro bài Bewitched tới 0:17s!'
         ]
@@ -364,15 +367,17 @@ window.GAMEDAY_DATA = {
       startMin: 1155,
       endMin: 1165,
       time: '7:15 – 7:25 PM',
-      title: { en: 'Both Parents Enter & Groom’s Father Speech', vi: 'Bố Mẹ Hai Bên Xuất Hiện & Bố Chú Rể Phát Biểu' },
+      title: { en: 'Both Parents Enter & Both Fathers Speak', vi: 'Bố Mẹ Hai Bên Xuất Hiện & Hai Bố Phát Biểu' },
       bullets: {
         en: [
           'Both sets of parents walk in simultaneously (Groom’s parents + Bride’s parents).',
-          'Family representative speech: Groom’s father (Ông Hoàng Minh Châu) — MC translates.'
+          'Family speeches: Groom’s father (Ông Hoàng Minh Châu) → Bride’s father (Ông Đỗ Văn Thịnh).',
+          'MC translates — check with both dads beforehand on how they want translation done.'
         ],
         vi: [
           'Bố mẹ chú rể & bố mẹ cô dâu xuất hiện cùng lúc.',
-          'Đại diện hai gia đình phát biểu: Bố chú rể (Ông Hoàng Minh Châu) — MC dịch.'
+          'Đại diện hai gia đình phát biểu: Bố chú rể (Ông Hoàng Minh Châu) → Bố cô dâu (Ông Đỗ Văn Thịnh).',
+          'MC dịch — check lại trước với hai bố xem muốn dịch như thế nào.'
         ]
       },
       music: { label: 'Parents Entrance: Rondeau · Speech & Wine: To the Same Heights' },
@@ -407,20 +412,21 @@ window.GAMEDAY_DATA = {
       startMin: 1170,
       endMin: 1185,
       time: '7:30 – 7:45 PM',
-      title: { en: 'Bride Outfit Change & Groom’s Live Reception Game', vi: 'Cô Dâu Thay Váy Chào Bàn & Game Do Chú Rể Chuẩn Bị' },
+      title: { en: 'Bride (Dress 2) & Both Moms Change + Saxophone Set Starts', vi: 'Cô Dâu Thay Váy 2, Hai Mẹ Thay Váy & Khôi Chơi Saxophone' },
       bullets: {
         en: [
-          'Bride changes into table-greeting dress (~15 min) + quick photos.',
-          'MC announces the live reception game prepared by Minh (minhthywedding.com/play!).',
-          'Slideshow runs on screens during dinner service.'
+          'Bride changes into table-greeting dress (~15 min) + Dress 2 portraits.',
+          'Both mothers change dresses.',
+          'Khôi plays his 4-song saxophone set (All of Me · L.O.V.E · Stand by Me · Một Đời) while slideshow runs during dinner.'
         ],
         vi: [
-          'Cô dâu thay váy chào bàn (~15 phút) + chụp vài tấm hình.',
-          'MC thông báo chương trình Game do chú rể tự chuẩn bị (minhthywedding.com/play!).',
-          'Chiếu slideshow hình trong lúc phục vụ tiệc.'
+          'Cô dâu thay váy chào bàn (~15 phút) + chụp hình váy 2.',
+          'Hai mẹ thay váy.',
+          'Khôi chơi saxophone 4 bài (All of Me · L.O.V.E · Stand by Me · Một Đời) cùng slideshow chiếu trong tiệc.'
         ]
       },
-      owners: ['G&B', 'MC', 'Tech']
+      music: { label: 'Live Saxo (4 songs): All of Me · L.O.V.E · Stand by Me · Một Đời' },
+      owners: ['G&B', 'Both Moms', 'Khôi Saxo', 'Tech']
     },
     {
       id: 'tl-table-visits',
@@ -428,33 +434,42 @@ window.GAMEDAY_DATA = {
       startMin: 1185,
       endMin: 1215,
       time: '7:45 – 8:15 PM',
-      title: { en: 'Table Visits (33 Tables) & Parents Tribute', vi: 'Đi Chào 33 Bàn & Tri Ân Bố Mẹ (19:55–20:05)' },
+      title: { en: 'Table Visits (33 Tables), Live Saxo & Parents Tribute (7:55–8:05)', vi: 'Đi Chào 33 Bàn, Saxophone & Tri Ân Bố Mẹ (19:55–20:05)' },
       bullets: {
         en: [
-          '7:45 – 8:15 PM (~30–40 min): Minh, Thy & both sets of parents greet tables.',
-          '7:55 – 8:05 PM: Parents Tribute — photo montage plays → G&B go up on stage to thank parents, then resume visiting remaining tables.'
+          '7:45 – 8:15 PM (~30–40 min): Minh, Thy & both sets of parents greet tables while Khôi plays saxophone.',
+          '7:55 – 8:05 PM: Parents Tribute — G&B go up on stage to thank parents while photos play simultaneously (vừa nói vừa chiếu), then continue greeting remaining tables if time permits.'
         ],
         vi: [
-          '19:45 – 20:15 (~30–40 phút): CDCR cùng bố mẹ hai bên đi chào bàn.',
-          '19:55 – 20:05: Tri ân bố mẹ — chiếu hình → CDCR lên sân khấu cảm ơn bố mẹ → tiếp tục đi chào các bàn còn lại.'
+          '19:45 – 20:15 (~30–40 phút): CDCR cùng bố mẹ hai bên đi chào bàn, Khôi chơi saxophone.',
+          '19:55 – 20:05: Tri ân bố mẹ — CDCR lên sân khấu cảm ơn bố mẹ (vừa nói vừa chiếu hình), sau đó tiếp tục đi chào các bàn còn lại nếu còn thời gian.'
         ]
       },
       music: { label: 'Parents Tribute BG: Summer Breeze, Your Breath' },
-      owners: ['G&B', 'Both Families', 'MC', 'OB Team']
+      owners: ['G&B', 'Both Families', 'Khôi Saxo', 'MC', 'OB Team']
     },
     {
-      id: 'tl-saxo-set',
+      id: 'tl-reception-game',
       phase: 'reception',
       startMin: 1205,
       endMin: 1220,
       time: '8:05 – 8:20 PM',
-      title: { en: 'Khôi Live Saxophone Set (4 Songs)', vi: 'Khôi Biểu Diễn Saxophone (4 Bài)' },
+      critical: true,
+      title: { en: '★ Groom’s Live Reception Game (10 min)', vi: '★ Chơi Game Chú Rể Chuẩn Bị (10 phút)' },
       bullets: {
-        en: ['4 songs (~3 min each): All of Me · L.O.V.E · Stand by Me · Một Đời.'],
-        vi: ['Set 4 bài (mỗi bài ~3 phút): All of Me · L.O.V.E · Stand by Me · Một Đời.']
+        en: [
+          'Display QR code on screens → invite all guests to scan & play → highest score wins!',
+          'URL on OB sheet: https://minhthywedding.com/ngan/ (verify live host screen before start!).',
+          'MC needs upbeat music ready for announcing the winners.'
+        ],
+        vi: [
+          'Trình chiếu mã QR code → mời mọi người scan vào game → người chơi điểm cao nhất chiến thắng!',
+          'Link trên lịch OB: https://minhthywedding.com/ngan/ (kiểm tra màn hình host trước khi bắt đầu!).',
+          'MC cần nhạc sôi nổi cho phần công bố người chiến thắng.'
+        ]
       },
-      music: { label: 'Live Saxo: All of Me · L.O.V.E · Stand by Me · Một Đời' },
-      owners: ['Khôi Saxo', 'Tech']
+      music: { label: 'Upbeat Winner Reveal Music (MC cue) · Link: minhthywedding.com/ngan/' },
+      owners: ['Groom', 'MC', 'Tech', 'OB Team']
     },
     {
       id: 'tl-speeches',
@@ -462,16 +477,14 @@ window.GAMEDAY_DATA = {
       startMin: 1220,
       endMin: 1235,
       time: '8:20 – 8:35 PM',
-      title: { en: 'Friends Speeches (3), Game Winners & Dance Dress Change', vi: 'Bạn Bè Chia Sẻ (3 Người), Công Bố Game & Thay Váy Nhảy' },
+      title: { en: 'Friends Speeches (3) & Bride Dance Dress Change', vi: 'Bạn Bè Chia Sẻ (3 Người) & Cô Dâu Thay Váy Nhảy' },
       bullets: {
         en: [
           '3 friend speeches: Michael · anh Tài · Rosetta.',
-          'Announce Live Reception Game winners!',
           'Bride changes into dance dress (~10 min).'
         ],
         vi: [
           '3 người bạn chia sẻ: Michael · anh Tài · Rosetta.',
-          'Công bố kết quả trò chơi!',
           'Cô dâu đi thay váy nhảy (~10 phút).'
         ]
       },
@@ -568,14 +581,19 @@ window.GAMEDAY_DATA = {
       note: { en: 'Backup: I Just Might', vi: 'Backup: I Just Might' }
     },
     {
-      id: 'm7', time: '7:55 & 8:20 PM', moment: { en: 'Parents Tribute & 3 Friend Speeches', vi: 'Tri Ân Bố Mẹ & Bạn Bè Chia Sẻ' },
-      track: 'Summer Breeze · Your Breath',
-      note: { en: 'Soft background music for parents tribute and speeches by Michael, a.Tài & Rosetta.', vi: 'Nhạc nền nhẹ cho phần tri ân và chia sẻ của Michael, a.Tài, Rosetta.' }
+      id: 'm7', time: '7:30 – 8:15 PM', moment: { en: 'Khôi Live Saxophone Set (During Dress Change & Table Visits)', vi: 'Khôi Biểu Diễn Saxophone (Thay Váy & Chào Bàn)' },
+      track: '1. All of Me · 2. L.O.V.E · 3. Stand by Me · 4. Một Đời',
+      note: { en: '4 songs during 7:30–8:15 PM dinner & table visits. GEM provides 1 XLR/canon jack.', vi: '4 bài trong lúc thay váy & đi chào bàn 19:30–20:15. GEM cấp 1 jack canon.' }
     },
     {
-      id: 'm8', time: '8:05 – 8:20 PM', moment: { en: 'Khôi Live Saxophone Set', vi: 'Khôi Biểu Diễn Saxophone' },
-      track: '1. All of Me · 2. L.O.V.E · 3. Stand by Me · 4. Một Đời',
-      note: { en: '4 songs (~3 min each). GEM provides 1 XLR/canon jack.', vi: '4 bài (~3 phút/bài). GEM cung cấp 1 jack canon.' }
+      id: 'm8', time: '7:55 & 8:20 PM', moment: { en: 'Parents Tribute & 3 Friend Speeches', vi: 'Tri Ân Bố Mẹ & Bạn Bè Chia Sẻ' },
+      track: 'Summer Breeze · Your Breath',
+      note: { en: 'Soft background music for parents tribute (7:55) and speeches by Michael, a.Tài & Rosetta (8:20).', vi: 'Nhạc nền nhẹ cho tri ân bố mẹ (19:55) và chia sẻ của Michael, a.Tài, Rosetta (20:20).' }
+    },
+    {
+      id: 'm8b', time: '8:05 – 8:20 PM', moment: { en: 'Reception Game Winner Reveal', vi: 'Công Bố Kết Quả Game' },
+      track: 'Upbeat Winner Reveal Track (MC)',
+      note: { en: 'MC needs upbeat celebratory music when announcing top-scoring winner (minhthywedding.com/ngan/).', vi: 'MC cần nhạc sôi nổi khi công bố người chiến thắng (minhthywedding.com/ngan/).' }
     },
     {
       id: 'm9', time: '8:35 PM', moment: { en: 'First Dance', vi: 'First Dance' },
@@ -908,6 +926,16 @@ window.GAMEDAY_DATA = {
   },
   actionChecklist: [
     {
+      id: 'act-box',
+      en: 'Bring the wooden box + handwritten letters to GEM Center for the 7:10 PM ceremony ritual!',
+      vi: 'Nhớ mang hộp gỗ + thư tay lên GEM Center cho nghi thức lúc 19:10!'
+    },
+    {
+      id: 'act-dads',
+      en: 'Check with both dads (Ông Hoàng Minh Châu → Ông Đỗ Văn Thịnh) & MC on how they want speech translation handled at 7:15 PM.',
+      vi: 'Trao đổi trước với hai bố (Bố CR → Bố CD) và MC về cách dịch phần phát biểu lúc 19:15.'
+    },
+    {
       id: 'act-allergy',
       en: 'Confirm final table (D3 vs E6) for Penny (shellfish allergy) & Jamie (gluten/soy/walnut allergy) with Anh Thư / GEM captain.',
       vi: 'Chốt vị trí bàn cuối (D3 hay E6) cho Penny (dị ứng hải sản có vỏ) & Jamie (dị ứng gluten/đậu nành/óc chó) với Anh Thư / quản lý GEM.'
@@ -924,8 +952,8 @@ window.GAMEDAY_DATA = {
     },
     {
       id: 'act-drinks',
-      en: 'Tell GEM captain when to start the 2.5h drink package (e.g. 7:15–7:30 PM so it lasts through ~9:45–10:00 PM) and tap Start Timer above!',
-      vi: 'Báo quản lý GEM thời điểm mở gói nước 2,5h (VD 19:15–19:30 để kéo dài đến ~21:45–22:00) và bấm giờ ở thanh trên!'
+      en: 'Tell GEM captain when to start the 2.5h drink package (e.g. 7:15–7:30 PM so it lasts through ~9:45–10:00 PM).',
+      vi: 'Báo quản lý GEM thời điểm mở gói nước 2,5h (VD 19:15–19:30 để kéo dài đến ~21:45–22:00).'
     },
     {
       id: 'act-music',
