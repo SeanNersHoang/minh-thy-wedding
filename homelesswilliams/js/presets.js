@@ -53,6 +53,27 @@ export const PRESET_LIST = [
     desc: '3 Bed / 2 Bath · ~1,258 sf living inside existing garage footprint + Front Entry Foyer.',
     build: createGarageSuiteBudget,
   },
+  {
+    id: 'san_mateo_compact_3b2ba',
+    title: 'Compact 3B/2BA (49 E 38th Style)',
+    badge: '94403 Idea',
+    desc: '3 Bed / 2 Bath · ~1,175 sf living · Back-to-back Primary Bath & compact rear suite keeping 38\'+ backyard.',
+    build: createCompactSanMateo3B2BA,
+  },
+  {
+    id: 'san_mateo_family_sunroom',
+    title: 'Family + Sun Room & Primary',
+    badge: '94403 Idea',
+    desc: '3 Bed / 2 Bath · ~1,690 sf living · Rear Primary Suite + Family/Dining + glass Sun Room & side Patio.',
+    build: createFamilySunroomPlan,
+  },
+  {
+    id: 'san_mateo_del_rosa',
+    title: 'Del Rosa Open Kitchen + Family',
+    badge: '94403 Idea',
+    desc: '3 Bed / 2 Bath · ~1,580 sf living · Flowing East Kitchen + Rear Family Room, West Primary Suite & WIC.',
+    build: createDelRosaGreatRoom,
+  },
 ];
 
 export function clonePlan(plan) {
@@ -263,6 +284,247 @@ export function createOriginalHouse() {
     furniture,
     exterior,
   };
+}
+
+// -----------------------------------------------------------------------------
+// 8. Compact 3B/2BA (Inspired by 49 E 38th Ave & 3612 Santiago St, San Mateo)
+//    Minimal rear Primary Suite + back-to-back Primary Bath behind existing bath!
+//    Keeps existing Garage, Living/Dining/Kitchen footprint & ~38'+ of backyard.
+// -----------------------------------------------------------------------------
+export function createCompactSanMateo3B2BA() {
+  const plan = createOriginalHouse();
+  plan.meta = {
+    name: 'Compact 3B/2BA (49 E 38th Style)',
+    presetId: 'san_mateo_compact_3b2ba',
+    mode: 'remodel',
+  };
+
+  plan.rooms = plan.rooms.filter((r) => r.id !== 'r_clo_ul');
+  plan.rooms.push(
+    { id: 'r_hall_c3', name: 'Suite Hall', type: 'hallway', x: 10.5, z: 2.5, w: 3.5, h: 6.0, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: true },
+    { id: 'r_prim_bed', name: 'Primary Suite', type: 'primary_bedroom', x: 0.0, z: -10.0, w: 14.0, h: 12.5, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: true },
+    { id: 'r_prim_bath', name: 'Primary Bath', type: 'bathroom', x: 14.0, z: -5.5, w: 7.5, h: 8.0, floor: 'tile_bath', wallPaint: 'sage_soft', floorLevel: 1, isNew: true },
+    { id: 'r_prim_wic', name: 'Walk-In Closet', type: 'closet', x: 14.0, z: -10.0, w: 7.5, h: 4.5, floor: 'carpet_warm', wallPaint: 'crisp_white', floorLevel: 1, isNew: true }
+  );
+
+  plan.walls = plan.walls.filter((w) => !['w_north_main', 'w_bath_south'].includes(w.id));
+  plan.walls.push(
+    { id: 'w_north_bed1', x1: 0, z1: 2.5, x2: 10.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_north_bath', x1: 14.0, z1: 2.5, x2: 21.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_north_din', x1: 21.5, z1: 2.5, x2: 30.0, z2: 2.5, kind: 'exterior', floorLevel: 1, isNew: false },
+    { id: 'w_bath_south_c3', x1: 14.0, z1: 8.5, x2: 21.5, z2: 8.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_c3_west', x1: 0, z1: -10.0, x2: 0, z2: 2.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_c3_north', x1: 0, z1: -10.0, x2: 21.5, z2: -10.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_c3_east', x1: 21.5, z1: -10.0, x2: 21.5, z2: 2.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_c3_div', x1: 14.0, z1: -10.0, x2: 14.0, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_c3_wic', x1: 14.0, z1: -5.5, x2: 21.5, z2: -5.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_c3_entry', x1: 10.5, z1: 2.5, x2: 14.0, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true }
+  );
+
+  const wallIds = new Set(plan.walls.map((w) => w.id));
+  plan.doors = plan.doors.filter((d) => wallIds.has(d.wallId));
+  plan.windows = plan.windows.filter((w) => wallIds.has(w.wallId));
+
+  plan.doors.push(
+    { id: 'd_c3_bath1', wallId: 'w_bath_south_c3', offset: 3.7, width: 2.5, type: 'interior', swing: -1, hinge: -1, isNew: false },
+    { id: 'd_c3_din', wallId: 'w_north_din', offset: 4.2, width: 5.5, type: 'double', swing: 1, hinge: -1, isNew: false },
+    { id: 'd_c3_prim', wallId: 'w_c3_entry', offset: 1.75, width: 2.8, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_c3_pb', wallId: 'w_c3_div', offset: 8.5, width: 2.6, type: 'interior', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_c3_wic', wallId: 'w_c3_div', offset: 2.2, width: 2.6, type: 'closet', swing: 1, hinge: -1, isNew: true }
+  );
+  plan.windows.push(
+    { id: 'win_c3_n', wallId: 'w_c3_north', offset: 7.0, width: 5.5, type: 'wide', isNew: true },
+    { id: 'win_c3_w', wallId: 'w_c3_west', offset: 6.2, width: 3.8, type: 'standard', isNew: true },
+    { id: 'win_c3_pb', wallId: 'w_c3_east', offset: 8.5, width: 2.4, type: 'small', isNew: true }
+  );
+
+  applyAutoFillToRoom(plan, 'r_prim_bed', 1, true);
+  applyAutoFillToRoom(plan, 'r_prim_bath', 1, true);
+  applyAutoFillToRoom(plan, 'r_prim_wic', 0, true);
+  return plan;
+}
+
+// -----------------------------------------------------------------------------
+// 9. Family + Sun Room & Rear Primary Suite (Exact San Mateo 94403 Floor Plan!)
+//    West wing: Bed 2 -> Bed 1 -> Primary Bedroom -> Primary Bath + Walk-in Closet
+//    Center wing: Living -> Hall Bath -> Family/Dining -> Glass Sun Room
+//    East wing: Existing Garage -> Existing Kitchen -> Covered Rear Side Patio
+// -----------------------------------------------------------------------------
+export function createFamilySunroomPlan() {
+  const plan = createOriginalHouse();
+  plan.meta = {
+    name: 'Family + Sun Room & Primary (3B/2BA)',
+    presetId: 'san_mateo_family_sunroom',
+    mode: 'remodel',
+  };
+
+  plan.rooms = plan.rooms.filter((r) => !['r_clo_ul', 'r_dining'].includes(r.id));
+  plan.rooms.push(
+    { id: 'r_hall_sr', name: 'Rear Hall', type: 'hallway', x: 10.5, z: 2.5, w: 3.5, h: 6.0, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: true },
+    // West Rear Primary Suite + Bath + WIC at far back-left
+    { id: 'r_prim_bed', name: 'Primary Suite', type: 'primary_bedroom', x: 0.0, z: -9.5, w: 14.0, h: 12.0, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: true },
+    { id: 'r_prim_bath', name: 'Primary Bath', type: 'bathroom', x: 0.0, z: -19.0, w: 9.0, h: 9.5, floor: 'tile_bath', wallPaint: 'sage_soft', floorLevel: 1, isNew: true },
+    { id: 'r_prim_wic', name: 'Walk-In Closet', type: 'closet', x: 9.0, z: -19.0, w: 5.0, h: 9.5, floor: 'carpet_warm', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    // Center Family / Dining + Bright Glass Sun Room
+    { id: 'r_family_din', name: 'Family / Dining', type: 'dining', x: 14.0, z: -11.5, w: 16.0, h: 14.0, floor: 'hardwood_walnut', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_sunroom', name: 'Sun Room', type: 'living', x: 14.0, z: -22.5, w: 16.0, h: 11.0, floor: 'tile_stone', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    // Side Patio behind Kitchen alongside Family + Sun Room
+    { id: 'r_side_patio', name: 'Covered Patio', type: 'patio', x: 30.0, z: -22.5, w: 12.5, h: 22.5, floor: 'deck_cedar', wallPaint: 'crisp_white', floorLevel: 1, isNew: true }
+  );
+
+  // Open Dining/Living into the new Family/Dining room
+  plan.rooms.push(
+    { id: 'r_din_link', name: 'Gallery', type: 'hallway', x: 21.5, z: 2.5, w: 8.5, h: 10.0, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: false }
+  );
+
+  plan.walls = plan.walls.filter((w) => !['w_north_main', 'w_bath_south'].includes(w.id));
+  plan.walls.push(
+    { id: 'w_north_bed1', x1: 0, z1: 2.5, x2: 10.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_north_bath', x1: 14.0, z1: 2.5, x2: 21.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_bath_south_sr', x1: 14.0, z1: 8.5, x2: 21.5, z2: 8.5, kind: 'interior', floorLevel: 1, isNew: false },
+    // Exterior envelope of rear addition
+    { id: 'w_sr_west', x1: 0, z1: -19.0, x2: 0, z2: 2.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_sr_pb_n', x1: 0, z1: -19.0, x2: 14.0, z2: -19.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_sr_sun_w', x1: 14.0, z1: -22.5, x2: 14.0, z2: -19.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_sr_sun_n', x1: 14.0, z1: -22.5, x2: 30.0, z2: -22.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_sr_east', x1: 30.0, z1: -22.5, x2: 30.0, z2: 0.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    // Interior dividers
+    { id: 'w_sr_spine', x1: 14.0, z1: -19.0, x2: 14.0, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_sr_prim_n', x1: 0, z1: -9.5, x2: 14.0, z2: -9.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_sr_wic_w', x1: 9.0, z1: -19.0, x2: 9.0, z2: -9.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_sr_sun_s', x1: 14.0, z1: -11.5, x2: 30.0, z2: -11.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_sr_p_entry', x1: 10.5, z1: 2.5, x2: 14.0, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true }
+  );
+
+  const wallIds = new Set(plan.walls.map((w) => w.id));
+  plan.doors = plan.doors.filter((d) => wallIds.has(d.wallId));
+  plan.windows = plan.windows.filter((w) => wallIds.has(w.wallId));
+
+  plan.doors.push(
+    { id: 'd_sr_bath1', wallId: 'w_bath_south_sr', offset: 3.7, width: 2.5, type: 'interior', swing: -1, hinge: -1, isNew: false },
+    { id: 'd_sr_prim', wallId: 'w_sr_p_entry', offset: 1.75, width: 2.8, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_sr_pb', wallId: 'w_sr_prim_n', offset: 6.2, width: 2.6, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_sr_wic', wallId: 'w_sr_prim_n', offset: 11.5, width: 2.6, type: 'closet', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_sr_sun_in', wallId: 'w_sr_sun_s', offset: 8.0, width: 6.5, type: 'sliding', swing: 1, hinge: -1, isNew: true },
+    { id: 'd_sr_patio', wallId: 'w_sr_east', offset: 15.0, width: 6.5, type: 'sliding', swing: 1, hinge: -1, isNew: true }
+  );
+  plan.windows.push(
+    { id: 'win_sr_sun_n', wallId: 'w_sr_sun_n', offset: 8.0, width: 9.0, type: 'tall_triple', isNew: true },
+    { id: 'win_sr_sun_e', wallId: 'w_sr_east', offset: 5.5, width: 6.0, type: 'tall_triple', isNew: true },
+    { id: 'win_sr_prim_w', wallId: 'w_sr_west', offset: 15.0, width: 4.5, type: 'standard', isNew: true },
+    { id: 'win_sr_pb_n', wallId: 'w_sr_pb_n', offset: 4.5, width: 3.0, type: 'small', isNew: true }
+  );
+
+  plan.furniture = plan.furniture.filter((f) => f.id !== 'f_din_tbl');
+  applyAutoFillToRoom(plan, 'r_prim_bed', 1, true);
+  applyAutoFillToRoom(plan, 'r_prim_bath', 1, true);
+  applyAutoFillToRoom(plan, 'r_prim_wic', 0, true);
+  plan.furniture.push(
+    { id: 'fsr_din', catalogId: 'dining_6', x: 22.0, z: -4.5, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'fsr_rug', catalogId: 'rug_living', x: 22.0, z: -17.0, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'fsr_sofa', catalogId: 'sofa_3', x: 22.0, z: -19.8, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'fsr_ct', catalogId: 'coffee_table', x: 22.0, z: -16.2, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'fsr_pl', catalogId: 'plant', x: 15.6, z: -21.0, rot: 0, floorLevel: 1, isNew: true }
+  );
+  plan.exterior.push(
+    { id: 'ex_sr_picnic', catalogId: 'picnic_table', x: 36.2, z: -12.0, rot: 90, isNew: true }
+  );
+  return plan;
+}
+
+// -----------------------------------------------------------------------------
+// 10. Del Rosa Open Kitchen + Family Room (Inspired by 313 Del Rosa Way, San Mateo)
+//     East wing: Garage -> Open Remodeled Kitchen -> Rear Family Room -> Cedar Deck
+//     West wing: Bed 2 -> Bed 1 -> Rear Primary Suite + Primary Bath + WIC
+// -----------------------------------------------------------------------------
+export function createDelRosaGreatRoom() {
+  const plan = createOriginalHouse();
+  plan.meta = {
+    name: 'Del Rosa Open Kitchen + Family (3B/2BA)',
+    presetId: 'san_mateo_del_rosa',
+    mode: 'remodel',
+  };
+
+  plan.rooms = plan.rooms.filter((r) => !['r_clo_ul', 'r_kitchen'].includes(r.id));
+  plan.rooms.push(
+    { id: 'r_hall_dr', name: 'Suite Hall', type: 'hallway', x: 10.5, z: 2.5, w: 3.5, h: 6.0, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: true },
+    // West Primary Suite + Back-Left Bath & WIC
+    { id: 'r_prim_bed', name: 'Primary Suite', type: 'primary_bedroom', x: 0.0, z: -10.5, w: 14.0, h: 13.0, floor: 'hardwood_walnut', wallPaint: 'ivory', floorLevel: 1, isNew: true },
+    { id: 'r_prim_wic', name: 'Walk-In Closet', type: 'closet', x: 0.0, z: -19.0, w: 6.0, h: 8.5, floor: 'carpet_warm', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_prim_bath', name: 'Primary Bath', type: 'bathroom', x: 6.0, z: -19.0, w: 8.0, h: 8.5, floor: 'tile_bath', wallPaint: 'tile_subway', floorLevel: 1, isNew: true },
+    // Center Rear Flex / Home Office behind Bath 1
+    { id: 'r_flex_dr', name: 'Home Office', type: 'office', x: 14.0, z: -8.5, w: 13.5, h: 11.0, floor: 'hardwood_walnut', wallPaint: 'sage_soft', floorLevel: 1, isNew: true },
+    // East Open Kitchen + Flowing Rear Family Room!
+    { id: 'r_kitchen_dr', name: 'Open Kitchen', type: 'kitchen', x: 30.0, z: 0.0, w: 12.5, h: 12.5, floor: 'tile_stone', wallPaint: 'crisp_white', floorLevel: 1, isNew: true, isRemodel: true },
+    { id: 'r_family_dr', name: 'Family Room', type: 'living', x: 27.5, z: -14.0, w: 15.0, h: 14.0, floor: 'hardwood_walnut', wallPaint: 'crisp_white', floorLevel: 1, isNew: true },
+    { id: 'r_deck_dr', name: 'Back Deck', type: 'patio', x: 14.0, z: -22.5, w: 28.5, h: 8.5, floor: 'deck_cedar', wallPaint: 'crisp_white', floorLevel: 1, isNew: true }
+  );
+
+  plan.walls = plan.walls.filter((w) => !['w_north_main', 'w_kit_step', 'w_kit_north', 'w_kit_east', 'w_gar_step', 'w_bath_south'].includes(w.id));
+  plan.walls.push(
+    { id: 'w_north_bed1', x1: 0, z1: 2.5, x2: 10.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_north_bath', x1: 14.0, z1: 2.5, x2: 21.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: false },
+    { id: 'w_bath_south_dr', x1: 14.0, z1: 8.5, x2: 21.5, z2: 8.5, kind: 'interior', floorLevel: 1, isNew: false },
+    // Rear exterior envelope
+    { id: 'w_dr_west', x1: 0, z1: -19.0, x2: 0, z2: 2.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_dr_pb_n', x1: 0, z1: -19.0, x2: 14.0, z2: -19.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_dr_pb_e', x1: 14.0, z1: -19.0, x2: 14.0, z2: -8.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_dr_flex_n', x1: 14.0, z1: -8.5, x2: 27.5, z2: -8.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_dr_fam_w', x1: 27.5, z1: -14.0, x2: 27.5, z2: -8.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_dr_fam_n', x1: 27.5, z1: -14.0, x2: 42.5, z2: -14.0, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_dr_east', x1: 42.5, z1: -14.0, x2: 42.5, z2: 12.5, kind: 'exterior', floorLevel: 1, isNew: true },
+    { id: 'w_gar_north_dr', x1: 40.0, z1: 12.5, x2: 42.5, z2: 12.5, kind: 'interior', floorLevel: 1, isNew: true },
+    // Interior partitions
+    { id: 'w_dr_spine', x1: 14.0, z1: -8.5, x2: 14.0, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_dr_prim_n', x1: 0, z1: -10.5, x2: 14.0, z2: -10.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_dr_wic_e', x1: 6.0, z1: -19.0, x2: 6.0, z2: -10.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_dr_flex_e', x1: 27.5, z1: -8.5, x2: 27.5, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true },
+    { id: 'w_dr_p_entry', x1: 10.5, z1: 2.5, x2: 14.0, z2: 2.5, kind: 'interior', floorLevel: 1, isNew: true }
+  );
+
+  const wallIds = new Set(plan.walls.map((w) => w.id));
+  plan.doors = plan.doors.filter((d) => wallIds.has(d.wallId));
+  plan.windows = plan.windows.filter((w) => wallIds.has(w.wallId));
+
+  plan.doors.push(
+    { id: 'd_dr_bath1', wallId: 'w_bath_south_dr', offset: 3.7, width: 2.5, type: 'interior', swing: -1, hinge: -1, isNew: false },
+    { id: 'd_dr_prim', wallId: 'w_dr_p_entry', offset: 1.75, width: 2.8, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_dr_wic', wallId: 'w_dr_prim_n', offset: 3.0, width: 2.6, type: 'closet', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_dr_pb', wallId: 'w_dr_prim_n', offset: 10.0, width: 2.6, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_dr_flex', wallId: 'w_dr_flex_e', offset: 7.5, width: 2.8, type: 'interior', swing: -1, hinge: -1, isNew: true },
+    { id: 'd_dr_deck', wallId: 'w_dr_fam_n', offset: 7.5, width: 6.5, type: 'sliding', swing: 1, hinge: -1, isNew: true }
+  );
+  plan.windows.push(
+    { id: 'win_dr_prim_w', wallId: 'w_dr_west', offset: 14.5, width: 4.5, type: 'standard', isNew: true },
+    { id: 'win_dr_pb_n', wallId: 'w_dr_pb_n', offset: 10.0, width: 2.6, type: 'small', isNew: true },
+    { id: 'win_dr_flex_n', wallId: 'w_dr_flex_n', offset: 6.8, width: 4.5, type: 'standard', isNew: true },
+    { id: 'win_dr_fam_e', wallId: 'w_dr_east', offset: 7.0, width: 5.5, type: 'wide', isNew: true },
+    { id: 'win_dr_kit_e', wallId: 'w_dr_east', offset: 20.0, width: 4.0, type: 'standard', isNew: true }
+  );
+
+  plan.furniture = plan.furniture.filter((f) => !(f.x >= 30 && f.z <= 12.5));
+  applyAutoFillToRoom(plan, 'r_prim_bed', 1, true);
+  applyAutoFillToRoom(plan, 'r_prim_bath', 1, true);
+  applyAutoFillToRoom(plan, 'r_prim_wic', 0, true);
+  applyAutoFillToRoom(plan, 'r_flex_dr', 0, true);
+
+  plan.furniture.push(
+    // Remodeled open kitchen on East wall flowing into Rear Family Room
+    { id: 'fdr_sink', catalogId: 'kitchen_sink', x: 41.2, z: 5.5, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'fdr_c1', catalogId: 'counter', x: 41.2, z: 1.5, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'fdr_st', catalogId: 'stove', x: 35.5, z: 11.2, rot: 180, floorLevel: 1, isNew: true },
+    { id: 'fdr_fr', catalogId: 'fridge', x: 41.0, z: 9.8, rot: 90, floorLevel: 1, isNew: true },
+    { id: 'fdr_isl', catalogId: 'island', x: 34.5, z: 4.8, rot: 90, floorLevel: 1, isNew: true },
+    // Rear Family Room
+    { id: 'fdr_rug', catalogId: 'rug_living', x: 35.0, z: -6.8, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'fdr_sofa', catalogId: 'sofa_3', x: 35.0, z: -3.5, rot: 180, floorLevel: 1, isNew: true },
+    { id: 'fdr_ct', catalogId: 'coffee_table', x: 35.0, z: -7.2, rot: 0, floorLevel: 1, isNew: true },
+    { id: 'fdr_tv', catalogId: 'tv_console', x: 29.0, z: -7.0, rot: 90, floorLevel: 1, isNew: true }
+  );
+  plan.exterior.push(
+    { id: 'ex_dr_picnic', catalogId: 'picnic_table', x: 28.0, z: -18.5, rot: 0, isNew: true }
+  );
+  return plan;
 }
 
 // Helper: attach Front Entry Foyer + Coat Closet in recessed pocket (x: 15..30, z: 26.5..32.0)
