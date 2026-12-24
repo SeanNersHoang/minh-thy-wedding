@@ -45,7 +45,7 @@ window.GAMEDAY_DATA = {
       ],
       phases: [
         { id: 'all', label: 'Full Day' },
-        { id: 'morning', label: 'Morning Tea (7:30–1:30)' },
+        { id: 'morning', label: 'Morning Tea (5:30–1:30)' },
         { id: 'tea-script', label: '📜 Tea Script (2 Houses)' },
         { id: 'prep', label: 'GEM Prep (2:00–5:45)' },
         { id: 'ceremony', label: 'Ceremony (5:45–7:30)' },
@@ -82,7 +82,7 @@ window.GAMEDAY_DATA = {
       ],
       phases: [
         { id: 'all', label: 'Cả Ngày' },
-        { id: 'morning', label: 'Lễ Gia Tiên (7:30–13:30)' },
+        { id: 'morning', label: 'Lễ Gia Tiên (5:30–13:30)' },
         { id: 'tea-script', label: '📜 Kịch Bản 2 Nhà' },
         { id: 'prep', label: 'Chuẩn Bị GEM (2:00–17:45)' },
         { id: 'ceremony', label: 'Đón Khách & Lễ (17:45–19:30)' },
@@ -123,48 +123,76 @@ window.GAMEDAY_DATA = {
     },
     // MORNING TEA CEREMONY
     {
+      id: 'tl-tea-makeup',
+      phase: 'morning',
+      startMin: 330,
+      endMin: 465,
+      time: '5:30 – 7:45 AM',
+      critical: true,
+      title: { en: '★ Early Makeup (Bride, Both Moms & Mợ) + Crew Arrives (7:00)', vi: '★ Makeup Sáng (Cô Dâu, Hai Mẹ & Mợ) + Team Quay Chụp Tới (7:00)' },
+      bullets: {
+        en: [
+          '5:30 – 7:30 AM (Bride’s Home — 29 Dương Văn An): Bride makeup & dressed (contact: Bride).',
+          '5:30 – 7:45 AM (Bride’s Home): Bride’s mom & Mợ makeup & dressed.',
+          '6:00 AM (Groom’s Home — Apt 3710, Landmark 3): Groom’s mom starts makeup (contact: Groom’s mom).',
+          '7:00 AM (Both Homes): Photo & video crew arrives (contact: OB team).'
+        ],
+        vi: [
+          '5:30 – 7:30 (Nhà gái — 29 Dương Văn An): Cô dâu makeup và thay đồ xong (Liên hệ cô dâu).',
+          '5:30 – 7:45 (Nhà gái): Mẹ cô dâu và mợ makeup và thay đồ xong.',
+          '6:00 (Nhà trai — Căn 3710, Landmark 3): Mẹ chú rể bắt đầu makeup (Liên hệ mẹ CR).',
+          '7:00 (Cả hai nhà): Team quay chụp có mặt (Liên hệ OB team).'
+        ]
+      },
+      owners: ['Bride', 'Both Moms', 'Photo/Video', 'OB Team']
+    },
+    {
       id: 'tl-tea-gather',
       phase: 'morning',
       startMin: 450,
-      endMin: 540,
-      time: '7:30 – 9:00 AM',
+      endMin: 510,
+      time: '7:30 – 8:30 AM',
       critical: true,
-      title: { en: '★ Tea Ceremony Gather, Photos & Walkthrough', vi: '★ Tập Trung Lễ Gia Tiên, Chụp Hình & Ôn Nghi Lễ' },
+      title: { en: '★ Both Homes Dressed, Wedding Party & Family Photos', vi: '★ Chuẩn Bị, Thay Đồ & Chụp Hình Hai Nhà' },
       bullets: {
         en: [
-          '7:30 AM sharp — Groomsmen at Minh’s Apt (Apt 3710, Landmark 3, Vinhomes Central Park); Bridesmaids at Thy’s home (29 Dương Văn An, Bình Trưng).',
-          '7:30–9:00 AM: Getting-ready photos in traditional outfits, hanging out, and walking through ceremony steps.',
+          '7:30 – 8:30 AM (Groom’s Home): Groom & family dressed + photos; groomsmen (bưng quả nam) & Groom’s relatives arrive for photos.',
+          '7:30 AM (Bride’s Home): Bridesmaids (bưng quả nữ) arrive & take photos with Bride; walk through ceremony steps.',
+          '8:00 AM (Bride’s Home): Bride’s relatives arrive & take photos.',
           '09:00 AM (GEM): Orange Blossom borrows 33 nametag stands from GEM to stick table labels.'
         ],
         vi: [
-          '7:30 đúng giờ — Phù rể tại căn hộ Minh (Căn 3710, Landmark 3, Vinhomes Central Park); Phù dâu tại nhà Thy (29 Dương Văn An, P. Bình Trưng).',
-          '7:30–9:00: Chụp hình trang phục truyền thống, trò chuyện và ôn lại các bước nghi lễ.',
+          '7:30 – 8:30 (Nhà trai): Chú rể và gia đình chuẩn bị thay đồ xong > chụp hình; bưng quả nam + họ hàng nhà trai có mặt chụp hình.',
+          '7:30 (Nhà gái): Bưng quả nữ có mặt > chụp hình với cô dâu & ôn nhanh các bước nghi lễ.',
+          '8:00 (Nhà gái): Họ hàng nhà gái có mặt > chụp hình.',
           '09:00 (tại GEM): Agency mượn 33 cây nametag của GEM để dán tên bàn.'
         ]
       },
-      owners: ['G&B', 'Wedding Party', 'OB Team']
+      owners: ['G&B', 'Wedding Party', 'Both Families', 'OB Team']
     },
     {
       id: 'tl-tea-depart',
       phase: 'morning',
-      startMin: 545,
+      startMin: 510,
       endMin: 560,
-      time: '9:05 AM',
+      time: '8:30 – 9:01 AM',
       critical: true,
-      title: { en: '★ Groom’s Family Departs for Thy’s Home', vi: '★ Nhà Trai Xuất Phát Sang Nhà Gái (9h05)' },
+      title: { en: '★ Lobby Photos (8:30), Cars Arrive (8:45) & Depart (9:01 AM!)', vi: '★ Chụp Lobby (8:30), Xe Tới (8:45) & Xuất Phát Đúng 9:01!' },
       bullets: {
         en: [
-          'Strictly on time (9:05 AM, Lunar 17/12 Bính Ngọ) — depart Landmark 3 for 29 Dương Văn An.',
-          'Procession order at gate: Grandparents → Parents → Groom → Tray bearers (7 mâm quả) → Family.',
-          'Check before leaving: Groom’s mom holds wedding rings; chief rep & groomsman carry wine tray for gate greeting.'
+          '8:30 AM: Head down to Landmark 3 lobby for a few quick photos before leaving.',
+          '8:45 AM: Wedding car (xe hoa) & 16-seater van (xe 16c) arrive (contact: OB team).',
+          '9:01 AM sharp (Lunar 17/12 Bính Ngọ — script buffer 9:05): Groom’s convoy departs Landmark 3 for 29 Dương Văn An.',
+          'Procession order at gate: Grandparents → Parents → Groom → Tray bearers (7 mâm quả) → Family. Check: Groom’s mom holds wedding rings; chief rep & groomsman carry wine tray.'
         ],
         vi: [
-          'Đúng giờ đẹp 9h05 (nhằm ngày 17/12 năm Bính Ngọ) — rời Landmark 3 sang 29 Dương Văn An.',
-          'Thứ tự tiến vào cổng nhà gái: Ông Bà → Cha mẹ → Chú rể → Đội bưng quả (07 mâm quả) → Gia đình.',
-          'Kiểm tra trước khi đi: Mẹ chú rể giữ nhẫn cưới; Chủ hôn & phù rể cầm khay rượu xin dâu trước cổng.'
+          '8:30: Di chuyển xuống sảnh lobby Landmark 3 chụp thêm vài tấm trước khi đi.',
+          '8:45: Xe hoa và xe 16 chỗ có mặt (Liên hệ OB team).',
+          '9:01 đúng giờ (17/12 năm Bính Ngọ — kịch bản 9h05): Nhà trai xuất phát sang 29 Dương Văn An.',
+          'Thứ tự vào cổng: Ông Bà → Cha mẹ → Chú rể → Đội bưng quả (07 mâm quả) → Gia đình. Kiểm tra: Mẹ chú rể giữ nhẫn cưới; Chủ hôn & phù rể cầm khay rượu.'
         ]
       },
-      owners: ['Groom', 'Groomsmen', 'Groom Family']
+      owners: ['Groom', 'Groomsmen', 'Groom Family', 'OB Team']
     },
     {
       id: 'tl-tea-thy',
@@ -172,19 +200,19 @@ window.GAMEDAY_DATA = {
       startMin: 560,
       endMin: 645,
       time: '9:20 – 10:45 AM',
-      title: { en: 'Lễ Hỏi & Lễ Vu Quy at Thy’s Home (Script: 9:00–10:00)', vi: 'Lễ Hỏi & Lễ Vu Quy tại Nhà Gái (Kịch bản: 9h–10h)' },
+      title: { en: 'Lễ Hỏi & Lễ Vu Quy at Thy’s Home (Latest Out: 10:45 AM)', vi: 'Lễ Hỏi & Lễ Vu Quy tại Nhà Gái (Trễ Nhất 10:45 Xuất Phát)' },
       bullets: {
         en: [
-          'Gate: Groom’s rep + groomsman offer wine tray → Bride’s rep (Cậu Tuấn) accepts → exchange 07 mâm quả + tiền nạp tài.',
+          '~9:20 AM: Groom’s family arrives → Gate wine tray greeting → Bride’s rep (Cậu Tuấn) accepts → exchange 07 mâm quả + tiền nạp tài.',
           'Key couple cues: Groom gives bouquet → exchange rings (Groom’s mom holds rings!) → Groom’s mom gifts jewelry → serve tea (Groom serves Bride’s side, Bride serves Groom’s side).',
           'Altar ritual: Bride picks 3 betel leaves (3 lá trầu), Groom picks 3 areca nuts (3 trái cau) + bring the pair of candles (cặp đèn) upstairs!',
-          'Wrap-up: OB team handles lại quả (leave Dragon & Phoenix trays intact) → dowry & family gifts → red envelopes (lì xì trả duyên) for tray bearers → Khôi carries mâm đáp lễ to Groom’s home.'
+          'Wrap-up (latest 10:45 AM depart!): OB team handles lại quả (leave Dragon & Phoenix trays intact) → dowry & family gifts → red envelopes (lì xì trả duyên) → Khôi carries mâm đáp lễ.'
         ],
         vi: [
-          'Trước cổng: Chủ hôn & phù rể mang khay rượu xin dâu → Nhà gái (Cậu Tuấn) chấp thuận → trao 07 mâm quả + tiền nạp tài.',
+          'Khoảng 9:20: Nhà trai đến nơi → Chủ hôn & phù rể mang khay rượu xin dâu → Nhà gái (Cậu Tuấn) chấp thuận → trao 07 mâm quả + tiền nạp tài.',
           'Mốc quan trọng của CDCR: Chú rể trao hoa → trao nhẫn cưới (mẹ chú rể giữ!) → mẹ chú rể trao nữ trang → mời trà (chú rể mời nhà gái, cô dâu mời nhà trai).',
           'Dâng trầu cau: Cô dâu lấy 3 lá trầu, chú rể bẻ 3 trái cau + mang luôn cặp đèn lên tầng thờ!',
-          'Kết lễ: OB team lại quả (mâm rồng phụng để nguyên lại) → quà hồi môn & người thân chúc phúc → lì xì trả duyên đội bưng quả → Khôi mang mâm đáp lễ sang nhà trai.'
+          'Kết lễ (trễ nhất 10:45 xuất phát về nhà trai!): OB team lại quả (mâm rồng phụng để nguyên lại) → quà hồi môn & chúc phúc → lì xì trả duyên → Khôi mang mâm đáp lễ.'
         ]
       },
       scriptJump: 'bride',
@@ -245,12 +273,12 @@ window.GAMEDAY_DATA = {
       bullets: {
         en: [
           '1:30 – 3:30 PM: Bride makeup & outfit change at GEM → rooftop for a few portraits.',
-          '2:00 – 3:00 PM: Groom makeup & hair at home.',
+          '2:00 – 3:00 PM: Groom hair/makeup at home & get dressed ready to go (thay đồ sẵn).',
           '2:30 PM: Photo & video team arrives.'
         ],
         vi: [
           '13:30 – 15:30: Cô dâu makeup, thay đồ tại GEM → lên sân thượng chụp vài tấm.',
-          '14:00 – 15:00: Chú rể makeup và làm tóc ở nhà.',
+          '14:00 – 15:00: Chú rể làm tóc tại nhà & thay đồ sẵn.',
           '14:30: Team quay chụp tới.'
         ]
       },
@@ -263,18 +291,20 @@ window.GAMEDAY_DATA = {
       endMin: 1035,
       time: '3:00 – 5:15 PM',
       critical: true,
-      title: { en: 'Groom Arrives at GEM (3:00 PM) → First Look & Private Vows', vi: 'Chú Rể tới GEM (15:00) → First Look & Private Vows' },
+      title: { en: 'Groom at GEM (3:00), Both Moms Makeup (3:30–5:15) & First Look / Vows', vi: 'Chú Rể tới GEM (15:00), Hai Mẹ Makeup (15:30–17:15) & First Look / Vows' },
       bullets: {
         en: [
-          '3:00 PM: Groom arrives at GEM Center → solo portraits first (note: tight transition from 2:00–3:00 PM hair/makeup at home!).',
+          '3:00 PM: Groom arrives at GEM Center → solo portraits first.',
+          '3:30 – 5:15 PM: Both mothers makeup & dressed (Hai mẹ make up và thay đồ xong).',
           '4:30 – 5:15 PM: First Look + Private Vows on stage (GEM cleared center-stage setup for 30 min starting 4:30 PM).'
         ],
         vi: [
-          '15:00: Chú rể có mặt tại GEM → chụp hình một mình trước (lưu ý sát giờ makeup 14:00–15:00 ở nhà!).',
+          '15:00: Chú rể có mặt tại GEM → chụp hình một mình trước.',
+          '15:30 – 17:15: Hai mẹ makeup và thay đồ xong.',
           '16:30 – 17:15: First Look + Private Vows trên sân khấu (GEM hỗ trợ 30 phút không setup khu trung tâm từ 16:30).'
         ]
       },
-      owners: ['G&B', 'Photo/Video', 'GEM', 'OB Team']
+      owners: ['G&B', 'Both Moms', 'Photo/Video', 'GEM', 'OB Team']
     },
     {
       id: 'tl-prep-rehearsal',
@@ -320,12 +350,14 @@ window.GAMEDAY_DATA = {
       title: { en: 'Doors Open, Welcome Photos & Slideshow', vi: 'Đón Khách, Chụp Hình Gia Đình & Chiếu Slideshow' },
       bullets: {
         en: [
-          'Family photos & guest arrival photos at backdrop + photobooth.',
+          '5:45 – 6:00 PM: Both families arrive at GEM Center → family photos with Bride & Groom.',
+          'Guest arrival photos at backdrop + photobooth.',
           'Screens loop: Pre-wedding slideshow + Friends/Family slideshow + Quỳnh’s dance clip.',
           'Reminder: Tell GEM captain when you want the 2.5h drink package clock to start!'
         ],
         vi: [
-          'Chụp hình gia đình và đón khách tại backdrop + photobooth.',
+          '17:45 – 18:00: Gia đình hai bên có mặt ở GEM Center → chụp hình với cô dâu chú rể.',
+          'Đón khách và chụp hình tại backdrop + photobooth.',
           'Màn hình chiếu xen kẽ: Slide Pre-wedding + slide bạn bè, gia đình + clip nhảy chị Quỳnh.',
           'Lưu ý: Báo quản lý GEM khi muốn bắt đầu tính giờ gói nước 2,5h!'
         ]
@@ -1070,7 +1102,7 @@ window.GAMEDAY_DATA = {
   teaCeremony: {
     meta: {
       lunarDate: { en: 'Dec 25, 2026 (Lunar: 17th day, 12th month, Bính Ngọ)', vi: 'Ngày 25/12/2026 (nhằm ngày 17 tháng 12 năm Bính Ngọ)' },
-      departTime: '9:05 AM',
+      departTime: '9:01 AM',
       groomRep: { en: 'Groom’s Uncle (Bác của Hoàng Minh — confirm name)', vi: 'Đại diện nhà trai (Bác của cháu Hoàng Minh)' },
       brideRep: { en: 'Uncle Tuấn (Cậu Tuấn — Cậu của Phương Thy)', vi: 'Cậu Tuấn (Cậu của cháu Phương Thy)' },
       specialRoles: {

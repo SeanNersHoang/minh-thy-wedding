@@ -310,9 +310,9 @@
       const match = getLiveTimelineMatch(parts);
       let kicker = ui.nowKickerBefore;
       let text = state.lang === 'vi'
-        ? '7:30 sáng: Tập trung Lễ Gia Tiên · 17:45 Đón khách GEM'
-        : '7:30 AM: Tea Ceremony Gather · 5:45 PM GEM Doors Open';
-      let jumpId = 'tl-tea-gather';
+        ? '5:30 sáng: Makeup Lễ Gia Tiên · 9:01 xuất phát · 17:45 GEM'
+        : '5:30 AM: Morning Makeup · 9:01 Depart · 5:45 PM GEM';
+      let jumpId = 'tl-tea-makeup';
 
       if (match && match.kind === 'live') {
         kicker = `${ui.nowKickerLive} · ${match.item.time}`;
@@ -463,7 +463,7 @@
 
     let lastPhase = null;
     const phaseTitles = {
-      morning: { en: 'Morning · Tea Ceremony (7:30 AM – 1:30 PM)', vi: 'Buổi Sáng · Lễ Gia Tiên (7:30 – 13:30)' },
+      morning: { en: 'Morning · Tea Ceremony (5:30 AM – 1:30 PM)', vi: 'Buổi Sáng · Lễ Gia Tiên (5:30 – 13:30)' },
       prep: { en: 'Preparation · GEM Center Setup & Vows (02:00 – 5:45 PM)', vi: 'Chuẩn Bị · Setup GEM Center & Private Vows (02:00 – 17:45)' },
       ceremony: { en: 'Evening Ceremony · Doors Open & Ritual (5:45 – 7:30 PM)', vi: 'Đón Khách & Làm Lễ (17:45 – 19:30)' },
       reception: { en: 'Dinner Banquet, Saxo, Speeches & Swing Dance (7:30 – 10:00 PM)', vi: 'Tiệc Tối, Saxophone, Chia Sẻ & Khiêu Vũ (19:30 – 22:00)' }
