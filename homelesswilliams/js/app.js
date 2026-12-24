@@ -169,6 +169,8 @@ class HomelessWilliamsGame {
         interact: () => this.walkCtrl?.interact(),
         jump: () => this.walkCtrl?.jump(),
         setJoystick: (x, y) => this.walkCtrl?.setJoystick(x, y),
+        setViewMode: (m) => this.walkCtrl?.setViewMode(m),
+        toggleViewMode: () => this.walkCtrl?.toggleViewMode(),
         simulateMouseLook: (dx, dy) => this.walkCtrl?.applyMouseLook(dx, dy),
         setCamera: (yaw, pitch, dist) => {
           if (!this.walkCtrl) return;
@@ -265,6 +267,7 @@ class HomelessWilliamsGame {
       walkHud: document.getElementById('walk-hud'),
       btnWalkExit: document.getElementById('btn-walk-exit'),
       btnWalkRestore: document.getElementById('btn-walk-restore'),
+      btnWalkView: document.getElementById('btn-walk-view'),
       walkLocation: document.getElementById('walk-location'),
       walkWrecked: document.getElementById('walk-wrecked'),
       walkWreckedVal: document.getElementById('walk-wrecked-val'),
@@ -348,6 +351,7 @@ class HomelessWilliamsGame {
     this.walkCtrl = new WalkPhysicsController(this.world, {
       onToast: (msg) => this.notify(msg),
       onToolChange: (tool) => this._syncWalkToolUI(tool),
+      onViewModeChange: (mode) => this._syncWalkViewUI(mode),
       onHudUpdate: (info) => this._renderWalkHud(info),
       onPointerLockChange: (locked) => this._syncWalkPointerLockUI(locked),
     });
@@ -433,6 +437,7 @@ class HomelessWilliamsGame {
     if (this.dom.btnMWalk) this.dom.btnMWalk.addEventListener('click', () => this.enterWalkMode(false));
     if (this.dom.btnWalkExit) this.dom.btnWalkExit.addEventListener('click', () => this.exitWalkMode(false));
     if (this.dom.btnWalkRestore) this.dom.btnWalkRestore.addEventListener('click', () => this.restoreWalkHouse());
+    if (this.dom.btnWalkView) this.dom.btnWalkView.addEventListener('click', () => this.walkCtrl?.toggleViewMode());
     if (this.dom.walkLockHint) this.dom.walkLockHint.addEventListener('click', () => this.walkCtrl?.requestPointerLock());
     if (this.dom.walkPrompt) this.dom.walkPrompt.addEventListener('click', () => this.walkCtrl?.interact());
     for (const btn of this.dom.walkToolBtns || []) {
@@ -687,14 +692,15 @@ class HomelessWilliamsGame {
     this.dom.walkHud.hidden = false;
     this.walkCtrl.enter();
     this._syncWalkToolUI(this.walkCtrl.tool);
+    this._syncWalkViewUI(this.walkCtrl.viewMode);
     if (autoLock && !this._isTouchDevice()) {
       this.walkCtrl.requestPointerLock();
     }
     this._syncWalkPointerLockUI(this.walkCtrl.isPointerLocked);
     this.notify(
       this._isTouchDevice()
-        ? 'Walk Mode! Left thumb move · Swipe right side to look · Auto-follow camera'
-        : 'Walk Mode! Move mouse to look · WASD move · L-Click swing · Esc release cursor'
+        ? '1st-Person Walk! Left thumb move · Swipe right side to look'
+        : '1st-Person Walk! Move mouse to look · WASD move · L-Click swing · V 1P/3P'
     );
   }
 
@@ -745,8 +751,34 @@ class HomelessWilliamsGame {
       btn.classList.toggle('active', btn.dataset.walkTool === tool);
     }
     if (this.dom.btnWalkUse) {
-      this.dom.btnWalkUse.textContent = tool === 'hand' ? '✋' : tool === 'hammer' ? '🔨' : '🪓';
+      if (tool === 'shovel') {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('class', 'wt-svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('aria-hidden', 'true');
+        const p1 = document.createElementNS(ns, 'path');
+        p1.setAttribute('d', 'M16.5 3.5l4 4-2 2-1.2-1.2-7.8 7.8-1.4-1.4 7.8-7.8-1.2-1.2 1.8-2.2z');
+        p1.setAttribute('fill', '#E7C49A');
+        const p2 = document.createElementNS(ns, 'path');
+        p2.setAttribute('d', 'M9.6 12.8l1.6 1.6-4.4 5.2c-1.1 1.2-2.7 1.6-3.8 1.4-.2-1.1.2-2.7 1.4-3.8l5.2-4.4z');
+        p2.setAttribute('fill', '#F1F5F9');
+        p2.setAttribute('stroke', '#1E293B');
+        p2.setAttribute('stroke-width', '1.2');
+        svg.append(p1, p2);
+        this.dom.btnWalkUse.replaceChildren(svg);
+      } else {
+        this.dom.btnWalkUse.textContent = tool === 'hand' ? '✋' : '🔨';
+      }
     }
+  }
+
+  _syncWalkViewUI(mode) {
+    if (!this.dom.btnWalkView) return;
+    const isFirst = mode === 'first';
+    this.dom.btnWalkView.textContent = isFirst ? '👁 1P' : '👁 3P';
+    this.dom.btnWalkView.title = isFirst ? '1st-Person View (press V for 3rd-Person)' : '3rd-Person View (press V for 1st-Person)';
   }
 
   _renderWalkHud(info) {

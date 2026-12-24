@@ -164,8 +164,9 @@
     <section id="walk-hud" class="walk-hud" hidden aria-label="Third-Person Walk Mode">
       <div class="walk-top">
         <div class="walk-top-left">
-          <button type="button" id="btn-walk-exit" class="walk-pill-btn primary">← Build Mode</button>
+          <button type="button" id="btn-walk-exit" class="walk-pill-btn primary">← Build</button>
           <button type="button" id="btn-walk-restore" class="walk-pill-btn" title="Restore demolished walls, roofs, fences & neighbors">↺ Restore</button>
+          <button type="button" id="btn-walk-view" class="walk-pill-btn" title="Switch First-Person / Third-Person (V)">👁 1P</button>
         </div>
         <div class="walk-top-right">
           <div id="walk-location" class="walk-status-pill">Front Porch / Yard</div>
@@ -184,7 +185,7 @@
       <!-- Contextual Interact Prompt -->
       <button type="button" id="walk-prompt" class="walk-prompt" hidden>[E] Interact</button>
 
-      <!-- Bottom Tool Hotbar (1: Hand, 2: Sledgehammer, 3: Heavy Maul) -->
+      <!-- Bottom Tool Hotbar (1: Hand, 2: Sledgehammer, 3: Shovel) -->
       <div class="walk-bottom-center">
         <div class="walk-hotbar" role="toolbar" aria-label="Walk Mode Tools">
           <button type="button" class="walk-tool-btn active" data-walk-tool="hand">
@@ -197,13 +198,13 @@
             <span class="wt-ico">🔨</span>
             <span class="wt-lbl">Hammer</span>
           </button>
-          <button type="button" class="walk-tool-btn" data-walk-tool="maul">
+          <button type="button" class="walk-tool-btn" data-walk-tool="shovel">
             <span class="wt-key">3</span>
-            <span class="wt-ico">🪓</span>
-            <span class="wt-lbl">Heavy Maul</span>
+            <span class="wt-ico"><svg class="wt-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16.5 3.5l4 4-2 2-1.2-1.2-7.8 7.8-1.4-1.4 7.8-7.8-1.2-1.2 1.8-2.2z" fill="#9C6B3E"/><path d="M16.5 3.5l4 4-1.6 1.6-4-4 1.6-1.6z" fill="#475569"/><path d="M9.6 12.8l1.6 1.6-4.4 5.2c-1.1 1.2-2.7 1.6-3.8 1.4-.2-1.1.2-2.7 1.4-3.8l5.2-4.4z" fill="#94A3B8" stroke="#334155" stroke-width="1.2"/></svg></span>
+            <span class="wt-lbl">Shovel</span>
           </button>
         </div>
-        <div class="walk-hints">Mouse Look · WASD Move · L-Click Swing · R-Click/E Interact · Space Jump · Esc Release</div>
+        <div class="walk-hints">Mouse Look · WASD Move · L-Click Swing · R-Click/E Interact · Space Jump · V 1P/3P · Esc Release</div>
       </div>
 
       <!-- Mobile Touch Joystick & Action Buttons (shown on mobile/touch) -->
