@@ -17,16 +17,29 @@
     floorFilter: 'all',
     doneTimeline: {},
     doneActions: {},
-    incCounts: {}
+    incCounts: {},
+    authLoading: false,
+    authError: '',
+    authEmailMasked: '',
+    authMissingFile: false
   };
 
-  // Load persisted non-sensitive UI state (checkmarks, language)
+  // Sensitive auth tokens & private cost data live strictly in closure memory (NEVER persisted to browser storage).
+  let authToken = null;
+  let authTokenExp = 0;
+  let gisTokenClient = null;
+  let gisPending = null;
+  let gisScriptLoaded = false;
+  let privateCosts = null;
+
+  const DRIVE_READ_SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
+
+  // Load persisted non-sensitive UI state (checkmarks, language only — never financial inputs or auth tokens)
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     if (saved.lang === 'vi' || saved.lang === 'en') state.lang = saved.lang;
     if (saved.doneTimeline && typeof saved.doneTimeline === 'object') state.doneTimeline = saved.doneTimeline;
     if (saved.doneActions && typeof saved.doneActions === 'object') state.doneActions = saved.doneActions;
-    if (saved.incCounts && typeof saved.incCounts === 'object') state.incCounts = saved.incCounts;
   } catch (_) {
     // Ignore storage access errors in private browsing
   }
@@ -36,12 +49,245 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         lang: state.lang,
         doneTimeline: state.doneTimeline,
-        doneActions: state.doneActions,
-        incCounts: state.incCounts
+        doneActions: state.doneActions
       }));
     } catch (_) {
       // Ignore storage errors
     }
+  }
+
+  function maskEmail(email) {
+    if (!email || typeof email !== 'string' || !email.includes('@')) return '';
+    const [local, domain] = email.split('@');
+    const visible = local.slice(0, Math.min(3, local.length));
+    return `${visible}***@${domain}`;
+  }
+
+  async function sha256Hex(str) {
+    const data = new TextEncoder().encode(String(str || '').trim().toLowerCase());
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  // TODO(security): Google Identity Services (https://accounts.google.com/gsi/client) is a rotating first-party
+  // Google auth script that does not publish static SRI hashes; it is origin-pinned via strict CSP script-src.
+  function ensureGisLoaded() {
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+      if (!gisScriptLoaded) {
+        gisScriptLoaded = true;
+        const s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true;
+        s.defer = true;
+        s.onerror = () => {
+          gisScriptLoaded = false;
+          reject(new Error(state.lang === 'vi'
+            ? 'Không tải được Google Sign-In. Kiểm tra kết nối mạng.'
+            : 'Could not reach Google Sign-In. Check your internet connection.'));
+        };
+        document.head.appendChild(s);
+      }
+      const start = Date.now();
+      const timer = setInterval(() => {
+        if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+          clearInterval(timer);
+          resolve();
+        } else if (Date.now() - start > 10000) {
+          clearInterval(timer);
+          reject(new Error(state.lang === 'vi'
+            ? 'Hết thời gian kết nối Google Sign-In.'
+            : 'Timed out loading Google Sign-In.'));
+        }
+      }, 80);
+    });
+  }
+
+  function requestGoogleToken() {
+    if (authToken && Date.now() < authTokenExp - 60000) {
+      return Promise.resolve(authToken);
+    }
+    const cfg = DATA.authConfig || {};
+    if (!cfg.googleClientId) {
+      return Promise.reject(new Error('Google Sign-In is not configured.'));
+    }
+    return ensureGisLoaded().then(() => new Promise((resolve, reject) => {
+      if (!gisTokenClient) {
+        gisTokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: cfg.googleClientId,
+          scope: DRIVE_READ_SCOPE,
+          callback: (resp) => {
+            const p = gisPending;
+            gisPending = null;
+            if (!p) return;
+            if (resp && resp.access_token) {
+              authToken = resp.access_token;
+              authTokenExp = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
+              p.resolve(authToken);
+            } else {
+              p.reject(new Error(state.lang === 'vi' ? 'Đăng nhập Google không thành công.' : 'Google Sign-In did not complete.'));
+            }
+          },
+          error_callback: (err) => {
+            const p = gisPending;
+            gisPending = null;
+            if (!p) return;
+            const closed = err && err.type === 'popup_closed';
+            p.reject(new Error(closed
+              ? (state.lang === 'vi' ? 'Đã đóng cửa sổ đăng nhập.' : 'Sign-in popup was closed.')
+              : (state.lang === 'vi' ? 'Không thể đăng nhập Google.' : 'Google Sign-In failed.')));
+          }
+        });
+      }
+      gisPending = { resolve, reject };
+      gisTokenClient.requestAccessToken({ prompt: 'select_account' });
+    }));
+  }
+
+  async function fetchCostFileId(tok) {
+    const cfg = DATA.authConfig || {};
+    const name = cfg.costFileName || 'gameday-costs.json';
+    const safeName = name.replace(/'/g, '');
+    const headers = { Authorization: 'Bearer ' + tok };
+
+    // 1. Check the shared Minh & Thy folder first
+    if (cfg.driveFolderId) {
+      const q1 = `'${cfg.driveFolderId}' in parents and name = '${safeName}' and trashed = false`;
+      const r1 = await fetch(
+        'https://www.googleapis.com/drive/v3/files?orderBy=modifiedTime%20desc&pageSize=1&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true&q=' + encodeURIComponent(q1),
+        { headers, cache: 'no-store' }
+      );
+      if (r1.status === 401) throw { code: 401 };
+      if (r1.ok) {
+        const d1 = await r1.json();
+        if (d1 && Array.isArray(d1.files) && d1.files.length) return d1.files[0].id;
+      }
+    }
+
+    // 2. Fallback: search anywhere accessible in the signed-in user's Drive
+    const q2 = `name = '${safeName}' and trashed = false`;
+    const r2 = await fetch(
+      'https://www.googleapis.com/drive/v3/files?orderBy=modifiedTime%20desc&pageSize=1&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true&q=' + encodeURIComponent(q2),
+      { headers, cache: 'no-store' }
+    );
+    if (r2.status === 401) throw { code: 401 };
+    if (r2.ok) {
+      const d2 = await r2.json();
+      if (d2 && Array.isArray(d2.files) && d2.files.length) return d2.files[0].id;
+    }
+    return null;
+  }
+
+  async function unlockCostsWithGoogle() {
+    if (state.authLoading) return;
+    state.authLoading = true;
+    state.authError = '';
+    state.authMissingFile = false;
+    renderActiveTab();
+
+    try {
+      const tok = await requestGoogleToken();
+      const headers = { Authorization: 'Bearer ' + tok };
+
+      // Identify signed-in user & enforce Minh & Thy allowlist (fail-closed)
+      const about = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', { headers, cache: 'no-store' });
+      if (about.status === 401) throw { code: 401 };
+      if (!about.ok) {
+        throw new Error(state.lang === 'vi' ? 'Không xác minh được tài khoản Google.' : 'Could not verify Google account identity.');
+      }
+      const info = await about.json();
+      const rawEmail = info && info.user && info.user.emailAddress ? String(info.user.emailAddress).trim().toLowerCase() : '';
+      state.authEmailMasked = maskEmail(rawEmail);
+
+      const allowed = (DATA.authConfig && Array.isArray(DATA.authConfig.allowedEmailHashes)) ? DATA.authConfig.allowedEmailHashes : [];
+      if (allowed.length) {
+        const emailHash = rawEmail ? await sha256Hex(rawEmail) : '';
+        if (!emailHash || !allowed.includes(emailHash)) {
+          // Immediately revoke unauthorized token and fail closed
+          if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+            try { window.google.accounts.oauth2.revoke(tok, () => {}); } catch (_) {}
+          }
+          authToken = null;
+          authTokenExp = 0;
+          privateCosts = null;
+          throw new Error(state.lang === 'vi'
+            ? 'Chỉ tài khoản Google của Minh và Thy mới có quyền xem thông tin chi phí.'
+            : 'Access restricted to Minh & Thy’s Google accounts only.');
+        }
+      }
+
+      const fileId = await fetchCostFileId(tok);
+      if (!fileId) {
+        privateCosts = null;
+        state.authMissingFile = true;
+        state.authError = state.lang === 'vi'
+          ? 'Tài khoản Google này không có quyền xem hoặc chưa thấy tệp gameday-costs.json trong Google Drive.'
+          : 'This Google account cannot access gameday-costs.json in Google Drive (not shared or not uploaded yet).';
+        return;
+      }
+
+      const media = await fetch(
+        'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media&supportsAllDrives=true',
+        { headers, cache: 'no-store' }
+      );
+      if (media.status === 401) {
+        authToken = null;
+        throw new Error(state.lang === 'vi' ? 'Phiên Google đã hết hạn. Vui lòng đăng nhập lại.' : 'Google session expired. Please sign in again.');
+      }
+      if (media.status === 403 || media.status === 404) {
+        privateCosts = null;
+        throw new Error(state.lang === 'vi' ? 'Tài khoản Google này không được cấp quyền xem dữ liệu chi phí.' : 'This Google account does not have permission to view private cost data.');
+      }
+      if (!media.ok) {
+        throw new Error(state.lang === 'vi' ? 'Không đọc được tệp chi phí từ Google Drive.' : 'Could not read cost file from Google Drive.');
+      }
+
+      const parsed = await media.json();
+      if (!parsed || !parsed.bill || typeof parsed.bill.remainingBase !== 'number') {
+        throw new Error(state.lang === 'vi' ? 'Định dạng tệp gameday-costs.json không hợp lệ.' : 'Invalid gameday-costs.json format.');
+      }
+
+      privateCosts = parsed;
+      state.authError = '';
+      state.authMissingFile = false;
+      showToast(state.lang === 'vi' ? 'Đã mở khóa thông tin chi phí' : 'Financial details unlocked');
+    } catch (err) {
+      privateCosts = null;
+      if (err && err.code === 401) {
+        authToken = null;
+        state.authError = state.lang === 'vi' ? 'Phiên đăng nhập đã hết hạn. Vui lòng thử lại.' : 'Session expired. Please sign in again.';
+      } else {
+        state.authError = (err && err.message) ? String(err.message) : (state.lang === 'vi' ? 'Đăng nhập thất bại.' : 'Sign-in failed.');
+      }
+    } finally {
+      state.authLoading = false;
+      renderNav();
+      renderClockAndBars();
+      if (state.search) renderSearch(state.search);
+      else renderActiveTab();
+    }
+  }
+
+  function signOutAndLock() {
+    if (authToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+      try {
+        window.google.accounts.oauth2.revoke(authToken, () => {});
+      } catch (_) {
+        // Ignore revoke errors
+      }
+    }
+    authToken = null;
+    authTokenExp = 0;
+    privateCosts = null;
+    state.incCounts = {};
+    state.authError = '';
+    state.authEmailMasked = '';
+    state.authMissingFile = false;
+    showToast(state.lang === 'vi' ? 'Đã đăng xuất và khóa chi phí' : 'Signed out & locked');
+    // Full reload clears any transient memory/view state cleanly per session lifecycle best practice
+    window.location.reload();
   }
 
   function t() {
@@ -185,9 +431,15 @@
         jumpId = match.item.id;
       } else if (match && match.kind === 'after') {
         kicker = ui.nowKickerAfter;
-        text = state.lang === 'vi'
-          ? 'Quyết toán tại GEM: 188.919.170 ₫ + phát sinh'
-          : 'Settle at GEM: 188,919,170 ₫ + incidentals';
+        if (privateCosts && privateCosts.bill) {
+          text = state.lang === 'vi'
+            ? 'Quyết toán tại GEM: ' + formatVnd(privateCosts.bill.remainingBase) + ' + phát sinh'
+            : 'Settle at GEM: ' + formatVnd(privateCosts.bill.remainingBase) + ' + incidentals';
+        } else {
+          text = state.lang === 'vi'
+            ? 'Kết thúc tiệc · Mở mục Quyết Toán để đăng nhập xem số tiền'
+            : 'Event wrap-up · Sign in on Final Bill tab to view balance';
+        }
         jumpId = null;
       }
 
@@ -248,6 +500,7 @@
     });
 
     const desk = document.getElementById('gd-tabs-desktop');
+    const tabIcon = (tab) => (tab.id === 'budget' ? (privateCosts ? '💰' : '🔒') : tab.icon);
     desk.replaceChildren(
       ...ui.tabs.map((tab) =>
         el('button', {
@@ -259,7 +512,7 @@
             clearSearch();
             setTab(tab.id);
           }
-        }, [el('span', { 'aria-hidden': 'true', text: tab.icon }), tab.label])
+        }, [el('span', { 'aria-hidden': 'true', text: tabIcon(tab) }), tab.label])
       )
     );
 
@@ -276,7 +529,7 @@
             setTab(tab.id);
           }
         }, [
-          el('span', { className: 'gd-mob-tab-ico', 'aria-hidden': 'true', text: tab.icon }),
+          el('span', { className: 'gd-mob-tab-ico', 'aria-hidden': 'true', text: tabIcon(tab) }),
           el('span', { text: tab.short })
         ])
       )
@@ -335,9 +588,14 @@
       if (isNow) cls += ' is-now';
       else if (item.critical) cls += ' is-critical';
 
+      const itemBullets = [...(item.bullets[state.lang] || item.bullets.en)];
+      if (item.id === 'tl-open-dance' && privateCosts && privateCosts.overtimeSummary) {
+        itemBullets[itemBullets.length - 1] = loc(privateCosts.overtimeSummary);
+      }
+
       const bodyChildren = [
         el('h3', { className: 'gd-tl-title', text: loc(item.title) }),
-        el('ul', { className: 'gd-bullets' }, (item.bullets[state.lang] || item.bullets.en).map((b) => el('li', { text: b })))
+        el('ul', { className: 'gd-bullets' }, itemBullets.map((b) => el('li', { text: b })))
       ];
 
       if (item.music) {
@@ -894,31 +1152,48 @@
       ])
     ]);
 
-    // Drinks & Overtime critical card
-    const drinkAlert = el('div', { className: 'gd-card gd-card--alert gd-mb-14' }, [
+    // Drinks & Overtime critical card (exact fees unlocked only after Google Sign-In)
+    const drinkBullets = privateCosts && privateCosts.drinkRules
+      ? (privateCosts.drinkRules[state.lang] || privateCosts.drinkRules.en)
+      : (state.lang === 'vi' ? [
+          'Gói nước 2,5h (310 người lớn: nước ngọt, nước suối, bia Heineken chai 330ml; 5 bé: nước ngọt, nước suối) CHỈ bắt đầu khi đại diện gia đình yêu cầu.',
+          'Sau 2,5 giờ tính theo tiêu thụ thực tế (chai/lon) và rượu mang vào áp dụng phí phục vụ riêng.',
+          'Chốt sảnh đúng 22:00 để tránh phí overtime; khách vượt 15 suất dự phòng áp dụng phụ phí.'
+        ] : [
+          '2.5h Drink Package (310 adults: soft drinks, water, Heineken 330ml; 5 kids: soft drinks, water) starts ONLY when family representative requests.',
+          'After 2.5 hours, beverages are billed à la carte; outside alcohol incurs corkage fees.',
+          'Hard out at 22:00 sharp to avoid overtime charges; guests beyond 15 standby incur a surcharge.'
+        ]);
+
+    const drinkAlertChildren = [
       el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'LƯU Ý QUAN TRỌNG VỀ NƯỚC & GIỜ GIẤC' : 'CRITICAL DRINKS & OVERTIME RULES' }),
-      el('h3', { className: 'gd-card-title', text: state.lang === 'vi' ? 'Gói Nước 2,5 Giờ · Phí Mang Rượu · Overtime 22:00' : '2.5h Drinks Package · Corkage · 22:00 Overtime' }),
-      el('ul', { className: 'gd-bullets gd-mt-8' }, state.lang === 'vi' ? [
-        'Gói nước 2,5h (310 người lớn: nước ngọt, nước suối, bia Heineken chai 330ml; 5 bé: nước ngọt, nước suối) CHỈ bắt đầu khi đại diện gia đình yêu cầu.',
-        'Sau 2,5 giờ tính theo tiêu thụ: Bia Heineken 75.000++/chai · Pepsi 50.000++/lon · Lavie 35.000++/chai.',
-        'Phí phục vụ rượu mang vào: Rượu vang 550.000++/chai · Rượu mạnh 825.000++/chai.',
-        'Phí overtime sau 22:00: 48.000.000++/giờ!',
-        'Bàn tăng vượt 15 khách dự phòng: tính giá thực đơn hiện tại + 10% phụ phí.'
-      ] : [
-        '2.5h Drink Package (310 adults: soft drinks, water, Heineken 330ml; 5 kids: soft drinks, water) starts ONLY when family representative requests.',
-        'After 2.5 hours (à la carte): Heineken 75,000++/btl · Pepsi 50,000++/can · Lavie 35,000++/btl.',
-        'Outside alcohol corkage: Wine 550,000++/btl · Spirits 825,000++/btl.',
-        'Overtime after 22:00: 48,000,000++/hour!',
-        'Extra guests beyond 15 standby: current menu price + 10% surcharge.'
-      ])
-    ]);
+      el('h3', { className: 'gd-card-title', text: state.lang === 'vi' ? 'Gói Nước 2,5 Giờ · Rượu Mang Vào · Chốt Sảnh 22:00' : '2.5h Drinks Package · Corkage · 22:00 Hard Out' }),
+      el('ul', { className: 'gd-bullets gd-mt-8' }, drinkBullets.map((line) => el('li', { text: line })))
+    ];
+
+    if (!privateCosts) {
+      drinkAlertChildren.push(
+        el('div', { className: 'gd-locked-inline' }, [
+          el('button', {
+            type: 'button',
+            className: 'gd-btn gd-btn--primary gd-btn--sm',
+            text: state.lang === 'vi' ? '🔒 Đăng nhập Google để xem bảng giá & phí chi tiết' : '🔒 Sign in with Google to view exact prices & fees',
+            onclick: () => setTab('budget')
+          })
+        ])
+      );
+    }
+
+    const drinkAlert = el('div', { className: 'gd-card gd-card--alert gd-mb-14' }, drinkAlertChildren);
 
     const grid = el('div', { className: 'gd-grid-2' },
       DATA.menus.map((m) => {
+        const unlockedPrice = privateCosts && privateCosts.menuPrices ? privateCosts.menuPrices[m.id] : null;
+        const kickerText = unlockedPrice || (state.lang === 'vi' ? 'Phục vụ theo khẩu phần · 🔒 Đăng nhập để xem giá' : 'Portion-served · 🔒 Sign in to view price');
         const items = [
           el('div', { className: 'gd-card-head' }, [
             el('div', null, [
-              el('span', { className: 'gd-card-kicker', text: m.price }),
+              el('span', { className: 'gd-card-kicker', text: kickerText }),
               el('h3', { className: 'gd-card-title', text: loc(m.title) })
             ]),
             el('span', { className: 'gd-badge gd-badge--' + m.badgeTone, text: loc(m.badge) })
@@ -935,9 +1210,87 @@
     root.replaceChildren(head, drinkAlert, grid);
   }
 
-  // ================= TAB 5: BUDGET & CHECKOUT CALCULATOR =================
+  // ================= TAB 5: BUDGET & CHECKOUT CALCULATOR (GOOGLE SIGN-IN LOCKED) =================
   function renderBudgetTab(root) {
-    const b = DATA.bill;
+    if (!privateCosts || !privateCosts.bill) {
+      const cfg = DATA.authConfig || {};
+      const lockChildren = [
+        el('div', { className: 'gd-lock-icon', 'aria-hidden': 'true', text: '🔒' }),
+        el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'BẢO MẬT BẰNG GOOGLE SIGN-IN & GOOGLE DRIVE' : 'PROTECTED BY GOOGLE SIGN-IN & PRIVATE DRIVE' }),
+        el('h2', { className: 'gd-section-title', text: state.lang === 'vi' ? 'Thông Tin Chi Phí & Quyết Toán Đã Khóa' : 'Financial Details & Final Bill Locked' }),
+        el('p', {
+          className: 'gd-lock-desc',
+          text: state.lang === 'vi'
+            ? 'Chỉ dành riêng cho Minh & Thy. Toàn bộ giá thực đơn, tiền cọc, phí phát sinh và quyết toán GEM Center không lưu trong mã nguồn công khai — chỉ tải từ Google Drive riêng tư sau khi đăng nhập đúng tài khoản.'
+            : 'Restricted to Minh & Thy only. All menu prices, contract totals, deposits, corkage/overtime fees, and the GEM final bill are kept out of the public site and loaded from private Google Drive only after signing in.'
+        }),
+        el('button', {
+          type: 'button',
+          className: 'gd-btn gd-btn--google',
+          disabled: state.authLoading ? 'disabled' : null,
+          text: state.authLoading
+            ? (state.lang === 'vi' ? 'Đang xác thực với Google…' : 'Signing in with Google…')
+            : (state.lang === 'vi' ? 'Đăng nhập bằng Google để mở khóa' : 'Sign in with Google to Unlock Costs'),
+          onclick: unlockCostsWithGoogle
+        })
+      ];
+
+      if (state.authEmailMasked) {
+        lockChildren.push(
+          el('p', {
+            className: 'gd-note-small',
+            text: (state.lang === 'vi' ? 'Tài khoản đang chọn: ' : 'Signed in as: ') + state.authEmailMasked
+          })
+        );
+      }
+
+      if (state.authError) {
+        lockChildren.push(el('div', { className: 'gd-auth-err', role: 'alert', text: state.authError }));
+      }
+
+      if (state.authMissingFile && cfg.driveFolderUrl) {
+        lockChildren.push(
+          el('div', { className: 'gd-btn-row gd-btn-row--center gd-mt-12' }, [
+            el('a', {
+              href: cfg.driveFolderUrl,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              className: 'gd-btn gd-btn--sm',
+              text: state.lang === 'vi' ? 'Mở thư mục Google Drive ↗' : 'Open Shared Drive Folder ↗'
+            })
+          ])
+        );
+      }
+
+      root.replaceChildren(el('div', { className: 'gd-card gd-lock-card' }, lockChildren));
+      return;
+    }
+
+    const b = privateCosts.bill;
+    const incidentals = privateCosts.incidentals || [];
+    const signatory = privateCosts.signatory || 'Ông Đỗ Văn Thịnh';
+    const contractCode = privateCosts.contractCode || 'PE/261225/001';
+
+    const authBar = el('div', { className: 'gd-auth-bar' }, [
+      el('span', {
+        className: 'gd-auth-status',
+        text: '🔓 ' + (state.lang === 'vi' ? 'Đã mở khóa từ Google Drive' : 'Unlocked via Google Drive') + (state.authEmailMasked ? ' · ' + state.authEmailMasked : '')
+      }),
+      el('div', { className: 'gd-btn-row gd-mt-0' }, [
+        el('button', {
+          type: 'button',
+          className: 'gd-btn gd-btn--sm',
+          text: state.lang === 'vi' ? 'Tải lại' : 'Refresh',
+          onclick: unlockCostsWithGoogle
+        }),
+        el('button', {
+          type: 'button',
+          className: 'gd-btn gd-btn--primary gd-btn--sm',
+          text: state.lang === 'vi' ? 'Đăng xuất & Khóa' : 'Sign Out & Lock',
+          onclick: signOutAndLock
+        })
+      ])
+    ]);
 
     const hero = el('div', { className: 'gd-card gd-card--forest gd-money-hero' }, [
       el('div', null, [
@@ -946,8 +1299,8 @@
       ]),
       el('div', { className: 'gd-hero-meta' }, [
         el('div', { text: (state.lang === 'vi' ? 'Tổng hợp đồng tối thiểu: ' : 'Contract Minimum: ') + formatVnd(b.contractTotal) }),
-        el('div', { text: (state.lang === 'vi' ? 'Đã cọc lần 1 + lần 2: ' : 'Deposits Paid (1 + 2): ') + formatVnd(b.deposit1 + b.deposit2) + ' (127M + 315M)' }),
-        el('div', { text: 'Contract #PE/261225/001 · ' + (state.lang === 'vi' ? 'Đứng tên: Ông Đỗ Văn Thịnh' : 'Signatory: Ông Đỗ Văn Thịnh') })
+        el('div', { text: (state.lang === 'vi' ? 'Đã cọc lần 1 + lần 2: ' : 'Deposits Paid (1 + 2): ') + formatVnd(b.deposit1 + b.deposit2) }),
+        el('div', { text: 'Contract #' + contractCode + ' · ' + (state.lang === 'vi' ? 'Đứng tên: ' : 'Signatory: ') + signatory })
       ])
     ]);
 
@@ -989,9 +1342,9 @@
       ])
     ]);
 
-    // Live Incidentals Checkout Calculator
+    // Live Incidentals Checkout Calculator (state kept in memory only)
     let incNet = 0;
-    const calcRows = DATA.incidentals.map((inc) => {
+    const calcRows = incidentals.map((inc) => {
       const count = state.incCounts[inc.id] || 0;
       const withTax = Math.round(count * inc.base * 1.05 * (1 + inc.vat));
       incNet += withTax;
@@ -1005,7 +1358,6 @@
             text: '−',
             onclick: () => {
               state.incCounts[inc.id] = Math.max(0, (state.incCounts[inc.id] || 0) - 1);
-              persist();
               renderActiveTab();
             }
           }),
@@ -1017,7 +1369,6 @@
             text: '+',
             onclick: () => {
               state.incCounts[inc.id] = (state.incCounts[inc.id] || 0) + 1;
-              persist();
               renderActiveTab();
             }
           })
@@ -1039,7 +1390,6 @@
               text: state.lang === 'vi' ? 'Xóa hết' : 'Reset',
               onclick: () => {
                 state.incCounts = {};
-                persist();
                 renderActiveTab();
               }
             })
@@ -1052,7 +1402,7 @@
       ])
     ]);
 
-    root.replaceChildren(hero, billCard, calcCard);
+    root.replaceChildren(authBar, hero, billCard, calcCard);
   }
 
   // ================= TAB 6: CONTACTS & OPS =================
@@ -1098,7 +1448,7 @@
               renderActiveTab();
             }
           }),
-          el('span', { text: loc(a) })
+          el('span', { text: (a.id === 'act-hardout' && privateCosts && privateCosts.overtimeSummary) ? loc(privateCosts.overtimeSummary) : loc(a) })
         ]);
       })
     ]);
@@ -1232,14 +1582,25 @@
       const hay = [m.title.en, m.title.vi, m.badge.en, m.badge.vi, m.restriction ? m.restriction.en + ' ' + m.restriction.vi : '', ...m.courses, 'menu food allergy'].join(' ');
       hits.push({ tab: 'menus', tag: '🍽️ ' + loc(m.badge), title: loc(m.title), body: m.courses.slice(0, 3).join(' · '), hay });
     });
-    // Financials & Drinks rules
-    hits.push({
-      tab: 'budget',
-      tag: '💰 Final Bill',
-      title: 'Remaining Balance at GEM: 188,919,170 VND',
-      body: 'Contract 630,919,170 − Deposit 1 (127M) − Deposit 2 (315M). Overtime after 22:00: 48,000,000++/hr. Wine corkage 550k++, Spirits 825k++.',
-      hay: '188 188919170 630 630919170 127 315 bill payment balance deposit money vnd overtime 48000000 48m corkage wine spirits heineken 75k pepsi 50k lavie 35k thanh toán cọc'
-    });
+    // Financials & Drinks rules (only indexed after Google Sign-In unlocks privateCosts)
+    if (privateCosts && privateCosts.bill) {
+      const b = privateCosts.bill;
+      hits.push({
+        tab: 'budget',
+        tag: '💰 Final Bill',
+        title: (state.lang === 'vi' ? 'Còn lại tại GEM: ' : 'Remaining Balance at GEM: ') + formatVnd(b.remainingBase),
+        body: (state.lang === 'vi' ? 'Hợp đồng ' : 'Contract ') + formatVnd(b.contractTotal) + ' · ' + loc(privateCosts.overtimeSummary),
+        hay: 'bill payment balance deposit money vnd overtime corkage wine spirits heineken pepsi lavie thanh toán cọc quyết toán chi phí ' + String(b.remainingBase) + ' ' + String(b.contractTotal)
+      });
+    } else {
+      hits.push({
+        tab: 'budget',
+        tag: '🔒 Final Bill',
+        title: state.lang === 'vi' ? 'Quyết Toán & Chi Phí (Cần Đăng Nhập Google)' : 'Final Bill & Costs (Google Sign-In Required)',
+        body: state.lang === 'vi' ? 'Nhấn để mở mục Quyết Toán và đăng nhập Google xem bảng giá & số tiền.' : 'Tap to open the Final Bill tab and sign in with Google to view private cost details.',
+        hay: 'bill cost price payment balance deposit money vnd overtime corkage thanh toán cọc quyết toán chi phí giá'
+      });
+    }
     DATA.contacts.forEach((c) => {
       const hay = [c.name, c.phone || '', c.role.en, c.role.vi, c.note.en, c.note.vi, 'contact phone call'].join(' ');
       hits.push({ tab: 'ops', tag: '📞 ' + loc(c.role), title: c.name + (c.phone ? ' · ' + c.phone : ''), body: loc(c.note), hay });
