@@ -1582,14 +1582,9 @@ window.WEDDING_DATA = {
               ]
             },
             {
-              time: '7:30 – 8:30 AM',
-              title: 'Photos',
-              desc: 'Everyone: getting-ready photos in traditional clothes.'
-            },
-            {
-              time: '8:30 – 9:00 AM',
-              title: 'Breakfast',
-              desc: 'Breakfast, and a moment to breathe :)'
+              time: '7:30 – 9:00 AM',
+              title: 'Photos, Hanging Out & Ceremony Walkthrough',
+              desc: 'Getting-ready photos in traditional clothes, hanging out, and running through the ceremony steps you need to know.'
             },
             {
               time: '9:05 AM',
@@ -1623,6 +1618,7 @@ window.WEDDING_DATA = {
               'Bridesmaids: we’ll prepare both the top and bottom for you. There are no pockets, so bring a handbag or purse.',
               'Everyone: bring a change of clothes for lunch if you like, since it will be hot and humid.',
               'Everyone: bring a fan (or your jisuu fan) and sunglasses.',
+              'Outfit return: hand your traditional outfit back after lunch or bring it to the evening reception.',
               'Times marked ★ are very important to both families (the stars need to align!). If you can’t make one, please let us know in advance or as soon as possible.'
             ]
           }
@@ -1983,14 +1979,9 @@ window.WEDDING_DATA = {
               ]
             },
             {
-              time: '7:30 – 8:30',
-              title: 'Chụp hình',
-              desc: 'Mọi người cùng chụp hình trong trang phục truyền thống.'
-            },
-            {
-              time: '8:30 – 9:00',
-              title: 'Ăn sáng',
-              desc: 'Ăn sáng và nghỉ ngơi một chút :)'
+              time: '7:30 – 9:00',
+              title: 'Chụp Hình, Trò Chuyện & Chạy Thử Nghi Lễ',
+              desc: 'Chụp hình trong trang phục truyền thống, trò chuyện thư giãn và ôn qua các bước nghi lễ cần biết.'
             },
             {
               time: '9:05',
@@ -2024,6 +2015,7 @@ window.WEDDING_DATA = {
               'Phù dâu: tụi mình chuẩn bị cả áo và quần. Trang phục không có túi nên mọi người nên mang theo túi xách nhỏ.',
               'Mọi người: mang thêm một bộ đồ để thay khi đi ăn trưa nếu muốn, vì trời sẽ nóng và ẩm.',
               'Mọi người: mang theo quạt (hoặc quạt jisuu) và kính râm.',
+              'Trả trang phục: gửi lại trang phục truyền thống sau bữa trưa hoặc mang theo đến tiệc cưới buổi tối.',
               'Các mốc giờ có dấu ★ rất quan trọng với cả hai gia đình (giờ đẹp!). Nếu không đến kịp, mọi người báo tụi mình trước hoặc sớm nhất có thể nhé.'
             ]
           }
