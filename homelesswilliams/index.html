@@ -79,6 +79,8 @@
         <button type="button" id="btn-roof" class="tb-btn tb-text" title="Toggle 3D Roof in Full Walls mode">Roof</button>
         <button type="button" id="btn-cam-view" class="tb-btn tb-text" title="Toggle Top-Down Plan vs 3D Orbit">Top</button>
         <button type="button" id="btn-light" class="tb-btn" title="Toggle Daylight / Golden Hour">☀</button>
+        <span class="tb-sep"></span>
+        <button type="button" id="btn-walk-mode" class="tb-btn tb-text walk-enter-btn" title="3rd-Person Walk, Interact & Demolition Mode">🚶 Walk</button>
       </div>
 
       <!-- Right: Real-Life Bay Area Budget & San Mateo FAR Pills -->
@@ -110,6 +112,7 @@
 
     <!-- Mobile One-Handed Quick View/Tool Cluster (Bottom-Right Thumb Zone; hidden on Desktop) -->
     <div id="mobile-quick-stack" class="mobile-quick-stack" aria-label="Quick View Controls">
+      <button type="button" id="btn-m-walk" class="m-quick-btn walk-quick-btn" title="3rd-Person Walk & Wreck Mode">🚶</button>
       <button type="button" id="btn-m-view" class="m-quick-btn" title="Cycle Cutaway / Roof / Top">Cut</button>
       <button type="button" id="btn-m-floor" class="m-quick-btn" title="Switch Floor 1F / 2F">1F</button>
       <button type="button" id="btn-m-sledge" class="m-quick-btn" title="Sledgehammer / Demolish">🔨</button>
@@ -156,6 +159,59 @@
 
     <!-- Live Floating Cursor Cost / Setback Tooltip -->
     <div id="live-tooltip" class="live-tooltip" hidden></div>
+
+    <!-- Third-Person Walk, Interact & Demolition Physics HUD -->
+    <section id="walk-hud" class="walk-hud" hidden aria-label="Third-Person Walk Mode">
+      <div class="walk-top">
+        <div class="walk-top-left">
+          <button type="button" id="btn-walk-exit" class="walk-pill-btn primary">← Build Mode</button>
+          <button type="button" id="btn-walk-restore" class="walk-pill-btn" title="Restore demolished walls, roofs, fences & neighbors">↺ Restore</button>
+        </div>
+        <div class="walk-top-right">
+          <div id="walk-location" class="walk-status-pill">Front Porch / Yard</div>
+          <div id="walk-wrecked" class="walk-status-pill" hidden>💥 <strong id="walk-wrecked-val">0</strong></div>
+          <div id="walk-integrity" class="walk-status-pill integrity ok">
+            <span>🏠 Roof</span>
+            <strong id="walk-integrity-val">100%</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contextual Interact Prompt -->
+      <button type="button" id="walk-prompt" class="walk-prompt" hidden>[E] Interact</button>
+
+      <!-- Bottom Tool Hotbar (1: Hand, 2: Sledgehammer, 3: Heavy Maul) -->
+      <div class="walk-bottom-center">
+        <div class="walk-hotbar" role="toolbar" aria-label="Walk Mode Tools">
+          <button type="button" class="walk-tool-btn active" data-walk-tool="hand">
+            <span class="wt-key">1</span>
+            <span class="wt-ico">✋</span>
+            <span class="wt-lbl">Hand</span>
+          </button>
+          <button type="button" class="walk-tool-btn" data-walk-tool="hammer">
+            <span class="wt-key">2</span>
+            <span class="wt-ico">🔨</span>
+            <span class="wt-lbl">Hammer</span>
+          </button>
+          <button type="button" class="walk-tool-btn" data-walk-tool="maul">
+            <span class="wt-key">3</span>
+            <span class="wt-ico">🪓</span>
+            <span class="wt-lbl">Heavy Maul</span>
+          </button>
+        </div>
+        <div class="walk-hints">WASD Move · Drag Look · Space Jump · Click/F Swing · E Interact</div>
+      </div>
+
+      <!-- Mobile Touch Joystick & Action Buttons (shown on mobile/touch) -->
+      <div id="walk-joystick" class="walk-joystick" aria-label="Move Joystick">
+        <div id="walk-joy-knob" class="walk-joy-knob"></div>
+      </div>
+      <div class="walk-touch-actions" aria-label="Touch Actions">
+        <button type="button" id="btn-walk-jump" class="walk-act-btn sm" aria-label="Jump">⬆</button>
+        <button type="button" id="btn-walk-interact" class="walk-act-btn sm" aria-label="Interact">E</button>
+        <button type="button" id="btn-walk-use" class="walk-act-btn lg" aria-label="Use Tool">✋</button>
+      </div>
+    </section>
 
     <!-- Floating Sims Cash Popups Layer -->
     <div id="float-layer" class="float-layer" aria-hidden="true"></div>
