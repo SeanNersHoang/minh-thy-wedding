@@ -1,13 +1,18 @@
 window.GAMEDAY_DATA = {
   eventDateISO: '2026-12-25',
-  // Non-secret Google OAuth Client ID (authorized for https://minhthywedding.com) & shared Drive folder.
-  // All private financial data lives exclusively in Google Drive (gameday-costs.json), enforced server-side by Drive ACLs.
-  authConfig: {
-    googleClientId: '582659468547-ial81keb5v44f2k0mbi3787tn59do9e5.apps.googleusercontent.com',
-    driveFolderId: '1aHu-nOeDDDKfE0Hd9ycT-2DIyxKjMIVL',
-    driveFolderUrl: 'https://drive.google.com/drive/folders/1aHu-nOeDDDKfE0Hd9ycT-2DIyxKjMIVL',
-    costFileName: 'gameday-costs.json',
-    // SHA-256 hashes of Minh & Thy's Google accounts (defense-in-depth on top of Drive's server-side ACL)
+  // Public Firebase Web client config for wedding-games-3f9e9.
+  // All private cost data lives exclusively in Realtime Database (/private/gameday_costs),
+  // locked server-side by RTDB security rules to Minh & Thy's verified Google accounts (email-only sign-in, zero Drive access).
+  firebaseConfig: {
+    apiKey: 'AIzaSyAqaGid3lNDwegdtsQSydW74En8_qXF0ZA',
+    authDomain: 'wedding-games-3f9e9.firebaseapp.com',
+    databaseURL: 'https://wedding-games-3f9e9-default-rtdb.asia-southeast1.firebasedatabase.app',
+    projectId: 'wedding-games-3f9e9',
+    storageBucket: 'wedding-games-3f9e9.firebasestorage.app',
+    messagingSenderId: '593523365854',
+    appId: '1:593523365854:web:3329b784c4a344f5f8ef4f',
+    costPath: '/private/gameday_costs',
+    // SHA-256 hashes of Minh & Thy's Google accounts (defense-in-depth on top of RTDB server-side rules)
     allowedEmailHashes: [
       'd49bf9991bc5437e2dc4562ce87a6569b3b63caaa4e01f528c6c746dea07e4d6',
       '967de4c04747fbd2f19c415a0b26266f8899f8e06e9f444385b46e56d840bfcd'

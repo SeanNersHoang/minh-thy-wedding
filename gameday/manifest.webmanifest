@@ -1,0 +1,15 @@
+{
+  "name": "Minh & Thy — Game Day",
+  "short_name": "Game Day",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0A3D1F",
+  "theme_color": "#0A3D1F",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
