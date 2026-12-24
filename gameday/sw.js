@@ -1,10 +1,12 @@
-const CACHE_NAME = 'minh-thy-gameday-v5';
+const CACHE_NAME = 'minh-thy-gameday-v6';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=5',
-  './data.js?v=5',
-  './app.js?v=5'
+  './logo.svg?v=6',
+  './manifest.webmanifest?v=6',
+  './styles.css?v=6',
+  './data.js?v=6',
+  './app.js?v=6'
 ];
 
 self.addEventListener('install', (event) => {

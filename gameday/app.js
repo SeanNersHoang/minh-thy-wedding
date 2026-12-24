@@ -20,19 +20,14 @@
     incCounts: {},
     authLoading: false,
     authError: '',
-    authEmailMasked: '',
-    authMissingFile: false
+    authEmailMasked: ''
   };
 
-  // Sensitive auth tokens & private cost data live strictly in closure memory (NEVER persisted to browser storage).
-  let authToken = null;
-  let authTokenExp = 0;
-  let gisTokenClient = null;
-  let gisPending = null;
-  let gisScriptLoaded = false;
+  // Sensitive auth state & private cost data live strictly in closure memory (NEVER persisted to browser storage).
+  let fbApp = null;
+  let fbAuth = null;
+  let fbDb = null;
   let privateCosts = null;
-
-  const DRIVE_READ_SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
 
   // Load persisted non-sensitive UI state (checkmarks, language only — never financial inputs or auth tokens)
   try {
@@ -69,148 +64,60 @@
     return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
   }
 
-  // TODO(security): Google Identity Services (https://accounts.google.com/gsi/client) is a rotating first-party
-  // Google auth script that does not publish static SRI hashes; it is origin-pinned via strict CSP script-src.
-  function ensureGisLoaded() {
-    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
-      return Promise.resolve();
-    }
-    return new Promise((resolve, reject) => {
-      if (!gisScriptLoaded) {
-        gisScriptLoaded = true;
-        const s = document.createElement('script');
-        s.src = 'https://accounts.google.com/gsi/client';
-        s.async = true;
-        s.defer = true;
-        s.onerror = () => {
-          gisScriptLoaded = false;
-          reject(new Error(state.lang === 'vi'
-            ? 'Không tải được Google Sign-In. Kiểm tra kết nối mạng.'
-            : 'Could not reach Google Sign-In. Check your internet connection.'));
-        };
-        document.head.appendChild(s);
-      }
-      const start = Date.now();
-      const timer = setInterval(() => {
-        if (window.google && window.google.accounts && window.google.accounts.oauth2) {
-          clearInterval(timer);
-          resolve();
-        } else if (Date.now() - start > 10000) {
-          clearInterval(timer);
-          reject(new Error(state.lang === 'vi'
-            ? 'Hết thời gian kết nối Google Sign-In.'
-            : 'Timed out loading Google Sign-In.'));
-        }
-      }, 80);
-    });
-  }
-
-  function requestGoogleToken() {
-    if (authToken && Date.now() < authTokenExp - 60000) {
-      return Promise.resolve(authToken);
-    }
-    const cfg = DATA.authConfig || {};
-    if (!cfg.googleClientId) {
-      return Promise.reject(new Error('Google Sign-In is not configured.'));
-    }
-    return ensureGisLoaded().then(() => new Promise((resolve, reject) => {
-      if (!gisTokenClient) {
-        gisTokenClient = window.google.accounts.oauth2.initTokenClient({
-          client_id: cfg.googleClientId,
-          scope: DRIVE_READ_SCOPE,
-          callback: (resp) => {
-            const p = gisPending;
-            gisPending = null;
-            if (!p) return;
-            if (resp && resp.access_token) {
-              authToken = resp.access_token;
-              authTokenExp = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
-              p.resolve(authToken);
-            } else {
-              p.reject(new Error(state.lang === 'vi' ? 'Đăng nhập Google không thành công.' : 'Google Sign-In did not complete.'));
-            }
-          },
-          error_callback: (err) => {
-            const p = gisPending;
-            gisPending = null;
-            if (!p) return;
-            const closed = err && err.type === 'popup_closed';
-            p.reject(new Error(closed
-              ? (state.lang === 'vi' ? 'Đã đóng cửa sổ đăng nhập.' : 'Sign-in popup was closed.')
-              : (state.lang === 'vi' ? 'Không thể đăng nhập Google.' : 'Google Sign-In failed.')));
-          }
+  function ensureFirebase() {
+    if (fbApp && fbAuth && fbDb) return true;
+    const cfg = DATA.firebaseConfig;
+    if (!cfg || !window.firebase || typeof window.firebase.initializeApp !== 'function') return false;
+    fbApp = window.firebase.apps && window.firebase.apps.length
+      ? window.firebase.app()
+      : window.firebase.initializeApp({
+          apiKey: cfg.apiKey,
+          authDomain: cfg.authDomain,
+          databaseURL: cfg.databaseURL,
+          projectId: cfg.projectId,
+          storageBucket: cfg.storageBucket,
+          messagingSenderId: cfg.messagingSenderId,
+          appId: cfg.appId
         });
-      }
-      gisPending = { resolve, reject };
-      gisTokenClient.requestAccessToken({ prompt: 'select_account' });
-    }));
-  }
-
-  async function fetchCostFileId(tok) {
-    const cfg = DATA.authConfig || {};
-    const name = cfg.costFileName || 'gameday-costs.json';
-    const safeName = name.replace(/'/g, '');
-    const headers = { Authorization: 'Bearer ' + tok };
-
-    // 1. Check the shared Minh & Thy folder first
-    if (cfg.driveFolderId) {
-      const q1 = `'${cfg.driveFolderId}' in parents and name = '${safeName}' and trashed = false`;
-      const r1 = await fetch(
-        'https://www.googleapis.com/drive/v3/files?orderBy=modifiedTime%20desc&pageSize=1&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true&q=' + encodeURIComponent(q1),
-        { headers, cache: 'no-store' }
-      );
-      if (r1.status === 401) throw { code: 401 };
-      if (r1.ok) {
-        const d1 = await r1.json();
-        if (d1 && Array.isArray(d1.files) && d1.files.length) return d1.files[0].id;
-      }
-    }
-
-    // 2. Fallback: search anywhere accessible in the signed-in user's Drive
-    const q2 = `name = '${safeName}' and trashed = false`;
-    const r2 = await fetch(
-      'https://www.googleapis.com/drive/v3/files?orderBy=modifiedTime%20desc&pageSize=1&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true&q=' + encodeURIComponent(q2),
-      { headers, cache: 'no-store' }
-    );
-    if (r2.status === 401) throw { code: 401 };
-    if (r2.ok) {
-      const d2 = await r2.json();
-      if (d2 && Array.isArray(d2.files) && d2.files.length) return d2.files[0].id;
-    }
-    return null;
+    fbAuth = window.firebase.auth();
+    fbDb = window.firebase.database();
+    return true;
   }
 
   async function unlockCostsWithGoogle() {
     if (state.authLoading) return;
     state.authLoading = true;
     state.authError = '';
-    state.authMissingFile = false;
     renderActiveTab();
 
     try {
-      const tok = await requestGoogleToken();
-      const headers = { Authorization: 'Bearer ' + tok };
-
-      // Identify signed-in user & enforce Minh & Thy allowlist (fail-closed)
-      const about = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', { headers, cache: 'no-store' });
-      if (about.status === 401) throw { code: 401 };
-      if (!about.ok) {
-        throw new Error(state.lang === 'vi' ? 'Không xác minh được tài khoản Google.' : 'Could not verify Google account identity.');
+      if (!ensureFirebase()) {
+        throw new Error(state.lang === 'vi'
+          ? 'Không tải được Firebase Auth. Kiểm tra kết nối mạng và thử lại.'
+          : 'Could not load Firebase Auth. Check your internet connection and try again.');
       }
-      const info = await about.json();
-      const rawEmail = info && info.user && info.user.emailAddress ? String(info.user.emailAddress).trim().toLowerCase() : '';
+
+      // Enforce memory-only auth session (no tokens persisted in browser storage)
+      await fbAuth.setPersistence(window.firebase.auth.Auth.Persistence.NONE);
+
+      let user = fbAuth.currentUser;
+      if (!user) {
+        const provider = new window.firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        const cred = await fbAuth.signInWithPopup(provider);
+        user = cred && cred.user ? cred.user : null;
+      }
+
+      const rawEmail = user && user.email ? String(user.email).trim().toLowerCase() : '';
       state.authEmailMasked = maskEmail(rawEmail);
 
-      const allowed = (DATA.authConfig && Array.isArray(DATA.authConfig.allowedEmailHashes)) ? DATA.authConfig.allowedEmailHashes : [];
+      // Defense-in-depth email allowlist (server-side RTDB rules enforce the same restriction)
+      const cfg = DATA.firebaseConfig || {};
+      const allowed = Array.isArray(cfg.allowedEmailHashes) ? cfg.allowedEmailHashes : [];
       if (allowed.length) {
         const emailHash = rawEmail ? await sha256Hex(rawEmail) : '';
         if (!emailHash || !allowed.includes(emailHash)) {
-          // Immediately revoke unauthorized token and fail closed
-          if (window.google && window.google.accounts && window.google.accounts.oauth2) {
-            try { window.google.accounts.oauth2.revoke(tok, () => {}); } catch (_) {}
-          }
-          authToken = null;
-          authTokenExp = 0;
+          await fbAuth.signOut().catch(() => {});
           privateCosts = null;
           throw new Error(state.lang === 'vi'
             ? 'Chỉ tài khoản Google của Minh và Thy mới có quyền xem thông tin chi phí.'
@@ -218,46 +125,36 @@
         }
       }
 
-      const fileId = await fetchCostFileId(tok);
-      if (!fileId) {
-        privateCosts = null;
-        state.authMissingFile = true;
-        state.authError = state.lang === 'vi'
-          ? 'Tài khoản Google này không có quyền xem hoặc chưa thấy tệp gameday-costs.json trong Google Drive.'
-          : 'This Google account cannot access gameday-costs.json in Google Drive (not shared or not uploaded yet).';
-        return;
-      }
-
-      const media = await fetch(
-        'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media&supportsAllDrives=true',
-        { headers, cache: 'no-store' }
-      );
-      if (media.status === 401) {
-        authToken = null;
-        throw new Error(state.lang === 'vi' ? 'Phiên Google đã hết hạn. Vui lòng đăng nhập lại.' : 'Google session expired. Please sign in again.');
-      }
-      if (media.status === 403 || media.status === 404) {
-        privateCosts = null;
-        throw new Error(state.lang === 'vi' ? 'Tài khoản Google này không được cấp quyền xem dữ liệu chi phí.' : 'This Google account does not have permission to view private cost data.');
-      }
-      if (!media.ok) {
-        throw new Error(state.lang === 'vi' ? 'Không đọc được tệp chi phí từ Google Drive.' : 'Could not read cost file from Google Drive.');
-      }
-
-      const parsed = await media.json();
+      const costPath = cfg.costPath || '/private/gameday_costs';
+      const snap = await fbDb.ref(costPath).once('value');
+      const parsed = snap ? snap.val() : null;
       if (!parsed || !parsed.bill || typeof parsed.bill.remainingBase !== 'number') {
-        throw new Error(state.lang === 'vi' ? 'Định dạng tệp gameday-costs.json không hợp lệ.' : 'Invalid gameday-costs.json format.');
+        throw new Error(state.lang === 'vi'
+          ? 'Không tìm thấy dữ liệu chi phí trên Firebase.'
+          : 'Private cost data not found in Firebase.');
       }
 
       privateCosts = parsed;
       state.authError = '';
-      state.authMissingFile = false;
       showToast(state.lang === 'vi' ? 'Đã mở khóa thông tin chi phí' : 'Financial details unlocked');
     } catch (err) {
       privateCosts = null;
-      if (err && err.code === 401) {
-        authToken = null;
-        state.authError = state.lang === 'vi' ? 'Phiên đăng nhập đã hết hạn. Vui lòng thử lại.' : 'Session expired. Please sign in again.';
+      const code = err && err.code ? String(err.code) : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        state.authError = state.lang === 'vi' ? 'Đã đóng cửa sổ đăng nhập.' : 'Sign-in popup was closed.';
+      } else if (code === 'auth/unauthorized-domain') {
+        state.authError = state.lang === 'vi'
+          ? 'Tên miền này chưa được thêm vào Authorized Domains trong Firebase Authentication.'
+          : 'This domain is not in Firebase Auth Authorized Domains (works on minhthywedding.com once authorized).';
+      } else if (code === 'auth/operation-not-allowed' || code === 'auth/configuration-not-found') {
+        state.authError = state.lang === 'vi'
+          ? 'Cần bật Google Sign-In trong Firebase Console → Authentication → Sign-in method.'
+          : 'Enable Google Sign-In in Firebase Console → Authentication → Sign-in method.';
+      } else if (code === 'PERMISSION_DENIED' || (err && /permission_denied|permission denied/i.test(String(err.message || '')))) {
+        if (fbAuth) await fbAuth.signOut().catch(() => {});
+        state.authError = state.lang === 'vi'
+          ? 'Chỉ tài khoản Google của Minh và Thy mới có quyền xem thông tin chi phí.'
+          : 'Access denied by server — only Minh & Thy’s Google accounts can view wedding costs.';
       } else {
         state.authError = (err && err.message) ? String(err.message) : (state.lang === 'vi' ? 'Đăng nhập thất bại.' : 'Sign-in failed.');
       }
@@ -271,23 +168,19 @@
   }
 
   function signOutAndLock() {
-    if (authToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
-      try {
-        window.google.accounts.oauth2.revoke(authToken, () => {});
-      } catch (_) {
-        // Ignore revoke errors
-      }
-    }
-    authToken = null;
-    authTokenExp = 0;
     privateCosts = null;
     state.incCounts = {};
     state.authError = '';
     state.authEmailMasked = '';
-    state.authMissingFile = false;
-    showToast(state.lang === 'vi' ? 'Đã đăng xuất và khóa chi phí' : 'Signed out & locked');
-    // Full reload clears any transient memory/view state cleanly per session lifecycle best practice
-    window.location.reload();
+    const finish = () => {
+      showToast(state.lang === 'vi' ? 'Đã đăng xuất và khóa chi phí' : 'Signed out & locked');
+      window.location.reload();
+    };
+    if (fbAuth) {
+      fbAuth.signOut().then(finish).catch(finish);
+    } else {
+      finish();
+    }
   }
 
   function t() {
@@ -1213,16 +1106,15 @@
   // ================= TAB 5: BUDGET & CHECKOUT CALCULATOR (GOOGLE SIGN-IN LOCKED) =================
   function renderBudgetTab(root) {
     if (!privateCosts || !privateCosts.bill) {
-      const cfg = DATA.authConfig || {};
       const lockChildren = [
         el('div', { className: 'gd-lock-icon', 'aria-hidden': 'true', text: '🔒' }),
-        el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'BẢO MẬT BẰNG GOOGLE SIGN-IN & GOOGLE DRIVE' : 'PROTECTED BY GOOGLE SIGN-IN & PRIVATE DRIVE' }),
+        el('span', { className: 'gd-card-kicker', text: state.lang === 'vi' ? 'BẢO MẬT BẰNG GOOGLE SIGN-IN (CHỈ XÁC MINH EMAIL)' : 'PROTECTED BY GOOGLE SIGN-IN (EMAIL ONLY · NO DRIVE ACCESS)' }),
         el('h2', { className: 'gd-section-title', text: state.lang === 'vi' ? 'Thông Tin Chi Phí & Quyết Toán Đã Khóa' : 'Financial Details & Final Bill Locked' }),
         el('p', {
           className: 'gd-lock-desc',
           text: state.lang === 'vi'
-            ? 'Chỉ dành riêng cho Minh & Thy. Toàn bộ giá thực đơn, tiền cọc, phí phát sinh và quyết toán GEM Center không lưu trong mã nguồn công khai — chỉ tải từ Google Drive riêng tư sau khi đăng nhập đúng tài khoản.'
-            : 'Restricted to Minh & Thy only. All menu prices, contract totals, deposits, corkage/overtime fees, and the GEM final bill are kept out of the public site and loaded from private Google Drive only after signing in.'
+            ? 'Chỉ dành riêng cho Minh & Thy. Không yêu cầu quyền Google Drive — chỉ xác minh email Google và tải dữ liệu trực tiếp từ Firebase bảo mật phía máy chủ.'
+            : 'Restricted to Minh & Thy only. No Google Drive permission required — verifies your Google email only and loads cost data directly from server-locked Firebase.'
         }),
         el('button', {
           type: 'button',
@@ -1248,20 +1140,6 @@
         lockChildren.push(el('div', { className: 'gd-auth-err', role: 'alert', text: state.authError }));
       }
 
-      if (state.authMissingFile && cfg.driveFolderUrl) {
-        lockChildren.push(
-          el('div', { className: 'gd-btn-row gd-btn-row--center gd-mt-12' }, [
-            el('a', {
-              href: cfg.driveFolderUrl,
-              target: '_blank',
-              rel: 'noopener noreferrer',
-              className: 'gd-btn gd-btn--sm',
-              text: state.lang === 'vi' ? 'Mở thư mục Google Drive ↗' : 'Open Shared Drive Folder ↗'
-            })
-          ])
-        );
-      }
-
       root.replaceChildren(el('div', { className: 'gd-card gd-lock-card' }, lockChildren));
       return;
     }
@@ -1274,7 +1152,7 @@
     const authBar = el('div', { className: 'gd-auth-bar' }, [
       el('span', {
         className: 'gd-auth-status',
-        text: '🔓 ' + (state.lang === 'vi' ? 'Đã mở khóa từ Google Drive' : 'Unlocked via Google Drive') + (state.authEmailMasked ? ' · ' + state.authEmailMasked : '')
+        text: '🔓 ' + (state.lang === 'vi' ? 'Đã mở khóa qua Firebase Auth' : 'Unlocked via Firebase Auth') + (state.authEmailMasked ? ' · ' + state.authEmailMasked : '')
       }),
       el('div', { className: 'gd-btn-row gd-mt-0' }, [
         el('button', {

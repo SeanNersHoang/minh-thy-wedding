@@ -107,6 +107,30 @@ body {
   gap: 12px;
 }
 
+.gd-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gd-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: block;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+}
+
+@media (min-width: 820px) {
+  .gd-logo {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+  }
+}
+
 .gd-brand {
   min-width: 0;
 }
