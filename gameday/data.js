@@ -1,5 +1,18 @@
 window.GAMEDAY_DATA = {
   eventDateISO: '2026-12-25',
+  // Non-secret Google OAuth Client ID (authorized for https://minhthywedding.com) & shared Drive folder.
+  // All private financial data lives exclusively in Google Drive (gameday-costs.json), enforced server-side by Drive ACLs.
+  authConfig: {
+    googleClientId: '582659468547-ial81keb5v44f2k0mbi3787tn59do9e5.apps.googleusercontent.com',
+    driveFolderId: '1aHu-nOeDDDKfE0Hd9ycT-2DIyxKjMIVL',
+    driveFolderUrl: 'https://drive.google.com/drive/folders/1aHu-nOeDDDKfE0Hd9ycT-2DIyxKjMIVL',
+    costFileName: 'gameday-costs.json',
+    // SHA-256 hashes of Minh & Thy's Google accounts (defense-in-depth on top of Drive's server-side ACL)
+    allowedEmailHashes: [
+      'd49bf9991bc5437e2dc4562ce87a6569b3b63caaa4e01f528c6c746dea07e4d6',
+      '967de4c04747fbd2f19c415a0b26266f8899f8e06e9f444385b46e56d840bfcd'
+    ]
+  },
   contract: {
     code: 'PE/261225/001',
     sentDate: '23/12/2026',
@@ -16,13 +29,13 @@ window.GAMEDAY_DATA = {
     en: {
       eyebrow: 'DEC 25, 2026 · GEM CENTER · CASTOR 4 (FLOOR 5)',
       title: 'Game Day Command Center',
-      searchPlaceholder: 'Fast search: Rosetta, D4, BIDV, mâm quả, trầu cau, Penny, 188M...',
+      searchPlaceholder: 'Fast search: Rosetta, D4, BIDV, mâm quả, trầu cau, Penny, saxo...',
       tabs: [
         { id: 'timeline', icon: '⚡', short: 'Timeline', label: 'Run of Show' },
         { id: 'music', icon: '🎵', short: 'Music', label: 'Music & Cues' },
         { id: 'floor', icon: '🗺️', short: 'Tables', label: 'Floor Plan (33)' },
         { id: 'menus', icon: '🍽️', short: 'Menus', label: 'Menus & Drinks' },
-        { id: 'budget', icon: '💰', short: 'Bill', label: 'Final Bill' },
+        { id: 'budget', icon: '🔒', short: 'Bill', label: 'Final Bill' },
         { id: 'ops', icon: '📞', short: 'Ops', label: 'Contacts & Ops' }
       ],
       phases: [
@@ -46,20 +59,20 @@ window.GAMEDAY_DATA = {
       markDoneLabel: 'Mark done',
       openSpotify: 'Open in Spotify ↗',
       searchHits: 'instant matches across all game-day docs',
-      noHits: 'No matches found. Try "D4", "Penny", "saxo", "overtime", "corkage", or "188".',
+      noHits: 'No matches found. Try "D4", "Rosetta", "mâm quả", "trầu cau", "Penny", or "saxo".',
       jumpToTab: 'Open in tab →',
       copiedToast: 'Copied to clipboard'
     },
     vi: {
       eyebrow: '25/12/2026 · GEM CENTER · SẢNH CASTOR 4 (LẦU 5)',
       title: 'Bảng Điều Hành Ngày Cưới',
-      searchPlaceholder: 'Tìm nhanh: Rosetta, bàn D4, BIDV, mâm quả, trầu cau, Penny, 188tr...',
+      searchPlaceholder: 'Tìm nhanh: Rosetta, bàn D4, BIDV, mâm quả, trầu cau, Penny, saxo...',
       tabs: [
         { id: 'timeline', icon: '⚡', short: 'Lịch', label: 'Lịch Trình' },
         { id: 'music', icon: '🎵', short: 'Nhạc', label: 'Âm Nhạc & Cue' },
         { id: 'floor', icon: '🗺️', short: 'Sơ Đồ', label: 'Sơ Đồ 33 Bàn' },
         { id: 'menus', icon: '🍽️', short: 'Thực Đơn', label: 'Thực Đơn & Nước' },
-        { id: 'budget', icon: '💰', short: 'Thanh Toán', label: 'Quyết Toán' },
+        { id: 'budget', icon: '🔒', short: 'Thanh Toán', label: 'Quyết Toán' },
         { id: 'ops', icon: '📞', short: 'Liên Hệ', label: 'Liên Hệ & Ops' }
       ],
       phases: [
@@ -83,7 +96,7 @@ window.GAMEDAY_DATA = {
       markDoneLabel: 'Đánh dấu xong',
       openSpotify: 'Mở Spotify ↗',
       searchHits: 'kết quả tìm nhanh trên toàn bộ tài liệu',
-      noHits: 'Không tìm thấy. Thử "D4", "Penny", "saxo", "overtime", "rượu", hoặc "188".',
+      noHits: 'Không tìm thấy. Thử "D4", "Rosetta", "mâm quả", "trầu cau", "Penny", hoặc "saxo".',
       jumpToTab: 'Mở mục này →',
       copiedToast: 'Đã sao chép'
     }
@@ -562,13 +575,13 @@ window.GAMEDAY_DATA = {
           'MC announces Open Dance Floor for everyone + Flower Wrapping activity.',
           'Spotify Playlist: Wedding Social Dance — DO NOT SHUFFLE, play from track 1!',
           'After 9:30 PM: Bouquet toss (Optional).',
-          'HARD OUT 10:00 PM: Overtime at GEM after 22:00 is 48,000,000++/hour! Settle remaining balance (188,919,170 VND + incidentals) at GEM right after.'
+          'HARD OUT 10:00 PM: Wrap up strictly on time to avoid GEM overtime fees, then settle final balance at GEM (sign in on the Bill tab for exact figures).'
         ],
         vi: [
           'MC thông báo mở sàn khiêu vũ cho mọi người + hoạt động gói hoa mang về.',
           'Playlist Spotify: Wedding Social Dance — KHÔNG SHUFFLE, phát từ bài đầu tiên!',
           'Sau 21:30: Tung hoa cưới (Tùy chọn).',
-          'CHỐT SẢNH 22:00: Phí overtime sau 22:00 là 48.000.000++/giờ! Thanh toán phần còn lại (188.919.170 VNĐ + phát sinh) tại GEM ngay sau tiệc.'
+          'CHỐT SẢNH 22:00: Kết thúc đúng giờ để tránh phí overtime tại GEM, sau đó quyết toán tại sảnh (đăng nhập Google ở mục Quyết Toán để xem chi tiết số tiền).'
         ]
       },
       music: {
@@ -808,7 +821,6 @@ window.GAMEDAY_DATA = {
       badge: { en: '×305 Guests · Standard', vi: '×305 Khách · Tiêu chuẩn' },
       badgeTone: 'sage',
       title: { en: 'Set Menu 01 — Standard', vi: 'Set Menu 01 — Tiêu Chuẩn' },
-      price: '1,275,000++ / guest',
       courses: [
         'Bánh Đầu Giờ (Welcome Bread)',
         'Súp Vịt Đút Lò Hoisin (Roasted Duck Hoisin Soup)',
@@ -824,7 +836,6 @@ window.GAMEDAY_DATA = {
       badge: { en: '×1 · Table D4 · Halal / No Pork', vi: '×1 · Bàn D4 · Không Heo' },
       badgeTone: 'halal',
       title: { en: 'Set Menu 02 — No Pork (Halal)', vi: 'Set Menu 02 — Không Heo (Đạo Hồi)' },
-      price: '1,275,000++ / guest',
       restriction: {
         en: 'Strict Halal: NO pork, NO pork paste, NO pork seasoning or pork bone stock.',
         vi: 'Đạo Hồi: Không thịt heo, paste heo, không hạt nêm từ thịt hay xương heo.'
@@ -844,7 +855,6 @@ window.GAMEDAY_DATA = {
       badge: { en: '×1 · Penny (D3/E6 TBD) · Allergy', vi: '×1 · Penny (D3/E6) · Dị Ứng' },
       badgeTone: 'alert',
       title: { en: 'Set Menu 03 — Shellfish Allergy (Penny)', vi: 'Set Menu 03 — Dị Ứng Hải Sản Có Vỏ (Penny)' },
-      price: '1,275,000++ / guest',
       restriction: {
         en: 'Confirmed table needed with GEM: Penny (D3 or E6). No shellfish!',
         vi: 'Cần chốt bàn cuối với GEM: Penny (D3 hoặc E6). Không hải sản có vỏ!'
@@ -864,7 +874,6 @@ window.GAMEDAY_DATA = {
       badge: { en: '×1 · Jamie (D3/E6 TBD) · Allergy', vi: '×1 · Jamie (D3/E6) · Dị Ứng' },
       badgeTone: 'alert',
       title: { en: 'Set Menu 04 — Gluten + Soy + Walnut (Jamie)', vi: 'Set Menu 04 — Dị Ứng Gluten + Đậu Nành + Óc Chó (Jamie)' },
-      price: '1,275,000++ / guest',
       restriction: {
         en: 'Confirmed table needed with GEM: Jamie (D3 or E6). NO flour, bread, noodles, soy sauce, or soybean oil!',
         vi: 'Cần chốt bàn cuối với GEM: Jamie (D3 hoặc E6). Không bột mì, bánh mì, mì, nước tương, xì dầu, dầu đậu nành!'
@@ -883,7 +892,6 @@ window.GAMEDAY_DATA = {
       badge: { en: '×2 · Tables D4 & F4 · Vegetarian', vi: '×2 · Bàn D4 & F4 · Chay' },
       badgeTone: 'veg',
       title: { en: 'Menu Chay — Vegetarian', vi: 'Menu Chay (×2)' },
-      price: '1,090,000++ / guest',
       courses: [
         'Bánh Đầu Giờ Chay',
         'Súp Nấm Cepes',
@@ -898,46 +906,11 @@ window.GAMEDAY_DATA = {
       badge: { en: '×5 Kids', vi: '×5 Bé' },
       badgeTone: 'blue',
       title: { en: 'Menu Kid (×5)', vi: 'Menu Kid (×5)' },
-      price: '600,000++ / child',
       courses: [
         'Cánh Gà – Khoai Tây Chiên (Chicken Wings & Fries)',
         'Mì Ý Xốt Bò Bằm (Spaghetti Bolognese)'
       ]
     }
-  ],
-  bill: {
-    sectionA: [
-      { item: 'Set Menu Portion - Mặn (305 std + 3 allergy)', unit: 'Guest', qty: 308, rate: 1275000, total: 392700000 },
-      { item: 'Set Menu Portion - Chay', unit: 'Guest', qty: 2, rate: 1090000, total: 2180000 },
-      { item: 'Menu Kid', unit: 'Child', qty: 5, rate: 600000, total: 3000000 },
-      { item: 'Thuê module (Stage modules)', unit: 'Unit', qty: 9, rate: 500000, total: 4500000 },
-      { item: 'Phí mở rộng sảnh (Hall expansion)', unit: 'Guest', qty: 15, rate: 600000, total: 9000000 }
-    ],
-    subtotalA: 411380000,
-    svcA: 20569000,
-    vatA: 34555920,
-    totalA: 466504920,
-    sectionB: [
-      { item: 'Drinks 2.5h: Soft drinks, water, Heineken 330ml', unit: 'Guest', qty: 310, rate: 455000, total: 141050000 },
-      { item: 'Drinks 2.5h: Soft drinks, water (Kids)', unit: 'Child', qty: 5, rate: 260000, total: 1300000 }
-    ],
-    subtotalB: 142350000,
-    svcB: 7117500,
-    vatB: 14946750,
-    totalB: 164414250,
-    contractTotal: 630919170,
-    deposit1: 127000000,
-    deposit2: 315000000,
-    remainingBase: 188919170
-  },
-  incidentals: [
-    { id: 'wine', label: { en: 'Wine Corkage (550k++ / btl)', vi: 'Phí rượu vang mang vào (550k++/chai)' }, base: 550000, vat: 0.10 },
-    { id: 'spirits', label: { en: 'Spirits Corkage (825k++ / btl)', vi: 'Phí rượu mạnh mang vào (825k++/chai)' }, base: 825000, vat: 0.10 },
-    { id: 'heineken', label: { en: 'Extra Heineken 330ml after 2.5h (75k++)', vi: 'Bia Heineken sau 2,5h (75k++/chai)' }, base: 75000, vat: 0.10 },
-    { id: 'pepsi', label: { en: 'Extra Pepsi after 2.5h (50k++)', vi: 'Pepsi sau 2,5h (50k++/lon)' }, base: 50000, vat: 0.10 },
-    { id: 'lavie', label: { en: 'Extra Lavie after 2.5h (35k++)', vi: 'Nước suối Lavie sau 2,5h (35k++/chai)' }, base: 35000, vat: 0.10 },
-    { id: 'standby', label: { en: 'Standby Guest Meal + Drinks (1,730k++)', vi: 'Khách dự phòng: Ăn + Nước (1.730k++)' }, base: 1730000, vat: 0.09 },
-    { id: 'overtime', label: { en: 'Overtime after 22:00 (48M++ / hr)', vi: 'Overtime sau 22:00 (48tr++/giờ)' }, base: 48000000, vat: 0.10 }
   ],
   contacts: [
     {
@@ -1085,8 +1058,8 @@ window.GAMEDAY_DATA = {
     },
     {
       id: 'act-hardout',
-      en: 'Wrap up by 22:00 sharp to avoid 48,000,000++/hr overtime, then review & settle final GEM balance (188,919,170 VND + incidentals).',
-      vi: 'Kết thúc đúng 22:00 để tránh phí overtime 48.000.000++/giờ, sau đó đối chiếu & thanh toán phần còn lại (188.919.170 VNĐ + phát sinh).'
+      en: 'Wrap up by 22:00 sharp to avoid GEM overtime fees, then review & settle the final GEM balance (open the locked Final Bill tab).',
+      vi: 'Kết thúc đúng 22:00 để tránh phí overtime tại GEM, sau đó đối chiếu & thanh toán phần còn lại (mở mục Quyết Toán sau khi đăng nhập Google).'
     }
   ],
   teaCeremony: {
