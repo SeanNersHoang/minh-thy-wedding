@@ -62,6 +62,31 @@ export class WalkPhysicsController {
     this.keys = new Set();
     this.joy = { x: 0, y: 0 };
     this.pointerDrag = null;
+    this.isPointerLocked = false;
+    this.lastPointerUnlockAt = 0;
+    this.manualLookCooldown = 0;
+
+    this._onPointerLockChange = () => {
+      const dom = this.world.renderer?.domElement;
+      const wasLocked = this.isPointerLocked;
+      this.isPointerLocked = Boolean(dom && document.pointerLockElement === dom);
+      if (this.isPointerLocked) {
+        this.pointerDrag = null;
+      } else if (wasLocked && !this.isPointerLocked) {
+        this.lastPointerUnlockAt = performance.now();
+      }
+      if (this.cb.onPointerLockChange) this.cb.onPointerLockChange(this.isPointerLocked);
+    };
+    this._onDocumentMouseMove = (e) => {
+      if (!this.active || !this.isPointerLocked) return;
+      const mx = e.movementX || 0;
+      const my = e.movementY || 0;
+      // Guard browser pointer-lock entry delta spikes
+      if (Math.abs(mx) > 260 || Math.abs(my) > 260) return;
+      this.applyMouseLook(mx, my);
+    };
+    document.addEventListener('pointerlockchange', this._onPointerLockChange);
+    document.addEventListener('mousemove', this._onDocumentMouseMove);
 
     // Tool swing animation state
     this.swing = { active: false, t: 0, duration: 0.36, hitDone: false, tool: 'hammer' };
@@ -164,12 +189,12 @@ export class WalkPhysicsController {
     }
     // Hard hat (cleanly replaces hair box when wielding demolition tools — zero Z-clipping!)
     const hardHat = new THREE.Group();
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.72, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), helmetMat);
-    dome.position.y = 0.28;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), helmetMat);
+    dome.position.y = 0.30;
     dome.castShadow = true;
     hardHat.add(dome);
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.84, 0.1, 16), helmetMat);
-    brim.position.set(0, 0.30, 0.10);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.89, 0.1, 16), helmetMat);
+    brim.position.set(0, 0.31, 0.08);
     hardHat.add(brim);
     hardHat.visible = false;
     headG.add(hardHat);
@@ -259,6 +284,8 @@ export class WalkPhysicsController {
     this.camDist = 14.5;
     this.curCamDist = 14.5;
     this.grounded = true;
+    this.manualLookCooldown = 0;
+    this.lastPointerUnlockAt = 0;
     this.setTool(this.tool || 'hand');
 
     // Initialize structural wall HP, environment HP, and roof wing support graphs!
@@ -272,10 +299,42 @@ export class WalkPhysicsController {
 
   exit() {
     this.active = false;
+    this.exitPointerLock();
     this.fxGroup.visible = false;
     this.clearInputs();
     this._clearDynamicFx();
     this.seatedOn = null;
+  }
+
+  requestPointerLock() {
+    const dom = this.world.renderer?.domElement;
+    if (!dom || typeof dom.requestPointerLock !== 'function') return false;
+    if (document.pointerLockElement === dom) return true;
+    try {
+      const res = dom.requestPointerLock();
+      if (res && typeof res.catch === 'function') res.catch(() => {});
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  exitPointerLock() {
+    if (document.pointerLockElement && typeof document.exitPointerLock === 'function') {
+      try {
+        document.exitPointerLock();
+      } catch {
+        // Ignore if not locked
+      }
+    }
+    this.isPointerLocked = false;
+  }
+
+  applyMouseLook(dx, dy) {
+    if (!this.active) return;
+    this.camYaw -= dx * 0.0026;
+    this.camPitch = clamp(this.camPitch + dy * 0.0022, 0.14, 1.08);
+    this.manualLookCooldown = 1.8;
   }
 
   resetStructuralTrackers() {
@@ -392,18 +451,59 @@ export class WalkPhysicsController {
   }
 
   onPointerDown(e) {
+    // 1. Mobile / Touch: Multi-touch swipe look (left thumb uses joystick, right thumb swipes canvas!)
+    if (e.pointerType === 'touch') {
+      if (this.pointerDrag) return;
+      try {
+        this.world.renderer?.domElement?.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture failure on synthetic events
+      }
+      this.pointerDrag = {
+        id: e.pointerId,
+        isTouch: true,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        moved: false,
+        button: 0,
+        requestedLock: false,
+      };
+      return;
+    }
+
+    // 2. Desktop while Pointer Lock is active: Left-click aims & swings, Right-click interacts!
+    if (this.isPointerLocked) {
+      if (e.button === 0) {
+        this.facing = normalizeAngle(this.camYaw + Math.PI);
+        this.useTool();
+      } else if (e.button === 2) {
+        this.interact();
+      }
+      return;
+    }
+
+    // 3. Desktop unlocked: Left-click engages Pointer Lock mouse-look (with graceful drag fallback!)
+    let requestedLock = false;
+    if (e.button === 0) {
+      requestedLock = this.requestPointerLock();
+    }
     this.pointerDrag = {
       id: e.pointerId,
+      isTouch: false,
       startX: e.clientX,
       startY: e.clientY,
       lastX: e.clientX,
       lastY: e.clientY,
       moved: false,
       button: e.button,
+      requestedLock,
     };
   }
 
   onPointerMove(e) {
+    if (this.isPointerLocked) return;
     if (!this.pointerDrag || this.pointerDrag.id !== e.pointerId) return;
     const dx = e.clientX - this.pointerDrag.lastX;
     const dy = e.clientY - this.pointerDrag.lastY;
@@ -412,15 +512,27 @@ export class WalkPhysicsController {
     if (Math.hypot(e.clientX - this.pointerDrag.startX, e.clientY - this.pointerDrag.startY) > 6) {
       this.pointerDrag.moved = true;
     }
-    this.camYaw -= dx * 0.0068;
-    this.camPitch = clamp(this.camPitch + dy * 0.0052, 0.14, 1.08);
+    const yawRate = this.pointerDrag.isTouch ? 0.0078 : 0.0068;
+    const pitchRate = this.pointerDrag.isTouch ? 0.0056 : 0.0052;
+    this.camYaw -= dx * yawRate;
+    this.camPitch = clamp(this.camPitch + dy * pitchRate, 0.14, 1.08);
+    this.manualLookCooldown = 1.8;
   }
 
   onPointerUp(e) {
     if (!this.pointerDrag || this.pointerDrag.id !== e.pointerId) return;
-    const wasTap = !this.pointerDrag.moved && this.pointerDrag.button === 0;
+    const drag = this.pointerDrag;
     this.pointerDrag = null;
-    if (wasTap && e.type === 'pointerup') {
+    if (e.type !== 'pointerup' || drag.moved) return;
+
+    if (drag.isTouch) {
+      if (this.manualLookCooldown > 0 && Math.hypot(this.joy.x, this.joy.y) < 0.12) {
+        this.facing = normalizeAngle(this.camYaw + Math.PI);
+      }
+      this.useTool();
+    } else if (drag.button === 2) {
+      this.interact();
+    } else if (drag.button === 0 && !drag.requestedLock) {
       this.useTool();
     }
   }
@@ -1134,10 +1246,19 @@ export class WalkPhysicsController {
   }
 
   _updateMovement(dt) {
-    // Camera keyboard look (Q / E or , / .)
-    if (this.keys.has('q') || this.keys.has(',')) this.camYaw += 2.0 * dt;
-    if (this.keys.has('e') && false) { /* E is Interact! */ }
-    if (this.keys.has('.')) this.camYaw -= 2.0 * dt;
+    if (this.manualLookCooldown > 0) {
+      this.manualLookCooldown = Math.max(0, this.manualLookCooldown - dt);
+    }
+
+    // Camera keyboard look (Q / , / .)
+    if (this.keys.has('q') || this.keys.has(',')) {
+      this.camYaw += 2.0 * dt;
+      this.manualLookCooldown = 1.2;
+    }
+    if (this.keys.has('.')) {
+      this.camYaw -= 2.0 * dt;
+      this.manualLookCooldown = 1.2;
+    }
 
     let inFwd = 0;
     let inRight = 0;
@@ -1175,6 +1296,21 @@ export class WalkPhysicsController {
       const diff = normalizeAngle(targetFacing - this.facing);
       this.facing += diff * Math.min(1, dt * 13);
       this.walkPhase += speed * dt * 0.85;
+
+      // Mobile / Touch Auto-Follow Camera (Roblox / Genshin style):
+      // Gently steers camera behind the character when turning with the virtual joystick,
+      // while pausing automatically after any manual touch swipe so it never fights the user!
+      if (
+        !this.isPointerLocked &&
+        !this.pointerDrag &&
+        this.manualLookCooldown <= 0 &&
+        Math.abs(this.joy.x) > 0.16 &&
+        this.joy.y < 0.72
+      ) {
+        const desiredYaw = normalizeAngle(this.facing + Math.PI);
+        const yawDiff = normalizeAngle(desiredYaw - this.camYaw);
+        this.camYaw = normalizeAngle(this.camYaw + yawDiff * Math.min(1, dt * 2.35 * Math.abs(this.joy.x)));
+      }
     } else {
       this.vel.x *= Math.max(0, 1 - dt * 14);
       this.vel.z *= Math.max(0, 1 - dt * 14);
@@ -1574,7 +1710,11 @@ export class WalkPhysicsController {
       tool: this.tool,
       pos: { x: Number(this.pos.x.toFixed(2)), y: Number(this.pos.y.toFixed(2)), z: Number(this.pos.z.toFixed(2)) },
       facing: Number(this.facing.toFixed(2)),
+      camYaw: Number(this.camYaw.toFixed(3)),
+      camPitch: Number(this.camPitch.toFixed(3)),
       camDist: Number(this.curCamDist.toFixed(2)),
+      isPointerLocked: this.isPointerLocked,
+      manualLookCooldown: Number(this.manualLookCooldown.toFixed(2)),
       roofIntegrity: this.roofIntegrity,
       collapsedRoofs: this.collapsedRoofs,
       totalRoofs: this.roofStates.length,
