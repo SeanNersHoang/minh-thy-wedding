@@ -1137,6 +1137,7 @@ body {
 .gd-swatch--veg { background: var(--veg-bg); border-color: var(--veg); }
 .gd-swatch--tbd { background: var(--alert-bg); border-color: var(--alert); }
 .gd-swatch--vip { background: var(--gold-soft); border-color: var(--warn); }
+.gd-swatch--friends { background: var(--blue-bg); border-color: var(--blue); }
 
 .gd-text-alert { color: var(--alert); font-weight: 600; }
 .gd-hero-meta { font-size: 13px; line-height: 1.55; opacity: 0.92; }
@@ -1151,4 +1152,246 @@ body {
 
 .gd-search-hit-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .gd-search-hit-jump { font-size: 11.5px; font-weight: 700; color: var(--forest-muted); }
+
+/* ================= TEA CEREMONY SCRIPT ================= */
+.gd-script-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gd-tray-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.gd-tray-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--cream);
+  border: 1px solid var(--forest-border);
+  font-size: 13px;
+}
+
+.gd-tray-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--forest);
+  color: var(--white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.gd-tray-name {
+  font-weight: 700;
+  color: var(--forest);
+  display: block;
+}
+
+.gd-tray-sub {
+  font-size: 11.5px;
+  color: var(--forest-muted);
+  display: block;
+}
+
+.gd-script-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gd-script-step {
+  background: var(--white);
+  border: 1px solid var(--forest-border);
+  border-left: 4px solid var(--forest);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.gd-script-step.is-alert {
+  border-left-color: var(--alert);
+  background: #fffdfb;
+}
+
+.gd-script-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.gd-script-step-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--forest);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gd-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--sage-bg);
+  color: var(--forest);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.gd-script-alert {
+  margin: 6px 0;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--alert-bg);
+  border: 1px solid var(--alert-border);
+  color: var(--alert);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.gd-script-summary {
+  margin: 0;
+  font-size: 13.5px;
+  color: #1f3327;
+}
+
+.gd-script-quote {
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  border-left: 3px solid var(--gold);
+  border-radius: 0 8px 8px 0;
+  background: var(--cream);
+  font-size: 13px;
+  color: var(--forest-deep);
+  font-style: italic;
+  line-height: 1.5;
+}
+
+/* ================= SEATING ROSTER & DIRECTORY ================= */
+.gd-guest-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.gd-guest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--forest-border);
+  font-size: 13px;
+}
+
+.gd-guest-row:last-child {
+  border-bottom: none;
+}
+
+.gd-guest-row.is-guide {
+  background: var(--warn-bg);
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border-bottom-color: transparent;
+}
+
+.gd-guest-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gd-guest-name {
+  color: var(--forest);
+  font-weight: 500;
+}
+
+.gd-guest-row.is-guide .gd-guest-name {
+  font-weight: 700;
+}
+
+.gd-guest-pax {
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--forest-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.gd-dir-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.gd-dir-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--forest-border);
+  background: var(--cream);
+  color: var(--forest);
+  font-family: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.gd-dir-chip:hover {
+  border-color: var(--forest);
+  background: var(--sage-bg);
+}
+
+.gd-dir-chip.is-selected {
+  background: var(--forest);
+  color: var(--white);
+  border-color: var(--forest);
+}
+
+.gd-dir-id {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.gd-dir-tag {
+  font-size: 12px;
+  color: var(--forest-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gd-dir-chip.is-selected .gd-dir-tag {
+  color: #f0d48c;
+}
+
 

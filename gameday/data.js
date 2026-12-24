@@ -16,7 +16,7 @@ window.GAMEDAY_DATA = {
     en: {
       eyebrow: 'DEC 25, 2026 · GEM CENTER · CASTOR 4 (FLOOR 5)',
       title: 'Game Day Command Center',
-      searchPlaceholder: 'Fast search: table D4, Penny, Bewitched, overtime, Anh Thư, 188M, saxo...',
+      searchPlaceholder: 'Fast search: Rosetta, D4, BIDV, mâm quả, trầu cau, Penny, 188M...',
       tabs: [
         { id: 'timeline', icon: '⚡', short: 'Timeline', label: 'Run of Show' },
         { id: 'music', icon: '🎵', short: 'Music', label: 'Music & Cues' },
@@ -28,6 +28,7 @@ window.GAMEDAY_DATA = {
       phases: [
         { id: 'all', label: 'Full Day' },
         { id: 'morning', label: 'Morning Tea (7:30–1:30)' },
+        { id: 'tea-script', label: '📜 Tea Script (2 Houses)' },
         { id: 'prep', label: 'GEM Prep (2:00–5:45)' },
         { id: 'ceremony', label: 'Ceremony (5:45–7:30)' },
         { id: 'reception', label: 'Dinner & Dance (7:30–10:00+)' }
@@ -52,7 +53,7 @@ window.GAMEDAY_DATA = {
     vi: {
       eyebrow: '25/12/2026 · GEM CENTER · SẢNH CASTOR 4 (LẦU 5)',
       title: 'Bảng Điều Hành Ngày Cưới',
-      searchPlaceholder: 'Tìm nhanh: bàn D4, Penny, Bewitched, overtime, Anh Thư, 188tr, saxo...',
+      searchPlaceholder: 'Tìm nhanh: Rosetta, bàn D4, BIDV, mâm quả, trầu cau, Penny, 188tr...',
       tabs: [
         { id: 'timeline', icon: '⚡', short: 'Lịch', label: 'Lịch Trình' },
         { id: 'music', icon: '🎵', short: 'Nhạc', label: 'Âm Nhạc & Cue' },
@@ -64,6 +65,7 @@ window.GAMEDAY_DATA = {
       phases: [
         { id: 'all', label: 'Cả Ngày' },
         { id: 'morning', label: 'Lễ Gia Tiên (7:30–13:30)' },
+        { id: 'tea-script', label: '📜 Kịch Bản 2 Nhà' },
         { id: 'prep', label: 'Chuẩn Bị GEM (2:00–17:45)' },
         { id: 'ceremony', label: 'Đón Khách & Lễ (17:45–19:30)' },
         { id: 'reception', label: 'Tiệc Tối & Nhảy (19:30–22:00+)' }
@@ -131,10 +133,18 @@ window.GAMEDAY_DATA = {
       endMin: 560,
       time: '9:05 AM',
       critical: true,
-      title: { en: '★ Groomsmen Depart for Thy’s Home', vi: '★ Nhà Trai Xuất Phát Sang Nhà Thy' },
+      title: { en: '★ Groom’s Family Departs for Thy’s Home', vi: '★ Nhà Trai Xuất Phát Sang Nhà Gái (9h05)' },
       bullets: {
-        en: ['Strictly on time for auspicious hour — groomsmen leave Landmark 3 for 29 Dương Văn An.'],
-        vi: ['Đúng giờ đẹp — nhà trai rời Landmark 3 sang 29 Dương Văn An.']
+        en: [
+          'Strictly on time (9:05 AM, Lunar 17/12 Bính Ngọ) — depart Landmark 3 for 29 Dương Văn An.',
+          'Procession order at gate: Grandparents → Parents → Groom → Tray bearers (7 mâm quả) → Family.',
+          'Check before leaving: Groom’s mom holds wedding rings; chief rep & groomsman carry wine tray for gate greeting.'
+        ],
+        vi: [
+          'Đúng giờ đẹp 9h05 (nhằm ngày 17/12 năm Bính Ngọ) — rời Landmark 3 sang 29 Dương Văn An.',
+          'Thứ tự tiến vào cổng nhà gái: Ông Bà → Cha mẹ → Chú rể → Đội bưng quả (07 mâm quả) → Gia đình.',
+          'Kiểm tra trước khi đi: Mẹ chú rể giữ nhẫn cưới; Chủ hôn & phù rể cầm khay rượu xin dâu trước cổng.'
+        ]
       },
       owners: ['Groom', 'Groomsmen', 'Groom Family']
     },
@@ -144,12 +154,23 @@ window.GAMEDAY_DATA = {
       startMin: 560,
       endMin: 645,
       time: '9:20 – 10:45 AM',
-      title: { en: 'Tea Ceremony & Photos at Thy’s Home', vi: 'Lễ Gia Tiên & Chụp Hình tại Nhà Gái' },
+      title: { en: 'Lễ Hỏi & Lễ Vu Quy at Thy’s Home (Script: 9:00–10:00)', vi: 'Lễ Hỏi & Lễ Vu Quy tại Nhà Gái (Kịch bản: 9h–10h)' },
       bullets: {
-        en: ['Mâm quả gift-tray exchange, traditional tea ceremony, and family/wedding-party photos at Thy’s home.'],
-        vi: ['Trao nhận mâm quả, nghi lễ gia tiên và chụp hình gia đình tại nhà Thy.']
+        en: [
+          'Gate: Groom’s rep + groomsman offer wine tray → Bride’s rep (Cậu Tuấn) accepts → exchange 07 mâm quả + tiền nạp tài.',
+          'Key couple cues: Groom gives bouquet → exchange rings (Groom’s mom holds rings!) → Groom’s mom gifts jewelry → serve tea (Groom serves Bride’s side, Bride serves Groom’s side).',
+          'Altar ritual: Bride picks 3 betel leaves (3 lá trầu), Groom picks 3 areca nuts (3 trái cau) + bring the pair of candles (cặp đèn) upstairs!',
+          'Wrap-up: OB team handles lại quả (leave Dragon & Phoenix trays intact) → dowry & family gifts → red envelopes (lì xì trả duyên) for tray bearers → Khôi carries mâm đáp lễ to Groom’s home.'
+        ],
+        vi: [
+          'Trước cổng: Chủ hôn & phù rể mang khay rượu xin dâu → Nhà gái (Cậu Tuấn) chấp thuận → trao 07 mâm quả + tiền nạp tài.',
+          'Mốc quan trọng của CDCR: Chú rể trao hoa → trao nhẫn cưới (mẹ chú rể giữ!) → mẹ chú rể trao nữ trang → mời trà (chú rể mời nhà gái, cô dâu mời nhà trai).',
+          'Dâng trầu cau: Cô dâu lấy 3 lá trầu, chú rể bẻ 3 trái cau + mang luôn cặp đèn lên tầng thờ!',
+          'Kết lễ: OB team lại quả (mâm rồng phụng để nguyên lại) → quà hồi môn & người thân chúc phúc → lì xì trả duyên đội bưng quả → Khôi mang mâm đáp lễ sang nhà trai.'
+        ]
       },
-      owners: ['Both Families', 'G&B', 'Wedding Party']
+      scriptJump: 'bride',
+      owners: ['Both Families', 'G&B', 'Cậu Tuấn', 'OB Team', 'Khôi']
     },
     {
       id: 'tl-tea-minh',
@@ -158,11 +179,20 @@ window.GAMEDAY_DATA = {
       endMin: 690,
       time: '10:45 – 11:30 AM',
       critical: true,
-      title: { en: '★ Final Ceremony at Minh’s Home', vi: '★ Lễ Cuối tại Nhà Trai' },
+      title: { en: '★ Lễ Tân Hôn at Minh’s Home (Script: 10:30–11:00)', vi: '★ Lễ Tân Hôn tại Nhà Trai (Kịch bản: 10h30–11h)' },
       bullets: {
-        en: ['Strictly on time — entire party heads to Minh’s home (Landmark 3, Apt 3710) for the final ceremony.'],
-        vi: ['Đúng giờ đẹp — cả đoàn di chuyển sang nhà Minh (Landmark 3, Căn 3710) làm lễ cuối.']
+        en: [
+          'Convoy rule: Groom’s family leaves first (Groom STAYS behind! Bring wine tray back to place on family table).',
+          '10 minutes later: Couple’s car leads the Bride’s convoy to Landmark 3 (Apt 3710).',
+          'Ritual order: Welcome & tea → Bride’s family presents return tray (mâm trà rượu, trái cây & bánh) → Ancestral altar upstairs → Couple serves tea (parents → both families → guests) → Family blessings/gifts → Invite everyone to Floor 66 lunch.'
+        ],
+        vi: [
+          'Di chuyển: Đoàn nhà trai về trước (Chú rể ở lại! Nhớ mang khay rượu về để bàn họ làm lễ tiếp).',
+          'Sau 10 phút: Xe dâu rể dẫn đoàn nhà gái sang Landmark 3 (Căn 3710).',
+          'Trình tự lễ: Đón nhà gái & tiếp trà → Nhà gái trình mâm đưa dâu (trà rượu, trái cây, bánh) → Thắp hương bàn thờ Gia tiên → CDCR mời trà (Ba mẹ 2 nhà → 2 họ → khách) → Người thân chúc phúc trao quà → Phát biểu kết thúc & mời tiệc trưa tầng 66.'
+        ]
       },
+      scriptJump: 'groom',
       owners: ['Both Families', 'G&B', 'Wedding Party']
     },
     {
@@ -622,33 +652,36 @@ window.GAMEDAY_DATA = {
       alert: true
     }
   ],
-  // All 33 tables matching exact Castor 4 PDF geometry (SVG viewBox 0 0 640 540)
+  // All 33 active tables + F7 standby matching exact Castor 4 PDF geometry (SVG viewBox 0 0 640 535)
   tables: [
     // Col A (6 tables)
-    { id: 'A1', col: 'A', x: 64, y: 118, shape: 'rect' },
-    { id: 'A2', col: 'A', x: 64, y: 174, shape: 'rect' },
-    { id: 'A3', col: 'A', x: 64, y: 230, shape: 'rect' },
-    { id: 'A4', col: 'A', x: 64, y: 286, shape: 'rect' },
-    { id: 'A5', col: 'A', x: 64, y: 342, shape: 'rect' },
-    { id: 'A6', col: 'A', x: 64, y: 398, shape: 'rect' },
+    { id: 'A1', col: 'A', x: 64, y: 118, shape: 'rect', tag: 'BIDV' },
+    { id: 'A2', col: 'A', x: 64, y: 174, shape: 'rect', tag: 'BIDV' },
+    { id: 'A3', col: 'A', x: 64, y: 230, shape: 'rect', tag: 'BIDV' },
+    { id: 'A4', col: 'A', x: 64, y: 286, shape: 'rect', tag: 'BIDV' },
+    { id: 'A5', col: 'A', x: 64, y: 342, shape: 'rect', tag: 'BIDV' },
+    { id: 'A6', col: 'A', x: 64, y: 398, shape: 'rect', tag: 'BIDV' },
     // Col B (7 tables)
-    { id: 'B1', col: 'B', x: 152, y: 98, shape: 'rect' },
-    { id: 'B2', col: 'B', x: 152, y: 150, shape: 'rect' },
-    { id: 'B3', col: 'B', x: 152, y: 202, shape: 'rect' },
-    { id: 'B4', col: 'B', x: 152, y: 254, shape: 'rect' },
-    { id: 'B5', col: 'B', x: 152, y: 306, shape: 'rect' },
-    { id: 'B6', col: 'B', x: 152, y: 358, shape: 'rect' },
-    { id: 'B7', col: 'B', x: 152, y: 410, shape: 'rect' },
-    // Col C (4 tables, C2 VIP round)
-    { id: 'C1', col: 'C', x: 244, y: 202, shape: 'rect' },
-    { id: 'C2', col: 'C', x: 244, y: 262, shape: 'round', vip: true },
-    { id: 'C3', col: 'C', x: 244, y: 322, shape: 'rect' },
-    { id: 'C4', col: 'C', x: 244, y: 382, shape: 'rect' },
-    // Col D (4 tables, D2 VIP round, D3 TBD allergy, D4 1 No-Pork + 1 Veg)
-    { id: 'D1', col: 'D', x: 396, y: 202, shape: 'rect' },
-    { id: 'D2', col: 'D', x: 396, y: 262, shape: 'round', vip: true },
+    { id: 'B1', col: 'B', x: 152, y: 98, shape: 'rect', tag: 'BIDV' },
+    { id: 'B2', col: 'B', x: 152, y: 150, shape: 'rect', tag: 'Bạn ba cô dâu' },
+    { id: 'B3', col: 'B', x: 152, y: 202, shape: 'rect', tag: 'Bạn ba cô dâu' },
+    { id: 'B4', col: 'B', x: 152, y: 254, shape: 'rect', tag: 'BIDV' },
+    { id: 'B5', col: 'B', x: 152, y: 306, shape: 'rect', tag: 'BIDV + VRB' },
+    { id: 'B6', col: 'B', x: 152, y: 358, shape: 'rect', tag: 'Nhạc viện' },
+    { id: 'B7', col: 'B', x: 152, y: 410, shape: 'rect', tag: 'BIDV' },
+    // Col C (4 tables, C2 VIP round, C4 TCU)
+    { id: 'C1', col: 'C', x: 244, y: 202, shape: 'rect', tag: 'BIDV' },
+    { id: 'C2', col: 'C', x: 244, y: 262, shape: 'round', vip: true, tag: 'Nhạc viện' },
+    { id: 'C3', col: 'C', x: 244, y: 322, shape: 'rect', tag: 'Nhạc viện' },
+    { id: 'C4', col: 'C', x: 244, y: 382, shape: 'rect', tag: 'TCU', friends: true, rosterId: 'c4' },
+    // Col D (4 tables, D2 VIP round, D3 Dance Friends, D4 Gettysburg + Dance Friends)
+    { id: 'D1', col: 'D', x: 396, y: 202, shape: 'rect', tag: 'Khách nhà trai' },
+    { id: 'D2', col: 'D', x: 396, y: 262, shape: 'round', vip: true, tag: 'Khách ASTAR' },
     {
       id: 'D3', col: 'D', x: 396, y: 322, shape: 'rect',
+      tag: 'Dance Friends',
+      friends: true,
+      rosterId: 'd3e6',
       special: 'tbd',
       notes: {
         en: ['TBD with GEM (D3 or E6): Penny — Shellfish allergy (Set Menu 03)', 'TBD with GEM (D3 or E6): Jamie — Gluten + Soy + Walnut allergy (Set Menu 04)'],
@@ -657,6 +690,9 @@ window.GAMEDAY_DATA = {
     },
     {
       id: 'D4', col: 'D', x: 396, y: 382, shape: 'rect',
+      tag: 'Gettysburg + Dance Friends',
+      friends: true,
+      rosterId: 'd4',
       special: 'confirmed',
       tags: ['halal', 'veg'],
       notes: {
@@ -664,26 +700,30 @@ window.GAMEDAY_DATA = {
         vi: ['1 × Set Menu 02 — Không Heo / Halal (không thịt heo, paste heo, hạt nêm/xương heo)', '1 × Menu Chay']
       }
     },
-    // Col E (6 tables, E1 VIP round, E6 TBD allergy)
-    { id: 'E1', col: 'E', x: 488, y: 118, shape: 'round', vip: true },
-    { id: 'E2', col: 'E', x: 488, y: 174, shape: 'rect' },
-    { id: 'E3', col: 'E', x: 488, y: 230, shape: 'rect' },
-    { id: 'E4', col: 'E', x: 488, y: 286, shape: 'rect' },
-    { id: 'E5', col: 'E', x: 488, y: 342, shape: 'rect' },
+    // Col E (6 tables, E1 VIP round Nhà 89, E2 Bàn 2 Họ, E5 Bạn LHP, E6 Dance Friends)
+    { id: 'E1', col: 'E', x: 488, y: 118, shape: 'round', vip: true, tag: 'Nhà 89' },
+    { id: 'E2', col: 'E', x: 488, y: 174, shape: 'rect', vip: true, tag: 'Bàn 2 Họ' },
+    { id: 'E3', col: 'E', x: 488, y: 230, shape: 'rect', tag: 'Khách nhà trai' },
+    { id: 'E4', col: 'E', x: 488, y: 286, shape: 'rect', tag: 'Khách mẹ cô dâu' },
+    { id: 'E5', col: 'E', x: 488, y: 342, shape: 'rect', tag: 'Bạn LHP', friends: true, rosterId: 'e5f5' },
     {
       id: 'E6', col: 'E', x: 488, y: 398, shape: 'rect',
+      tag: 'Dance Friends',
+      friends: true,
+      rosterId: 'd3e6',
       special: 'tbd',
       notes: {
         en: ['TBD with GEM (D3 or E6): Penny — Shellfish allergy (Set Menu 03)', 'TBD with GEM (D3 or E6): Jamie — Gluten + Soy + Walnut allergy (Set Menu 04)'],
         vi: ['Chờ chốt vị trí với GEM (D3 hoặc E6): Penny — Dị ứng hải sản có vỏ (Set Menu 03)', 'Chờ chốt vị trí với GEM (D3 hoặc E6): Jamie — Dị ứng gluten + đậu nành + óc chó (Set Menu 04)']
       }
     },
-    // Col F (6 tables, F4 1 Veg)
-    { id: 'F1', col: 'F', x: 576, y: 118, shape: 'rect' },
-    { id: 'F2', col: 'F', x: 576, y: 174, shape: 'rect' },
-    { id: 'F3', col: 'F', x: 576, y: 230, shape: 'rect' },
+    // Col F (6 active tables + F7 standby)
+    { id: 'F1', col: 'F', x: 576, y: 98, shape: 'rect', tag: 'Nhà 89' },
+    { id: 'F2', col: 'F', x: 576, y: 150, shape: 'rect', tag: 'Khách nhà trai' },
+    { id: 'F3', col: 'F', x: 576, y: 202, shape: 'rect', tag: 'Khách nhà trai' },
     {
-      id: 'F4', col: 'F', x: 576, y: 286, shape: 'rect',
+      id: 'F4', col: 'F', x: 576, y: 254, shape: 'rect',
+      tag: 'Hàng xóm',
       special: 'confirmed',
       tags: ['veg'],
       notes: {
@@ -691,9 +731,77 @@ window.GAMEDAY_DATA = {
         vi: ['1 × Menu Chay']
       }
     },
-    { id: 'F5', col: 'F', x: 576, y: 342, shape: 'rect' },
-    { id: 'F6', col: 'F', x: 576, y: 398, shape: 'rect' }
+    { id: 'F5', col: 'F', x: 576, y: 306, shape: 'rect', tag: 'Bạn LHP', friends: true, rosterId: 'e5f5' },
+    { id: 'F6', col: 'F', x: 576, y: 358, shape: 'rect', tag: 'Sugar' },
+    { id: 'F7', col: 'F', x: 576, y: 410, shape: 'rect', tag: '—', standby: true }
   ],
+  seatingRosters: {
+    c4: {
+      id: 'c4',
+      tables: ['C4'],
+      title: 'C4 · TCU',
+      totalPax: 10,
+      guests: [
+        { name: 'a Tài + c Trang', pax: 2 },
+        { name: 'a Lân + c Phương + ThyThy', pax: 3 },
+        { name: 'a Nhân + c Mai Anh + Hiếu An', pax: 3, guide: true },
+        { name: 'anh Quang + 1', pax: 2 }
+      ]
+    },
+    d4: {
+      id: 'd4',
+      tables: ['D4'],
+      title: 'D4 · Gettysburg + Dance Friends',
+      totalPax: 10,
+      guests: [
+        { name: 'Minh Hà + a Minh Anh', pax: 2 },
+        { name: 'Hoa Anh + James', pax: 2 },
+        { name: 'Naufa + Ben', pax: 2 },
+        { name: 'Nina + Anthony', pax: 2, guide: true },
+        { name: 'Benny', pax: 1, guide: true },
+        { name: 'Hazel', pax: 1, guide: true }
+      ]
+    },
+    d3e6: {
+      id: 'd3e6',
+      tables: ['D3', 'E6'],
+      title: 'D3 + E6 · Dance Friends',
+      totalPax: 19,
+      guests: [
+        { name: 'Michael + Natasha', pax: 2 },
+        { name: 'Rex + Marian', pax: 2 },
+        { name: 'Stanley + Tina', pax: 2 },
+        { name: 'Rosetta + Teddy', pax: 2 },
+        { name: 'Alyssa + Andrew', pax: 2 },
+        { name: 'Wesley + Susan', pax: 2 },
+        { name: 'Calvin', pax: 1 },
+        { name: 'Jamie', pax: 1, allergy: 'Gluten/Soy/Walnut (Menu 04)' },
+        { name: 'Aini', pax: 1 },
+        { name: 'Steven', pax: 1 },
+        { name: 'Penny', pax: 1, allergy: 'Shellfish (Menu 03)' },
+        { name: 'Taiga', pax: 1 },
+        { name: 'Alice', pax: 1 }
+      ]
+    },
+    e5f5: {
+      id: 'e5f5',
+      tables: ['E5', 'F5'],
+      title: 'E5 + F5 · Bạn LHP',
+      totalPax: 19,
+      guests: [
+        { name: 'Bác Trang + Bill', pax: 2 },
+        { name: 'Thanh My + mẹ', pax: 2 },
+        { name: 'Ngọc Bội', pax: 1 },
+        { name: 'Anh Đức + Hoài', pax: 2 },
+        { name: 'Đoang Trang + mẹ', pax: 2 },
+        { name: 'c Nhi + a Tiến', pax: 2 },
+        { name: 'Hảo + Hưng', pax: 2 },
+        { name: 'Bác Nga + Bác Đồng', pax: 2 },
+        { name: 'Quỳnh Anh + Dennis', pax: 2 },
+        { name: 'Sơn Bùi + Bạn Gái', pax: 2, guide: true }
+      ]
+    }
+  },
   menus: [
     {
       id: 'menu-std',
@@ -926,6 +1034,21 @@ window.GAMEDAY_DATA = {
   },
   actionChecklist: [
     {
+      id: 'act-rings',
+      en: 'Morning (Thy’s Home): Groom’s mom holds the wedding rings; Groom’s family rep (Bác) & groomsman bring the wine tray for gate greeting.',
+      vi: 'Sáng (Nhà gái): Mẹ chú rể giữ nhẫn cưới; Chủ hôn nhà trai (Bác) & phù rể mang khay rượu xin dâu trước cổng.'
+    },
+    {
+      id: 'act-betel',
+      en: 'Morning Altar Ritual: Bride takes 3 betel leaves (3 lá trầu), Groom breaks 3 areca nuts (3 trái cau) + bring the pair of candles (cặp đèn) upstairs!',
+      vi: 'Nghi thức dâng trầu cau: Cô dâu lấy 3 lá trầu, chú rể bẻ 3 trái cau + nhớ mang luôn cặp đèn lên tầng thờ!'
+    },
+    {
+      id: 'act-convoy',
+      en: 'Transfer to Minh’s Home: Groom’s family leaves first (Groom stays behind for couple’s car 10 min later); bring wine tray back for family table; Khôi carries mâm đáp lễ; OB team keeps Dragon & Phoenix trays intact.',
+      vi: 'Di chuyển về nhà trai: Đoàn nhà trai về trước (chú rể ở lại đi xe dâu rể sau 10 phút); mang khay rượu về để bàn họ; Khôi mang mâm đáp lễ; OB team lại quả (mâm rồng phụng để nguyên lại).'
+    },
+    {
       id: 'act-box',
       en: 'Bring the wooden box + handwritten letters to GEM Center for the 7:10 PM ceremony ritual!',
       vi: 'Nhớ mang hộp gỗ + thư tay lên GEM Center cho nghi thức lúc 19:10!'
@@ -965,5 +1088,232 @@ window.GAMEDAY_DATA = {
       en: 'Wrap up by 22:00 sharp to avoid 48,000,000++/hr overtime, then review & settle final GEM balance (188,919,170 VND + incidentals).',
       vi: 'Kết thúc đúng 22:00 để tránh phí overtime 48.000.000++/giờ, sau đó đối chiếu & thanh toán phần còn lại (188.919.170 VNĐ + phát sinh).'
     }
-  ]
+  ],
+  teaCeremony: {
+    meta: {
+      lunarDate: { en: 'Dec 25, 2026 (Lunar: 17th day, 12th month, Bính Ngọ)', vi: 'Ngày 25/12/2026 (nhằm ngày 17 tháng 12 năm Bính Ngọ)' },
+      departTime: '9:05 AM',
+      groomRep: { en: 'Groom’s Uncle (Bác của Hoàng Minh — confirm name)', vi: 'Đại diện nhà trai (Bác của cháu Hoàng Minh)' },
+      brideRep: { en: 'Uncle Tuấn (Cậu Tuấn — Cậu của Phương Thy)', vi: 'Cậu Tuấn (Cậu của cháu Phương Thy)' },
+      specialRoles: {
+        en: [
+          'Rings custody: Groom’s mother (Mẹ chú rể giữ nhẫn cưới)',
+          'Return-gift tray (Mâm đáp lễ): Khôi carries to Groom’s home',
+          'Tray return prep (Lại quả): OB team (keep Dragon & Phoenix trays intact!)'
+        ],
+        vi: [
+          'Giữ nhẫn cưới: Mẹ chú rể',
+          'Mâm đáp lễ sang nhà trai: Khôi phụ trách mang theo họ nhà gái',
+          'Lại quả: OB team (Mâm rồng phụng để nguyên lại!)'
+        ]
+      }
+    },
+    trays: [
+      { num: 1, vi: 'Mâm Rồng kết trái cây', en: 'Dragon-sculpted Fruit Tray' },
+      { num: 2, vi: 'Mâm Phụng kết trầu cau', en: 'Phoenix-sculpted Betel & Areca Tray' },
+      { num: 3, vi: 'Mâm trà ô long', en: 'Oolong Tea Tray' },
+      { num: 4, vi: 'Mâm rượu và cặp đèn', en: 'Wine & Pair of Candles Tray' },
+      { num: 5, vi: 'Mâm bánh phu thê', en: 'Bánh Phu Thê (Husband & Wife Cakes)' },
+      { num: 6, vi: 'Mâm bánh cốm', en: 'Bánh Cốm (Green Rice Cakes)' },
+      { num: 7, vi: 'Mâm xôi', en: 'Sticky Rice Tray (Mâm Xôi)' }
+    ],
+    brideHouse: {
+      title: { en: 'Part 1: Lễ Hỏi & Lễ Vu Quy — Bride’s Home', vi: 'Phần 1: Lễ Hỏi & Lễ Vu Quy — Nhà Gái' },
+      time: '9:00 – 10:00 AM (Depart 9:05 AM)',
+      address: '29 Dương Văn An, P. Bình Trưng, TP. HCM',
+      gateReception: {
+        en: [
+          'Near auspicious hour, Groom’s procession lines up in order: Grandparents → Parents → Groom → Tray bearers → Family members.',
+          'Bride’s family comes out to welcome Groom’s family in front of the gate.',
+          'Groom’s chief rep (chủ hôn) & groomsman bring the wine tray to the gate, deliver a brief request to enter, and state the time. Bride’s rep drinks 1 cup of wine to accept, then Groom’s chief rep invites the whole Groom’s family inside.',
+          'Groom’s tray bearers hand the 07 gift trays to Bride’s tray bearers at the gate while both families watch from the courtyard.',
+          'After tray handover & photos, both families enter the house per Bride’s family seating.'
+        ],
+        vi: [
+          'Khi gần đến giờ lành, đoàn Nhà Trai theo thứ tự: Ông Bà → Cha mẹ → Chú rể → Đội bưng quả → Thành viên gia đình tiến vào nhà gái.',
+          'Gia đình nhà gái ra chào đón nhà trai trước cổng.',
+          'Đại diện Họ nhà trai (chủ hôn) và phù rể mang khay rượu đến trước cổng nhà gái, phát biểu ngắn xin dâu và trình thời gian để Họ nhà trai vào. Đại diện Nhà gái uống 1 ly rượu chấp thuận; sau đó chủ hôn nhà trai ra mời toàn bộ gia đình nhà trai tiến vào.',
+          'Đội bưng quả nhà trai trao lễ vật cho đội bưng quả nhà gái trước cổng. Cả hai họ đứng trong sân xem trao quả.',
+          'Hoàn tất trao quả, chụp hình, cả hai họ tiến vào trong nhà theo sự sắp xếp của nhà gái.'
+        ]
+      },
+      steps: [
+        {
+          id: 'tc-b1', num: 1,
+          ritual: { en: 'Opening Introduction (Groom’s Side First)', vi: 'Giới thiệu (Đại diện nhà trai trước)' },
+          speaker: { en: 'Groom’s Rep (Bác)', vi: 'Đại diện nhà trai (Bác)' },
+          summary: { en: 'Introduce Groom’s family, announce Dec 25, 2026 (17/12 Bính Ngọ) Lễ Hỏi & Lễ Xin Dâu for Hoàng Minh & Phương Thy, and introduce attending Groom’s family members.', vi: 'Chào hai họ, tuyên bố tổ chức lễ hỏi & lễ xin dâu ngày 25/12/2026 (17/12 Bính Ngọ) cho Hoàng Minh & Phương Thy, giới thiệu thành phần tham dự họ nhà trai.' },
+          quote: '“Kính thưa quý Ông, Quý Bà, Đại diện hai bên Gia đình. Tôi là …., là Bác của cháu Hoàng Minh. Hôm nay là ngày 25 tháng 12 năm 2026 nhằm ngày 17 tháng 12 năm Bính Ngọ, được sự thống nhất và đồng ý của 2 bên gia đình, chúng tôi xin tổ chức lễ hỏi và lễ xin dâu của Gia đình chúng tôi cho 2 con, cháu chúng tôi là Hoàng Minh và Phương Thy. Trước khi vào buổi lễ, tôi xin trân trọng giới thiệu về thành phần tham dự buổi lễ ngày hôm nay của họ nhà trai…”'
+        },
+        {
+          id: 'tc-b2', num: 2,
+          ritual: { en: 'Bride’s Family Welcome & Introductions', vi: 'Giới thiệu thành phần tham dự (Nhà gái)' },
+          speaker: { en: 'Bride’s Rep (Cậu Tuấn)', vi: 'Đại diện nhà gái (Cậu Tuấn)' },
+          summary: { en: 'Uncle Tuấn welcomes Groom’s family, introduces Bride’s family members, and invites Groom’s side to state their purpose and present the gift trays.', vi: 'Cậu Tuấn đón tiếp nhà trai, giới thiệu thành viên nhà gái tham dự, và mời nhà trai trình bày lý do & giới thiệu lễ vật.' },
+          quote: '“Tôi tên là Tuấn là Cậu của cháu Phương Thy, đại diện Họ nhà gái. Nhà gái rất vui mừng đón tiếp nhà Trai và toàn thể gia đình tham dự buổi lễ hỏi và lễ Vu Quy của 2 con, cháu chúng tôi là Hoàng Minh và Phương Thy. Tôi cũng xin giới thiệu thành viên nhà gái tham dự buổi lễ hôm nay gồm có… Sau đây, Chúng tôi xin mời nhà trai, trình bày lý do và giới thiệu lễ vật.”'
+        },
+        {
+          id: 'tc-b3', num: 3,
+          ritual: { en: 'Present 07 Gift Trays & Tiền Nạp Tài', vi: 'Trao Mâm quả & tiền nạp tài' },
+          speaker: { en: 'Groom’s Rep', vi: 'Đại diện nhà trai' },
+          summary: { en: 'Pour wine, present the 07 gift trays (Dragon fruit, Phoenix betel/areca, Oolong tea, Wine & candles, Bánh phu thê, Bánh cốm, Xôi) + tiền nạp tài (dowry contribution), and invite Bride’s parents to accept.', vi: 'Rót rượu trình bày lý do, giới thiệu 07 mâm quả + trao tiền nạp tài cảm ơn công lao nuôi dưỡng, mời uống ly rượu lễ và mời Ba mẹ Phương Thy lên nhận lễ.' },
+          quote: '“Sau một thời gian tìm hiểu và yêu nhau, được sự đồng ý của 2 bên gia đình, và hôm nay, nhân ngày lành tháng tốt gia đình nhà trai chúng tôi đến đây có chuẩn bị lễ vật xin được hỏi cưới và đón cháu Phương Thy về làm dâu thảo bên gia đình chúng tôi. Sính lễ gồm 07 mâm quả… Và sau cùng nhà trai trao tiền nạp tài cho nhà gái thay cho lời cảm ơn công lao nuôi dưỡng Phương Thy trở thành con dâu ngoan hiền của gia đình chúng tôi. Nếu gia đình nhà gái đồng ý tiếp nhận lễ thì xin mời uống ly rượu lễ từ gia đình chúng tôi. Tôi xin mời Đại diện Nhà gái tiếp nhận lễ và mời Ba mẹ Phương Thy cùng lên nhận lễ từ nhà trai.”'
+        },
+        {
+          id: 'tc-b4', num: 4,
+          ritual: { en: 'Accept Gift Trays', vi: 'Tiếp nhận Mâm lễ' },
+          speaker: { en: 'Bride’s Rep & Bride’s Parents', vi: 'Đại diện nhà gái & Ba mẹ cô dâu' },
+          summary: { en: 'Bride’s rep formally accepts the trays & consents to the marriage; Bride’s parents step up to receive the trays.', vi: 'Nhà gái cảm ơn, tiếp nhận mâm lễ và đồng ý hôn sự; Ba mẹ Phương Thy lên tiếp nhận mâm lễ nhà trai.' },
+          quote: '“Gia đình chúng tôi xin cám ơn Nhà trai và xin tiếp nhận mâm lễ và đồng ý cho Cháu Phương Thy về làm con dâu Gia đình Anh Chị và Hoàng Minh là con rể của chúng tôi.”'
+        },
+        {
+          id: 'tc-b5', num: 5,
+          ritual: { en: 'Request to Bring Out the Bride', vi: 'Mời cô dâu ra mắt hai họ' },
+          speaker: { en: 'Groom’s Rep', vi: 'Đại diện nhà trai' },
+          summary: { en: 'Thank Bride’s family for accepting and ask permission to bring Phương Thy out to meet both families.', vi: 'Cảm ơn sự chấp nhận của nhà gái; xin phép được đưa cháu Phương Thy trình diện quan viên 2 họ.' }
+        },
+        {
+          id: 'tc-b6', num: 6,
+          ritual: { en: 'Bride Enters & Bouquet Handover', vi: 'Cô dâu ra mắt' },
+          speaker: { en: 'Bride’s Mom & Groom', vi: 'Mẹ cô dâu & Chú rể' },
+          summary: { en: 'Bride’s mother escorts Thy down from her room to Minh to greet both families. Groom hands wedding bouquet to Bride.', vi: 'Mẹ cô dâu lên phòng đưa cô dâu xuống trao cho chú rể và ra mắt gia đình hai họ. Chú rể trao hoa cho cô dâu.' }
+        },
+        {
+          id: 'tc-b7', num: 7,
+          ritual: { en: 'Wedding Ring Exchange', vi: 'Trao nhẫn cưới' },
+          speaker: { en: 'Bride & Groom', vi: 'Cô dâu chú rể' },
+          alert: { en: '★ Groom’s mother holds the wedding rings!', vi: '★ Lưu ý: Nhẫn cưới mẹ chú rể giữ!' },
+          summary: { en: 'Hoàng Minh & Phương Thy exchange wedding rings and promise to love and care for each other for life.', vi: 'Hoàng Minh và Phương Thy trao nhẫn cưới và hứa hẹn sẽ yêu thương, chăm sóc nhau trọn đời.' }
+        },
+        {
+          id: 'tc-b8', num: 8,
+          ritual: { en: 'Jewelry Gift for the Bride', vi: 'Trao nữ trang cho cô dâu' },
+          speaker: { en: 'Groom’s Mom, Bride & Groom', vi: 'Mẹ chú rể, CD CR' },
+          summary: { en: 'Groom’s mother gifts the jewelry set to Thy to welcome her into the family and bless the marriage.', vi: 'Mẹ chú rể trao bộ trang sức tặng con dâu, chào đón con về làm dâu và chúc hôn nhân hai con hạnh phúc viên mãn.' }
+        },
+        {
+          id: 'tc-b9', num: 9,
+          ritual: { en: 'Couple Serves Tea to Both Families', vi: 'Cô dâu chú rể chào hai họ (Mời trà)' },
+          speaker: { en: 'Bride & Groom', vi: 'Cô dâu, chú rể' },
+          summary: { en: 'Pour and serve tea to both families: Groom serves Bride’s side; Bride serves Groom’s side.', vi: 'Rót trà mời gia đình hai bên: chú rể mời nhà gái, cô dâu mời nhà trai.' }
+        },
+        {
+          id: 'tc-b10', num: 10,
+          ritual: { en: 'Betel & Areca Offering Ritual', vi: 'Nghi thức dâng trầu cau' },
+          speaker: { en: 'Bride & Groom', vi: 'Cô dâu, chú rể' },
+          alert: { en: '★ Bride takes 3 betel leaves (3 lá trầu) · Groom breaks 3 areca nuts (3 trái cau) · Bring the pair of candles (cặp đèn) too!', vi: '★ Cô dâu lấy 3 lá trầu · Chú rể bẻ 3 trái cau · Lúc này mang luôn cặp đèn!' },
+          summary: { en: 'Bride’s chief rep invites the couple to prepare betel & areca on a small dish and bring it upstairs to the altar along with the pair of candles.', vi: 'Chủ hôn nhà gái mời CDCR thực hiện nghi thức bẻ trầu cau để vào đĩa nhỏ và mang lên bàn thờ trên tầng để dâng (mang luôn cặp đèn).' }
+        },
+        {
+          id: 'tc-b11', num: 11,
+          ritual: { en: 'Incense & Candles at Ancestral Altar', vi: 'Thắp hương và lên đèn bàn thờ Gia tiên' },
+          speaker: { en: 'Bride’s Rep', vi: 'Đại diện nhà gái' },
+          summary: { en: 'Both sets of parents, chief rep, and couple go upstairs to light incense & candles before the ancestral altar.', vi: 'Mời Ba mẹ cô dâu, ba mẹ chú rể, chủ hôn cùng CDCR lên tầng thờ thắp hương trước bàn thờ Gia tiên.' },
+          quote: '“Sau đây xin mời Ba mẹ cô dâu, ba mẹ chú rể, chủ hôn cùng cô dâu và chú rể cùng lên tầng thờ để thắp hương trước bàn thờ Gia tiên mong sự chứng giám và phù hộ của Ông bà tổ tiên cho hai con về chung một nhà. Xin mời.”'
+        },
+        {
+          id: 'tc-b12', num: 12,
+          ritual: { en: 'Return-Tray Prep (Lại Quả)', vi: 'Trả quả (Lại quả)' },
+          speaker: { en: 'OB Team', vi: 'OB team' },
+          alert: { en: '★ Keep Dragon & Phoenix trays intact!', vi: '★ Mâm rồng phụng để nguyên lại!' },
+          summary: { en: 'Trays are brought inside to prepare the return-gift portion (lại quả). Dragon & Phoenix trays stay untouched.', vi: 'Lúc này quả sẽ được mang vào bên trong để tiến hành lại quả (Mâm rồng phụng để nguyên lại).' }
+        },
+        {
+          id: 'tc-b13', num: 13,
+          ritual: { en: 'Bride’s Parents Present Dowry Gifts', vi: 'Ba mẹ cô dâu trao quà hồi môn' },
+          speaker: { en: 'Bride’s Rep', vi: 'Đại diện nhà gái' },
+          summary: { en: 'Invite Bride’s parents to present dowry gifts to Thy and Minh.', vi: 'Xin mời Ba mẹ cô dâu trao quà hồi môn cho CD và CR.' }
+        },
+        {
+          id: 'tc-b14', num: 14,
+          ritual: { en: 'Relatives’ Blessings & Gifts', vi: 'Người Thân Chúc Phúc & Trao Quà' },
+          speaker: { en: 'Bride’s Rep', vi: 'Đại diện nhà gái' },
+          summary: { en: 'Call relatives in order: Grandmothers (Bà Nội, Bà Ngoại) → Uncles & Aunts (Bác, Cô, Chú) → Maternal Aunts/Uncles & Siblings (Cậu, Dì, Anh chị).', vi: 'Mời theo thứ tự: Bà Nội, Bà Ngoại → các Bác, Cô, Chú → các Cậu, Dì, Anh chị.' }
+        },
+        {
+          id: 'tc-b15', num: 15,
+          ritual: { en: 'Procession Announcement & Closing at Bride’s Home', vi: 'Rước dâu & Kết lễ' },
+          speaker: { en: 'Groom’s Rep → Bride’s Rep', vi: 'Nhà trai → Nhà gái' },
+          summary: { en: 'Groom’s family thanks Bride’s family and asks to head back first to prepare to welcome the Bride for Lễ Tân Hôn. Bride’s side thanks everyone.', vi: 'Nhà trai cảm ơn sự đón tiếp chu đáo, xin phép về trước chuẩn bị đón Cô dâu & nhà gái làm Lễ Tân Hôn. Nhà gái cảm ơn hai họ & quan khách.' }
+        },
+        {
+          id: 'tc-b16', num: 16,
+          ritual: { en: 'Tray Return & Red Envelopes (Lì Xì Trả Duyên)', vi: 'Lì xì trả duyên' },
+          speaker: { en: 'Bride & Groom', vi: 'Cô dâu chú rể' },
+          summary: { en: 'Bridesmaids line up at the floral gate facing groomsmen to return the trays; Minh & Thy hand out red envelopes (lì xì trả duyên) to all tray bearers and take photos.', vi: 'Dàn bưng quả nữ bê mâm quả đứng xếp hàng trước cổng hoa đối diện bưng quả nam (như lúc đầu) để trả quả. CDCR cùng lì xì trả duyên cho các bạn bưng quả và chụp hình.' }
+        },
+        {
+          id: 'tc-b17', num: 17,
+          ritual: { en: 'Return-Gift Tray (Mâm Đáp Lễ)', vi: 'Mâm đáp lễ' },
+          speaker: { en: 'Khôi', vi: 'Khôi' },
+          alert: { en: '★ Khôi brings mâm đáp lễ with Bride’s convoy to Minh’s home.', vi: '★ Khôi phụ trách mang mâm đáp lễ theo họ nhà gái sang nhà trai.' },
+          summary: { en: 'Khôi is in charge of carrying the mâm đáp lễ with the Bride’s side to the Groom’s home.', vi: 'Khôi phụ trách mang mâm đáp lễ theo họ nhà gái sang nhà trai.' }
+        }
+      ]
+    },
+    groomHouse: {
+      title: { en: 'Part 2: Lễ Tân Hôn — Groom’s Home', vi: 'Phần 2: Lễ Tân Hôn — Nhà Trai' },
+      time: '10:30 – 11:00 AM',
+      address: 'Apt 3710, Landmark 3, Vinhomes Central Park',
+      convoy: {
+        en: [
+          '1. Groom’s family departs first — GROOM STAYS BEHIND! (Remember: bring the wine tray back to place on the family table to continue the ceremony at Groom’s home!)',
+          '2. Bride’s convoy departs 10 minutes later: Couple’s car leads the convoy, followed by Bride’s family vehicles to Landmark 3.'
+        ],
+        vi: [
+          '1. Đoàn nhà trai di chuyển về trước — CHÚ RỂ Ở LẠI! (Lưu ý: Khay rượu mang về được để bàn họ để tiếp tục làm lễ tại nhà trai!)',
+          '2. Đoàn nhà gái di chuyển sau 10 phút: Xe dâu rể dẫn đoàn, tiếp theo là xe đoàn nhà gái cùng di chuyển về địa chỉ nhà trai.'
+        ]
+      },
+      returnTray: { en: 'Bride’s Return Tray: Tea & wine, fruit, and cakes (Mâm trà rượu, trái cây và bánh)', vi: 'Mâm lễ đưa dâu nhà gái: Mâm trà rượu, trái cây và bánh' },
+      steps: [
+        {
+          id: 'tc-g1', num: 1,
+          ritual: { en: 'Welcome Bride’s Family', vi: 'Đón nhà gái' },
+          speaker: { en: 'Groom’s Rep', vi: 'Đại diện nhà trai' },
+          summary: { en: 'Invite both families and guests to be seated and serve tea & refreshments.', vi: 'Nhà trai mời hai họ và khách an vị, tiếp trà nước cho hai họ và khách mời.' }
+        },
+        {
+          id: 'tc-g2', num: 2,
+          ritual: { en: 'Bride Handover Ceremony (Lễ Đưa Dâu)', vi: 'Lễ đưa dâu' },
+          speaker: { en: 'Bride’s Rep', vi: 'Đại diện nhà gái' },
+          summary: { en: 'Present Bride’s customary tray (tea & wine, fruit, and cakes), entrust Phương Thy to the Groom’s family, and invite Groom’s side to drink the acceptance wine.', vi: 'Trình mâm lễ đưa dâu (Mâm trà rượu, trái cây và bánh), gửi gắm Phương Thy về làm dâu và mời Nhà trai uống ly rượu tiếp nhận lễ.' },
+          quote: '“Kính thưa Họ nhà Trai, Họ nhà gái xin trình mâm lễ đưa dâu theo phong tục gồm: Mâm trà rượu, trái cây và bánh. Để đáp lại tấm chân tình của Nhà trai, chúng tôi đưa con, cháu là Phương Thy làm dâu, rất mong được sự thương yêu và hướng dẫn, dạy dỗ thêm cho cháu có cuộc sống ấm áp, hạnh phúc bên Gia đình chồng. Xin mời Nhà trai uống ly rượu tiếp nhận lễ.”'
+        },
+        {
+          id: 'tc-g3', num: 3,
+          ritual: { en: 'Accept Bride’s Tray', vi: 'Nhận lễ từ nhà gái' },
+          speaker: { en: 'Groom’s Rep', vi: 'Đại diện nhà trai' },
+          summary: { en: 'Thank Bride’s family and formally accept the tray.', vi: 'Cảm ơn và tiếp nhận mâm lễ từ nhà gái.' },
+          quote: '“Chân thành cảm ơn Nhà gái. Nhà trai xin tiếp nhận lễ.”'
+        },
+        {
+          id: 'tc-g4', num: 4,
+          ritual: { en: 'Ancestral Altar Ceremony (Groom’s Home)', vi: 'Lễ Gia Tiên (Nhà trai)' },
+          speaker: { en: 'Groom’s Rep', vi: 'Đại diện nhà trai' },
+          summary: { en: 'Invite both sets of parents, chief rep, and couple upstairs to light incense at the Groom’s ancestral altar.', vi: 'Mời Ba mẹ cô dâu, ba mẹ chú rể, chủ hôn cùng CDCR lên tầng thờ thắp hương bàn thờ Gia tiên nhà trai.' },
+          quote: '“Kính thưa quý Ông, Quý Bà, Đại diện hai bên Gia đình. Sau đây tôi xin mời Ba mẹ cô dâu, ba mẹ chú rể, chủ hôn cùng cô dâu và chú rể cùng lên tầng thờ để thắp hương trước bàn thờ Gia tiên chứng giám và phù hộ cho hai con về chung một nhà.”'
+        },
+        {
+          id: 'tc-g5', num: 5,
+          ritual: { en: 'Tea Offering to Both Families', vi: 'Lễ ra mắt hai họ (Mời trà)' },
+          speaker: { en: 'Bride & Groom', vi: 'Cô dâu chú rể' },
+          summary: { en: '1. Serve tea to both sets of parents → 2. Serve tea to both families by seating order → 3. Serve tea to guests.', vi: '1. CDCR mời trà Ba Mẹ 2 nhà → 2. Mời trà lần lượt theo vị trí hai họ ngồi → 3. Mời trà khách mời.' }
+        },
+        {
+          id: 'tc-g6', num: 6,
+          ritual: { en: 'Relatives’ Blessings & Gifts', vi: 'Người Thân Chúc Phúc & Trao Quà' },
+          speaker: { en: 'Groom’s Rep', vi: 'Đại diện nhà trai' },
+          summary: { en: 'Invite Groom’s relatives in order from eldest to youngest to offer blessings and gifts to the couple.', vi: 'Mời lần lượt người thân trong gia đình lên chúc phúc và trao quà cho CDCR theo trình tự từ người lớn đến nhỏ.' }
+        },
+        {
+          id: 'tc-g7', num: 7,
+          ritual: { en: 'Closing Remarks & Lunch Invitation', vi: 'Phát biểu kết thúc, mời tiệc trưa' },
+          speaker: { en: 'Groom’s Rep → Bride’s Rep', vi: 'Nhà trai → Nhà gái' },
+          summary: { en: 'Groom’s rep thanks everyone and invites both families & guests to lunch at Landmark Tower (Floor 66). Bride’s rep thanks Groom’s family for the warm welcome.', vi: 'Nhà trai cảm ơn và mời quan viên hai họ & quý khách dùng bữa trưa tại Landmark Tower (Tầng 66). Nhà gái cảm ơn sự đón tiếp chu đáo.' },
+          quote: 'Nhà trai: “Tôi thay mặt Nhà trai cảm ơn Nhà gái và quý khách đã đến và tham dự lễ Tân hôn của 2 con, cháu chúng tôi. Kính chúc sức khỏe, hạnh phúc hai họ và quý khách mời. Và sau đây, xin mời quan viên 2 họ và quý khách dùng bữa trưa tại Landmark Tower, Tầng 66.” · Nhà gái: “Xin cảm ơn nhà trai đã đón tiếp chu đáo, kính chúc toàn thể quý vị sức khỏe hạnh phúc.”'
+        }
+      ]
+    }
+  }
 };
