@@ -1312,6 +1312,20 @@ select {
 .wt-ico {
   font-size: 17px;
   line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wt-svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.walk-act-btn .wt-svg {
+  width: 24px;
+  height: 24px;
 }
 
 .wt-lbl {
@@ -1345,13 +1359,19 @@ select {
   .walk-top {
     left: 8px;
     right: 8px;
+    gap: 5px;
+  }
+
+  .walk-top-left,
+  .walk-top-right {
+    gap: 4px;
   }
 
   .walk-pill-btn,
   .walk-status-pill {
-    height: 32px;
-    padding: 0 10px;
-    font-size: 11.5px;
+    height: 31px;
+    padding: 0 8px;
+    font-size: 11px;
   }
 
   #walk-location {

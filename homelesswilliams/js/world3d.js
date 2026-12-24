@@ -1390,7 +1390,11 @@ export class World3D {
     const w = Math.max(1, Math.floor(rect.width));
     const h = Math.max(1, Math.floor(rect.height));
     this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    if (this.walkController?.active) {
+      this.walkController.syncCameraProjection();
+    } else {
+      this.camera.updateProjectionMatrix();
+    }
     this.renderer.setSize(w, h, false);
     this.needsRender = true;
   }

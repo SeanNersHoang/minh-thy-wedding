@@ -1,6 +1,6 @@
 // HomelessWilliams — Third-Person Walk, Interact & Demolition Physics Engine
 // Articulated 3rd-person character, doorway/fence/wall sliding collision,
-// interactive doors/furniture/firepits/pools, Sledgehammer & Heavy Maul tools,
+// interactive doors/furniture/firepits/pools, Sledgehammer & Shovel tools,
 // rigid-body debris & dust physics, destructible backyard/fences/neighbors,
 // and real-time structural wall-load roof sagging & collapse physics!
 
@@ -8,8 +8,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
 import { FURNITURE_BY_ID, EXTERIOR_BY_ID, DOOR_TYPES } from './catalog.js';
 
 const GRAVITY = -34.0;
-const PLAYER_RADIUS = 1.05;
+const PLAYER_RADIUS = 0.68;
 const MAX_DEBRIS = 260;
+const FP_EYE_H = 5.25;
+const FP_SEATED_EYE_H = 3.75;
 
 function pointToSeg2D(px, pz, x1, z1, x2, z2) {
   const dx = x2 - x1;
@@ -41,7 +43,8 @@ export class WalkPhysicsController {
     this.cb = callbacks;
 
     this.active = false;
-    this.tool = 'hand'; // 'hand' | 'hammer' | 'maul'
+    this.tool = 'hand'; // 'hand' | 'hammer' | 'shovel'
+    this.viewMode = 'first'; // 'first' (default natural eye-level) | 'third' (over-shoulder)
 
     // Player physical state
     this.pos = new THREE.Vector3(18.0, 0, 32.0);
@@ -51,12 +54,15 @@ export class WalkPhysicsController {
     this.walkPhase = 0;
     this.seatedOn = null; // { id, x, z, y, rot }
 
-    // Camera orbit state (spring-arm behind player)
-    this.camYaw = 0; // Camera sits behind player (+Z looking toward -Z)
-    this.camPitch = 0.36;
-    this.camDist = 14.5;
-    this.curCamDist = 14.5;
+    // Camera state (First-Person eye-level default + 3rd-Person orbit fallback)
+    this.camYaw = 0; // Camera looks toward -Z when yaw = 0
+    this.camPitch = 0.03; // Level horizon in 1st-person (+ looks down, - looks up)
+    this.camDist = 13.5;
+    this.curCamDist = 13.5;
     this.camShake = 0;
+    this.fpFovOffset = 0;
+    this.fpInteractKick = 0;
+    this.fpSwapBounce = 0;
 
     // Input state (keyboard + mobile virtual joystick + pointer look)
     this.keys = new Set();
@@ -100,10 +106,18 @@ export class WalkPhysicsController {
     this.avatarParts = {};
     this._buildAvatar();
 
+    // First-Person held tool viewmodel & warm interior bounce fill-light
+    this.fpRig = null;
+    this.fpParts = {};
+    this._buildFirstPersonRig();
+    this.fpLight = new THREE.PointLight('#FFF9EE', 1.15, 36, 1.1);
+    this.fxGroup.add(this.fpLight);
+
     // Dynamic physics pools & structural trackers
     this.debris = [];
     this.particles = [];
     this.crackDecals = [];
+    this.dugHoles = [];
     this.litObjects = new Map(); // id -> { group, kind, x, y, z }
     this.wallHealth = new Map(); // wallId -> { hp, maxHp }
     this.envState = new Map(); // destructibleEnv id -> { hp, maxHp, state, vy, tiltX, tiltZ, rubbleSpawned }
@@ -132,8 +146,8 @@ export class WalkPhysicsController {
     const helmetMat = new THREE.MeshLambertMaterial({ color: '#FACC15' });
     const woodMat = new THREE.MeshLambertMaterial({ color: '#9C6B3E' });
     const steelMat = new THREE.MeshLambertMaterial({ color: '#374151' });
-    const maulHeadMat = new THREE.MeshLambertMaterial({ color: '#1F2937' });
-    const maulCollarMat = new THREE.MeshLambertMaterial({ color: '#F59E0B' });
+    const shovelBladeMat = new THREE.MeshLambertMaterial({ color: '#8C98A6' });
+    const shovelDarkMat = new THREE.MeshLambertMaterial({ color: '#475569' });
 
     // Subtle ground contact shadow disc
     const shadowDisc = new THREE.Mesh(
@@ -148,53 +162,53 @@ export class WalkPhysicsController {
     const rig = new THREE.Group();
     root.add(rig);
 
-    // Legs (pivoted at hip y = 2.4)
+    // Legs (pivoted at hip y = 2.4) — slim realistic proportions
     const makeLeg = (ox) => {
       const piv = new THREE.Group();
       piv.position.set(ox, 2.4, 0);
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.56, 2.1, 0.56), pantsMat);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 2.1, 0.44), pantsMat);
       leg.position.y = -1.05;
       leg.castShadow = true;
       piv.add(leg);
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.34, 0.92), shoeMat);
-      shoe.position.set(0, -2.2, 0.16);
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.32, 0.78), shoeMat);
+      shoe.position.set(0, -2.2, 0.14);
       shoe.castShadow = true;
       piv.add(shoe);
       rig.add(piv);
       return piv;
     };
-    const leftLeg = makeLeg(-0.34);
-    const rightLeg = makeLeg(0.34);
+    const leftLeg = makeLeg(-0.26);
+    const rightLeg = makeLeg(0.26);
 
-    // Torso (y = 2.4 .. 4.35)
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.95, 0.78), shirtMat);
-    torso.position.set(0, 3.38, 0);
+    // Torso (y = 2.4 .. 4.35) — slim natural shoulders (~1.7' total with arms)
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.92, 0.62), shirtMat);
+    torso.position.set(0, 3.36, 0);
     torso.castShadow = true;
     rig.add(torso);
 
-    // Head + Hair + Eyes + Construction Hard Hat (auto-toggles with Hammer/Maul!)
+    // Head + Hair + Eyes + Construction Hard Hat (auto-toggles with Hammer/Shovel!)
     const headG = new THREE.Group();
-    headG.position.set(0, 4.92, 0);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.04, 1.04), skinMat);
+    headG.position.set(0, 4.82, 0);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.86, 0.84), skinMat);
     head.castShadow = true;
     headG.add(head);
-    const hair = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.36, 1.1), hairMat);
-    hair.position.set(0, 0.44, -0.04);
+    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.89, 0.3, 0.89), hairMat);
+    hair.position.set(0, 0.36, -0.03);
     headG.add(hair);
     const eyeMat = new THREE.MeshBasicMaterial({ color: '#111827' });
-    for (const ex of [-0.22, 0.22]) {
-      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.08), eyeMat);
-      eye.position.set(ex, 0.05, 0.52);
+    for (const ex of [-0.18, 0.18]) {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.06), eyeMat);
+      eye.position.set(ex, 0.04, 0.42);
       headG.add(eye);
     }
     // Hard hat (cleanly replaces hair box when wielding demolition tools — zero Z-clipping!)
     const hardHat = new THREE.Group();
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), helmetMat);
-    dome.position.y = 0.30;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.66, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), helmetMat);
+    dome.position.y = 0.24;
     dome.castShadow = true;
     hardHat.add(dome);
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.89, 0.1, 16), helmetMat);
-    brim.position.set(0, 0.31, 0.08);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.75, 0.09, 16), helmetMat);
+    brim.position.set(0, 0.25, 0.07);
     hardHat.add(brim);
     hardHat.visible = false;
     headG.add(hardHat);
@@ -202,25 +216,25 @@ export class WalkPhysicsController {
 
     // Left Arm
     const leftArm = new THREE.Group();
-    leftArm.position.set(-0.92, 4.18, 0);
-    const lSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.65, 0.42), shirtMat);
-    lSleeve.position.y = -0.78;
+    leftArm.position.set(-0.71, 4.14, 0);
+    const lSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.58, 0.34), shirtMat);
+    lSleeve.position.y = -0.75;
     lSleeve.castShadow = true;
     leftArm.add(lSleeve);
-    const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), skinMat);
-    lHand.position.y = -1.68;
+    const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), skinMat);
+    lHand.position.y = -1.6;
     leftArm.add(lHand);
     rig.add(leftArm);
 
     // Right Arm + Swappable 3D Tools!
     const rightArm = new THREE.Group();
-    rightArm.position.set(0.92, 4.18, 0);
-    const rSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.65, 0.42), shirtMat);
-    rSleeve.position.y = -0.78;
+    rightArm.position.set(0.71, 4.14, 0);
+    const rSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.58, 0.34), shirtMat);
+    rSleeve.position.y = -0.75;
     rSleeve.castShadow = true;
     rightArm.add(rSleeve);
-    const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), skinMat);
-    rHand.position.y = -1.68;
+    const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), skinMat);
+    rHand.position.y = -1.6;
     rightArm.add(rHand);
 
     // Tool 1: Sledgehammer
@@ -238,29 +252,118 @@ export class WalkPhysicsController {
     hammerG.visible = false;
     rightArm.add(hammerG);
 
-    // Tool 2: Heavy Demolition Maul (bigger double-block wrecking sledge!)
-    const maulG = new THREE.Group();
-    maulG.position.set(0, -1.65, 0.28);
-    maulG.rotation.x = Math.PI * 0.34;
-    const mHandle = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.4, 0.2), woodMat);
-    mHandle.position.y = 1.25;
-    mHandle.castShadow = true;
-    maulG.add(mHandle);
-    const mCollar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.45, 0.32), maulCollarMat);
-    mCollar.position.y = 2.65;
-    maulG.add(mCollar);
-    const mHead = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.88, 2.0), maulHeadMat);
-    mHead.position.y = 3.0;
-    mHead.castShadow = true;
-    maulG.add(mHead);
-    maulG.visible = false;
-    rightArm.add(maulG);
+    // Tool 2: Heavy Trenching Shovel (wood shaft, D-grip, steel ferrule & pointed spade blade!)
+    const shovelG = new THREE.Group();
+    shovelG.position.set(0, -1.65, 0.28);
+    shovelG.rotation.x = Math.PI * 0.34;
+    const sHandle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.2, 0.16), woodMat);
+    sHandle.position.y = 1.05;
+    sHandle.castShadow = true;
+    shovelG.add(sHandle);
+    const sGripBar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.14), shovelDarkMat);
+    sGripBar.position.y = -0.58;
+    shovelG.add(sGripBar);
+    const sSocket = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.55, 0.22), shovelDarkMat);
+    sSocket.position.y = 2.65;
+    shovelG.add(sSocket);
+    const sTread = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.12, 0.2), shovelDarkMat);
+    sTread.position.y = 2.86;
+    shovelG.add(sTread);
+    // Seamless pointed steel spade blade (zero multi-mesh seams!)
+    const spade3p = new THREE.Shape();
+    spade3p.moveTo(-0.54, 0);
+    spade3p.lineTo(0.54, 0);
+    spade3p.lineTo(0.51, 1.05);
+    spade3p.lineTo(0, 1.62);
+    spade3p.lineTo(-0.51, 1.05);
+    spade3p.closePath();
+    const sBladeGeo = new THREE.ExtrudeGeometry(spade3p, { depth: 0.08, bevelEnabled: false });
+    sBladeGeo.translate(0, 0, -0.04);
+    const sBlade = new THREE.Mesh(sBladeGeo, shovelBladeMat);
+    sBlade.position.set(0, 2.88, 0.02);
+    sBlade.rotation.x = 0.08;
+    sBlade.castShadow = true;
+    shovelG.add(sBlade);
+    shovelG.visible = false;
+    rightArm.add(shovelG);
 
     rig.add(rightArm);
 
     this.avatar = root;
-    this.avatarParts = { rig, leftLeg, rightLeg, leftArm, rightArm, headG, hair, hardHat, hammerG, maulG };
+    this.avatarParts = { rig, leftLeg, rightLeg, leftArm, rightArm, headG, hair, hardHat, hammerG, shovelG };
     this.fxGroup.add(root);
+  }
+
+  // ---------------------------------------------------------------------------
+  // First-Person Viewmodel Rig (Sleek Lower-Right Sledgehammer & Shovel)
+  // Hand mode keeps the view 100% unobstructed for natural room walkthroughs!
+  // ---------------------------------------------------------------------------
+  _buildFirstPersonRig() {
+    const rig = new THREE.Group();
+    const pivot = new THREE.Group();
+    pivot.position.set(0.44, -0.4, -0.72);
+    rig.add(pivot);
+
+    const skinMat = new THREE.MeshLambertMaterial({ color: '#F0C5A2' });
+    const woodMat = new THREE.MeshLambertMaterial({ color: '#9C6B3E' });
+    const steelMat = new THREE.MeshLambertMaterial({ color: '#374151' });
+    const shovelBladeMat = new THREE.MeshLambertMaterial({ color: '#94A3B8' });
+    const shovelDarkMat = new THREE.MeshLambertMaterial({ color: '#475569' });
+
+    // 1. Hand mode: clean unobstructed architectural view (empty group)
+    const fpHand = new THREE.Group();
+    pivot.add(fpHand);
+
+    // 2. First-Person Sledgehammer (sleek, tucked cleanly in lower-right corner)
+    const fpHammer = new THREE.Group();
+    const fhGrip = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.44, 0.032), woodMat);
+    fhGrip.position.set(0, 0.1, 0);
+    fpHammer.add(fhGrip);
+    const fhHand = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.072, 0.075), skinMat);
+    fhHand.position.set(0, -0.06, 0.01);
+    fpHammer.add(fhHand);
+    const fhHead = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.085, 0.18), steelMat);
+    fhHead.position.set(0, 0.32, 0);
+    fpHammer.add(fhHead);
+    fpHammer.rotation.set(-0.24, -0.32, 0.18);
+    fpHammer.visible = false;
+    pivot.add(fpHammer);
+
+    // 3. First-Person Heavy Shovel (wood handle, steel socket, foot tread & pointed metal spade!)
+    const fpShovel = new THREE.Group();
+    const fsShaft = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.44, 0.032), woodMat);
+    fsShaft.position.set(0, 0.06, 0);
+    fpShovel.add(fsShaft);
+    const fsHand = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.072, 0.075), skinMat);
+    fsHand.position.set(0, -0.07, 0.01);
+    fpShovel.add(fsHand);
+    const fsSocket = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.09, 0.045), shovelDarkMat);
+    fsSocket.position.set(0, 0.27, 0);
+    fpShovel.add(fsSocket);
+    const fsTread = new THREE.Mesh(new THREE.BoxGeometry(0.185, 0.022, 0.042), shovelDarkMat);
+    fsTread.position.set(0, 0.305, 0.005);
+    fpShovel.add(fsTread);
+    const spadeFp = new THREE.Shape();
+    spadeFp.moveTo(-0.088, 0);
+    spadeFp.lineTo(0.088, 0);
+    spadeFp.lineTo(0.082, 0.165);
+    spadeFp.lineTo(0, 0.255);
+    spadeFp.lineTo(-0.082, 0.165);
+    spadeFp.closePath();
+    const fsBladeGeo = new THREE.ExtrudeGeometry(spadeFp, { depth: 0.016, bevelEnabled: false });
+    fsBladeGeo.translate(0, 0, -0.008);
+    const fsBlade = new THREE.Mesh(fsBladeGeo, shovelBladeMat);
+    fsBlade.position.set(0, 0.305, 0.006);
+    fsBlade.rotation.x = 0.08;
+    fpShovel.add(fsBlade);
+    fpShovel.rotation.set(-0.22, -0.28, 0.2);
+    fpShovel.visible = false;
+    pivot.add(fpShovel);
+
+    rig.visible = false;
+    this.fpRig = rig;
+    this.fpParts = { pivot, fpHand, fpHammer, fpShovel };
+    this.fxGroup.add(rig);
   }
 
   // ---------------------------------------------------------------------------
@@ -268,6 +371,7 @@ export class WalkPhysicsController {
   // ---------------------------------------------------------------------------
   enter() {
     this.active = true;
+    this.viewMode = 'first';
     this.fxGroup.visible = true;
     this.clearInputs();
     this._clearDynamicFx();
@@ -275,17 +379,32 @@ export class WalkPhysicsController {
     this.destroyedCounts = { walls: 0, doors: 0, windows: 0, furniture: 0, exterior: 0, fences: 0, backyard: 0, neighbors: 0 };
     this.interactionCount = 0;
 
-    // Spawn on front walkway facing the front door of 3726 Martin Dr
-    this.pos.set(18.0, 0, 33.5);
+    // Warm neutral bounce light so indoor ceilings look bright white/ivory (never grass-green!)
+    if (this.world.hemiLight) {
+      this._savedHemiGround = this.world.hemiLight.groundColor.getHex();
+      this._savedHemiIntensity = this.world.hemiLight.intensity;
+      this.world.hemiLight.groundColor.set('#EFEAE0');
+      this.world.hemiLight.intensity = 1.08;
+    }
+
+    // Spawn on front walkway framing the porch, 3726 entry, sconces & living room window
+    this.pos.set(18.0, 0, 35.8);
     this.vel.set(0, 0, 0);
     this.facing = Math.PI;
     this.camYaw = 0;
-    this.camPitch = 0.34;
-    this.camDist = 14.5;
-    this.curCamDist = 14.5;
+    this.camPitch = 0.02;
+    this.camDist = 13.5;
+    this.curCamDist = 13.5;
+    this.fpFovOffset = 0;
+    this.fpInteractKick = 0;
+    this.fpSwapBounce = 0;
     this.grounded = true;
     this.manualLookCooldown = 0;
     this.lastPointerUnlockAt = 0;
+
+    this.avatar.visible = false;
+    this.fpRig.visible = true;
+    this.syncCameraProjection();
     this.setTool(this.tool || 'hand');
 
     // Initialize structural wall HP, environment HP, and roof wing support graphs!
@@ -304,6 +423,55 @@ export class WalkPhysicsController {
     this.clearInputs();
     this._clearDynamicFx();
     this.seatedOn = null;
+    // Restore crisp 40° Build Mode dollhouse camera projection & exterior hemisphere bounce!
+    if (this.world.hemiLight && this._savedHemiGround != null) {
+      this.world.hemiLight.groundColor.setHex(this._savedHemiGround);
+      this.world.hemiLight.intensity = this._savedHemiIntensity ?? 0.85;
+    }
+    const cam = this.world.camera;
+    if (cam) {
+      cam.fov = 40;
+      cam.near = 0.5;
+      cam.updateProjectionMatrix();
+    }
+  }
+
+  syncCameraProjection() {
+    const cam = this.world.camera;
+    if (!cam) return;
+    const isPortrait = cam.aspect < 0.9;
+    if (this.viewMode === 'first') {
+      const baseFov = isPortrait ? 82 : 70;
+      cam.fov = clamp(baseFov + this.fpFovOffset, 58, 92);
+      cam.near = 0.16;
+    } else {
+      cam.fov = isPortrait ? 72 : 62;
+      cam.near = 0.25;
+    }
+    cam.updateProjectionMatrix();
+  }
+
+  setViewMode(mode) {
+    this.viewMode = mode === 'third' ? 'third' : 'first';
+    this.avatar.visible = this.viewMode === 'third';
+    this.fpRig.visible = this.viewMode === 'first';
+    if (this.viewMode === 'first') {
+      this.camPitch = this.camPitch > 0.25 ? 0.03 : clamp(this.camPitch, -1.25, 1.25);
+      this.facing = normalizeAngle(this.camYaw + Math.PI);
+    } else {
+      this.camPitch = clamp(Math.max(0.28, this.camPitch), 0.14, 1.08);
+    }
+    this.syncCameraProjection();
+    this._updateCameraImmediate();
+    if (this.cb.onViewModeChange) this.cb.onViewModeChange(this.viewMode);
+    this._emitHud(true);
+  }
+
+  toggleViewMode() {
+    this.setViewMode(this.viewMode === 'first' ? 'third' : 'first');
+    if (this.cb.onToast) {
+      this.cb.onToast(this.viewMode === 'first' ? 'First-Person View (1P)' : 'Third-Person View (3P)');
+    }
   }
 
   requestPointerLock() {
@@ -332,8 +500,13 @@ export class WalkPhysicsController {
 
   applyMouseLook(dx, dy) {
     if (!this.active) return;
-    this.camYaw -= dx * 0.0026;
-    this.camPitch = clamp(this.camPitch + dy * 0.0022, 0.14, 1.08);
+    const minPitch = this.viewMode === 'first' ? -1.25 : 0.14;
+    const maxPitch = this.viewMode === 'first' ? 1.25 : 1.08;
+    this.camYaw = normalizeAngle(this.camYaw - dx * 0.0026);
+    this.camPitch = clamp(this.camPitch + dy * 0.0022, minPitch, maxPitch);
+    if (this.viewMode === 'first') {
+      this.facing = normalizeAngle(this.camYaw + Math.PI);
+    }
     this.manualLookCooldown = 1.8;
   }
 
@@ -402,17 +575,26 @@ export class WalkPhysicsController {
     this.particles = [];
     for (const c of this.crackDecals) this.fxGroup.remove(c.mesh || c);
     this.crackDecals = [];
+    for (const h of this.dugHoles) this.fxGroup.remove(h);
+    this.dugHoles = [];
     for (const lit of this.litObjects.values()) this.fxGroup.remove(lit.group);
     this.litObjects.clear();
   }
 
   setTool(toolId) {
-    this.tool = ['hand', 'hammer', 'maul'].includes(toolId) ? toolId : 'hand';
-    const isDemo = this.tool === 'hammer' || this.tool === 'maul';
+    const norm = toolId === 'maul' ? 'shovel' : toolId;
+    this.tool = ['hand', 'hammer', 'shovel'].includes(norm) ? norm : 'hand';
+    const isDemo = this.tool === 'hammer' || this.tool === 'shovel';
     this.avatarParts.hardHat.visible = isDemo;
     if (this.avatarParts.hair) this.avatarParts.hair.visible = !isDemo;
     this.avatarParts.hammerG.visible = this.tool === 'hammer';
-    this.avatarParts.maulG.visible = this.tool === 'maul';
+    this.avatarParts.shovelG.visible = this.tool === 'shovel';
+    if (this.fpParts.fpHand) {
+      this.fpParts.fpHand.visible = this.tool === 'hand';
+      this.fpParts.fpHammer.visible = this.tool === 'hammer';
+      this.fpParts.fpShovel.visible = this.tool === 'shovel';
+    }
+    this.fpSwapBounce = 1.0;
     if (this.cb.onToolChange) this.cb.onToolChange(this.tool);
     this._emitHud(true);
   }
@@ -436,7 +618,8 @@ export class WalkPhysicsController {
     this.keys.add(k);
     if (k === '1') this.setTool('hand');
     else if (k === '2') this.setTool('hammer');
-    else if (k === '3') this.setTool('maul');
+    else if (k === '3') this.setTool('shovel');
+    else if (k === 'v') this.toggleViewMode();
     else if (k === ' ') this.jump();
     else if (k === 'e') this.interact();
     else if (k === 'f') this.useTool();
@@ -447,6 +630,11 @@ export class WalkPhysicsController {
   }
 
   onWheel(deltaY) {
+    if (this.viewMode === 'first') {
+      this.fpFovOffset = clamp(this.fpFovOffset + (deltaY > 0 ? 3 : -3), -12, 16);
+      this.syncCameraProjection();
+      return;
+    }
     this.camDist = clamp(this.camDist + (deltaY > 0 ? 1.4 : -1.4), 6.5, 32.0);
   }
 
@@ -514,8 +702,13 @@ export class WalkPhysicsController {
     }
     const yawRate = this.pointerDrag.isTouch ? 0.0078 : 0.0068;
     const pitchRate = this.pointerDrag.isTouch ? 0.0056 : 0.0052;
-    this.camYaw -= dx * yawRate;
-    this.camPitch = clamp(this.camPitch + dy * pitchRate, 0.14, 1.08);
+    const minPitch = this.viewMode === 'first' ? -1.25 : 0.14;
+    const maxPitch = this.viewMode === 'first' ? 1.25 : 1.08;
+    this.camYaw = normalizeAngle(this.camYaw - dx * yawRate);
+    this.camPitch = clamp(this.camPitch + dy * pitchRate, minPitch, maxPitch);
+    if (this.viewMode === 'first') {
+      this.facing = normalizeAngle(this.camYaw + Math.PI);
+    }
     this.manualLookCooldown = 1.8;
   }
 
@@ -560,7 +753,7 @@ export class WalkPhysicsController {
     this.swing = {
       active: true,
       t: 0,
-      duration: this.tool === 'maul' ? 0.42 : 0.32,
+      duration: this.tool === 'shovel' ? 0.40 : 0.32,
       hitDone: false,
       tool: this.tool,
     };
@@ -583,6 +776,7 @@ export class WalkPhysicsController {
     }
 
     this.interactionCount += 1;
+    this.fpInteractKick = 1.0;
 
     if (target.kind === 'door') {
       const rec = this.world.doorRecords.get(target.id);
@@ -603,7 +797,11 @@ export class WalkPhysicsController {
       }
       this.seatedOn = { id: target.id, x: target.x, z: target.z, y: target.seatY || 1.25, rot: target.rot || 0 };
       this.pos.set(target.x, 0, target.z);
-      this.facing = target.rot || this.facing;
+      this.facing = target.rot ?? this.facing;
+      if (this.viewMode === 'first') {
+        this.camYaw = normalizeAngle(this.facing + Math.PI);
+        this.camPitch = 0.02;
+      }
       if (this.cb.onToast) this.cb.onToast(`Relaxing on ${target.label} (Move or Space to stand)`);
       return { action: 'sit', id: target.id, label: target.label };
     }
@@ -652,11 +850,18 @@ export class WalkPhysicsController {
 
   _findNearestInteractable() {
     let best = null;
-    let bestDist = 6.2;
+    let bestScore = 999;
     const px = this.pos.x;
     const pz = this.pos.z;
+    const lookX = -Math.sin(this.camYaw);
+    const lookZ = -Math.cos(this.camYaw);
+    const scoreOf = (tx, tz, dist) => {
+      if (dist < 0.05) return -1;
+      const dot = ((tx - px) * lookX + (tz - pz) * lookZ) / dist;
+      return dist - Math.max(0, dot) * 1.8;
+    };
 
-    // 1. Doors (highest priority within 5.5')
+    // 1. Doors (highest priority within 5.8')
     for (const [id, rec] of this.world.doorRecords.entries()) {
       const w = rec.wall;
       const len = Math.hypot(w.x2 - w.x1, w.z2 - w.z1) || 1;
@@ -664,16 +869,19 @@ export class WalkPhysicsController {
       const dx = w.x1 + (w.x2 - w.x1) * t;
       const dz = w.z1 + (w.z2 - w.z1) * t;
       const dist = Math.hypot(px - dx, pz - dz);
-      if (dist < Math.min(bestDist, 5.5)) {
-        bestDist = dist;
-        best = {
-          kind: 'door',
-          id,
-          x: dx,
-          z: dz,
-          label: DOOR_TYPES[rec.door.type]?.label || 'Door',
-          prompt: `${rec.isOpen ? 'Close' : 'Open'} ${DOOR_TYPES[rec.door.type]?.label || 'Door'}`,
-        };
+      if (dist < 5.8) {
+        const sc = scoreOf(dx, dz, dist) - 0.35;
+        if (sc < bestScore) {
+          bestScore = sc;
+          best = {
+            kind: 'door',
+            id,
+            x: dx,
+            z: dz,
+            label: DOOR_TYPES[rec.door.type]?.label || 'Door',
+            prompt: `${rec.isOpen ? 'Close' : 'Open'} ${DOOR_TYPES[rec.door.type]?.label || 'Door'}`,
+          };
+        }
       }
     }
 
@@ -683,9 +891,11 @@ export class WalkPhysicsController {
       const spec = FURNITURE_BY_ID[f.catalogId];
       if (!spec) continue;
       const dist = Math.hypot(px - f.x, pz - f.z);
-      if (dist >= bestDist) continue;
+      if (dist >= 6.2) continue;
+      const sc = scoreOf(f.x, f.z, dist);
+      if (sc >= bestScore) continue;
       if (['sofa', 'sectional', 'chair', 'bed'].includes(spec.shape)) {
-        bestDist = dist;
+        bestScore = sc;
         best = {
           kind: 'seat',
           id: f.id,
@@ -697,7 +907,7 @@ export class WalkPhysicsController {
           prompt: `Sit on ${spec.name}`,
         };
       } else if (['tv_console', 'stove', 'lamp'].includes(spec.shape)) {
-        bestDist = dist;
+        bestScore = sc;
         best = {
           kind: 'toggle_fx',
           fxType: spec.shape === 'stove' ? 'fire' : 'glow',
@@ -716,9 +926,11 @@ export class WalkPhysicsController {
       const spec = EXTERIOR_BY_ID[ex.catalogId];
       if (!spec) continue;
       const dist = Math.hypot(px - ex.x, pz - ex.z);
-      if (dist >= Math.min(bestDist, 6.8)) continue;
+      if (dist >= 6.8) continue;
+      const sc = scoreOf(ex.x, ex.z, dist);
+      if (sc >= bestScore) continue;
       if (['firepit', 'outdoor_kitchen', 'lamp'].includes(spec.shape)) {
-        bestDist = dist;
+        bestScore = sc;
         best = {
           kind: 'toggle_fx',
           fxType: spec.shape === 'lamp' ? 'glow' : 'fire',
@@ -730,7 +942,7 @@ export class WalkPhysicsController {
           prompt: `${this.litObjects.has(ex.id) ? 'Extinguish' : 'Light'} ${spec.name}`,
         };
       } else if (['plunge_pool', 'hot_tub', 'water_fountain'].includes(spec.shape)) {
-        bestDist = dist;
+        bestScore = sc;
         best = {
           kind: 'water',
           id: ex.id,
@@ -740,7 +952,7 @@ export class WalkPhysicsController {
           prompt: `Splash in ${spec.name}`,
         };
       } else if (['patio_lounge', 'lounge_chairs', 'picnic'].includes(spec.shape)) {
-        bestDist = dist;
+        bestScore = sc;
         best = {
           kind: 'seat',
           id: ex.id,
@@ -758,14 +970,14 @@ export class WalkPhysicsController {
   }
 
   // ---------------------------------------------------------------------------
-  // Demolition Combat: Swing Hammer / Heavy Maul against Walls, Furniture,
-  // Backyard Structures, Fences & Neighbor Houses!
+  // Demolition & Digging: Swing Hammer / Shovel against Walls, Furniture,
+  // Backyard Structures, Fences, Neighbor Houses & Yard Ground!
   // ---------------------------------------------------------------------------
   _executeSwingImpact() {
-    const isMaul = this.swing.tool === 'maul';
-    const damage = isMaul ? 3 : 1;
-    const reach = isMaul ? 9.0 : 6.6;
-    const maxHits = isMaul ? 3 : 1;
+    const isShovel = this.swing.tool === 'shovel';
+    const damage = isShovel ? 3 : 1;
+    const reach = isShovel ? 9.0 : 6.6;
+    const maxHits = isShovel ? 3 : 1;
 
     const fwdX = Math.sin(this.facing);
     const fwdZ = Math.cos(this.facing);
@@ -864,14 +1076,18 @@ export class WalkPhysicsController {
     const chosen = candidates.slice(0, maxHits);
 
     if (chosen.length === 0) {
+      if (isShovel) {
+        this._digYardHole(strikeX, strikeZ, fwdX, fwdZ);
+        return;
+      }
       // Whiff dust puff on ground
       this._spawnDust(strikeX, 0.35, strikeZ, 3, '#D4CFC5', 0.45);
       return;
     }
 
-    this.camShake = Math.max(this.camShake, isMaul ? 0.48 : 0.24);
+    this.camShake = Math.max(this.camShake, isShovel ? 0.44 : 0.24);
     // Juicy expanding impact shockwave ring at primary strike point!
-    this._spawnShockwave(chosen[0].hx, 0.35, chosen[0].hz, isMaul ? '#F59E0B' : '#FFFFFF', isMaul ? 4.8 : 2.8);
+    this._spawnShockwave(chosen[0].hx, 0.35, chosen[0].hz, isShovel ? '#B47B48' : '#FFFFFF', isShovel ? 4.4 : 2.8);
     for (const c of chosen) {
       if (c.kind === 'wall') this._damageWall(c.obj, damage, c.hx, c.hz, fwdX, fwdZ);
       else if (c.kind === 'furniture') this._smashFurniture(c.obj, c.spec, fwdX, fwdZ);
@@ -880,6 +1096,59 @@ export class WalkPhysicsController {
     }
 
     this._emitHud(true);
+  }
+
+  _digYardHole(x, z, dirX, dirZ) {
+    // Only dig dirt holes outdoors (not through interior hardwood/tile room slabs!)
+    const inRoom = (this.world.plan?.rooms || []).some(
+      (r) => (r.floorLevel || 1) === 1 && r.type !== 'patio' && x >= r.x && x <= r.x + r.w && z >= r.z && z <= r.z + r.h
+    );
+    if (inRoom) {
+      this._spawnDust(x, 0.35, z, 3, '#D4CFC5', 0.45);
+      return;
+    }
+
+    if (this.dugHoles.length >= 40) {
+      this.fxGroup.remove(this.dugHoles.shift());
+    }
+
+    const hg = new THREE.Group();
+    hg.position.set(x, -0.06, z);
+
+    // Recessed dark soil pit
+    const pit = new THREE.Mesh(
+      new THREE.CircleGeometry(1.45, 14),
+      new THREE.MeshLambertMaterial({ color: '#3B2514' })
+    );
+    pit.rotation.x = -Math.PI / 2;
+    pit.position.y = 0.04;
+    hg.add(pit);
+
+    // Raised freshly dug dirt rim
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(1.5, 0.32, 6, 14),
+      new THREE.MeshLambertMaterial({ color: '#6E4827' })
+    );
+    rim.rotation.x = Math.PI / 2;
+    rim.scale.set(1, 1, 0.55);
+    rim.position.y = 0.08;
+    hg.add(rim);
+
+    // Side soil mound
+    const mound = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.95, 1),
+      new THREE.MeshLambertMaterial({ color: '#78502C' })
+    );
+    mound.position.set(1.45, 0.25, 0.6);
+    mound.scale.set(1.2, 0.55, 1.0);
+    hg.add(mound);
+
+    this.fxGroup.add(hg);
+    this.dugHoles.push(hg);
+    this._spawnDebris(x, 0.65, z, '#6E4827', 12, 0.95, 0.35, dirX, dirZ);
+    this._spawnDust(x, 0.5, z, 5, '#8F6A46', 0.7);
+    this.camShake = Math.max(this.camShake, 0.16);
+    if (this.cb.onToast) this.cb.onToast('Dug a hole in the yard!');
   }
 
   _damageWall(wall, dmg, hx, hz, dirX, dirZ) {
@@ -1205,10 +1474,26 @@ export class WalkPhysicsController {
 
   _spawnDust(x, y, z, count, colorHex, size = 1.0) {
     for (let i = 0; i < count; i += 1) {
-      const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.58, depthWrite: false });
+      let px = x + (Math.random() - 0.5) * 3.2;
+      const py = Math.max(0.5, y + (Math.random() - 0.5) * 1.8);
+      let pz = z + (Math.random() - 0.5) * 3.2;
+      // Keep dust clouds outside the 1st-person camera lens so they never obscure the view!
+      if (this.viewMode === 'first') {
+        const dx = px - this.pos.x;
+        const dz = pz - this.pos.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 2.8) {
+          const push = 2.8 - d;
+          const nx = d > 1e-3 ? dx / d : -Math.sin(this.camYaw);
+          const nz = d > 1e-3 ? dz / d : -Math.cos(this.camYaw);
+          px += nx * push;
+          pz += nz * push;
+        }
+      }
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.45, depthWrite: false });
       const m = new THREE.Mesh(this._dustGeo, mat);
-      m.position.set(x + (Math.random() - 0.5) * 3.2, Math.max(0.5, y + (Math.random() - 0.5) * 1.8), z + (Math.random() - 0.5) * 3.2);
-      const s = size * (0.7 + Math.random() * 0.8);
+      m.position.set(px, py, pz);
+      const s = size * (0.55 + Math.random() * 0.65);
       m.scale.set(s, s, s);
       this.fxGroup.add(m);
       this.particles.push({
@@ -1218,7 +1503,7 @@ export class WalkPhysicsController {
         vy: 1.4 + Math.random() * 2.6,
         vz: (Math.random() - 0.5) * 3.8,
         age: 0,
-        life: 0.75 + Math.random() * 0.65,
+        life: 0.65 + Math.random() * 0.55,
       });
     }
   }
@@ -1252,11 +1537,13 @@ export class WalkPhysicsController {
 
     // Camera keyboard look (Q / , / .)
     if (this.keys.has('q') || this.keys.has(',')) {
-      this.camYaw += 2.0 * dt;
+      this.camYaw = normalizeAngle(this.camYaw + 2.0 * dt);
+      if (this.viewMode === 'first') this.facing = normalizeAngle(this.camYaw + Math.PI);
       this.manualLookCooldown = 1.2;
     }
     if (this.keys.has('.')) {
-      this.camYaw -= 2.0 * dt;
+      this.camYaw = normalizeAngle(this.camYaw - 2.0 * dt);
+      if (this.viewMode === 'first') this.facing = normalizeAngle(this.camYaw + Math.PI);
       this.manualLookCooldown = 1.2;
     }
 
@@ -1278,6 +1565,21 @@ export class WalkPhysicsController {
       const nf = inFwd / mag;
       const nr = inRight / mag;
 
+      // Mobile / Touch Auto-Follow Camera:
+      // In 1st-Person, tilting joystick left/right while moving forward gently turns your view;
+      // in 3rd-Person, camera glides behind your walking direction. Always pauses on manual touch swipe!
+      if (
+        this.viewMode === 'first' &&
+        !this.isPointerLocked &&
+        !this.pointerDrag &&
+        this.manualLookCooldown <= 0 &&
+        Math.abs(this.joy.x) > 0.16 &&
+        this.joy.y < 0.72
+      ) {
+        this.camYaw = normalizeAngle(this.camYaw - this.joy.x * dt * 1.9);
+        this.facing = normalizeAngle(this.camYaw + Math.PI);
+      }
+
       // Forward direction relative to camera yaw (camera looks toward (-sin(yaw), -cos(yaw)))
       const fwdX = -Math.sin(this.camYaw);
       const fwdZ = -Math.cos(this.camYaw);
@@ -1291,26 +1593,25 @@ export class WalkPhysicsController {
       this.vel.x = moveX * speed;
       this.vel.z = moveZ * speed;
 
-      // Smoothly turn character toward velocity
-      const targetFacing = Math.atan2(moveX, moveZ);
-      const diff = normalizeAngle(targetFacing - this.facing);
-      this.facing += diff * Math.min(1, dt * 13);
-      this.walkPhase += speed * dt * 0.85;
+      // In 3rd-Person turn avatar toward travel direction; in 1st-Person keep facing locked to look/crosshair!
+      if (this.viewMode === 'third') {
+        const targetFacing = Math.atan2(moveX, moveZ);
+        const diff = normalizeAngle(targetFacing - this.facing);
+        this.facing += diff * Math.min(1, dt * 13);
 
-      // Mobile / Touch Auto-Follow Camera (Roblox / Genshin style):
-      // Gently steers camera behind the character when turning with the virtual joystick,
-      // while pausing automatically after any manual touch swipe so it never fights the user!
-      if (
-        !this.isPointerLocked &&
-        !this.pointerDrag &&
-        this.manualLookCooldown <= 0 &&
-        Math.abs(this.joy.x) > 0.16 &&
-        this.joy.y < 0.72
-      ) {
-        const desiredYaw = normalizeAngle(this.facing + Math.PI);
-        const yawDiff = normalizeAngle(desiredYaw - this.camYaw);
-        this.camYaw = normalizeAngle(this.camYaw + yawDiff * Math.min(1, dt * 2.35 * Math.abs(this.joy.x)));
+        if (
+          !this.isPointerLocked &&
+          !this.pointerDrag &&
+          this.manualLookCooldown <= 0 &&
+          Math.abs(this.joy.x) > 0.16 &&
+          this.joy.y < 0.72
+        ) {
+          const desiredYaw = normalizeAngle(this.facing + Math.PI);
+          const yawDiff = normalizeAngle(desiredYaw - this.camYaw);
+          this.camYaw = normalizeAngle(this.camYaw + yawDiff * Math.min(1, dt * 2.35 * Math.abs(this.joy.x)));
+        }
       }
+      this.walkPhase += speed * dt * 0.85;
     } else {
       this.vel.x *= Math.max(0, 1 - dt * 14);
       this.vel.z *= Math.max(0, 1 - dt * 14);
@@ -1423,7 +1724,7 @@ export class WalkPhysicsController {
     p.rightLeg.rotation.x = -Math.sin(this.walkPhase) * stride;
     p.leftArm.rotation.x = -Math.sin(this.walkPhase) * stride * 0.75;
 
-    // Right arm swing animation (or carry pose when wielding hammer/maul!)
+    // Right arm swing animation (or carry pose when wielding hammer/shovel!)
     if (this.swing.active) {
       this.swing.t += dt;
       const frac = this.swing.t / this.swing.duration;
@@ -1450,7 +1751,7 @@ export class WalkPhysicsController {
         this.swing.active = false;
         p.rightArm.rotation.z = 0;
       }
-    } else if (this.tool === 'hammer' || this.tool === 'maul') {
+    } else if (this.tool === 'hammer' || this.tool === 'shovel') {
       p.rightArm.rotation.x = -0.42 + Math.sin(this.walkPhase) * stride * 0.3;
       p.rightArm.rotation.z = 0;
     } else {
@@ -1621,8 +1922,53 @@ export class WalkPhysicsController {
   }
 
   _updateCamera(dt) {
+    let sx = 0;
+    let sy = 0;
+    if (this.camShake > 0.01) {
+      sx = (Math.random() - 0.5) * this.camShake * (this.viewMode === 'first' ? 0.55 : 1.4);
+      sy = (Math.random() - 0.5) * this.camShake * (this.viewMode === 'first' ? 0.55 : 1.4);
+      this.camShake = Math.max(0, this.camShake - dt * 2.4);
+    }
+
+    // Keep warm interior bounce fill-light right with player so rooms feel bright & spacious!
+    if (this.fpLight) {
+      this.fpLight.position.set(this.pos.x, this.pos.y + 5.8, this.pos.z);
+    }
+
+    if (this.viewMode === 'first') {
+      const speed = Math.hypot(this.vel.x, this.vel.z);
+      const bobAmp = speed > 0.6 && this.grounded && !this.seatedOn ? Math.min(1, speed / 13) : 0;
+      const bobY = Math.sin(this.walkPhase * 2) * 0.09 * bobAmp;
+      const bobX = Math.cos(this.walkPhase) * 0.045 * bobAmp;
+
+      const baseEye = this.seatedOn ? FP_SEATED_EYE_H : FP_EYE_H;
+      const rightX = Math.cos(this.camYaw);
+      const rightZ = -Math.sin(this.camYaw);
+      const eyeX = this.pos.x + rightX * bobX + sx * 0.4;
+      const eyeY = this.pos.y + baseEye + bobY + sy * 0.4;
+      const eyeZ = this.pos.z + rightZ * bobX;
+
+      const lookDirX = -Math.sin(this.camYaw) * Math.cos(this.camPitch);
+      const lookDirY = -Math.sin(this.camPitch);
+      const lookDirZ = -Math.cos(this.camYaw) * Math.cos(this.camPitch);
+
+      this.world.camera.position.set(eyeX, eyeY, eyeZ);
+      this.world.camera.lookAt(eyeX + lookDirX * 10, eyeY + lookDirY * 10, eyeZ + lookDirZ * 10);
+
+      // Sync First-Person held viewmodel cleanly onto the camera!
+      if (this.fpRig) {
+        this.fpRig.visible = true;
+        this.fpRig.position.copy(this.world.camera.position);
+        this.fpRig.quaternion.copy(this.world.camera.quaternion);
+        this._updateFirstPersonRig(dt, bobAmp);
+      }
+      return;
+    }
+
+    if (this.fpRig) this.fpRig.visible = false;
+
     const lookX = this.pos.x;
-    const lookY = this.pos.y + 4.35;
+    const lookY = this.pos.y + 4.25;
     const lookZ = this.pos.z;
 
     const dirX = Math.sin(this.camYaw) * Math.cos(this.camPitch);
@@ -1630,7 +1976,6 @@ export class WalkPhysicsController {
     const dirZ = Math.cos(this.camYaw) * Math.cos(this.camPitch);
 
     // Smooth camera spring-arm occlusion check against BOTH intact 1F walls AND intact roof wings
-    // so standing indoors NEVER lets a wall or roof block your view of your own character!
     let targetDist = this.camDist;
     const rayDir = new THREE.Vector3(dirX, dirY, dirZ).normalize();
     const ray = new THREE.Raycaster(new THREE.Vector3(lookX, lookY, lookZ), rayDir, 0.8, this.camDist);
@@ -1653,20 +1998,56 @@ export class WalkPhysicsController {
 
     this.curCamDist += (targetDist - this.curCamDist) * Math.min(1, dt * 14);
 
-    let sx = 0;
-    let sy = 0;
-    if (this.camShake > 0.01) {
-      sx = (Math.random() - 0.5) * this.camShake * 1.4;
-      sy = (Math.random() - 0.5) * this.camShake * 1.4;
-      this.camShake = Math.max(0, this.camShake - dt * 2.4);
-    }
-
     const camX = lookX + dirX * this.curCamDist + sx;
     const camY = Math.max(2.2, lookY + dirY * this.curCamDist + sy);
     const camZ = lookZ + dirZ * this.curCamDist;
 
     this.world.camera.position.set(camX, camY, camZ);
     this.world.camera.lookAt(lookX, lookY, lookZ);
+  }
+
+  _updateFirstPersonRig(dt, bobAmp) {
+    const piv = this.fpParts.pivot;
+    if (!piv) return;
+    if (this.fpSwapBounce > 0) this.fpSwapBounce = Math.max(0, this.fpSwapBounce - dt * 5.2);
+    if (this.fpInteractKick > 0) this.fpInteractKick = Math.max(0, this.fpInteractKick - dt * 5.5);
+
+    let ox = 0.44 + Math.cos(this.walkPhase) * 0.016 * bobAmp;
+    let oy = -0.4 + Math.abs(Math.sin(this.walkPhase)) * 0.018 * bobAmp - this.fpSwapBounce * 0.14;
+    let oz = -0.72 - Math.sin(this.fpInteractKick * Math.PI) * 0.08;
+    let rx = 0;
+    let ry = 0;
+    let rz = 0;
+
+    if (this.swing.active) {
+      const frac = this.swing.t / this.swing.duration;
+      if (frac < 0.28) {
+        const u = frac / 0.28;
+        rx = 0.55 * u;
+        rz = -0.38 * u;
+        oy += 0.08 * u;
+        oz += 0.05 * u;
+      } else if (frac < 0.62) {
+        const u = (frac - 0.28) / 0.34;
+        rx = 0.55 - u * 1.75;
+        ry = u * 0.45;
+        rz = -0.38 + u * 0.92;
+        ox -= 0.14 * u;
+        oy += 0.08 - 0.14 * u;
+        oz += 0.05 - 0.2 * u;
+      } else {
+        const u = (frac - 0.62) / 0.38;
+        rx = -1.2 * (1 - u);
+        ry = 0.45 * (1 - u);
+        rz = 0.54 * (1 - u);
+        ox -= 0.14 * (1 - u);
+        oy -= 0.06 * (1 - u);
+        oz -= 0.15 * (1 - u);
+      }
+    }
+
+    piv.position.set(ox, oy, oz);
+    piv.rotation.set(rx, ry, rz);
   }
 
   _emitHud(force = false) {
@@ -1707,6 +2088,8 @@ export class WalkPhysicsController {
   getTelemetry() {
     return {
       active: this.active,
+      viewMode: this.viewMode,
+      fov: Math.round(this.world.camera?.fov || 40),
       tool: this.tool,
       pos: { x: Number(this.pos.x.toFixed(2)), y: Number(this.pos.y.toFixed(2)), z: Number(this.pos.z.toFixed(2)) },
       facing: Number(this.facing.toFixed(2)),
@@ -1726,6 +2109,7 @@ export class WalkPhysicsController {
       destroyed: { ...this.destroyedCounts },
       interactions: this.interactionCount,
       activeDebris: this.debris.length,
+      dugHoles: this.dugHoles.length,
       seated: Boolean(this.seatedOn),
       nearestPrompt: this.nearestInteract?.prompt || null,
     };
