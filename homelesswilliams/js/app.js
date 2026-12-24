@@ -169,6 +169,7 @@ class HomelessWilliamsGame {
         interact: () => this.walkCtrl?.interact(),
         jump: () => this.walkCtrl?.jump(),
         setJoystick: (x, y) => this.walkCtrl?.setJoystick(x, y),
+        simulateMouseLook: (dx, dy) => this.walkCtrl?.applyMouseLook(dx, dy),
         setCamera: (yaw, pitch, dist) => {
           if (!this.walkCtrl) return;
           if (Number.isFinite(yaw)) this.walkCtrl.camYaw = yaw;
@@ -269,6 +270,8 @@ class HomelessWilliamsGame {
       walkWreckedVal: document.getElementById('walk-wrecked-val'),
       walkIntegrity: document.getElementById('walk-integrity'),
       walkIntegrityVal: document.getElementById('walk-integrity-val'),
+      walkCrosshair: document.getElementById('walk-crosshair'),
+      walkLockHint: document.getElementById('walk-lock-hint'),
       walkPrompt: document.getElementById('walk-prompt'),
       walkToolBtns: Array.from(document.querySelectorAll('.walk-tool-btn')),
       walkJoystick: document.getElementById('walk-joystick'),
@@ -346,6 +349,7 @@ class HomelessWilliamsGame {
       onToast: (msg) => this.notify(msg),
       onToolChange: (tool) => this._syncWalkToolUI(tool),
       onHudUpdate: (info) => this._renderWalkHud(info),
+      onPointerLockChange: (locked) => this._syncWalkPointerLockUI(locked),
     });
     this.world.walkController = this.walkCtrl;
   }
@@ -425,10 +429,11 @@ class HomelessWilliamsGame {
     });
 
     // Third-Person Walk & Wreck Mode bindings
-    if (this.dom.btnWalkMode) this.dom.btnWalkMode.addEventListener('click', () => this.enterWalkMode());
-    if (this.dom.btnMWalk) this.dom.btnMWalk.addEventListener('click', () => this.enterWalkMode());
+    if (this.dom.btnWalkMode) this.dom.btnWalkMode.addEventListener('click', () => this.enterWalkMode(true));
+    if (this.dom.btnMWalk) this.dom.btnMWalk.addEventListener('click', () => this.enterWalkMode(false));
     if (this.dom.btnWalkExit) this.dom.btnWalkExit.addEventListener('click', () => this.exitWalkMode(false));
     if (this.dom.btnWalkRestore) this.dom.btnWalkRestore.addEventListener('click', () => this.restoreWalkHouse());
+    if (this.dom.walkLockHint) this.dom.walkLockHint.addEventListener('click', () => this.walkCtrl?.requestPointerLock());
     if (this.dom.walkPrompt) this.dom.walkPrompt.addEventListener('click', () => this.walkCtrl?.interact());
     for (const btn of this.dom.walkToolBtns || []) {
       btn.addEventListener('click', () => this.walkCtrl?.setTool(btn.dataset.walkTool));
@@ -513,6 +518,7 @@ class HomelessWilliamsGame {
     window.addEventListener('resize', () => {
       this.world.resize();
       this._syncFloatingBarOffsets();
+      if (this.walkMode) this._syncWalkPointerLockUI(this.walkCtrl?.isPointerLocked || false);
     });
     window.addEventListener('keydown', (e) => {
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
@@ -526,6 +532,13 @@ class HomelessWilliamsGame {
         this.redo();
       } else if (e.key === 'Escape') {
         if (this.walkMode) {
+          if (this.walkCtrl?.isPointerLocked) {
+            this.walkCtrl.exitPointerLock();
+            return;
+          }
+          if (performance.now() - (this.walkCtrl?.lastPointerUnlockAt || 0) < 350) {
+            return;
+          }
           this.exitWalkMode(false);
           return;
         }
@@ -635,7 +648,17 @@ class HomelessWilliamsGame {
   // ---------------------------------------------------------------------------
   // Third-Person Walk, Interact & Demolition Mode Lifecycle
   // ---------------------------------------------------------------------------
-  enterWalkMode() {
+  _isTouchDevice() {
+    return window.innerWidth <= 880 || window.matchMedia('(pointer: coarse)').matches;
+  }
+
+  _syncWalkPointerLockUI(locked) {
+    const isDesktopWalk = this.walkMode && !this._isTouchDevice();
+    if (this.dom.walkCrosshair) this.dom.walkCrosshair.hidden = !(isDesktopWalk && locked);
+    if (this.dom.walkLockHint) this.dom.walkLockHint.hidden = !(isDesktopWalk && !locked);
+  }
+
+  enterWalkMode(autoLock = false) {
     if (this.walkMode) return;
     this.walkMode = true;
     this.preWalkSnapshot = {
@@ -664,13 +687,22 @@ class HomelessWilliamsGame {
     this.dom.walkHud.hidden = false;
     this.walkCtrl.enter();
     this._syncWalkToolUI(this.walkCtrl.tool);
-    this.notify('3rd-Person Mode! WASD move · E interact · 2 Hammer · 3 Heavy Maul');
+    if (autoLock && !this._isTouchDevice()) {
+      this.walkCtrl.requestPointerLock();
+    }
+    this._syncWalkPointerLockUI(this.walkCtrl.isPointerLocked);
+    this.notify(
+      this._isTouchDevice()
+        ? 'Walk Mode! Left thumb move · Swipe right side to look · Auto-follow camera'
+        : 'Walk Mode! Move mouse to look · WASD move · L-Click swing · Esc release cursor'
+    );
   }
 
   exitWalkMode(restoreOriginal = false) {
     if (!this.walkMode) return;
     this.walkCtrl.exit();
     this.walkMode = false;
+    this._syncWalkPointerLockUI(false);
     this.dom.appShell.classList.remove('walk-mode');
     this.dom.walkHud.hidden = true;
     this.world.restoreEnvironment();

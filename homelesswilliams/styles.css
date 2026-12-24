@@ -23,6 +23,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
@@ -1189,6 +1193,45 @@ select {
 }
 .walk-status-pill.integrity.danger strong { color: #FCA5A5; }
 
+.walk-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: rgba(24, 34, 43, 0.35);
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.45), 0 1px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.walk-lock-hint {
+  position: absolute;
+  top: calc(56px + env(safe-area-inset-top, 0));
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(24, 34, 43, 0.84);
+  backdrop-filter: blur(10px);
+  color: #FFFFFF;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+  transition: transform 0.12s, background 0.12s;
+}
+
+.walk-lock-hint:hover {
+  background: rgba(24, 34, 43, 0.95);
+  transform: translateX(-50%) scale(1.02);
+}
+
 .walk-prompt {
   position: absolute;
   left: 50%;
@@ -1293,8 +1336,10 @@ select {
 }
 
 @media (max-width: 880px), (pointer: coarse) {
-  .walk-hints {
-    display: none;
+  .walk-hints,
+  .walk-crosshair,
+  .walk-lock-hint {
+    display: none !important;
   }
 
   .walk-top {
@@ -1336,7 +1381,46 @@ select {
     font-size: 9.5px;
   }
 
-  .walk-prompt {
+  .walk-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: rgba(24, 34, 43, 0.35);
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.45), 0 1px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.walk-lock-hint {
+  position: absolute;
+  top: calc(56px + env(safe-area-inset-top, 0));
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(24, 34, 43, 0.84);
+  backdrop-filter: blur(10px);
+  color: #FFFFFF;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+  transition: transform 0.12s, background 0.12s;
+}
+
+.walk-lock-hint:hover {
+  background: rgba(24, 34, 43, 0.95);
+  transform: translateX(-50%) scale(1.02);
+}
+
+.walk-prompt {
     bottom: calc(156px + env(safe-area-inset-bottom, 0));
     font-size: 11.5px;
     padding: 6px 12px;

@@ -3199,7 +3199,6 @@ export class World3D {
   _onPointerDown(e) {
     if (!this.plan) return;
     if (this.walkController?.active) {
-      this.renderer.domElement.setPointerCapture(e.pointerId);
       this.walkController.onPointerDown(e);
       return;
     }
