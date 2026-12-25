@@ -384,8 +384,10 @@
 
   function renderNav() {
     const ui = t();
-    document.getElementById('gd-eyebrow').textContent = ui.eyebrow;
-    document.getElementById('gd-title').textContent = ui.title;
+    const eyebrowEl = document.getElementById('gd-eyebrow');
+    const titleEl = document.getElementById('gd-title');
+    if (eyebrowEl) eyebrowEl.textContent = ui.eyebrow;
+    if (titleEl) titleEl.textContent = ui.title;
     document.getElementById('gd-search').setAttribute('placeholder', ui.searchPlaceholder);
 
     document.querySelectorAll('.gd-lang-btn').forEach((btn) => {
