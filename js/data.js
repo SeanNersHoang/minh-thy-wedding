@@ -2686,6 +2686,17 @@ window.WEDDING_DATA = {
           note: 'A relaxed post-wedding trip for friends and family joining us after Saigon. Many of us are flying together on VJ630 (Dec 26, 4:30 PM – 5:50 PM), with two 16-seater vans arranged for airport pickup from Đà Nẵng (DAD) to the resort.',
           expandLabel: 'Expand',
           collapseLabel: 'Collapse',
+          checklist: {
+            label: 'Good to Know at the Resort',
+            items: [
+              'Breakfast: 6:30 – 9:30 AM at An Bistro, across from the main pool. Go early if you want to sit together.',
+              'Pools: 6:30 AM – 7:00 PM, free. Gym: 6:30 AM – 10:00 PM, free.',
+              'Spa: 9:00 AM – 9:00 PM (extra charge).',
+              'Town shuttle: free between the resort and the town center. Ask the front desk for the day’s times.',
+              'Check-out: Tue, Dec 29, by 12:00 PM.',
+              'Airport shuttle on Dec 29: the resort bus leaves for Đà Nẵng Airport (DAD) at 9:30 AM and 1:00 PM. Check seats with the front desk ahead of time.'
+            ]
+          },
           tentative: 'Complimentary breakfast is included daily (6:30 – 9:30 AM at An Bistro). Dinners on Dec 27 & 28 are on your own — exact times may shift slightly!',
           stay: {
             label: 'Where We’re Staying',
@@ -2717,7 +2728,7 @@ window.WEDDING_DATA = {
             {
               date: 'Tue · Dec 29',
               title: 'Farewells & Departures',
-              desc: 'Minh & Thy fly Đà Nẵng → Hanoi (VJ524, 3:25 PM – 4:45 PM) to visit Minh’s grandparents and relatives; safe travels to everyone heading onward!'
+              desc: 'Check-out is by 12:00 PM. Minh & Thy fly Đà Nẵng → Hanoi (VJ524, 3:25 PM – 4:45 PM) to visit Minh’s grandparents and relatives; safe travels to everyone heading onward!'
             }
           ]
         }
@@ -3083,6 +3094,17 @@ window.WEDDING_DATA = {
           note: 'Chuyến du lịch thư giãn sau đám cưới dành cho bạn bè và gia đình đồng hành. Rất nhiều bạn sẽ cùng bay chuyến VJ630 (26/12, 16:30 – 17:50) và tụi mình đã sắp xếp 2 xe 16 chỗ đón đoàn từ sân bay Đà Nẵng (DAD) thẳng về resort.',
           expandLabel: 'Mở rộng',
           collapseLabel: 'Thu gọn',
+          checklist: {
+            label: 'Thông Tin Hữu Ích Tại Resort',
+            items: [
+              'Bữa sáng: 6:30 – 9:30 tại An Bistro, đối diện hồ bơi chính. Mọi người nên đi sớm nếu muốn ngồi cùng nhau.',
+              'Hồ bơi: 6:30 – 19:00, miễn phí. Phòng gym: 6:30 – 22:00, miễn phí.',
+              'Spa: 9:00 – 21:00 (có tính phí).',
+              'Xe vào phố: miễn phí giữa resort và trung tâm. Hỏi lễ tân giờ chạy trong ngày nhé.',
+              'Trả phòng: Thứ Ba, 29/12, trước 12:00.',
+              'Xe ra sân bay ngày 29/12: xe buýt của resort đi sân bay Đà Nẵng (DAD) lúc 9:30 và 13:00. Mọi người hỏi lễ tân trước để giữ chỗ nhé.'
+            ]
+          },
           tentative: 'Bữa sáng miễn phí được phục vụ mỗi ngày (6:30 – 9:30 tại nhà hàng An Bistro). Bữa tối ngày 27/12 & 28/12 mọi người tự do ăn uống — khung giờ có thể linh hoạt nhẹ nhé!',
           stay: {
             label: 'Nơi Lưu Trú',
@@ -3114,7 +3136,7 @@ window.WEDDING_DATA = {
             {
               date: 'T3 · 29/12',
               title: 'Chia tay & Khởi hành',
-              desc: 'Minh & Thy bay Đà Nẵng → Hà Nội (VJ524, 15:25 – 16:45) để thăm ông bà và họ hàng; chúc mọi người tiếp tục hành trình thật vui!'
+              desc: 'Trả phòng trước 12:00. Minh & Thy bay Đà Nẵng → Hà Nội (VJ524, 15:25 – 16:45) để thăm ông bà và họ hàng; chúc mọi người tiếp tục hành trình thật vui!'
             }
           ]
         }
