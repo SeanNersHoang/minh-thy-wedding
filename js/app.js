@@ -286,7 +286,7 @@
       : '';
 
     return `
-      <details class="trip-card ${options.extraClass || ''}">
+      <details class="trip-card ${options.extraClass || ''}"${options.open ? ' open' : ''}>
         <summary class="trip-summary">
           <span class="trip-summary-text">
             <span class="program-eyebrow">${escapeHtml(section.eyebrow)}</span>
@@ -377,7 +377,7 @@
       ${renderCollapsibleProgramCard(sched.wednesday, { isDate: false, extraClass: 'trip-card--top' })}
       ${renderCollapsibleProgramCard(sched.morning, { isDate: false, extraClass: 'trip-card--top' })}
       ${receptionHtml}
-      ${renderCollapsibleProgramCard(sched.hoian, { isDate: true })}
+      ${renderCollapsibleProgramCard(sched.hoian, { isDate: true, open: !isPast(sched.hoian) })}
     `;
 
     const icsBtn = $('#schedule-ics-btn', container);
