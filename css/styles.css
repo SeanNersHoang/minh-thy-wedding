@@ -913,9 +913,10 @@ main {
   margin-top: 18px;
 }
 
-/* Hội An timeline: a band per day, a card per event (like the GameDay app) */
-.tl-day {
-  margin-bottom: 14px;
+/* Hội An timeline: a band per day, one compact row per event */
+.tl-day,
+.info-group {
+  margin-bottom: 8px;
 }
 
 .tl-band {
@@ -924,11 +925,18 @@ main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 11px 14px;
+  gap: 10px;
+  padding: 7px 12px;
   background: var(--bg-sage-tint);
-  border-radius: 8px;
+  border-radius: 6px;
   line-height: 1.4;
+}
+
+.tl-band > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tl-band::-webkit-details-marker {
@@ -936,69 +944,77 @@ main {
 }
 
 .tl-band-date {
-  margin-right: 6px;
-  font-size: 13px;
+  margin-right: 4px;
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .tl-band-title {
-  font-size: 14px;
+  font-size: 12.5px;
   color: var(--forest-muted);
 }
 
 .tl-chevron {
+  flex-shrink: 0;
+  line-height: 1;
+  transform: translateY(-2px);
   transition: transform var(--transition);
 }
 
-.tl-day[open] .tl-chevron {
-  transform: rotate(180deg);
+.tl-day[open] .tl-chevron,
+.info-group[open] .tl-chevron {
+  transform: rotate(180deg) translateY(-2px);
 }
 
 .tl-card {
-  margin-top: 10px;
-  padding: 13px 16px;
-  background: var(--white);
-  border: 1px solid var(--forest-border);
-  border-left: 4px solid var(--forest);
-  border-radius: 10px;
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding: 7px 6px 7px 9px;
+  border-left: 3px solid var(--forest);
+  border-bottom: 1px solid var(--forest-border);
 }
 
-.tl-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+.tl-card:last-child {
+  border-bottom: none;
+}
+
+.tl-band + .tl-card {
+  margin-top: 4px;
 }
 
 .tl-time {
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 700;
+  line-height: 1.4;
 }
 
 .tl-title {
-  margin: 3px 0 0;
-  font-size: 17px;
+  margin: 0;
+  font-size: 14.5px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .tl-text {
-  margin: 3px 0 0;
-  font-size: 14.5px;
-  line-height: 1.5;
+  margin: 1px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
   color: var(--forest-muted);
 }
 
 .tl-tag {
-  padding: 3px 10px;
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 8px;
   background: var(--forest);
   color: var(--text-light);
   border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 10.5px;
+  line-height: 1.6;
   white-space: nowrap;
+  vertical-align: 1px;
 }
 
 .tl-tag[hidden] {
@@ -1007,21 +1023,17 @@ main {
 
 .tl-card.is-now {
   background: var(--bg-sage-tint);
-  border-color: var(--forest);
 }
 
 .tl-card.is-past {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 8px 16px;
+  padding-top: 4px;
+  padding-bottom: 4px;
   border-left-color: var(--forest-border);
 }
 
 .tl-card.is-past .tl-title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .tl-card.is-past .tl-time,
@@ -1033,24 +1045,45 @@ main {
   display: none;
 }
 
-/* Resort info: grouped name / detail rows */
-.info-title {
-  margin: 18px 0 4px;
-  font-size: 15px;
-  font-weight: 700;
+/* Smaller "where we're staying" box, buttons side by side */
+.trip-stay--compact {
+  margin-bottom: 14px;
+  padding: 12px 14px;
 }
 
-.info-list {
+.trip-stay--compact .trip-stay-name {
+  margin-bottom: 2px;
+  font-size: 15px;
+}
+
+.trip-stay--compact .trip-stay-address {
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.trip-stay--compact .trip-actions {
+  flex-wrap: nowrap;
+}
+
+.trip-stay--compact .trip-actions .btn {
+  flex: 1;
+  width: auto;
+  padding: 8px 10px;
+}
+
+/* Resort info: tap a group to open it */
+.trip-checklist .info-list {
   margin: 0;
 }
 
 .info-list > div {
   display: grid;
-  grid-template-columns: 112px 1fr;
-  gap: 14px;
-  padding: 8px 0;
+  grid-template-columns: 104px 1fr;
+  gap: 12px;
+  padding: 6px 6px 6px 12px;
   border-bottom: 1px solid var(--forest-border);
-  font-size: 14px;
+  font-size: 12.5px;
   line-height: 1.5;
 }
 
