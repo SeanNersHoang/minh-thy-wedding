@@ -904,6 +904,36 @@ main {
   margin: 0;
 }
 
+/* Parts of the schedule that are over: folded, tap to open */
+.trip-card--reception {
+  margin-top: 0;
+}
+
+.trip-card--reception .program-venue-line {
+  margin-top: 18px;
+}
+
+.program-row--past summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.program-row--past summary::-webkit-details-marker {
+  display: none;
+}
+
+.trip-card .program-row--past .trip-chevron {
+  transform: none;
+}
+
+.trip-card .program-row--past details[open] .trip-chevron {
+  transform: rotate(180deg);
+}
+
 .trip-tentative {
   margin: 18px 0 0;
   font-size: 12.5px;
