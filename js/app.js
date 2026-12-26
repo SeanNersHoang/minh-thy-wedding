@@ -277,7 +277,10 @@
     const checklistHtml = checklist
       ? `<div class="trip-checklist">
           <p class="trip-stay-label">${escapeHtml(checklist.label)}</p>
-          <ul>${checklist.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+          ${checklist.groups
+            ? checklist.groups.map((g) => `<h4 class="info-title">${escapeHtml(g.title)}</h4>
+          <dl class="info-list">${g.items.map((i) => `<div><dt>${escapeHtml(i.name)}</dt><dd>${escapeHtml(i.text)}</dd></div>`).join('')}</dl>`).join('')
+            : `<ul>${checklist.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`}
         </div>`
       : '';
 
