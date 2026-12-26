@@ -1,27 +1,29 @@
 // HomelessWilliams — Firebase Auth (Google Sign-In) & Real-Time Cloud Firestore Sync
 // Data path: users/{uid}/plans/{planId} (strictly isolated per signed-in user via firestore.rules).
 
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
-import {
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
-  signOut,
-} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-import {
-  getFirestore,
-  collection,
-  doc,
-  setDoc,
-  deleteDoc,
-  onSnapshot,
-} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 
 const MAX_PLAN_JSON_LEN = 395000;
+
+// Pinned Firebase SDK with SHA-384 hashes. It loads after the house is on screen, so opening never waits for it.
+const FIREBASE_FILES = [
+  ['https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js', 'sha384-P+iFrwsiok461zJMFNzaLCJ6d5taHsN2f/1LvJIbpS0rtmujFeLbSOgCXf/crZvt'],
+  ['https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js', 'sha384-NsG72Fl71xNx6nswLdXSGXAbx1k12Jn+w88F/h3JEqZYqCJH2uBF8Vis2SlbwYfL'],
+  ['https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js', 'sha384-6QxeL5G6MDbdIGSX2HReBbwKEUGqiWqrrPjOdXy5yiS4yusI+qIuowuPhggbLsPm'],
+];
+let sdk = null; // every Firebase function used below, once loaded
+
+async function loadFirebase() {
+  if (sdk) return;
+  for (const [href, integrity] of FIREBASE_FILES) {
+    if (document.querySelector(`link[href="${href}"]`)) continue;
+    const link = document.createElement('link');
+    Object.assign(link, { rel: 'modulepreload', href, integrity, crossOrigin: 'anonymous' });
+    document.head.append(link);
+  }
+  const parts = await Promise.all(FIREBASE_FILES.map(([href]) => import(href)));
+  sdk = Object.assign({}, ...parts);
+}
 
 function makeDeviceId() {
   const bytes = new Uint8Array(8);
@@ -55,26 +57,38 @@ export class CloudSync {
     this.cloudSnapshots = new Map(); // planId -> { id, name, summary, createdAt, updatedAt, plan }
     this.hasCompletedInitialSync = false;
 
-    try {
-      this.app = initializeApp(firebaseConfig);
-      this.auth = getAuth(this.app);
-      this.db = getFirestore(this.app);
-      this.provider = new GoogleAuthProvider();
-      this.provider.setCustomParameters({ prompt: 'select_account' });
+    this._connect();
+  }
 
-      // Handle redirect result if mobile browser fell back to redirect sign-in
-      getRedirectResult(this.auth).catch((err) => {
-        this._handleAuthError(err);
-      });
-
-      onAuthStateChanged(this.auth, (user) => {
-        this._onAuthUserChanged(user);
-      });
-    } catch {
+  /** Loads Firebase and restores the sign-in. Safe to call again if it failed, e.g. offline. */
+  _connect() {
+    this.connecting ??= this._start().catch(() => {
+      this.connecting = null;
       this.status = 'error';
       this.lastError = 'Could not initialize cloud sync.';
       this.cb.onStatusChange(this.status, this.user, this.lastError);
-    }
+    });
+    return this.connecting;
+  }
+
+  async _start() {
+    // Let the first 3D frame draw before downloading anything else.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await loadFirebase();
+    this.app ??= sdk.initializeApp(firebaseConfig);
+    this.auth = sdk.getAuth(this.app);
+    this.db = sdk.getFirestore(this.app);
+    this.provider = new sdk.GoogleAuthProvider();
+    this.provider.setCustomParameters({ prompt: 'select_account' });
+
+    // Handle redirect result if mobile browser fell back to redirect sign-in
+    sdk.getRedirectResult(this.auth).catch((err) => {
+      this._handleAuthError(err);
+    });
+
+    sdk.onAuthStateChanged(this.auth, (user) => {
+      this._onAuthUserChanged(user);
+    });
   }
 
   _onAuthUserChanged(user) {
@@ -117,10 +131,21 @@ export class CloudSync {
 
   _startListener() {
     if (!this.user || !this.db) return;
-    const plansCol = collection(this.db, 'users', this.user.uid, 'plans');
-    this.unsubPlans = onSnapshot(
+    const plansCol = sdk.collection(this.db, 'users', this.user.uid, 'plans');
+    this.unsubPlans = sdk.onSnapshot(
       plansCol,
+      { includeMetadataChanges: true },
       (snap) => {
+        if (!this.hasCompletedInitialSync) {
+          // Opened offline: Firestore answers with an empty list. Wait for the server's answer, or the
+          // saved cloud plan would look missing and be replaced by this device's copy.
+          if (snap.metadata.fromCache) {
+            this.status = 'error';
+            this.lastError = 'Cloud sync paused (offline or unavailable).';
+            this.cb.onStatusChange(this.status, this.user, this.lastError);
+            return;
+          }
+        } else if (!snap.docChanges().length) return; // only the connection state changed
         const snapshots = [];
         let activeDoc = null;
 
@@ -169,7 +194,7 @@ export class CloudSync {
           this.activeCreatedAt = activeDoc.createdAt;
           const fromOtherDevice = activeDoc.deviceId !== this.deviceId;
           if (!this.hasCompletedInitialSync || fromOtherDevice) {
-            this.cb.onRemoteActivePlan(activeDoc.plan, this.hasCompletedInitialSync);
+            this.cb.onRemoteActivePlan(activeDoc.plan, this.hasCompletedInitialSync, activeDoc.updatedAt);
           }
         } else if (!this.hasCompletedInitialSync) {
           // First time this account uses HomelessWilliams — upload current local layout & snapshots!
@@ -197,16 +222,17 @@ export class CloudSync {
   }
 
   async signInWithGoogle() {
+    if (!this.provider) await this._connect();
     if (!this.auth || !this.provider) {
       this.cb.onNotify('Firebase is not initialized yet.');
       return;
     }
     try {
-      await signInWithPopup(this.auth, this.provider);
+      await sdk.signInWithPopup(this.auth, this.provider);
     } catch (err) {
       if (err?.code === 'auth/popup-blocked') {
         try {
-          await signInWithRedirect(this.auth, this.provider);
+          await sdk.signInWithRedirect(this.auth, this.provider);
         } catch (redirErr) {
           this._handleAuthError(redirErr);
         }
@@ -235,7 +261,7 @@ export class CloudSync {
     if (!this.auth) return;
     this._stopListener();
     try {
-      await signOut(this.auth);
+      await sdk.signOut(this.auth);
       this.cb.onNotify('Signed out — local copy kept on this device');
     } catch {
       this.cb.onNotify('Sign-out failed. Try again.');
@@ -243,7 +269,8 @@ export class CloudSync {
   }
 
   scheduleActiveSave(plan, summary) {
-    if (!this.user || !this.db) return;
+    // Before the first answer from the server, the app remembers the edit and settles it then.
+    if (!this.user || !this.db || !this.hasCompletedInitialSync) return;
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.status = 'syncing';
     this.cb.onStatusChange(this.status, this.user, '');
@@ -282,8 +309,8 @@ export class CloudSync {
     try {
       this.status = 'syncing';
       this.cb.onStatusChange(this.status, this.user, '');
-      const ref = doc(this.db, 'users', this.user.uid, 'plans', safeId);
-      await setDoc(ref, payload);
+      const ref = sdk.doc(this.db, 'users', this.user.uid, 'plans', safeId);
+      await sdk.setDoc(ref, payload);
       if (isActive) this.activeCreatedAt = createdAt;
       this.status = 'synced';
       this.lastError = '';
@@ -304,8 +331,8 @@ export class CloudSync {
   async deletePlanDoc(planId) {
     if (!this.user || !this.db || planId === 'active') return false;
     try {
-      const ref = doc(this.db, 'users', this.user.uid, 'plans', planId);
-      await deleteDoc(ref);
+      const ref = sdk.doc(this.db, 'users', this.user.uid, 'plans', planId);
+      await sdk.deleteDoc(ref);
       return true;
     } catch {
       this.cb.onNotify('Could not delete cloud snapshot.');

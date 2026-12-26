@@ -68,6 +68,28 @@
     return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
   }
 
+  // Only the costs need Google sign-in, so it loads after the app is on screen.
+  // Pinned Firebase 11.6.1 SDKs with verified SHA-384 SRI hashes (update periodically for security patches)
+  const FIREBASE_FILES = [
+    ['https://www.gstatic.com/firebasejs/11.6.1/firebase-app-compat.js', 'sha384-tlQhrgxJ7V8OZx+VXHj3tR81OL53pwpHSTPcnSH/OiwNCFBgaP2tHIZBxaaAnmN+'],
+    ['https://www.gstatic.com/firebasejs/11.6.1/firebase-auth-compat.js', 'sha384-NyS+76PC8Zd+8ZXc1NXFxTHo1EJ5Y+grz8BQwehM4fFwD2ZgZKzGIZrezfZAeb6s'],
+    ['https://www.gstatic.com/firebasejs/11.6.1/firebase-database-compat.js', 'sha384-iIAnk2P35QLhG+Ok+ss5OvQIb3j/n4HhDzvwv65JSkHuxZvAXs+o4kHUW1nTsX1X'],
+  ];
+  let firebaseLoading = null;
+  function loadFirebase() {
+    firebaseLoading = firebaseLoading || Promise.all(FIREBASE_FILES.map(([src, integrity]) => new Promise((resolve, reject) => {
+      const tag = document.createElement('script');
+      tag.src = src;
+      tag.integrity = integrity;
+      tag.crossOrigin = 'anonymous';
+      tag.async = false; // run in this order
+      tag.onload = resolve;
+      tag.onerror = () => { tag.remove(); reject(new Error(src)); };
+      document.head.append(tag);
+    }))).catch(() => { firebaseLoading = null; }); // offline: the next tap tries again
+    return firebaseLoading;
+  }
+
   function ensureFirebase() {
     if (fbApp && fbAuth && fbDb) return true;
     const cfg = DATA.firebaseConfig;
@@ -95,6 +117,7 @@
     renderActiveTab();
 
     try {
+      if (!window.firebase || !window.firebase.database) await loadFirebase();
       if (!ensureFirebase()) {
         throw new Error(state.lang === 'vi'
           ? 'Không tải được Firebase Auth. Kiểm tra kết nối mạng và thử lại.'
@@ -1832,4 +1855,7 @@
   renderClockAndBars();
   renderActiveTab();
   setInterval(renderClockAndBars, 1000);
+  // Loaded ahead of the tap: Safari blocks a sign-in window that opens too long after it.
+  if (document.readyState === 'complete') loadFirebase();
+  else window.addEventListener('load', loadFirebase);
 })();
