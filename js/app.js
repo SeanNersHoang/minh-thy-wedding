@@ -212,34 +212,61 @@
     return Boolean(item && item.endsAt) && Date.now() >= Date.parse(item.endsAt);
   }
 
-  // Hour-by-hour list inside a day (`times` in js/data.js).
-  function renderDayTimes(row) {
-    if (!(row.times || []).length) return '';
-    return `<ul class="day-times">${row.times
-      .map((x) => `<li><span class="day-times-hour">${escapeHtml(x.time)}</span><span>${escapeHtml(x.text)}</span></li>`)
-      .join('')}</ul>`;
+  // Trip days as a timeline (same idea as the GameDay app): one band per day,
+  // one card per event. Finished days start folded.
+  function renderTripDays(section) {
+    return `<div class="tl">${section.days
+      .map(
+        (day) => `
+        <details class="tl-day"${isPast(day) ? '' : ' open'}>
+          <summary class="tl-band">
+            <span><span class="tl-band-date">${escapeHtml(day.date)}</span> <span class="tl-band-title">${escapeHtml(day.title)}</span></span>
+            <span class="tl-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          ${day.times
+            .map(
+              (x) => `
+          <div class="tl-card" data-start="${escapeHtml(x.startsAt)}" data-end="${escapeHtml(x.endsAt)}">
+            <div class="tl-top">
+              <span class="tl-time">${escapeHtml(x.time)}</span>
+              <span class="tl-tag" data-now="${escapeHtml(section.nowLabel)}" data-next="${escapeHtml(section.nextLabel)}" hidden></span>
+            </div>
+            <h4 class="tl-title">${escapeHtml(x.title)}</h4>
+            <p class="tl-text">${escapeHtml(x.text)}</p>
+          </div>`
+            )
+            .join('')}
+        </details>`
+      )
+      .join('')}</div>`;
+  }
+
+  // Marks what's on now (or next) and shrinks what's over; runs every minute.
+  function updateTimeline() {
+    const now = Date.now();
+    const cards = $$('.tl-card');
+    const at = (card, key) => Date.parse(card.dataset[key]);
+    const live = cards.find((c) => at(c, 'start') <= now && now < at(c, 'end'));
+    const next = live ? null : cards.find((c) => at(c, 'start') > now);
+    cards.forEach((card) => {
+      const tag = $('.tl-tag', card);
+      card.classList.toggle('is-past', at(card, 'end') <= now);
+      card.classList.toggle('is-now', card === live);
+      tag.hidden = card !== live && card !== next;
+      tag.textContent = card === live ? tag.dataset.now : card === next ? tag.dataset.next : '';
+    });
   }
 
   function renderCollapsibleProgramCard(section, options = {}) {
     if (!section) return '';
-    const rows = section.items || section.days || [];
+    const rows = section.items || [];
     const rowsHtml = rows
-      .map((row) => isPast(row) ? `
-        <div class="program-row program-row--past ${options.isDate ? 'program-row--date' : ''}">
-          <span class="program-time ${options.isDate ? 'trip-date' : ''}">${escapeHtml(row.time || row.date)}</span>
-          <details class="program-row-body">
-            <summary><h4>${escapeHtml(row.title)}</h4><span class="trip-chevron" aria-hidden="true">⌄</span></summary>
-            <p>${escapeHtml(row.desc)}</p>
-            ${renderDayTimes(row)}
-          </details>
-        </div>
-      ` : `
+      .map((row) => `
         <div class="program-row ${options.isDate ? 'program-row--date' : ''}">
           <span class="program-time ${options.isDate ? 'trip-date' : ''}">${escapeHtml(row.time || row.date)}</span>
           <div class="program-row-body">
             <h4>${escapeHtml(row.title)}${row.key && section.keyLabel ? ` <span class="program-key">${escapeHtml(section.keyLabel)}</span>` : ''}</h4>
             <p>${escapeHtml(row.desc)}</p>
-            ${renderDayTimes(row)}
             ${(row.links || []).length ? `<p class="program-links">${row.links.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.icon || '📍')} ${escapeHtml(l.label)}</a>`).join('')}</p>` : ''}
           </div>
         </div>
@@ -302,7 +329,7 @@
           <p class="trip-note">${escapeHtml(section.note)}</p>
           ${stayHtml}
           ${calBtnHtml}
-          <div class="program-list">${rowsHtml}</div>
+          ${section.days ? renderTripDays(section) : `<div class="program-list">${rowsHtml}</div>`}
           ${checklistHtml}
           ${footerNoteHtml}
         </div>
@@ -379,6 +406,8 @@
       ${receptionHtml}
       ${renderCollapsibleProgramCard(sched.hoian, { isDate: true, open: !isPast(sched.hoian) })}
     `;
+
+    updateTimeline();
 
     const icsBtn = $('#schedule-ics-btn', container);
     if (icsBtn) {
@@ -1230,6 +1259,7 @@
   }
 
   function bindNavigation() {
+    window.setInterval(updateTimeline, 60000);
     showGamesLinkIfTime();
     const header = $('#site-header');
     const nav = $('#main-nav');
