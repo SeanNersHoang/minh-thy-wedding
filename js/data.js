@@ -2771,8 +2771,8 @@ window.WEDDING_DATA = {
                 { time: '6:30 – 10 AM', startsAt: '2026-12-27T06:30:00+07:00', endsAt: '2026-12-27T10:00:00+07:00', title: 'Breakfast', text: 'An Bistro · included' },
                 { time: '9:30 AM', startsAt: '2026-12-27T09:30:00+07:00', endsAt: '2026-12-27T13:00:00+07:00', title: 'Explore at your own pace', text: 'Old Town, cafés, tailors. Free shuttle 9 AM & 3 PM, book ahead.' },
                 { time: '1:00 PM', startsAt: '2026-12-27T13:00:00+07:00', endsAt: '2026-12-27T18:30:00+07:00', title: 'Lunch & free time', text: 'On your own' },
-                { time: '6:30 PM', startsAt: '2026-12-27T18:30:00+07:00', endsAt: '2026-12-27T21:00:00+07:00', title: 'Dinner', text: 'On your own' },
-                { time: '~9:00 PM', startsAt: '2026-12-27T21:00:00+07:00', endsAt: '2026-12-28T00:00:00+07:00', title: 'Swing social dance', text: 'At M&T’s villa, in the resort' }
+                { time: '6:30 PM', startsAt: '2026-12-27T18:30:00+07:00', endsAt: '2026-12-27T20:00:00+07:00', title: 'Dinner', text: 'On your own' },
+                { time: '8 – 11 PM', startsAt: '2026-12-27T20:00:00+07:00', endsAt: '2026-12-27T23:00:00+07:00', title: 'Swing social dance', text: 'Halcyon Beach Club, Hội An Tây', mapsUrl: 'https://maps.app.goo.gl/uQFnpi6CCeFjpenw5', mapLabel: 'Map' }
               ]
             },
             {
@@ -3246,8 +3246,8 @@ window.WEDDING_DATA = {
                 { time: '6:30 – 10:00', startsAt: '2026-12-27T06:30:00+07:00', endsAt: '2026-12-27T10:00:00+07:00', title: 'Ăn sáng', text: 'An Bistro · đã bao gồm' },
                 { time: '9:30', startsAt: '2026-12-27T09:30:00+07:00', endsAt: '2026-12-27T13:00:00+07:00', title: 'Tự do khám phá', text: 'Phố cổ, cà phê, tiệm may. Xe miễn phí 9:00 & 15:00, đặt trước.' },
                 { time: '13:00', startsAt: '2026-12-27T13:00:00+07:00', endsAt: '2026-12-27T18:30:00+07:00', title: 'Ăn trưa & tự do', text: 'Tự túc' },
-                { time: '18:30', startsAt: '2026-12-27T18:30:00+07:00', endsAt: '2026-12-27T21:00:00+07:00', title: 'Ăn tối', text: 'Tự túc' },
-                { time: '~21:00', startsAt: '2026-12-27T21:00:00+07:00', endsAt: '2026-12-28T00:00:00+07:00', title: 'Khiêu vũ swing', text: 'Tại villa của M&T ở resort' }
+                { time: '18:30', startsAt: '2026-12-27T18:30:00+07:00', endsAt: '2026-12-27T20:00:00+07:00', title: 'Ăn tối', text: 'Tự túc' },
+                { time: '20:00 – 23:00', startsAt: '2026-12-27T20:00:00+07:00', endsAt: '2026-12-27T23:00:00+07:00', title: 'Khiêu vũ swing', text: 'Halcyon Beach Club, Hội An Tây', mapsUrl: 'https://maps.app.goo.gl/uQFnpi6CCeFjpenw5', mapLabel: 'Bản đồ' }
               ]
             },
             {

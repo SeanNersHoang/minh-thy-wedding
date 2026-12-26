@@ -230,7 +230,7 @@
             <span class="tl-time">${escapeHtml(x.time)}</span>
             <div>
               <h4 class="tl-title">${escapeHtml(x.title)} <span class="tl-tag" data-now="${escapeHtml(section.nowLabel)}" data-next="${escapeHtml(section.nextLabel)}" hidden></span></h4>
-              <p class="tl-text">${escapeHtml(x.text)}</p>
+              <p class="tl-text">${escapeHtml(x.text)}${x.mapsUrl ? ` · <a href="${escapeHtml(x.mapsUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(x.mapLabel)}</a>` : ''}</p>
             </div>
           </div>`
             )
