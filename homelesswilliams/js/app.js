@@ -41,6 +41,8 @@ import { CloudSync } from './cloud-sync.js';
 
 const STORAGE_KEY_ACTIVE = 'homelesswilliams_v2_active';
 const STORAGE_KEY_SLOTS = 'homelesswilliams_v2_slots';
+const STORAGE_KEY_ACCOUNT = 'homelesswilliams_v2_account'; // who this device last synced with
+const STORAGE_KEY_EDITED = 'homelesswilliams_v2_edited'; // when the plan was last changed on this device
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -149,6 +151,8 @@ class HomelessWilliamsGame {
     this._syncAll(true);
     this._syncFloatingBarOffsets();
 
+    this.started = true;
+
     // Safe read-only & playtest helper hook
     window.__hw = {
       getStats: () => computeZoningStats(this.plan, ROOM_TYPES),
@@ -219,6 +223,9 @@ class HomelessWilliamsGame {
   _persist(pushToCloud = true) {
     try {
       localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(this.plan));
+      if (pushToCloud && this.started && localStorage.getItem(STORAGE_KEY_ACCOUNT)) {
+        localStorage.setItem(STORAGE_KEY_EDITED, String(Date.now()));
+      }
     } catch {
       // Non-fatal
     }
@@ -377,6 +384,7 @@ class HomelessWilliamsGame {
         this.cloudStatus = status;
         this.cloudUser = user;
         this.cloudError = err || '';
+        this._rememberAccount(status, user);
         this._updateCloudButton();
         if (this.activeModal === 'plans') this._renderPlansModal();
       },
@@ -384,22 +392,52 @@ class HomelessWilliamsGame {
         this.cloudSnapshots = snaps;
         if (this.activeModal === 'plans') this._renderPlansModal();
       },
-      onRemoteActivePlan: (remotePlan, showToast) => {
+      onRemoteActivePlan: (remotePlan, showToast, remoteUpdatedAt) => {
         const norm = normalizePlan(remotePlan);
         if (!norm) return;
+        // Changed here while offline, after the cloud copy was saved: keep it and send it up.
+        if (!showToast && this._lastEditedAt() > remoteUpdatedAt) {
+          this._saveActiveToCloud();
+          return;
+        }
         this.plan = norm;
         this.selection = null;
         this._persist(false);
         this._syncAll(!showToast);
         if (showToast) this.notify('Synced latest layout from another device');
       },
-      onInitialCloudSeedNeeded: async () => {
-        const st = computeZoningStats(this.plan, ROOM_TYPES);
-        const summary = `${st.beds} Bed · ${st.baths} Bath · ${st.livingSqFt.toLocaleString()} sf`;
-        await this.cloud.savePlanDoc('active', this.plan, this.plan.meta?.name || 'My Plan', summary, true);
-      },
+      onInitialCloudSeedNeeded: () => this._saveActiveToCloud(),
       onNotify: (msg) => this.notify(msg),
     });
+  }
+
+  async _saveActiveToCloud() {
+    const st = computeZoningStats(this.plan, ROOM_TYPES);
+    const summary = `${st.beds} Bed · ${st.baths} Bath · ${st.livingSqFt.toLocaleString()} sf`;
+    await this.cloud.savePlanDoc('active', this.plan, this.plan.meta?.name || 'My Plan', summary, true);
+  }
+
+  _rememberAccount(status, user) {
+    try {
+      const known = localStorage.getItem(STORAGE_KEY_ACCOUNT);
+      if (user && user.uid !== known) {
+        localStorage.setItem(STORAGE_KEY_ACCOUNT, user.uid);
+        localStorage.removeItem(STORAGE_KEY_EDITED);
+      } else if (!user && status === 'signed_out') {
+        localStorage.removeItem(STORAGE_KEY_ACCOUNT);
+        localStorage.removeItem(STORAGE_KEY_EDITED);
+      }
+    } catch {
+      // Storage blocked: the cloud copy wins, as before.
+    }
+  }
+
+  _lastEditedAt() {
+    try {
+      return Number(localStorage.getItem(STORAGE_KEY_EDITED)) || 0;
+    } catch {
+      return 0;
+    }
   }
 
   _bindUI() {
@@ -2009,4 +2047,6 @@ class HomelessWilliamsGame {
 
 window.addEventListener('DOMContentLoaded', () => {
   new HomelessWilliamsGame();
+  // Saves the app on the device, so it opens at once and without a connection (see sw.js).
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 });
