@@ -227,12 +227,11 @@
             .map(
               (x) => `
           <div class="tl-card" data-start="${escapeHtml(x.startsAt)}" data-end="${escapeHtml(x.endsAt)}">
-            <div class="tl-top">
-              <span class="tl-time">${escapeHtml(x.time)}</span>
-              <span class="tl-tag" data-now="${escapeHtml(section.nowLabel)}" data-next="${escapeHtml(section.nextLabel)}" hidden></span>
+            <span class="tl-time">${escapeHtml(x.time)}</span>
+            <div>
+              <h4 class="tl-title">${escapeHtml(x.title)} <span class="tl-tag" data-now="${escapeHtml(section.nowLabel)}" data-next="${escapeHtml(section.nextLabel)}" hidden></span></h4>
+              <p class="tl-text">${escapeHtml(x.text)}</p>
             </div>
-            <h4 class="tl-title">${escapeHtml(x.title)}</h4>
-            <p class="tl-text">${escapeHtml(x.text)}</p>
           </div>`
             )
             .join('')}
@@ -278,8 +277,8 @@
       ? `<div class="trip-checklist">
           <p class="trip-stay-label">${escapeHtml(checklist.label)}</p>
           ${checklist.groups
-            ? checklist.groups.map((g) => `<h4 class="info-title">${escapeHtml(g.title)}</h4>
-          <dl class="info-list">${g.items.map((i) => `<div><dt>${escapeHtml(i.name)}</dt><dd>${escapeHtml(i.text)}</dd></div>`).join('')}</dl>`).join('')
+            ? checklist.groups.map((g) => `<details class="info-group"><summary class="tl-band"><span class="tl-band-date">${escapeHtml(g.title)}</span><span class="tl-chevron" aria-hidden="true">⌄</span></summary>
+          <dl class="info-list">${g.items.map((i) => `<div><dt>${escapeHtml(i.name)}</dt><dd>${escapeHtml(i.text)}</dd></div>`).join('')}</dl></details>`).join('')
             : `<ul>${checklist.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`}
         </div>`
       : '';
@@ -300,7 +299,7 @@
             .join('')
         : '';
     const stayHtml = stay
-      ? `<div class="trip-stay">
+      ? `<div class="trip-stay${section.days ? ' trip-stay--compact' : ''}">
           <p class="trip-stay-label">${escapeHtml(stay.label)}</p>
           <p class="trip-stay-name">${escapeHtml(stay.name)}</p>
           <p class="trip-stay-address">${escapeHtml(stay.address)}</p>

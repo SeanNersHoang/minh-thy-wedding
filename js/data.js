@@ -2685,7 +2685,7 @@ window.WEDDING_DATA = {
           endsAt: '2026-12-30T00:00:00+07:00',
           eyebrow: 'Post-Wedding Trip · December 26 – 29, 2026',
           title: 'Hội An Getaway',
-          note: 'A relaxed post-wedding trip for friends and family joining us after Saigon. Many of us are flying together on VJ630 (Dec 26, 4:30 PM – 5:50 PM), with two 16-seater vans arranged for airport pickup from Đà Nẵng (DAD) to the resort.',
+          note: 'A relaxed post-wedding trip for friends and family joining us after Saigon.',
           expandLabel: 'Expand',
           collapseLabel: 'Collapse',
           checklist: {
@@ -2745,9 +2745,9 @@ window.WEDDING_DATA = {
             name: 'Hoi An Memories Resort & Spa',
             address: 'Cồn Hến (turn left at 200 Nguyễn Tri Phương), Cẩm Nam, Hội An, Vietnam',
             mapsUrl: 'https://maps.google.com/?q=Hoi+An+Memories+Resort+%26+Spa,+200+Nguyen+Tri+Phuong,+Cam+Nam,+Hoi+An',
-            mapBtn: 'Open in Google Maps',
+            mapBtn: 'Map',
             extraLinks: [
-              { label: 'Room Assignments', url: 'assets/hoian/hoi-an-rooming.png' }
+              { label: 'Rooms', url: 'assets/hoian/hoi-an-rooming.png' }
             ]
           },
           nowLabel: 'Happening now',
@@ -2758,7 +2758,7 @@ window.WEDDING_DATA = {
               endsAt: '2026-12-27T00:00:00+07:00',
               title: 'Travel & Welcome Dinner',
               times: [
-                { time: '4:30 – 5:50 PM', startsAt: '2026-12-26T16:30:00+07:00', endsAt: '2026-12-26T17:50:00+07:00', title: 'Group flight VJ630', text: 'Saigon → Đà Nẵng. Two 16-seater vans meet us at the airport (DAD) and go straight to the resort.' },
+                { time: '4:30 PM', startsAt: '2026-12-26T16:30:00+07:00', endsAt: '2026-12-26T17:50:00+07:00', title: 'Group flight VJ630', text: 'Saigon → Đà Nẵng, lands 5:50 PM. Two 16-seater vans meet us at the airport (DAD) and go straight to the resort.' },
                 { time: '6:30 PM', startsAt: '2026-12-26T18:30:00+07:00', endsAt: '2026-12-26T20:30:00+07:00', title: 'Welcome dinner', text: 'Group dinner party at the resort.' },
                 { time: '~8:30 PM', startsAt: '2026-12-26T20:30:00+07:00', endsAt: '2026-12-27T00:00:00+07:00', title: 'Villa gathering', text: 'Fun group activities at M&T’s villa.' }
               ]
@@ -2768,8 +2768,8 @@ window.WEDDING_DATA = {
               endsAt: '2026-12-28T00:00:00+07:00',
               title: 'Hội An & Swing Social',
               times: [
-                { time: '6:30 – 10:00 AM', startsAt: '2026-12-27T06:30:00+07:00', endsAt: '2026-12-27T10:00:00+07:00', title: 'Breakfast', text: 'An Bistro · included' },
-                { time: '9:30 AM', startsAt: '2026-12-27T09:30:00+07:00', endsAt: '2026-12-27T13:00:00+07:00', title: 'Explore at your own pace', text: 'Old Town, cafés, tailors. Free shuttle to Old Town at 9:00 AM and 3:00 PM (book ahead).' },
+                { time: '6:30 – 10 AM', startsAt: '2026-12-27T06:30:00+07:00', endsAt: '2026-12-27T10:00:00+07:00', title: 'Breakfast', text: 'An Bistro · included' },
+                { time: '9:30 AM', startsAt: '2026-12-27T09:30:00+07:00', endsAt: '2026-12-27T13:00:00+07:00', title: 'Explore at your own pace', text: 'Old Town, cafés, tailors. Free shuttle 9 AM & 3 PM, book ahead.' },
                 { time: '1:00 PM', startsAt: '2026-12-27T13:00:00+07:00', endsAt: '2026-12-27T18:30:00+07:00', title: 'Lunch & free time', text: 'On your own' },
                 { time: '6:30 PM', startsAt: '2026-12-27T18:30:00+07:00', endsAt: '2026-12-27T21:00:00+07:00', title: 'Dinner', text: 'On your own' },
                 { time: '~9:00 PM', startsAt: '2026-12-27T21:00:00+07:00', endsAt: '2026-12-28T00:00:00+07:00', title: 'Swing social dance', text: 'At M&T’s villa, in the resort' }
@@ -2780,7 +2780,7 @@ window.WEDDING_DATA = {
               endsAt: '2026-12-29T00:00:00+07:00',
               title: 'Relaxed Day & Nightlife',
               times: [
-                { time: '6:30 – 10:00 AM', startsAt: '2026-12-28T06:30:00+07:00', endsAt: '2026-12-28T10:00:00+07:00', title: 'Breakfast', text: 'An Bistro · included' },
+                { time: '6:30 – 10 AM', startsAt: '2026-12-28T06:30:00+07:00', endsAt: '2026-12-28T10:00:00+07:00', title: 'Breakfast', text: 'An Bistro · included' },
                 { time: '9:30 AM', startsAt: '2026-12-28T09:30:00+07:00', endsAt: '2026-12-28T13:00:00+07:00', title: 'Relaxed morning', text: 'Pool, spa, cafés' },
                 { time: '1:00 PM', startsAt: '2026-12-28T13:00:00+07:00', endsAt: '2026-12-28T18:30:00+07:00', title: 'Lunch & free time', text: 'On your own' },
                 { time: '6:30 PM', startsAt: '2026-12-28T18:30:00+07:00', endsAt: '2026-12-28T20:30:00+07:00', title: 'Dinner', text: 'On your own' },
@@ -2792,9 +2792,9 @@ window.WEDDING_DATA = {
               endsAt: '2026-12-30T00:00:00+07:00',
               title: 'Farewells & Departures',
               times: [
-                { time: '6:30 – 10:00 AM', startsAt: '2026-12-29T06:30:00+07:00', endsAt: '2026-12-29T10:00:00+07:00', title: 'Breakfast & farewells', text: 'An Bistro · included' },
-                { time: 'By 12:00 PM', startsAt: '2026-12-29T09:30:00+07:00', endsAt: '2026-12-29T12:00:00+07:00', title: 'Check-out & departures', text: 'Safe travels to everyone heading onward!' },
-                { time: '3:25 – 4:45 PM', startsAt: '2026-12-29T15:25:00+07:00', endsAt: '2026-12-29T16:45:00+07:00', title: 'M&T’s flight VJ524', text: 'Đà Nẵng → Hanoi, to visit Minh’s grandparents and relatives.' }
+                { time: '6:30 – 10 AM', startsAt: '2026-12-29T06:30:00+07:00', endsAt: '2026-12-29T10:00:00+07:00', title: 'Breakfast & farewells', text: 'An Bistro · included' },
+                { time: 'By noon', startsAt: '2026-12-29T09:30:00+07:00', endsAt: '2026-12-29T12:00:00+07:00', title: 'Check-out & departures', text: 'Safe travels to everyone heading onward!' },
+                { time: '3:25 PM', startsAt: '2026-12-29T15:25:00+07:00', endsAt: '2026-12-29T16:45:00+07:00', title: 'M&T’s flight VJ524', text: 'Đà Nẵng → Hanoi, lands 4:45 PM, to visit Minh’s grandparents and relatives.' }
               ]
             }
           ]
@@ -3160,7 +3160,7 @@ window.WEDDING_DATA = {
           endsAt: '2026-12-30T00:00:00+07:00',
           eyebrow: 'Sau Tiệc Cưới · 26 – 29 tháng 12, 2026',
           title: 'Chuyến Đi Hội An',
-          note: 'Chuyến du lịch thư giãn sau đám cưới dành cho bạn bè và gia đình đồng hành. Rất nhiều bạn sẽ cùng bay chuyến VJ630 (26/12, 16:30 – 17:50) và tụi mình đã sắp xếp 2 xe 16 chỗ đón đoàn từ sân bay Đà Nẵng (DAD) thẳng về resort.',
+          note: 'Chuyến du lịch thư giãn sau đám cưới cùng bạn bè và gia đình.',
           expandLabel: 'Mở rộng',
           collapseLabel: 'Thu gọn',
           checklist: {
@@ -3220,9 +3220,9 @@ window.WEDDING_DATA = {
             name: 'Hoi An Memories Resort & Spa',
             address: 'Cồn Hến (rẽ trái tại số 200 Nguyễn Tri Phương), Phường Cẩm Nam, Hội An',
             mapsUrl: 'https://maps.google.com/?q=Hoi+An+Memories+Resort+%26+Spa,+200+Nguyen+Tri+Phuong,+Cam+Nam,+Hoi+An',
-            mapBtn: 'Mở trên Google Maps',
+            mapBtn: 'Bản đồ',
             extraLinks: [
-              { label: 'Phân Bổ Phòng', url: 'assets/hoian/hoi-an-rooming.png' }
+              { label: 'Xếp phòng', url: 'assets/hoian/hoi-an-rooming.png' }
             ]
           },
           nowLabel: 'Đang diễn ra',
@@ -3233,7 +3233,7 @@ window.WEDDING_DATA = {
               endsAt: '2026-12-27T00:00:00+07:00',
               title: 'Bay Ra Hội An & Tiệc Chào Mừng',
               times: [
-                { time: '16:30 – 17:50', startsAt: '2026-12-26T16:30:00+07:00', endsAt: '2026-12-26T17:50:00+07:00', title: 'Cả nhóm bay VJ630', text: 'Sài Gòn → Đà Nẵng. Hai xe 16 chỗ đón đoàn tại sân bay (DAD) và đưa thẳng về resort.' },
+                { time: '16:30', startsAt: '2026-12-26T16:30:00+07:00', endsAt: '2026-12-26T17:50:00+07:00', title: 'Cả nhóm bay VJ630', text: 'Sài Gòn → Đà Nẵng, đáp 17:50. Hai xe 16 chỗ đón đoàn tại sân bay (DAD) và đưa thẳng về resort.' },
                 { time: '18:30', startsAt: '2026-12-26T18:30:00+07:00', endsAt: '2026-12-26T20:30:00+07:00', title: 'Tiệc tối chào mừng', text: 'Ăn tối cùng cả nhóm tại resort.' },
                 { time: '~20:30', startsAt: '2026-12-26T20:30:00+07:00', endsAt: '2026-12-27T00:00:00+07:00', title: 'Tụ họp ở villa', text: 'Hoạt động nhóm vui vẻ tại villa của M&T.' }
               ]
@@ -3244,7 +3244,7 @@ window.WEDDING_DATA = {
               title: 'Hội An & Khiêu Vũ Swing',
               times: [
                 { time: '6:30 – 10:00', startsAt: '2026-12-27T06:30:00+07:00', endsAt: '2026-12-27T10:00:00+07:00', title: 'Ăn sáng', text: 'An Bistro · đã bao gồm' },
-                { time: '9:30', startsAt: '2026-12-27T09:30:00+07:00', endsAt: '2026-12-27T13:00:00+07:00', title: 'Tự do khám phá', text: 'Phố cổ, quán cà phê, tiệm may. Xe miễn phí ra phố cổ lúc 9:00 và 15:00 (đặt trước).' },
+                { time: '9:30', startsAt: '2026-12-27T09:30:00+07:00', endsAt: '2026-12-27T13:00:00+07:00', title: 'Tự do khám phá', text: 'Phố cổ, cà phê, tiệm may. Xe miễn phí 9:00 & 15:00, đặt trước.' },
                 { time: '13:00', startsAt: '2026-12-27T13:00:00+07:00', endsAt: '2026-12-27T18:30:00+07:00', title: 'Ăn trưa & tự do', text: 'Tự túc' },
                 { time: '18:30', startsAt: '2026-12-27T18:30:00+07:00', endsAt: '2026-12-27T21:00:00+07:00', title: 'Ăn tối', text: 'Tự túc' },
                 { time: '~21:00', startsAt: '2026-12-27T21:00:00+07:00', endsAt: '2026-12-28T00:00:00+07:00', title: 'Khiêu vũ swing', text: 'Tại villa của M&T ở resort' }
@@ -3269,7 +3269,7 @@ window.WEDDING_DATA = {
               times: [
                 { time: '6:30 – 10:00', startsAt: '2026-12-29T06:30:00+07:00', endsAt: '2026-12-29T10:00:00+07:00', title: 'Ăn sáng & chia tay', text: 'An Bistro · đã bao gồm' },
                 { time: 'Trước 12:00', startsAt: '2026-12-29T09:30:00+07:00', endsAt: '2026-12-29T12:00:00+07:00', title: 'Trả phòng & khởi hành', text: 'Chúc mọi người tiếp tục hành trình thật vui!' },
-                { time: '15:25 – 16:45', startsAt: '2026-12-29T15:25:00+07:00', endsAt: '2026-12-29T16:45:00+07:00', title: 'M&T bay VJ524', text: 'Đà Nẵng → Hà Nội, thăm ông bà và họ hàng.' }
+                { time: '15:25', startsAt: '2026-12-29T15:25:00+07:00', endsAt: '2026-12-29T16:45:00+07:00', title: 'M&T bay VJ524', text: 'Đà Nẵng → Hà Nội, đáp 16:45, thăm ông bà và họ hàng.' }
               ]
             }
           ]
