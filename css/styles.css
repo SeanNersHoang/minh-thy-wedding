@@ -1004,6 +1004,12 @@ main {
   color: var(--forest-muted);
 }
 
+.tl-text a {
+  color: var(--forest);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 .tl-tag {
   display: inline-block;
   margin-left: 4px;
