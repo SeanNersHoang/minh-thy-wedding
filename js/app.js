@@ -206,12 +206,25 @@
     URL.revokeObjectURL(url);
   }
 
+  // Schedule parts that are over fold up by themselves. `endsAt` in js/data.js
+  // is when a part ends, in Vietnam time (+07:00).
+  function isPast(item) {
+    return Boolean(item && item.endsAt) && Date.now() >= Date.parse(item.endsAt);
+  }
+
   function renderCollapsibleProgramCard(section, options = {}) {
     if (!section) return '';
     const rows = section.items || section.days || [];
     const rowsHtml = rows
-      .map(
-        (row) => `
+      .map((row) => isPast(row) ? `
+        <div class="program-row program-row--past ${options.isDate ? 'program-row--date' : ''}">
+          <span class="program-time ${options.isDate ? 'trip-date' : ''}">${escapeHtml(row.time || row.date)}</span>
+          <details class="program-row-body">
+            <summary><h4>${escapeHtml(row.title)}</h4><span class="trip-chevron" aria-hidden="true">⌄</span></summary>
+            <p>${escapeHtml(row.desc)}</p>
+          </details>
+        </div>
+      ` : `
         <div class="program-row ${options.isDate ? 'program-row--date' : ''}">
           <span class="program-time ${options.isDate ? 'trip-date' : ''}">${escapeHtml(row.time || row.date)}</span>
           <div class="program-row-body">
@@ -220,8 +233,7 @@
             ${(row.links || []).length ? `<p class="program-links">${row.links.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.icon || '📍')} ${escapeHtml(l.label)}</a>`).join('')}</p>` : ''}
           </div>
         </div>
-      `
-      )
+      `)
       .join('');
 
     const checklist = section.checklist;
@@ -316,13 +328,7 @@
       ? `<p class="program-note">${escapeHtml(sched.arrivalNote)}</p>`
       : '';
 
-    container.innerHTML = `
-      ${renderCollapsibleProgramCard(sched.wednesday, { isDate: false, extraClass: 'trip-card--top' })}
-      ${renderCollapsibleProgramCard(sched.morning, { isDate: false, extraClass: 'trip-card--top' })}
-      <div class="program-paper">
-        <div class="program-inner">
-          <p class="program-eyebrow">${escapeHtml(sched.eyebrow)}</p>
-          <h2 class="program-title">${escapeHtml(sched.heading)}</h2>
+    const receptionBodyHtml = `
           <p class="program-venue-line">${escapeHtml(sched.venueLine)}</p>
           <div class="program-pills">${pillsHtml}</div>
           <div class="program-actions">
@@ -330,9 +336,37 @@
             <button type="button" class="btn btn-primary" id="schedule-ics-btn">${escapeHtml(sched.addToCalendar)}</button>
           </div>
           <div class="program-list">${rowsHtml}</div>
-          ${noteHtml}
+          ${noteHtml}`;
+
+    const receptionHtml = isPast(sched)
+      ? `
+      <details class="trip-card trip-card--reception">
+        <summary class="trip-summary">
+          <span class="trip-summary-text">
+            <span class="program-eyebrow">${escapeHtml(sched.eyebrow)}</span>
+            <span class="trip-title">${escapeHtml(sched.heading)}</span>
+          </span>
+          <span class="trip-toggle">
+            <span class="trip-toggle-open">${escapeHtml(sched.hoian.expandLabel)}</span>
+            <span class="trip-toggle-close">${escapeHtml(sched.hoian.collapseLabel)}</span>
+            <span class="trip-chevron" aria-hidden="true">⌄</span>
+          </span>
+        </summary>
+        <div class="trip-body">${receptionBodyHtml}
         </div>
-      </div>
+      </details>`
+      : `
+      <div class="program-paper">
+        <div class="program-inner">
+          <p class="program-eyebrow">${escapeHtml(sched.eyebrow)}</p>
+          <h2 class="program-title">${escapeHtml(sched.heading)}</h2>${receptionBodyHtml}
+        </div>
+      </div>`;
+
+    container.innerHTML = `
+      ${renderCollapsibleProgramCard(sched.wednesday, { isDate: false, extraClass: 'trip-card--top' })}
+      ${renderCollapsibleProgramCard(sched.morning, { isDate: false, extraClass: 'trip-card--top' })}
+      ${receptionHtml}
       ${renderCollapsibleProgramCard(sched.hoian, { isDate: true })}
     `;
 

@@ -2541,6 +2541,7 @@ window.WEDDING_DATA = {
         }
       },
       schedule: {
+        endsAt: '2026-12-26T00:00:00+07:00',
         eyebrow: 'The Wedding Reception · Christmas Evening',
         heading: 'Friday, December 25, 2026',
         venueLine: 'GEM Center · Castor Hall (5th Floor) · 8 Nguyễn Bỉnh Khiêm, District 1, Ho Chi Minh City',
@@ -2712,21 +2713,25 @@ window.WEDDING_DATA = {
           days: [
             {
               date: 'Sat · Dec 26',
+              endsAt: '2026-12-27T00:00:00+07:00',
               title: 'Travel to Hội An, Airport Pickup & Resort Dinner',
               desc: 'Minh, Thy, and a big group (14+ guests so far!) fly Saigon → Đà Nẵng on VJ630 (4:30 PM – 5:50 PM). Two 16-seater vans will meet us at Đà Nẵng Airport (DAD) upon landing to bring everyone straight to the resort, followed by a resort-prepared group dinner party and fun group activities at M&T’s villa. Let us know if you’re on VJ630 or landing around the same time!'
             },
             {
               date: 'Sun · Dec 27',
+              endsAt: '2026-12-28T00:00:00+07:00',
               title: 'Hội An & Villa Swing Social Dance',
               desc: 'Explore Hội An at your own pace and enjoy dinner on your own, then join us at the resort around 9:00 PM for a swing social dance at M&T’s villa.'
             },
             {
               date: 'Mon · Dec 28',
+              endsAt: '2026-12-29T00:00:00+07:00',
               title: 'Hội An & Exploring Hội An Nightlife',
               desc: 'Relaxed day in Hội An with dinner on your own, followed by an evening out exploring Hội An’s nightlife together.'
             },
             {
               date: 'Tue · Dec 29',
+              endsAt: '2026-12-30T00:00:00+07:00',
               title: 'Farewells & Departures',
               desc: 'Check-out is by 12:00 PM. Minh & Thy fly Đà Nẵng → Hanoi (VJ524, 3:25 PM – 4:45 PM) to visit Minh’s grandparents and relatives; safe travels to everyone heading onward!'
             }
@@ -2949,6 +2954,7 @@ window.WEDDING_DATA = {
         }
       },
       schedule: {
+        endsAt: '2026-12-26T00:00:00+07:00',
         eyebrow: 'Tiệc Cưới Chiêu Đãi · Đêm Giáng Sinh',
         heading: 'Thứ Sáu, ngày 25 tháng 12, 2026',
         venueLine: 'GEM Center · Sảnh Castor (Lầu 5) · 8 Nguyễn Bỉnh Khiêm, Quận 1, TP. Hồ Chí Minh',
@@ -3120,21 +3126,25 @@ window.WEDDING_DATA = {
           days: [
             {
               date: 'T7 · 26/12',
+              endsAt: '2026-12-27T00:00:00+07:00',
               title: 'Bay ra Hội An, Xe Đón Sân Bay & Tiệc Tối tại Resort',
               desc: 'Minh, Thy cùng đông đảo bạn bè (hiện đã có 14+ người!) bay Sài Gòn → Đà Nẵng trên chuyến VJ630 (16:30 – 17:50). Hai xe 16 chỗ sẽ đón cả đoàn ngay khi đáp xuống sân bay Đà Nẵng (DAD) để đưa thẳng về resort, tiếp nối bằng tiệc tối do resort chuẩn bị và các hoạt động nhóm vui vẻ tại villa của Minh & Thy. Nhắn tụi mình nếu bạn đi chuyến VJ630 hoặc đáp cùng khung giờ nhé!'
             },
             {
               date: 'CN · 27/12',
+              endsAt: '2026-12-28T00:00:00+07:00',
               title: 'Hội An & Giao Lưu Swing Social Dance tại Villa',
               desc: 'Tự do khám phá Hội An ban ngày và ăn tối tự túc; sau bữa tối (khoảng 21:00), cùng giao lưu khiêu vũ swing ngay tại villa của Minh & Thy ở resort.'
             },
             {
               date: 'T2 · 28/12',
+              endsAt: '2026-12-29T00:00:00+07:00',
               title: 'Hội An & Khám Phá Hội An Về Đêm',
               desc: 'Thư giãn dạo phố cổ ban ngày và ăn tối tự túc, sau đó cả nhóm cùng nhau khám phá Hội An về đêm.'
             },
             {
               date: 'T3 · 29/12',
+              endsAt: '2026-12-30T00:00:00+07:00',
               title: 'Chia tay & Khởi hành',
               desc: 'Trả phòng trước 12:00. Minh & Thy bay Đà Nẵng → Hà Nội (VJ524, 15:25 – 16:45) để thăm ông bà và họ hàng; chúc mọi người tiếp tục hành trình thật vui!'
             }
