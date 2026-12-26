@@ -2682,6 +2682,7 @@ window.WEDDING_DATA = {
           }
         },
         hoian: {
+          endsAt: '2026-12-30T00:00:00+07:00',
           eyebrow: 'Post-Wedding Trip · December 26 – 29, 2026',
           title: 'Hội An Getaway',
           note: 'A relaxed post-wedding trip for friends and family joining us after Saigon. Many of us are flying together on VJ630 (Dec 26, 4:30 PM – 5:50 PM), with two 16-seater vans arranged for airport pickup from Đà Nẵng (DAD) to the resort.',
@@ -3118,6 +3119,7 @@ window.WEDDING_DATA = {
           }
         },
         hoian: {
+          endsAt: '2026-12-30T00:00:00+07:00',
           eyebrow: 'Sau Tiệc Cưới · 26 – 29 tháng 12, 2026',
           title: 'Chuyến Đi Hội An',
           note: 'Chuyến du lịch thư giãn sau đám cưới dành cho bạn bè và gia đình đồng hành. Rất nhiều bạn sẽ cùng bay chuyến VJ630 (26/12, 16:30 – 17:50) và tụi mình đã sắp xếp 2 xe 16 chỗ đón đoàn từ sân bay Đà Nẵng (DAD) thẳng về resort.',
