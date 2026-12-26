@@ -2690,13 +2690,53 @@ window.WEDDING_DATA = {
           collapseLabel: 'Collapse',
           checklist: {
             label: 'Good to Know at the Resort',
-            items: [
-              'Breakfast: 6:30 – 9:30 AM at An Bistro, across from the main pool. Go early if you want to sit together.',
-              'Pools: 6:30 AM – 7:00 PM, free. Gym: 6:30 AM – 10:00 PM, free.',
-              'Spa: 9:00 AM – 9:00 PM (extra charge).',
-              'Town shuttle: free between the resort and the town center. Ask the front desk for the day’s times.',
-              'Check-out: Tue, Dec 29, by 12:00 PM.',
-              'Airport shuttle on Dec 29: the resort bus leaves for Đà Nẵng Airport (DAD) at 9:30 AM and 1:00 PM. Check seats with the front desk ahead of time.'
+            groups: [
+              {
+                title: 'Hours',
+                items: [
+                  { name: 'Breakfast', text: '6:30 – 10:00 AM at An Bistro. Busiest 8:00 – 9:00 AM.' },
+                  { name: 'Main pool', text: '6:30 AM – 7:00 PM' },
+                  { name: 'Infinity pool', text: '6:30 AM – 10:00 PM. Children must be over 1.4 m tall.' },
+                  { name: 'Gym', text: '6:30 AM – 6:00 PM' },
+                  { name: 'Kids’ area', text: '9:00 AM – 6:00 PM' },
+                  { name: 'Zense Spa', text: '10:00 AM – 6:00 PM (extra charge)' }
+                ]
+              },
+              {
+                title: 'Getting around',
+                items: [
+                  { name: 'To Old Town', text: 'Free electric shuttle, one way, at 9:00 AM and 3:00 PM to 01 Hoàng Diệu. Book with the front desk.' },
+                  { name: 'Bikes', text: 'Free, 6:00 AM – 10:00 PM. No riding inside the Hội An Memories island grounds after 5:00 PM, and never over Ánh Trăng bridge.' },
+                  { name: 'Buggy', text: 'For guests who have trouble walking, and for groups heading toward Ánh Trăng bridge.' },
+                  { name: 'Airport, Dec 29', text: 'The resort bus leaves for Đà Nẵng Airport (DAD) at 9:30 AM and 1:00 PM. Check seats with the front desk ahead of time.' }
+                ]
+              },
+              {
+                title: 'Things to do',
+                items: [
+                  { name: 'Hội An Impression Park', text: 'Opens 4:00 PM, mini shows 5:00 – 7:00 PM. Bring your room card to get in.' },
+                  { name: 'Hội An Memories Show', text: '8:00 – 9:00 PM' },
+                  { name: 'Moonshine Bar', text: '7:00 – 10:00 PM at the infinity pool (paid)' },
+                  { name: 'Craft workshop', text: '3:00 – 5:00 PM at Sala Workshop: paint a nón lá or hand fan, make or paint a lantern (paid, closed Tuesdays)' },
+                  { name: 'Afternoon tea', text: '3:00 – 5:00 PM at Sala Trà Đạo or in your room (paid)' },
+                  { name: 'Booking', text: 'Reserve paid activities at the front desk at least 4 hours ahead.' }
+                ]
+              },
+              {
+                title: 'Your room',
+                items: [
+                  { name: 'Wi-Fi', text: 'HoiAnMemories, no password' },
+                  { name: 'Phone', text: 'Dial 0 for the front desk, or 8 + room number for another room.' },
+                  { name: 'Room numbers', text: 'With 4 digits, the first 3 are the villa or apartment and the last is the room. 6102 = 610, room 2.' },
+                  { name: 'Not allowed in rooms', text: 'Smoking (2,300,000 VND cleaning fee per room), durian, seafood or jackfruit.' },
+                  { name: 'Key cards', text: 'Leave yours at the front desk when you go out. Lost or damaged: 150,000 VND each.' },
+                  { name: 'Umbrellas', text: 'Lost: 330,000 VND each.' },
+                  { name: 'Damage', text: 'The resort charges to clean, repair or replace damaged mattresses, bed linen and amenities.' },
+                  { name: 'Valuables', text: 'Keep them in the room safe.' },
+                  { name: 'Children', text: 'Need an adult with them near the pools, balconies, river and stairs, and when using any resort facility.' },
+                  { name: 'Check-out', text: 'Tue, Dec 29, by 12:00 PM. Late check-out depends on availability.' }
+                ]
+              }
             ]
           },
           tentative: 'Times are flexible and may shift slightly. “~” means around that time.',
@@ -2728,8 +2768,8 @@ window.WEDDING_DATA = {
               endsAt: '2026-12-28T00:00:00+07:00',
               title: 'Hội An & Swing Social',
               times: [
-                { time: '6:30 – 9:30 AM', startsAt: '2026-12-27T06:30:00+07:00', endsAt: '2026-12-27T09:30:00+07:00', title: 'Breakfast', text: 'An Bistro · included' },
-                { time: '9:30 AM', startsAt: '2026-12-27T09:30:00+07:00', endsAt: '2026-12-27T13:00:00+07:00', title: 'Explore at your own pace', text: 'Old Town, cafés, tailors' },
+                { time: '6:30 – 10:00 AM', startsAt: '2026-12-27T06:30:00+07:00', endsAt: '2026-12-27T10:00:00+07:00', title: 'Breakfast', text: 'An Bistro · included' },
+                { time: '9:30 AM', startsAt: '2026-12-27T09:30:00+07:00', endsAt: '2026-12-27T13:00:00+07:00', title: 'Explore at your own pace', text: 'Old Town, cafés, tailors. Free shuttle to Old Town at 9:00 AM and 3:00 PM (book ahead).' },
                 { time: '1:00 PM', startsAt: '2026-12-27T13:00:00+07:00', endsAt: '2026-12-27T18:30:00+07:00', title: 'Lunch & free time', text: 'On your own' },
                 { time: '6:30 PM', startsAt: '2026-12-27T18:30:00+07:00', endsAt: '2026-12-27T21:00:00+07:00', title: 'Dinner', text: 'On your own' },
                 { time: '~9:00 PM', startsAt: '2026-12-27T21:00:00+07:00', endsAt: '2026-12-28T00:00:00+07:00', title: 'Swing social dance', text: 'At M&T’s villa, in the resort' }
@@ -2740,7 +2780,7 @@ window.WEDDING_DATA = {
               endsAt: '2026-12-29T00:00:00+07:00',
               title: 'Relaxed Day & Nightlife',
               times: [
-                { time: '6:30 – 9:30 AM', startsAt: '2026-12-28T06:30:00+07:00', endsAt: '2026-12-28T09:30:00+07:00', title: 'Breakfast', text: 'An Bistro · included' },
+                { time: '6:30 – 10:00 AM', startsAt: '2026-12-28T06:30:00+07:00', endsAt: '2026-12-28T10:00:00+07:00', title: 'Breakfast', text: 'An Bistro · included' },
                 { time: '9:30 AM', startsAt: '2026-12-28T09:30:00+07:00', endsAt: '2026-12-28T13:00:00+07:00', title: 'Relaxed morning', text: 'Pool, spa, cafés' },
                 { time: '1:00 PM', startsAt: '2026-12-28T13:00:00+07:00', endsAt: '2026-12-28T18:30:00+07:00', title: 'Lunch & free time', text: 'On your own' },
                 { time: '6:30 PM', startsAt: '2026-12-28T18:30:00+07:00', endsAt: '2026-12-28T20:30:00+07:00', title: 'Dinner', text: 'On your own' },
@@ -2752,7 +2792,7 @@ window.WEDDING_DATA = {
               endsAt: '2026-12-30T00:00:00+07:00',
               title: 'Farewells & Departures',
               times: [
-                { time: '6:30 – 9:30 AM', startsAt: '2026-12-29T06:30:00+07:00', endsAt: '2026-12-29T09:30:00+07:00', title: 'Breakfast & farewells', text: 'An Bistro · included' },
+                { time: '6:30 – 10:00 AM', startsAt: '2026-12-29T06:30:00+07:00', endsAt: '2026-12-29T10:00:00+07:00', title: 'Breakfast & farewells', text: 'An Bistro · included' },
                 { time: 'By 12:00 PM', startsAt: '2026-12-29T09:30:00+07:00', endsAt: '2026-12-29T12:00:00+07:00', title: 'Check-out & departures', text: 'Safe travels to everyone heading onward!' },
                 { time: '3:25 – 4:45 PM', startsAt: '2026-12-29T15:25:00+07:00', endsAt: '2026-12-29T16:45:00+07:00', title: 'M&T’s flight VJ524', text: 'Đà Nẵng → Hanoi, to visit Minh’s grandparents and relatives.' }
               ]
@@ -3125,13 +3165,53 @@ window.WEDDING_DATA = {
           collapseLabel: 'Thu gọn',
           checklist: {
             label: 'Thông Tin Hữu Ích Tại Resort',
-            items: [
-              'Bữa sáng: 6:30 – 9:30 tại An Bistro, đối diện hồ bơi chính. Mọi người nên đi sớm nếu muốn ngồi cùng nhau.',
-              'Hồ bơi: 6:30 – 19:00, miễn phí. Phòng gym: 6:30 – 22:00, miễn phí.',
-              'Spa: 9:00 – 21:00 (có tính phí).',
-              'Xe vào phố: miễn phí giữa resort và trung tâm. Hỏi lễ tân giờ chạy trong ngày nhé.',
-              'Trả phòng: Thứ Ba, 29/12, trước 12:00.',
-              'Xe ra sân bay ngày 29/12: xe buýt của resort đi sân bay Đà Nẵng (DAD) lúc 9:30 và 13:00. Mọi người hỏi lễ tân trước để giữ chỗ nhé.'
+            groups: [
+              {
+                title: 'Giờ mở cửa',
+                items: [
+                  { name: 'Bữa sáng', text: '6:30 – 10:00 tại An Bistro. Đông nhất từ 8:00 – 9:00.' },
+                  { name: 'Hồ bơi trung tâm', text: '6:30 – 19:00' },
+                  { name: 'Hồ bơi vô cực', text: '6:30 – 22:00. Trẻ em phải cao trên 1,4 m.' },
+                  { name: 'Phòng gym', text: '6:30 – 18:00' },
+                  { name: 'Khu trẻ em', text: '9:00 – 18:00' },
+                  { name: 'Zense Spa', text: '10:00 – 18:00 (có tính phí)' }
+                ]
+              },
+              {
+                title: 'Đi lại',
+                items: [
+                  { name: 'Ra phố cổ', text: 'Xe điện miễn phí 1 chiều lúc 9:00 và 15:00 đến 01 Hoàng Diệu. Đặt trước với lễ tân nhé.' },
+                  { name: 'Xe đạp', text: 'Miễn phí, 6:00 – 22:00. Sau 17:00 không đi trong nội khu Đảo Ký Ức Hội An, và không được đi qua cầu Ánh Trăng.' },
+                  { name: 'Xe buggy', text: 'Dành cho khách khó di chuyển và đoàn đi về hướng cầu Ánh Trăng.' },
+                  { name: 'Ra sân bay 29/12', text: 'Xe buýt của resort đi sân bay Đà Nẵng (DAD) lúc 9:30 và 13:00. Mọi người hỏi lễ tân trước để giữ chỗ nhé.' }
+                ]
+              },
+              {
+                title: 'Hoạt động',
+                items: [
+                  { name: 'Công viên Ấn Tượng Hội An', text: 'Mở cửa từ 16:00, mini show 17:00 – 19:00. Nhớ mang thẻ phòng để vào cổng.' },
+                  { name: 'Show Ký Ức Hội An', text: '20:00 – 21:00' },
+                  { name: 'Bar Moonshine', text: '19:00 – 22:00 tại hồ bơi vô cực (có tính phí)' },
+                  { name: 'Workshop thủ công', text: '15:00 – 17:00 tại Sala Workshop: vẽ nón lá, làm hoặc vẽ lồng đèn, vẽ quạt cầm tay (có tính phí, nghỉ Thứ Ba)' },
+                  { name: 'Trà chiều', text: '15:00 – 17:00 tại Sala Trà Đạo hoặc tại phòng (có tính phí)' },
+                  { name: 'Đặt trước', text: 'Đặt các hoạt động có tính phí tại lễ tân trước ít nhất 4 tiếng.' }
+                ]
+              },
+              {
+                title: 'Phòng ở',
+                items: [
+                  { name: 'Wi-Fi', text: 'HoiAnMemories, không cần mật khẩu' },
+                  { name: 'Điện thoại', text: 'Bấm 0 để gọi lễ tân, hoặc 8 + số phòng để gọi phòng khác.' },
+                  { name: 'Số phòng', text: 'Nếu có 4 chữ số, 3 số đầu là số căn hộ, số cuối là số phòng. 6102 = căn 610, phòng 2.' },
+                  { name: 'Không được trong phòng', text: 'Hút thuốc (phí vệ sinh 2.300.000 VND/phòng), sầu riêng, hải sản, mít.' },
+                  { name: 'Thẻ chìa khóa', text: 'Gửi lại lễ tân khi ra ngoài. Mất hoặc hỏng: 150.000 VND/thẻ.' },
+                  { name: 'Dù', text: 'Mất: 330.000 VND/cây.' },
+                  { name: 'Hư hỏng', text: 'Resort tính phí vệ sinh, sửa chữa hoặc thay thế nếu nệm, khăn trải giường và tiện nghi bị hư hỏng.' },
+                  { name: 'Đồ quý giá', text: 'Cất trong két an toàn của phòng.' },
+                  { name: 'Trẻ em', text: 'Cần người lớn trông khi ở gần hồ bơi, ban công, sông, cầu thang và khi dùng tiện nghi của resort.' },
+                  { name: 'Trả phòng', text: 'Thứ Ba, 29/12, trước 12:00. Trả phòng trễ tùy tình trạng phòng trống.' }
+                ]
+              }
             ]
           },
           tentative: 'Giờ giấc linh hoạt, có thể thay đổi nhẹ. Dấu “~” nghĩa là khoảng giờ đó.',
@@ -3163,8 +3243,8 @@ window.WEDDING_DATA = {
               endsAt: '2026-12-28T00:00:00+07:00',
               title: 'Hội An & Khiêu Vũ Swing',
               times: [
-                { time: '6:30 – 9:30', startsAt: '2026-12-27T06:30:00+07:00', endsAt: '2026-12-27T09:30:00+07:00', title: 'Ăn sáng', text: 'An Bistro · đã bao gồm' },
-                { time: '9:30', startsAt: '2026-12-27T09:30:00+07:00', endsAt: '2026-12-27T13:00:00+07:00', title: 'Tự do khám phá', text: 'Phố cổ, quán cà phê, tiệm may' },
+                { time: '6:30 – 10:00', startsAt: '2026-12-27T06:30:00+07:00', endsAt: '2026-12-27T10:00:00+07:00', title: 'Ăn sáng', text: 'An Bistro · đã bao gồm' },
+                { time: '9:30', startsAt: '2026-12-27T09:30:00+07:00', endsAt: '2026-12-27T13:00:00+07:00', title: 'Tự do khám phá', text: 'Phố cổ, quán cà phê, tiệm may. Xe miễn phí ra phố cổ lúc 9:00 và 15:00 (đặt trước).' },
                 { time: '13:00', startsAt: '2026-12-27T13:00:00+07:00', endsAt: '2026-12-27T18:30:00+07:00', title: 'Ăn trưa & tự do', text: 'Tự túc' },
                 { time: '18:30', startsAt: '2026-12-27T18:30:00+07:00', endsAt: '2026-12-27T21:00:00+07:00', title: 'Ăn tối', text: 'Tự túc' },
                 { time: '~21:00', startsAt: '2026-12-27T21:00:00+07:00', endsAt: '2026-12-28T00:00:00+07:00', title: 'Khiêu vũ swing', text: 'Tại villa của M&T ở resort' }
@@ -3175,7 +3255,7 @@ window.WEDDING_DATA = {
               endsAt: '2026-12-29T00:00:00+07:00',
               title: 'Thư Giãn & Hội An Về Đêm',
               times: [
-                { time: '6:30 – 9:30', startsAt: '2026-12-28T06:30:00+07:00', endsAt: '2026-12-28T09:30:00+07:00', title: 'Ăn sáng', text: 'An Bistro · đã bao gồm' },
+                { time: '6:30 – 10:00', startsAt: '2026-12-28T06:30:00+07:00', endsAt: '2026-12-28T10:00:00+07:00', title: 'Ăn sáng', text: 'An Bistro · đã bao gồm' },
                 { time: '9:30', startsAt: '2026-12-28T09:30:00+07:00', endsAt: '2026-12-28T13:00:00+07:00', title: 'Buổi sáng thư giãn', text: 'Hồ bơi, spa, cà phê' },
                 { time: '13:00', startsAt: '2026-12-28T13:00:00+07:00', endsAt: '2026-12-28T18:30:00+07:00', title: 'Ăn trưa & tự do', text: 'Tự túc' },
                 { time: '18:30', startsAt: '2026-12-28T18:30:00+07:00', endsAt: '2026-12-28T20:30:00+07:00', title: 'Ăn tối', text: 'Tự túc' },
@@ -3187,7 +3267,7 @@ window.WEDDING_DATA = {
               endsAt: '2026-12-30T00:00:00+07:00',
               title: 'Chia Tay & Khởi Hành',
               times: [
-                { time: '6:30 – 9:30', startsAt: '2026-12-29T06:30:00+07:00', endsAt: '2026-12-29T09:30:00+07:00', title: 'Ăn sáng & chia tay', text: 'An Bistro · đã bao gồm' },
+                { time: '6:30 – 10:00', startsAt: '2026-12-29T06:30:00+07:00', endsAt: '2026-12-29T10:00:00+07:00', title: 'Ăn sáng & chia tay', text: 'An Bistro · đã bao gồm' },
                 { time: 'Trước 12:00', startsAt: '2026-12-29T09:30:00+07:00', endsAt: '2026-12-29T12:00:00+07:00', title: 'Trả phòng & khởi hành', text: 'Chúc mọi người tiếp tục hành trình thật vui!' },
                 { time: '15:25 – 16:45', startsAt: '2026-12-29T15:25:00+07:00', endsAt: '2026-12-29T16:45:00+07:00', title: 'M&T bay VJ524', text: 'Đà Nẵng → Hà Nội, thăm ông bà và họ hàng.' }
               ]
