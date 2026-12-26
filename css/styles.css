@@ -904,27 +904,6 @@ main {
   margin: 0;
 }
 
-/* Hour-by-hour list inside a Hội An day */
-.day-times {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
-  font-size: 13.5px;
-  line-height: 1.5;
-}
-
-.day-times li {
-  display: grid;
-  grid-template-columns: 108px 1fr;
-  gap: 12px;
-  padding: 4px 0;
-}
-
-.day-times-hour {
-  font-weight: 700;
-  white-space: nowrap;
-}
-
 /* Parts of the schedule that are over: folded, tap to open */
 .trip-card--reception {
   margin-top: 0;
@@ -934,25 +913,124 @@ main {
   margin-top: 18px;
 }
 
-.program-row--past summary {
+/* Hội An timeline: a band per day, a card per event (like the GameDay app) */
+.tl-day {
+  margin-bottom: 14px;
+}
+
+.tl-band {
   list-style: none;
   cursor: pointer;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 11px 14px;
+  background: var(--bg-sage-tint);
+  border-radius: 8px;
+  line-height: 1.4;
 }
 
-.program-row--past summary::-webkit-details-marker {
+.tl-band::-webkit-details-marker {
   display: none;
 }
 
-.trip-card .program-row--past .trip-chevron {
-  transform: none;
+.tl-band-date {
+  margin-right: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.trip-card .program-row--past details[open] .trip-chevron {
+.tl-band-title {
+  font-size: 14px;
+  color: var(--forest-muted);
+}
+
+.tl-chevron {
+  transition: transform var(--transition);
+}
+
+.tl-day[open] .tl-chevron {
   transform: rotate(180deg);
+}
+
+.tl-card {
+  margin-top: 10px;
+  padding: 13px 16px;
+  background: var(--white);
+  border: 1px solid var(--forest-border);
+  border-left: 4px solid var(--forest);
+  border-radius: 10px;
+}
+
+.tl-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tl-time {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tl-title {
+  margin: 3px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.tl-text {
+  margin: 3px 0 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--forest-muted);
+}
+
+.tl-tag {
+  padding: 3px 10px;
+  background: var(--forest);
+  color: var(--text-light);
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tl-tag[hidden] {
+  display: none;
+}
+
+.tl-card.is-now {
+  background: var(--bg-sage-tint);
+  border-color: var(--forest);
+}
+
+.tl-card.is-past {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 16px;
+  border-left-color: var(--forest-border);
+}
+
+.tl-card.is-past .tl-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tl-card.is-past .tl-time,
+.tl-card.is-past .tl-title {
+  color: var(--forest-muted);
+}
+
+.tl-card.is-past .tl-text {
+  display: none;
 }
 
 .trip-tentative {
