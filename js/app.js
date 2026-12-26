@@ -212,6 +212,14 @@
     return Boolean(item && item.endsAt) && Date.now() >= Date.parse(item.endsAt);
   }
 
+  // Hour-by-hour list inside a day (`times` in js/data.js).
+  function renderDayTimes(row) {
+    if (!(row.times || []).length) return '';
+    return `<ul class="day-times">${row.times
+      .map((x) => `<li><span class="day-times-hour">${escapeHtml(x.time)}</span><span>${escapeHtml(x.text)}</span></li>`)
+      .join('')}</ul>`;
+  }
+
   function renderCollapsibleProgramCard(section, options = {}) {
     if (!section) return '';
     const rows = section.items || section.days || [];
@@ -222,6 +230,7 @@
           <details class="program-row-body">
             <summary><h4>${escapeHtml(row.title)}</h4><span class="trip-chevron" aria-hidden="true">⌄</span></summary>
             <p>${escapeHtml(row.desc)}</p>
+            ${renderDayTimes(row)}
           </details>
         </div>
       ` : `
@@ -230,6 +239,7 @@
           <div class="program-row-body">
             <h4>${escapeHtml(row.title)}${row.key && section.keyLabel ? ` <span class="program-key">${escapeHtml(section.keyLabel)}</span>` : ''}</h4>
             <p>${escapeHtml(row.desc)}</p>
+            ${renderDayTimes(row)}
             ${(row.links || []).length ? `<p class="program-links">${row.links.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.icon || '📍')} ${escapeHtml(l.label)}</a>`).join('')}</p>` : ''}
           </div>
         </div>
