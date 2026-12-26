@@ -2706,34 +2706,57 @@ window.WEDDING_DATA = {
             mapsUrl: 'https://maps.google.com/?q=Hoi+An+Memories+Resort+%26+Spa,+200+Nguyen+Tri+Phuong,+Cam+Nam,+Hoi+An',
             mapBtn: 'Open in Google Maps',
             extraLinks: [
-              { label: 'Schedule Sheet', url: 'assets/hoian/hoi-an-experiment-schedule.png' },
               { label: 'Room Assignments', url: 'assets/hoian/hoi-an-rooming.png' }
             ]
           },
           days: [
             {
               date: 'Sat · Dec 26',
+              times: [
+                { time: '4:30 PM', text: 'Group flight VJ630, Saigon → Đà Nẵng (lands 5:50 PM)' },
+                { time: '6:30 PM', text: 'Group welcome dinner at the resort' },
+                { time: '~8:30 PM', text: 'Villa gathering at M&T’s villa' }
+              ],
               endsAt: '2026-12-27T00:00:00+07:00',
               title: 'Travel to Hội An, Airport Pickup & Resort Dinner',
               desc: 'Minh, Thy, and a big group (14+ guests so far!) fly Saigon → Đà Nẵng on VJ630 (4:30 PM – 5:50 PM). Two 16-seater vans will meet us at Đà Nẵng Airport (DAD) upon landing to bring everyone straight to the resort, followed by a resort-prepared group dinner party and fun group activities at M&T’s villa. Let us know if you’re on VJ630 or landing around the same time!'
             },
             {
               date: 'Sun · Dec 27',
+              times: [
+                { time: '6:30 – 9:30 AM', text: 'Breakfast at An Bistro (included)' },
+                { time: '9:30 AM', text: 'Explore at your own pace: Old Town, cafés, tailors' },
+                { time: '1:00 PM', text: 'Lunch on your own, then free time' },
+                { time: '6:30 PM', text: 'Dinner on your own' },
+                { time: '~9:00 PM', text: 'Swing social dance at M&T’s villa' }
+              ],
               endsAt: '2026-12-28T00:00:00+07:00',
               title: 'Hội An & Villa Swing Social Dance',
               desc: 'Explore Hội An at your own pace and enjoy dinner on your own, then join us at the resort around 9:00 PM for a swing social dance at M&T’s villa.'
             },
             {
               date: 'Mon · Dec 28',
+              times: [
+                { time: '6:30 – 9:30 AM', text: 'Breakfast at An Bistro (included)' },
+                { time: '9:30 AM', text: 'Relaxed morning: pool, spa, cafés' },
+                { time: '1:00 PM', text: 'Lunch on your own, then free time' },
+                { time: '6:30 PM', text: 'Dinner on your own' },
+                { time: '~8:30 PM', text: 'Hội An nightlife together: Old Town, bars, lanterns' }
+              ],
               endsAt: '2026-12-29T00:00:00+07:00',
               title: 'Hội An & Exploring Hội An Nightlife',
               desc: 'Relaxed day in Hội An with dinner on your own, followed by an evening out exploring Hội An’s nightlife together.'
             },
             {
               date: 'Tue · Dec 29',
+              times: [
+                { time: '6:30 – 9:30 AM', text: 'Breakfast and farewells at An Bistro' },
+                { time: 'By 12:00 PM', text: 'Check-out and departures' },
+                { time: '3:25 PM', text: 'M&T’s flight VJ524, Đà Nẵng → Hanoi (lands 4:45 PM)' }
+              ],
               endsAt: '2026-12-30T00:00:00+07:00',
               title: 'Farewells & Departures',
-              desc: 'Check-out is by 12:00 PM. Minh & Thy fly Đà Nẵng → Hanoi (VJ524, 3:25 PM – 4:45 PM) to visit Minh’s grandparents and relatives; safe travels to everyone heading onward!'
+              desc: 'Minh & Thy fly Đà Nẵng → Hanoi (VJ524, 3:25 PM – 4:45 PM) to visit Minh’s grandparents and relatives; safe travels to everyone heading onward!'
             }
           ]
         }
@@ -3119,34 +3142,57 @@ window.WEDDING_DATA = {
             mapsUrl: 'https://maps.google.com/?q=Hoi+An+Memories+Resort+%26+Spa,+200+Nguyen+Tri+Phuong,+Cam+Nam,+Hoi+An',
             mapBtn: 'Mở trên Google Maps',
             extraLinks: [
-              { label: 'Lịch Trình Chi Tiết', url: 'assets/hoian/hoi-an-experiment-schedule.png' },
               { label: 'Phân Bổ Phòng', url: 'assets/hoian/hoi-an-rooming.png' }
             ]
           },
           days: [
             {
               date: 'T7 · 26/12',
+              times: [
+                { time: '16:30', text: 'Cả nhóm bay VJ630, Sài Gòn → Đà Nẵng (đáp 17:50)' },
+                { time: '18:30', text: 'Tiệc tối chào mừng tại resort' },
+                { time: '~20:30', text: 'Tụ họp ở villa của M&T' }
+              ],
               endsAt: '2026-12-27T00:00:00+07:00',
               title: 'Bay ra Hội An, Xe Đón Sân Bay & Tiệc Tối tại Resort',
               desc: 'Minh, Thy cùng đông đảo bạn bè (hiện đã có 14+ người!) bay Sài Gòn → Đà Nẵng trên chuyến VJ630 (16:30 – 17:50). Hai xe 16 chỗ sẽ đón cả đoàn ngay khi đáp xuống sân bay Đà Nẵng (DAD) để đưa thẳng về resort, tiếp nối bằng tiệc tối do resort chuẩn bị và các hoạt động nhóm vui vẻ tại villa của Minh & Thy. Nhắn tụi mình nếu bạn đi chuyến VJ630 hoặc đáp cùng khung giờ nhé!'
             },
             {
               date: 'CN · 27/12',
+              times: [
+                { time: '6:30 – 9:30', text: 'Ăn sáng tại An Bistro (đã bao gồm)' },
+                { time: '9:30', text: 'Tự do khám phá: phố cổ, quán cà phê, tiệm may' },
+                { time: '13:00', text: 'Ăn trưa tự túc, sau đó tự do' },
+                { time: '18:30', text: 'Ăn tối tự túc' },
+                { time: '~21:00', text: 'Khiêu vũ swing tại villa của M&T' }
+              ],
               endsAt: '2026-12-28T00:00:00+07:00',
               title: 'Hội An & Giao Lưu Swing Social Dance tại Villa',
               desc: 'Tự do khám phá Hội An ban ngày và ăn tối tự túc; sau bữa tối (khoảng 21:00), cùng giao lưu khiêu vũ swing ngay tại villa của Minh & Thy ở resort.'
             },
             {
               date: 'T2 · 28/12',
+              times: [
+                { time: '6:30 – 9:30', text: 'Ăn sáng tại An Bistro (đã bao gồm)' },
+                { time: '9:30', text: 'Buổi sáng thư giãn: hồ bơi, spa, cà phê' },
+                { time: '13:00', text: 'Ăn trưa tự túc, sau đó tự do' },
+                { time: '18:30', text: 'Ăn tối tự túc' },
+                { time: '~20:30', text: 'Cùng khám phá Hội An về đêm: phố cổ, quán bar, đèn lồng' }
+              ],
               endsAt: '2026-12-29T00:00:00+07:00',
               title: 'Hội An & Khám Phá Hội An Về Đêm',
               desc: 'Thư giãn dạo phố cổ ban ngày và ăn tối tự túc, sau đó cả nhóm cùng nhau khám phá Hội An về đêm.'
             },
             {
               date: 'T3 · 29/12',
+              times: [
+                { time: '6:30 – 9:30', text: 'Ăn sáng và chia tay tại An Bistro' },
+                { time: 'Trước 12:00', text: 'Trả phòng và khởi hành' },
+                { time: '15:25', text: 'M&T bay VJ524, Đà Nẵng → Hà Nội (đáp 16:45)' }
+              ],
               endsAt: '2026-12-30T00:00:00+07:00',
               title: 'Chia tay & Khởi hành',
-              desc: 'Trả phòng trước 12:00. Minh & Thy bay Đà Nẵng → Hà Nội (VJ524, 15:25 – 16:45) để thăm ông bà và họ hàng; chúc mọi người tiếp tục hành trình thật vui!'
+              desc: 'Minh & Thy bay Đà Nẵng → Hà Nội (VJ524, 15:25 – 16:45) để thăm ông bà và họ hàng; chúc mọi người tiếp tục hành trình thật vui!'
             }
           ]
         }

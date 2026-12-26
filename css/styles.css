@@ -904,6 +904,27 @@ main {
   margin: 0;
 }
 
+/* Hour-by-hour list inside a Hội An day */
+.day-times {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.day-times li {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.day-times-hour {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* Parts of the schedule that are over: folded, tap to open */
 .trip-card--reception {
   margin-top: 0;
