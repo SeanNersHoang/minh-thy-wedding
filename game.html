@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Italiana&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/game.css?v=25" />
+  <link rel="stylesheet" href="css/game.css?v=26" />
 </head>
 <body>
   <header class="game-topbar">
@@ -68,6 +68,18 @@
             <button type="button" class="btn btn-gold btn-lg" id="btn-start">Start Game →</button>
           </div>
 
+          <!-- no room: pick what to play (rows filled by renderHub) -->
+          <div class="hub-picks" id="hub-picks" hidden>
+            <p class="hub-label" id="hub-pick-label"></p>
+            <div class="mini-list" id="hub-main"></div>
+            <p class="hub-label" id="hub-or-label"></p>
+            <div class="mini-list" id="hub-games"></div>
+            <div class="stage-actions">
+              <button type="button" class="btn btn-gold btn-boards">🏆 Global leaderboard</button>
+              <button type="button" class="btn btn-outline" id="btn-my-results" hidden>← My results</button>
+            </div>
+          </div>
+
           <label class="sound-toggle">
             <input type="checkbox" id="toggle-sound" checked />
             <span id="sound-label">Sound effects</span>
@@ -120,21 +132,26 @@
 
       <p class="podium-note" id="podium-note" hidden></p>
       <div class="stage-actions">
-        <button type="button" class="btn btn-primary" id="btn-mini">🎮 Play the mini-games again</button>
+        <button type="button" class="btn btn-primary" id="btn-play-again" hidden>Play again</button>
+        <button type="button" class="btn btn-outline" id="btn-hub">Play something else</button>
+        <button type="button" class="btn btn-outline btn-boards">🏆 Global leaderboard</button>
         <button type="button" class="btn btn-outline" id="btn-credits">🎬 Watch our thank-you film</button>
-        <button type="button" class="btn btn-outline" id="btn-play-again" hidden>Play again</button>
         <a href="index.html" class="btn btn-outline" id="btn-back-site">Back to the wedding site</a>
       </div>
     </section>
 
-    <!-- VIEW 5: MINI-GAMES AGAIN (just for fun, all-time boards) -->
-    <section id="view-mini" class="stage-card stage-center" hidden>
-      <span class="eyebrow-badge" id="mini-badge">Just for fun</span>
-      <h2 class="stage-heading" id="mini-title">Mini-games</h2>
-      <p class="inter-summary" id="mini-hint"></p>
-      <div class="mini-list" id="mini-list"></div>
+    <!-- VIEW 5: GLOBAL LEADERBOARDS -->
+    <section id="view-board" class="stage-card stage-center" hidden>
+      <h2 class="stage-heading" id="board-title">Global leaderboard</h2>
+      <div class="board-tabs" id="board-tabs"></div>
+      <div class="leaderboard-box">
+        <h3><span id="board-name"></span> <small class="board-max" id="board-max"></small></h3>
+        <p class="leaderboard-hint" id="board-hint"></p>
+        <ol class="leaderboard-list" id="board-list"></ol>
+      </div>
       <div class="stage-actions">
-        <button type="button" class="btn btn-outline" id="btn-mini-back">← My results</button>
+        <button type="button" class="btn btn-outline" id="btn-board-all" hidden></button>
+        <button type="button" class="btn btn-primary" id="btn-board-back">← Back</button>
       </div>
     </section>
 
@@ -151,7 +168,8 @@
       </div>
       <div class="stage-actions">
         <button type="button" class="btn btn-primary" id="btn-mini-again">Play again</button>
-        <button type="button" class="btn btn-outline" id="btn-mini-list">All mini-games</button>
+        <button type="button" class="btn btn-outline" id="btn-mini-list">Play something else</button>
+        <button type="button" class="btn btn-outline btn-boards">🏆 All leaderboards</button>
       </div>
     </section>
   </main>
@@ -167,10 +185,10 @@
     }
   </script>
   <script src="js/firebase-config.js?v=6"></script>
-  <script src="js/live-sync.js?v=8"></script>
+  <script src="js/live-sync.js?v=9"></script>
   <script type="module" src="js/games-3d-pack.js?v=67"></script>
   <script type="module" src="js/games-3d-adventures.js?v=79"></script>
   <script type="module" src="js/games-3d-romance.js?v=57"></script>
-  <script src="js/game.js?v=41"></script>
+  <script src="js/game.js?v=42"></script>
 </body>
 </html>
