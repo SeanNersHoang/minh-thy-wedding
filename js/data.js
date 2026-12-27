@@ -2389,8 +2389,8 @@ window.WEDDING_DATA = {
       id: 'dancing-shoes',
       image: 'assets/images/fund-dancing-shoes.jpg',
       goal: 300,
-      raised: 49,
-      status: 'available',
+      raised: 350,
+      status: 'purchased',
       title: {
         en: 'For more dancing shoes',
         vi: 'Thêm giày khiêu vũ'
@@ -2419,7 +2419,7 @@ window.WEDDING_DATA = {
       id: 'dancing-events',
       image: 'assets/images/fund-dancing-events.jpg',
       goal: 1500,
-      raised: 0,
+      raised: 200,
       status: 'available',
       title: {
         en: 'For more dancing events',
@@ -2449,7 +2449,7 @@ window.WEDDING_DATA = {
       id: 'new-house',
       image: 'assets/images/fund-house.jpg',
       goal: 4000,
-      raised: 200,
+      raised: 300,
       status: 'available',
       title: {
         en: 'For our new house',
@@ -2503,6 +2503,21 @@ window.WEDDING_DATA = {
       subtitle: {
         en: 'Fully funded — snack cabinet secured!',
         vi: 'Đã đủ quỹ — tủ đồ ăn vặt đã được đảm bảo!'
+      }
+    },
+    {
+      // Gifts sent without naming a fund. No goal, so no picture, progress bar or button.
+      id: 'wherever-life-takes-us',
+      goal: null,
+      raised: 1350,
+      status: 'purchased',
+      title: {
+        en: 'For wherever life takes us',
+        vi: 'Cho mọi chặng đường phía trước'
+      },
+      subtitle: {
+        en: 'Gifts from the heart, for whatever comes next',
+        vi: 'Những món quà từ trái tim, cho hành trình sắp tới'
       }
     }
   ],
@@ -2832,11 +2847,13 @@ window.WEDDING_DATA = {
         },
         badges: {
           groupGift: 'Group Gift',
-          purchased: 'Funded'
+          purchased: 'Funded',
+          received: 'With love'
         },
         cashFundLabel: 'Cash fund',
         stillNeeds: 'Still needs',
         fundedLabel: 'Fully funded — thank you!',
+        receivedLabel: '{amount} received. Thank you!',
         contributeBtn: 'Contribute',
         modal: {
           titlePrefix: 'Contribute to',
@@ -3306,11 +3323,13 @@ window.WEDDING_DATA = {
         },
         badges: {
           groupGift: 'Góp chung',
-          purchased: 'Đã đủ quỹ'
+          purchased: 'Đã đủ quỹ',
+          received: 'Yêu thương'
         },
         cashFundLabel: 'Quỹ mừng cưới',
         stillNeeds: 'Còn cần',
         fundedLabel: 'Đã hoàn thành — cảm ơn rất nhiều!',
+        receivedLabel: 'Đã nhận {amount}. Cảm ơn rất nhiều!',
         contributeBtn: 'Gửi quà mừng',
         modal: {
           titlePrefix: 'Gửi quà cho mục',

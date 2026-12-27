@@ -764,11 +764,24 @@
     const grid = $('#registry-grid');
     grid.innerHTML = filtered
       .map((item) => {
+        const title = item.title[state.lang] || item.title.en;
+        const subtitle = item.subtitle[state.lang] || item.subtitle.en;
+
+        // Funds without a goal just say what was received.
+        if (!item.goal) {
+          return `
+          <article class="registry-card">
+            <span class="registry-badge registry-badge--inline">${escapeHtml(reg.badges.received)}</span>
+            <h3 class="registry-title">${escapeHtml(title)}</h3>
+            <p class="registry-subtitle">${escapeHtml(subtitle)}</p>
+            <p class="registry-remaining">${escapeHtml(reg.receivedLabel.replace('{amount}', () => formatUSD(item.raised)))}</p>
+          </article>
+        `;
+        }
+
         const isPurchased = item.status === 'purchased' || item.raised >= item.goal;
         const pct = Math.min(100, Math.round((item.raised / item.goal) * 100));
         const remaining = Math.max(0, item.goal - item.raised);
-        const title = item.title[state.lang] || item.title.en;
-        const subtitle = item.subtitle[state.lang] || item.subtitle.en;
 
         return `
           <article class="registry-card ${isPurchased ? 'is-purchased' : ''}">
