@@ -336,7 +336,7 @@
   /**
    * Standalone High-Score Board (for solo / 3D / arcade play outside a live room).
    */
-  async function submitHighScore(boardKey, name, score) {
+  async function submitHighScore(boardKey, name, score, limit = 12) {
     const entry = {
       name: String(name || 'Wedding Guest').trim().slice(0, 28) || 'Wedding Guest',
       score: Math.max(0, Math.round(Number(score) || 0)),
@@ -351,29 +351,28 @@
       const snap = await fb.mod.get(listRef);
       const rows = snap.exists() ? Object.values(snap.val()) : [];
       rows.sort((a, b) => b.score - a.score);
-      return rows.slice(0, 12);
+      return rows.slice(0, limit);
     }
 
     const localKey = `highscores_${boardKey}`;
     const rows = localRead(localKey) || [];
     rows.push(entry);
     rows.sort((a, b) => b.score - a.score);
-    const top = rows.slice(0, 12);
-    localWrite(localKey, top);
-    return top;
+    localWrite(localKey, rows.slice(0, 200));
+    return rows.slice(0, limit);
   }
 
-  async function getHighScores(boardKey) {
+  async function getHighScores(boardKey, limit = 12) {
     const fb = await ensureFirebase();
     if (fb) {
       const snap = await fb.mod.get(fb.mod.ref(fb.db, `highscores/${boardKey}`));
       const rows = snap.exists() ? Object.values(snap.val()) : [];
       rows.sort((a, b) => b.score - a.score);
-      return rows.slice(0, 12);
+      return rows.slice(0, limit);
     }
     const rows = localRead(`highscores_${boardKey}`) || [];
     rows.sort((a, b) => b.score - a.score);
-    return rows.slice(0, 12);
+    return rows.slice(0, limit);
   }
 
   /**

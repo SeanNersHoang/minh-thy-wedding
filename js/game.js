@@ -10,7 +10,9 @@
  *          the room so the Host Screen (host.html) shows a live leaderboard.
  *          One scored run per phone. Rooms whose code starts with TEST are
  *          practice rooms where you can replay as often as you like.
- *  - solo: no room code (e.g. after the wedding). Saved to the global high scores.
+ *  - solo: no room code (after the wedding). The welcome card offers the whole
+ *          show, just the quizzes, or any single mini-game, as often as you like.
+ *          Every score goes on a global leaderboard (see BOARDS).
  */
 (function () {
   'use strict';
@@ -286,10 +288,30 @@
   const TOTAL_QUESTIONS = SHOW_PLAN.filter((r) => r.type === 'quiz').reduce((n, r) => n + quizCount(r), 0);
   const GAME_COUNT = SHOW_PLAN.filter((r) => r.type !== 'quiz').length;
   const MAX_SCORE = TOTAL_QUESTIONS * Q_MAX + GAME_COUNT * GAME_MAX;
+  // "Just the quizzes": the same rounds without the games (and without the lines that lead into them)
+  const QUIZ_PLAN = SHOW_PLAN.filter((r) => r.type === 'quiz').map((r) => ({ type: 'quiz', blockKey: r.blockKey }));
+  const planOf = (run) => (run && run.kind === 'quiz' ? QUIZ_PLAN : SHOW_PLAN);
+  const maxOf = (run) => (run && run.kind === 'quiz' ? TOTAL_QUESTIONS * Q_MAX : MAX_SCORE);
   const roundMax = (r) => (r.type === 'quiz' ? quizCount(r) * Q_MAX : GAME_MAX);
   // Typical run to a guest who uses most of each question's time. The host screen
   // (host.html, .qr-hint) shows the same range.
   const SHOW_MINUTES = { en: '7 to 9', vi: '7 đến 9' };
+
+  // --------------------------------------------------------------------------
+  // GLOBAL LEADERBOARDS: one per way to play, shared by everyone. The whole show and
+  // the quizzes are out of 3,300 and 2,300; each mini-game keeps its own raw score, so
+  // they can't share one list. Stored at highscores/<board> as { name, score, ts }.
+  // --------------------------------------------------------------------------
+  const BOARDS = [
+    { key: 'all', board: 'wedding_game_v2', emoji: '⭐', name: { en: 'Everything', vi: 'Trọn bộ' } },
+    { key: 'quiz', board: 'wedding_quiz_v1', emoji: '🧠', name: { en: 'Quizzes', vi: 'Câu đố' } },
+    ...MINI_LIST.map((r) => ({ key: r.key, board: `mini_${r.key}`, emoji: r.emoji, name: r.name }))
+  ];
+  const boardOf = (key) => BOARDS.find((b) => b.key === key);
+  // The reception's room: guests who finished that night are on the first two boards too.
+  const WEDDING_ROOM = 'U2D9';
+  // Scores from before the wedding day (Dec 25, 2026, Vietnam time) were tests, some under older scoring.
+  const BOARD_SINCE = Date.parse('2026-12-25T00:00:00+07:00');
 
 
   // --------------------------------------------------------------------------
@@ -317,7 +339,7 @@
       errName: 'Please enter your name so we can put you on the leaderboard.',
       errCode: 'Please enter the room code from the big screen.',
       errRoom: (code) => `Room "${code}" wasn’t found. Check the code on the big screen.`,
-      errEnded: 'This game has ended and the winners have been revealed. Tap Start to play just for fun!',
+      errEnded: 'The reception game has ended, but you can keep playing here!',
       errNetwork: 'Couldn’t reach the game server. Check your internet connection and try again.',
       loading3d: 'Loading the 3D game…',
       error3d: 'Couldn’t load the 3D game. Check your internet connection, then tap Continue.',
@@ -344,19 +366,33 @@
       nextQuizDesc: (n) => `${n} question${n === 1 ? '' : 's'} · ${Q_SEC}s · up to ${Q_MAX} pts ${n === 1 ? '' : 'each'}`.trim(),
       allRight: 'Trick question: every answer is right! 😄',
       credits: '🎬 Watch our thank-you film',
-      miniAgain: '🎮 Play the mini-games again',
-      miniBadge: 'Just for fun',
-      miniTitle: 'Mini-games',
-      miniHint: 'Replays don’t change your score for tonight. Each game keeps its own all-time leaderboard, across every room and every guest.',
+      hubEyebrow: 'Wedding Games',
+      hubSubtitle: 'Play the whole thing, just the quizzes, or any mini-game, as many times as you like.',
+      hubName: 'Your name (shown on the leaderboard)',
+      hubNamePlaceholder: 'e.g., Alex',
+      hubPick: 'What do you want to play?',
+      hubOr: 'Or just one mini-game',
+      hubAll: 'Everything',
+      hubAllDesc: `${TOTAL_QUESTIONS} questions + ${GAME_COUNT} mini-games · ${SHOW_MINUTES.en} min`,
+      hubQuiz: 'Just the quizzes',
+      hubQuizDesc: `${TOTAL_QUESTIONS} questions · about 4 min`,
+      hubGameDesc: (sec) => `${sec} seconds`,
+      hubBack: 'Play something else',
+      boards: '🏆 Global leaderboard',
+      boardsShort: '🏆 All leaderboards',
+      boardsTitle: 'Global leaderboard',
+      boardsHint: 'Each player’s best score and when they got it, in your local time.',
+      boardMax: (m) => `Out of ${m}.`,
+      boardAll: (n) => `Show all ${n} players`,
+      boardRank: (r, n) => `You’re #${r} of ${n}`,
+      boardLoading: 'Loading scores…',
+      boardError: 'Couldn’t load the scores. Check your internet connection and try again.',
+      back: '← Back',
+      replay: '🎮 Play again',
       miniBest: (n) => `Your best: ${n}`,
-      miniTop: (n) => `All-time top: ${n}`,
-      miniNone: 'Not played yet',
       miniNewBest: 'New personal best! 🎉',
       miniNice: 'Nice run!',
-      miniBoard: 'All-time top scores',
-      miniBoardHint: 'Everyone who has replayed this game, in every room.',
       miniPlay: 'Play again',
-      miniList: 'All mini-games',
       myResults: '← My results',
       doneBadge: 'Game complete!',
       accuracy: (c, n) => `${c}/${n} questions right`,
@@ -376,14 +412,11 @@
       liveHint: 'Watch the big screen — the winners are revealed at the end!',
       winnersBoard: 'Final results 🏆',
       winnersHint: 'Winners have been revealed on the big screen!',
-      globalBoard: 'Top scores',
-      globalHint: 'Best scores from everyone who has played.',
-      localBoard: 'Top scores on this device',
       you: ' (you)',
       playAgain: 'Play again',
       practiceAgain: 'Play again (practice room)',
       backSite: 'Back to the wedding site',
-      oneRun: 'One scored game per phone — thanks for playing!',
+      oneRun: 'Your score in this room is final. Play again to climb the global leaderboard!',
       emptyBoard: 'No scores yet.',
       ptsShort: 'pts'
     },
@@ -408,7 +441,7 @@
       errName: 'Vui lòng nhập tên để tụi mình đưa bạn lên bảng xếp hạng.',
       errCode: 'Vui lòng nhập mã phòng trên màn hình lớn.',
       errRoom: (code) => `Không tìm thấy phòng "${code}". Kiểm tra lại mã trên màn hình lớn nhé.`,
-      errEnded: 'Trò chơi đã kết thúc và người thắng đã được công bố. Bấm Bắt đầu để chơi cho vui nhé!',
+      errEnded: 'Trò chơi ở tiệc cưới đã kết thúc, nhưng bạn vẫn chơi tiếp được ở đây!',
       errNetwork: 'Không kết nối được máy chủ trò chơi. Kiểm tra mạng rồi thử lại nhé.',
       loading3d: 'Đang tải trò chơi 3D…',
       error3d: 'Không tải được trò chơi 3D. Kiểm tra mạng rồi bấm Tiếp tục.',
@@ -435,19 +468,33 @@
       nextQuizDesc: (n) => (n === 1 ? `1 câu hỏi · ${Q_SEC} giây · tối đa ${Q_MAX} điểm` : `${n} câu hỏi · mỗi câu ${Q_SEC} giây, tối đa ${Q_MAX} điểm`),
       allRight: 'Câu đố mẹo: đáp án nào cũng đúng! 😄',
       credits: '🎬 Xem phim cảm ơn của tụi mình',
-      miniAgain: '🎮 Chơi lại các trò chơi nhỏ',
-      miniBadge: 'Chơi cho vui',
-      miniTitle: 'Trò chơi nhỏ',
-      miniHint: 'Chơi lại không thay đổi điểm của bạn tối nay. Mỗi trò có bảng xếp hạng mọi thời đại riêng, tính cho mọi phòng và mọi khách.',
+      hubEyebrow: 'Trò chơi đám cưới',
+      hubSubtitle: 'Chơi trọn bộ, chỉ câu đố, hoặc một trò chơi nhỏ bất kỳ, bao nhiêu lần cũng được.',
+      hubName: 'Tên của bạn (hiện trên bảng xếp hạng)',
+      hubNamePlaceholder: 'Ví dụ: Lan',
+      hubPick: 'Bạn muốn chơi gì?',
+      hubOr: 'Hoặc chỉ một trò chơi nhỏ',
+      hubAll: 'Trọn bộ',
+      hubAllDesc: `${TOTAL_QUESTIONS} câu hỏi + ${GAME_COUNT} trò chơi nhỏ · ${SHOW_MINUTES.vi} phút`,
+      hubQuiz: 'Chỉ câu đố',
+      hubQuizDesc: `${TOTAL_QUESTIONS} câu hỏi · khoảng 4 phút`,
+      hubGameDesc: (sec) => `${sec} giây`,
+      hubBack: 'Chơi trò khác',
+      boards: '🏆 Bảng xếp hạng chung',
+      boardsShort: '🏆 Tất cả bảng xếp hạng',
+      boardsTitle: 'Bảng xếp hạng chung',
+      boardsHint: 'Điểm cao nhất của mỗi người và thời điểm đạt được, theo giờ của bạn.',
+      boardMax: (m) => `Tối đa ${m} điểm.`,
+      boardAll: (n) => `Xem tất cả ${n} người chơi`,
+      boardRank: (r, n) => `Bạn đang hạng ${r}/${n}`,
+      boardLoading: 'Đang tải điểm…',
+      boardError: 'Không tải được bảng điểm. Kiểm tra mạng rồi thử lại nhé.',
+      back: '← Quay lại',
+      replay: '🎮 Chơi lại',
       miniBest: (n) => `Điểm cao của bạn: ${n}`,
-      miniTop: (n) => `Cao nhất mọi thời đại: ${n}`,
-      miniNone: 'Chưa chơi',
       miniNewBest: 'Kỷ lục mới của bạn! 🎉',
       miniNice: 'Chơi hay lắm!',
-      miniBoard: 'Điểm cao mọi thời đại',
-      miniBoardHint: 'Tất cả những ai đã chơi lại trò này, ở mọi phòng.',
       miniPlay: 'Chơi lại',
-      miniList: 'Tất cả trò chơi nhỏ',
       myResults: '← Kết quả của tôi',
       doneBadge: 'Hoàn thành!',
       accuracy: (c, n) => `Đúng ${c}/${n} câu`,
@@ -467,14 +514,11 @@
       liveHint: 'Theo dõi màn hình lớn — người thắng sẽ được công bố cuối buổi!',
       winnersBoard: 'Kết quả chung cuộc 🏆',
       winnersHint: 'Người thắng đã được công bố trên màn hình lớn!',
-      globalBoard: 'Điểm cao nhất',
-      globalHint: 'Điểm cao nhất của mọi người đã chơi.',
-      localBoard: 'Điểm cao trên máy này',
       you: ' (bạn)',
       playAgain: 'Chơi lại',
       practiceAgain: 'Chơi lại (phòng tập)',
       backSite: 'Về trang cưới',
-      oneRun: 'Mỗi điện thoại tính điểm một lượt — cảm ơn bạn đã chơi!',
+      oneRun: 'Điểm của bạn trong phòng này đã chốt. Chơi lại để leo bảng xếp hạng chung nhé!',
       emptyBoard: 'Chưa có điểm nào.',
       ptsShort: 'điểm'
     }
@@ -843,10 +887,10 @@
   // --------------------------------------------------------------------------
   function showView(id) {
     state.view = id;
-    ['view-lobby', 'view-stage', 'view-intermission', 'view-podium', 'view-mini', 'view-mini-score'].forEach((v) => {
+    ['view-lobby', 'view-stage', 'view-intermission', 'view-podium', 'view-mini-score', 'view-board'].forEach((v) => {
       $('#' + v).hidden = v !== id;
     });
-    const menu = id === 'view-lobby' || id === 'view-podium' || id === 'view-mini' || id === 'view-mini-score';
+    const menu = id === 'view-lobby' || id === 'view-podium' || id === 'view-mini-score' || id === 'view-board';
     $('#topbar-hud').hidden = menu || state.mini;
     $('#topbar-lang').hidden = !menu;
     window.scrollTo(0, 0);
@@ -856,7 +900,7 @@
   function updateHud() {
     const run = state.run;
     if (!run) return;
-    $('#hud-round').textContent = t('roundOf', Math.min(run.roundIndex + 1, SHOW_PLAN.length), SHOW_PLAN.length);
+    $('#hud-round').textContent = t('roundOf', Math.min(run.roundIndex + 1, planOf(run).length), planOf(run).length);
     const inQuiz = !run.done && run.quiz && run.quiz.round === run.roundIndex ? run.quiz.points || 0 : 0;
     $('#hud-score').textContent = fmt(run.totalScore + inQuiz);
   }
@@ -867,21 +911,69 @@
     $('#topbar-back').textContent = t('backToSite');
     $('#topbar-brand').textContent = t('brand');
     $('#hud-exit').textContent = t('exit');
-    $('#lobby-eyebrow').textContent = t('eyebrow');
+    $('#lobby-eyebrow').textContent = t(isHub() ? 'hubEyebrow' : 'eyebrow');
     $('#lobby-title').innerHTML = t('title');
-    $('#lobby-subtitle').textContent = t('subtitle');
-    $('#player-name-label').textContent = t('nameLabel');
-    $('#player-name').placeholder = t('namePlaceholder');
+    $('#lobby-subtitle').textContent = t(isHub() ? 'hubSubtitle' : 'subtitle');
+    $('#player-name-label').textContent = t(isHub() ? 'hubName' : 'nameLabel');
+    $('#player-name').placeholder = t(isHub() ? 'hubNamePlaceholder' : 'namePlaceholder');
     $('#room-code-label').textContent = t(joinByCode ? 'roomLabelJoin' : 'roomLabel');
     $('#room-code-input').placeholder = t('roomPlaceholder');
     $('#sound-label').textContent = t('sound');
     $('#inter-next-label').textContent = t('upNext');
     $('#btn-back-site').textContent = t('backSite');
+    $$('.btn-boards').forEach((b) => {
+      b.textContent = t(b.closest('#view-mini-score') ? 'boardsShort' : 'boards');
+    });
     $$('.lang-btn').forEach((b) => {
       const on = b.dataset.lang === state.lang;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+  }
+
+  // No room: the welcome card is a menu (everything, just the quizzes, or one mini-game).
+  function isHub() {
+    return !state.roomCode && !joinByCode;
+  }
+
+  function renderHub() {
+    const best = miniBests();
+    const row = (key, emoji, name, desc, cls = '') => `
+      <button type="button" class="mini-row ${cls}" data-play="${key}">
+        <span class="mini-emoji">${emoji}</span>
+        <span class="mini-text"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(desc)}</small></span>
+        <span class="mini-go">▶</span>
+      </button>`;
+    $('#hub-pick-label').textContent = t('hubPick');
+    $('#hub-or-label').textContent = t('hubOr');
+    $('#hub-main').innerHTML =
+      row('all', '⭐', t('hubAll'), t('hubAllDesc'), 'mini-row--main') + row('quiz', '🧠', t('hubQuiz'), t('hubQuizDesc'));
+    $('#hub-games').innerHTML = MINI_LIST.map((r) =>
+      row(r.key, r.emoji, L(r.name), t('hubGameDesc', gameSec(r)) + (best[r.key] != null ? ` · ${t('miniBest', fmt(best[r.key]))}` : ''))
+    ).join('');
+    const back = $('#btn-my-results');
+    back.hidden = !state.fromRoom;
+    back.textContent = t('myResults');
+  }
+
+  // Leave the room (its saved run and score stay as they are) and show the menu.
+  function openHub(notice) {
+    runCleanups();
+    document.body.classList.remove('is-playing-3d');
+    state.mini = false;
+    const name = state.run && state.run.name;
+    if (state.run && state.run.mode === 'live' && state.run.done) state.fromRoom = state.run.room;
+    if (state.roomUnsub) state.roomUnsub();
+    state.roomUnsub = null;
+    state.roomSubCode = '';
+    state.lastRoom = null;
+    state.roomCode = '';
+    joinByCode = false;
+    setUrlRoom('');
+    state.run = loadRun();
+    renderLobby();
+    if (name) $('#player-name').value = name;
+    showError(typeof notice === 'string' ? notice : '');
   }
 
   function renderLobby() {
@@ -896,10 +988,13 @@
     } else {
       badge.hidden = true;
     }
-    $('#room-code-field').hidden = !!code;
+    const hub = isHub();
+    $('#room-code-field').hidden = !joinByCode;
+    $('#hub-picks').hidden = !hub;
+    if (hub) renderHub();
 
     const nameInput = $('#player-name');
-    if (run && run.name) nameInput.value = run.name;
+    if (run && run.name && !(hub && nameInput.value)) nameInput.value = run.name;
     nameInput.disabled = !!(run && code && !isPractice(code));
 
     const startBtn = $('#btn-start');
@@ -909,7 +1004,7 @@
       resumeBtn.hidden = false;
       startBtn.hidden = !!code && !isPractice(code);
     } else if (run) {
-      resumeBtn.textContent = t('resume', run.roundIndex + 1, SHOW_PLAN.length);
+      resumeBtn.textContent = t('resume', run.roundIndex + 1, planOf(run).length);
       resumeBtn.hidden = false;
       startBtn.hidden = !!code && !isPractice(code);
     } else {
@@ -917,6 +1012,7 @@
       startBtn.hidden = false;
     }
     startBtn.textContent = t('start');
+    if (hub) startBtn.hidden = true; // the menu starts the games
     $('#toggle-sound').checked = state.soundEnabled;
     showView('view-lobby');
   }
@@ -930,9 +1026,10 @@
   // --------------------------------------------------------------------------
   // START / RESUME
   // --------------------------------------------------------------------------
-  function newRun(mode, room, playerId, name) {
+  function newRun(mode, room, playerId, name, kind) {
     return {
       v: 4,
+      kind: kind || 'all', // 'all' (the whole show) | 'quiz' (just the quizzes)
       seed: Math.floor(Math.random() * 1e9),
       mode,
       room: room || '',
@@ -962,18 +1059,40 @@
     window.history.replaceState(null, '', url.toString());
   }
 
-  async function startGame() {
-    if (starting) return;
+  // the typed name (remembered on this phone), or '' after asking for one
+  function takeName() {
     showError('');
     const name = ($('#player-name').value || '').trim().slice(0, 28);
     if (!name) {
       showError(t('errName'));
       $('#player-name').focus();
-      return;
+      return '';
     }
     try {
       localStorage.setItem('minhThyPlayerName', name);
     } catch (_) {}
+    return name;
+  }
+
+  // From the menu: 'all', 'quiz' or a mini-game's key.
+  function playSolo(key) {
+    const name = takeName();
+    if (!name) return;
+    ensureAudio();
+    const game = MINI_LIST.find((r) => r.key === key);
+    if (game) {
+      launchMini(game);
+      return;
+    }
+    state.run = newRun('solo', '', '', name, key);
+    saveRun();
+    launchRound();
+  }
+
+  async function startGame() {
+    if (starting) return;
+    const name = takeName();
+    if (!name) return;
 
     const code = state.roomCode || (Sync ? Sync.normalizeCode($('#room-code-input').value) : '');
     if (joinByCode && !code) {
@@ -1007,14 +1126,9 @@
           state.roomCode = '';
         }
         if (room.status === 'podium' && !isPractice(code)) {
-          // Game is over: switch this page to play-for-fun (solo) mode.
-          state.roomCode = '';
-          joinByCode = false;
-          $('#room-code-input').value = '';
-          setUrlRoom('');
-          renderLobby();
-          $('#room-code-field').hidden = true;
-          showError(t('errEnded'));
+          // Game is over: on to the menu.
+          openHub(t('errEnded'));
+          $('#player-name').value = name;
           return;
         }
         if (!state.roomCode) {
@@ -1040,11 +1154,8 @@
         starting = false;
         btn.disabled = false;
       }
-    } else {
-      state.run = newRun('solo', '', '', name);
-      saveRun();
+      launchRound();
     }
-    launchRound();
   }
 
   function resumeGame() {
@@ -1105,7 +1216,7 @@
   function settleLeftGame() {
     const run = state.run;
     if (!run || !run.inGame || run.inGame.idx !== run.roundIndex) return false;
-    const round = SHOW_PLAN[run.roundIndex];
+    const round = planOf(run)[run.roundIndex];
     const raw = gameRaw();
     run.inGame = null;
     recordRound(gamePts(round, raw), t('leftEarly'));
@@ -1119,7 +1230,7 @@
       showResults();
       return;
     }
-    const round = SHOW_PLAN[run.roundIndex];
+    const round = planOf(run)[run.roundIndex];
     if (!round) {
       showResults();
       return;
@@ -1130,7 +1241,7 @@
     stage.innerHTML = '';
 
     // the last two rounds: quietly fetch the end-credits film's files so it starts faster
-    if (run.roundIndex >= SHOW_PLAN.length - 2) prefetchFilm();
+    if (run.roundIndex >= planOf(run).length - 2) prefetchFilm();
 
     if (round.type === 'quiz') {
       runQuizRound(stage, round);
@@ -1160,6 +1271,12 @@
       },
       finishRound: (raw, summary) => {
         run.inGame = null;
+        if (run.mode === 'solo') {
+          // a game played inside the whole show counts on its own board too
+          const pts = Math.max(0, Math.round(Number(raw) || 0));
+          keepBest(round, pts);
+          postScore(boardOf(round.key), run.name, pts).catch(() => {});
+        }
         completeRound(gamePts(round, raw), summary);
       },
       onExit: () => {
@@ -1188,7 +1305,7 @@
     run.totalScore += points;
     run.roundIndex = idx + 1;
     run.quiz = null;
-    if (run.roundIndex >= SHOW_PLAN.length) {
+    if (run.roundIndex >= planOf(run).length) {
       run.done = true;
       run.finishedAt = Date.now();
     }
@@ -1200,7 +1317,7 @@
     runCleanups();
     document.body.classList.remove('is-playing-3d');
     const run = state.run;
-    const round = SHOW_PLAN[run.roundIndex];
+    const round = planOf(run)[run.roundIndex];
     recordRound(points, summary);
 
     if (run.done) {
@@ -1224,7 +1341,7 @@
     renderRankLine($('#inter-rank'));
     renderInterBoard();
 
-    const next = SHOW_PLAN[run.roundIndex];
+    const next = planOf(run)[run.roundIndex];
     $('#inter-next-title').textContent = roundName(next);
     $('#inter-next-desc').textContent =
       next.type === 'quiz' ? t('nextQuizDesc', quizCount(next)) : t('nextGameDesc', gameSec(next));
@@ -1460,12 +1577,9 @@
   }
 
   // --------------------------------------------------------------------------
-  // MINI-GAMES AGAIN (from the results): replay any of the 5 games just for fun.
-  // Nothing goes to the room or the run; each game has its own all-time board
-  // (highscores/mini_<key>) shared by every room, plus a personal best on the phone.
+  // ONE MINI-GAME (from the menu). Nothing goes to a room or a run; each game has its
+  // own global board, plus a personal best on the phone.
   // --------------------------------------------------------------------------
-  const MINI_GAMES = SHOW_PLAN.filter((r) => r.type === 'game');
-  const miniBoard = (round) => `mini_${round.key}`;
   function miniBests() {
     try {
       return JSON.parse(localStorage.getItem('minhThyMiniBest') || '{}') || {};
@@ -1473,41 +1587,15 @@
       return {};
     }
   }
-  function openMiniGames() {
-    runCleanups();
-    state.mini = false;
-    document.body.classList.remove('is-playing-3d');
-    applyStaticText();
-    $('#mini-badge').textContent = t('miniBadge');
-    $('#mini-title').textContent = t('miniTitle');
-    $('#mini-hint').textContent = t('miniHint');
-    $('#btn-mini-back').textContent = t('myResults');
+  // Remember a personal best; true if this score is one.
+  function keepBest(round, raw) {
     const best = miniBests();
-    const list = $('#mini-list');
-    list.innerHTML = MINI_GAMES.map(
-      (r) => `
-      <button type="button" class="mini-row" data-key="${r.key}">
-        <span class="mini-emoji">${r.emoji}</span>
-        <span class="mini-text">
-          <strong>${escapeHtml(L(r.name))}</strong>
-          <small>${escapeHtml(best[r.key] != null ? t('miniBest', fmt(best[r.key])) : t('miniNone'))}<span class="mini-top" data-top="${r.key}"></span></small>
-        </span>
-        <span class="mini-go">▶</span>
-      </button>`
-    ).join('');
-    $$('.mini-row', list).forEach((b) =>
-      b.addEventListener('click', () => launchMini(MINI_GAMES.find((r) => r.key === b.dataset.key)))
-    );
-    showView('view-mini');
-    if (Sync) {
-      MINI_GAMES.forEach(async (r) => {
-        try {
-          const rows = await Sync.getHighScores(miniBoard(r));
-          const el = $(`[data-top="${r.key}"]`, list);
-          if (el && rows && rows.length) el.textContent = ` · ${t('miniTop', fmt(rows[0].score))}`;
-        } catch (_) {}
-      });
-    }
+    if (best[round.key] != null && raw <= best[round.key]) return false;
+    best[round.key] = raw;
+    try {
+      localStorage.setItem('minhThyMiniBest', JSON.stringify(best));
+    } catch (_) {}
+    return true;
   }
   function launchMini(round) {
     runCleanups();
@@ -1528,67 +1616,171 @@
         state.mini = false;
         showMiniScore(round, Math.max(0, Math.round(Number(raw) || 0)));
       },
-      onExit: openMiniGames
+      onExit: openHub
     };
     waitFor3DPack(round.run, (g) => {
       try {
         g[round.run](stage, ctx3d);
       } catch (_) {
-        document.body.classList.remove('is-playing-3d');
-        openMiniGames();
+        openHub(t('error3d'));
       }
     });
   }
   async function showMiniScore(round, raw, redraw) {
-    state.miniLast = { round, raw };
+    const isNew = redraw ? state.miniLast.isBest : keepBest(round, raw);
+    const name = myName();
+    state.miniLast = { round, raw, isBest: isNew };
     applyStaticText();
-    const best = miniBests();
-    const isBest = !redraw && (best[round.key] == null || raw > best[round.key]);
-    if (isBest) {
-      best[round.key] = raw;
-      try {
-        localStorage.setItem('minhThyMiniBest', JSON.stringify(best));
-      } catch (_) {}
-    }
     $('#mini-score-badge').textContent = `${round.emoji} ${L(round.name)}`;
-    $('#mini-score-title').textContent = raw > 0 && (isBest || (redraw && raw >= (best[round.key] || 0))) ? t('miniNewBest') : t('miniNice');
+    $('#mini-score-title').textContent = raw > 0 && isNew ? t('miniNewBest') : t('miniNice');
     $('#mini-score-points').textContent = `${fmt(raw)} ${t('ptsShort')}`;
-    $('#mini-score-best').textContent = t('miniBest', fmt(best[round.key] || raw));
-    $('#mini-lb-title').textContent = t('miniBoard');
-    $('#mini-lb-hint').textContent = t('miniBoardHint');
+    $('#mini-score-best').textContent = t('miniBest', fmt(miniBests()[round.key] || raw));
+    $('#mini-lb-title').textContent = `${t('boardsTitle')} · ${L(round.name)}`;
     $('#btn-mini-again').textContent = t('miniPlay');
-    $('#btn-mini-list').textContent = t('miniList');
+    $('#btn-mini-list').textContent = t('hubBack');
     showView('view-mini-score');
-    if (isBest && raw > 0) fireConfetti(40);
-    const name = state.run ? state.run.name : 'Wedding Guest';
-    let rows = [];
-    if (Sync) {
-      try {
-        rows = redraw ? await Sync.getHighScores(miniBoard(round)) : await Sync.submitHighScore(miniBoard(round), name, raw);
-      } catch (_) {
-        rows = [];
-      }
+    if (!redraw && isNew && raw > 0) fireConfetti(40);
+    fillBoard(boardOf(round.key), $('#mini-lb'), $('#mini-lb-hint'), {
+      post: redraw ? null : () => postScore(boardOf(round.key), name, raw)
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // GLOBAL LEADERBOARDS
+  // --------------------------------------------------------------------------
+  const BOARD_TOP = 10;
+
+  function myName() {
+    return (($('#player-name').value || '').trim() || (state.run && state.run.name) || '').slice(0, 28);
+  }
+  const nameKey = (name) => String(name || '').normalize('NFC').trim().toLowerCase();
+
+  // ?fast=1 test runs never reach the real boards
+  async function postScore(b, name, score) {
+    if (!Sync || !(score > 0) || (FAST && Sync.isFirebaseConfigured())) return;
+    await Sync.submitHighScore(b.board, name, score);
+  }
+
+  // Guests who finished at the reception, as { name, score, ts } for one of the first two boards.
+  let weddingRoom = null;
+  async function weddingRows(b) {
+    if (b.key !== 'all' && b.key !== 'quiz') return [];
+    if (!weddingRoom) {
+      weddingRoom = Sync.getRoom(WEDDING_ROOM);
+      weddingRoom.catch(() => {
+        weddingRoom = null;
+      });
     }
-    let marked = false;
-    renderBoardRows(
-      (rows || []).slice(0, 10).map((r, i) => {
-        const me = !marked && r.name === name && r.score === raw;
-        if (me) marked = true;
-        return { rank: i + 1, name: r.name, score: r.score, isMe: me };
-      }),
-      $('#mini-lb')
-    );
+    const room = await weddingRoom;
+    return Sync.getRankedPlayers(room)
+      .filter((p) => p.status === 'done' && p.finishedAt)
+      .map((p) => ({
+        name: p.name,
+        score: b.key === 'all' ? p.totalScore : SHOW_PLAN.reduce((n, r, i) => n + (r.type === 'quiz' ? Number((p.rounds || {})[i]) || 0 : 0), 0),
+        ts: p.finishedAt
+      }));
+  }
+
+  function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+  }
+
+  // Everyone's best score on a board, best first (same score: whoever got it first).
+  async function loadBoard(b) {
+    const [played, wedding] = await withTimeout(Promise.all([Sync.getHighScores(b.board, Infinity), weddingRows(b)]), 12000);
+    const seen = new Set();
+    return played
+      .concat(wedding)
+      .filter((r) => r && r.name && r.score > 0 && r.ts >= BOARD_SINCE)
+      .sort((x, y) => y.score - x.score || x.ts - y.ts)
+      .filter((r) => {
+        const k = nameKey(r.name);
+        return !seen.has(k) && seen.add(k);
+      });
+  }
+
+  function fmtWhen(ts) {
+    return new Date(ts).toLocaleString(state.lang === 'vi' ? 'vi-VN' : 'en-US', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit'
+    });
+  }
+
+  // Load a board into `el`: the top 10, plus this player's row if it's further down.
+  // opts.post saves a new score first; opts.all lists everyone; opts.onRows gets the row count.
+  async function fillBoard(b, el, hintEl, opts = {}) {
+    const ticket = (el.boardTicket = {}); // a newer call for the same list wins
+    const message = (key) => {
+      el.innerHTML = `<li class="lb-empty">${escapeHtml(t(key))}</li>`;
+    };
+    hintEl.textContent = t('boardsHint');
+    message('boardLoading');
+    let rows;
+    try {
+      if (!Sync) throw new Error('no sync');
+      if (opts.post) await withTimeout(opts.post(), 12000);
+      rows = await loadBoard(b);
+    } catch (_) {
+      if (el.boardTicket === ticket) message('boardError');
+      return;
+    }
+    if (el.boardTicket !== ticket) return;
+    const mine = nameKey(myName());
+    const list = rows.map((r, i) => ({ rank: i + 1, name: r.name, score: r.score, when: fmtWhen(r.ts), isMe: !!mine && nameKey(r.name) === mine }));
+    const me = list.find((r) => r.isMe);
+    const shown = opts.all ? list : list.slice(0, BOARD_TOP);
+    if (me && !shown.includes(me)) shown.push(me);
+    renderBoardRows(shown, el);
+    if (me) hintEl.textContent = `${t('boardRank', me.rank, list.length)}. ${t('boardsHint')}`;
+    if (opts.onRows) opts.onRows(list.length);
+  }
+
+  function openBoards(key) {
+    if (state.view !== 'view-board') state.boardBack = state.view;
+    state.boardKey = key || state.boardKey || 'all';
+    const b = boardOf(state.boardKey);
+    applyStaticText();
+    $('#board-title').textContent = t('boardsTitle');
+    $('#btn-board-back').textContent = t('back');
+    $('#board-tabs').innerHTML = BOARDS.map(
+      (x) =>
+        `<button type="button" class="board-tab${x === b ? ' is-active' : ''}" data-board="${x.key}" aria-pressed="${x === b}">${x.emoji} ${escapeHtml(L(x.name))}</button>`
+    ).join('');
+    $('#board-name').textContent = `${b.emoji} ${L(b.name)}`;
+    const max = b.key === 'all' ? MAX_SCORE : b.key === 'quiz' ? TOTAL_QUESTIONS * Q_MAX : 0;
+    $('#board-max').textContent = max ? t('boardMax', fmt(max)) : '';
+    showView('view-board');
+    const more = $('#btn-board-all');
+    more.hidden = true;
+    const show = (all) =>
+      fillBoard(b, $('#board-list'), $('#board-hint'), {
+        all,
+        onRows: (n) => {
+          more.hidden = all || n <= BOARD_TOP;
+          more.textContent = t('boardAll', n);
+        }
+      });
+    more.onclick = () => show(true);
+    show(false);
+  }
+
+  function closeBoards() {
+    if (state.boardBack === 'view-podium' && state.run) showResults();
+    else if (state.boardBack === 'view-mini-score' && state.miniLast) showMiniScore(state.miniLast.round, state.miniLast.raw, true);
+    else renderLobby();
   }
 
   // --------------------------------------------------------------------------
   // RESULTS
   // --------------------------------------------------------------------------
-  let highscoreRows = null;
-
   async function showResults() {
     runCleanups();
     document.body.classList.remove('is-playing-3d');
     const run = state.run;
+    const plan = planOf(run);
     applyStaticText();
     showView('view-podium');
     if (!run.celebrated) {
@@ -1600,8 +1792,9 @@
 
     $('#podium-badge').textContent = t('doneBadge');
     $('#podium-score').textContent = `${fmt(run.totalScore)} ${t('ptsShort')}`;
-    $('#podium-max').textContent = t('outOf', fmt(MAX_SCORE));
-    const title = (t('bestRank').find(([min]) => run.totalScore >= min) || [0, ''])[1];
+    $('#podium-max').textContent = t('outOf', fmt(maxOf(run)));
+    const outOfShow = (run.totalScore * MAX_SCORE) / maxOf(run); // titles are set for the whole show
+    const title = (t('bestRank').find(([min]) => outOfShow >= min) || [0, ''])[1];
     $('#podium-rank').textContent = `${run.name} — ${title}`;
     const avg = run.answered ? (run.answerMsSum / run.answered / 1000).toFixed(1) : '–';
     $('#podium-stats').innerHTML = `
@@ -1612,49 +1805,51 @@
       .map(
         (b) => `
         <div class="breakdown-row">
-          <span>${escapeHtml(roundName(SHOW_PLAN[b.idx]))}</span>
-          <strong>${fmt(b.points)}<span class="breakdown-max"> / ${fmt(roundMax(SHOW_PLAN[b.idx]))}</span></strong>
+          <span>${escapeHtml(roundName(plan[b.idx]))}</span>
+          <strong>${fmt(b.points)}<span class="breakdown-max"> / ${fmt(roundMax(plan[b.idx]))}</span></strong>
         </div>`
       )
       .join('');
 
     const isLive = run.mode === 'live';
-    const canReplay = !isLive || isPractice(run.room);
+    const sameAgain = !isLive || isPractice(run.room);
     $('#btn-credits').textContent = t('credits');
-    $('#btn-mini').textContent = t('miniAgain');
     const againBtn = $('#btn-play-again');
-    againBtn.hidden = !canReplay;
-    againBtn.textContent = isLive ? t('practiceAgain') : t('playAgain');
+    againBtn.hidden = !sameAgain;
+    againBtn.textContent = isLive ? t('practiceAgain') : t('replay');
+    const hubBtn = $('#btn-hub');
+    hubBtn.textContent = sameAgain ? t('hubBack') : t('replay');
+    hubBtn.classList.toggle('btn-primary', !sameAgain);
+    hubBtn.classList.toggle('btn-outline', sameAgain);
     const note = $('#podium-note');
-    note.hidden = canReplay;
+    note.hidden = sameAgain;
     note.textContent = t('oneRun');
 
     if (isLive) {
       subscribeToRoom(run.room);
       renderResultsBoard();
-    } else {
-      $('#podium-lb-title').textContent = Sync && Sync.isFirebaseConfigured() ? t('globalBoard') : t('localBoard');
-      $('#podium-lb-hint').textContent = t('globalHint');
-      if (!run.highscoreSaved && Sync) {
-        try {
-          highscoreRows = await Sync.submitHighScore('wedding_game_v2', run.name, run.totalScore);
-          run.highscoreSaved = true;
-          saveRun();
-        } catch (_) {
-          highscoreRows = [];
-        }
-      } else if (!highscoreRows && Sync) {
-        try {
-          highscoreRows = await Sync.getHighScores('wedding_game_v2');
-        } catch (_) {
-          highscoreRows = [];
-        }
-      }
-      renderBoardRows(
-        (highscoreRows || []).map((r) => ({ name: r.name, score: r.score, isMe: false })),
-        $('#leaderboard-list')
-      );
+      return;
     }
+    const b = boardOf(run.kind === 'quiz' ? 'quiz' : 'all');
+    $('#podium-lb-title').textContent = `${t('boardsTitle')} · ${L(b.name)}`;
+    const post = run.highscoreSaved
+      ? null
+      : async () => {
+          run.highscoreSaved = true; // before sending, so a redraw can't send it twice
+          saveRun();
+          try {
+            await postScore(b, run.name, run.totalScore);
+            if (run.kind !== 'quiz') {
+              const quizPts = run.breakdown.reduce((n, x) => n + (plan[x.idx].type === 'quiz' ? x.points : 0), 0);
+              await postScore(boardOf('quiz'), run.name, quizPts);
+            }
+          } catch (e) {
+            run.highscoreSaved = false;
+            saveRun();
+            throw e;
+          }
+        };
+    fillBoard(b, $('#leaderboard-list'), $('#podium-lb-hint'), { post });
   }
 
   function renderBoardRows(rows, el) {
@@ -1666,7 +1861,7 @@
       .map(
         (r) => `
         <li class="${r.isMe ? 'is-me' : ''}">
-          <span>${r.rank ? `<b class="lb-pos">${r.rank}.</b> ` : ''}${escapeHtml(r.name)}${r.isMe ? escapeHtml(t('you')) : ''}${r.where ? `<small class="lb-where">${escapeHtml(r.where)}</small>` : ''}</span>
+          <span>${r.rank ? `<b class="lb-pos">${r.rank}.</b> ` : ''}${escapeHtml(r.name)}${r.isMe ? escapeHtml(t('you')) : ''}${r.where ? `<small class="lb-where">${escapeHtml(r.where)}</small>` : ''}${r.when ? `<small class="lb-when">${escapeHtml(r.when)}</small>` : ''}</span>
           <strong>${fmt(r.score)}</strong>
         </li>`
       )
@@ -1745,7 +1940,7 @@
       localStorage.setItem('minhThyLang', state.lang);
     } catch (_) {}
     if (state.view === 'view-podium' && state.run) showResults();
-    else if (state.view === 'view-mini' && state.run) openMiniGames();
+    else if (state.view === 'view-board') openBoards();
     else if (state.view === 'view-mini-score' && state.miniLast) showMiniScore(state.miniLast.round, state.miniLast.raw, true);
     else renderLobby();
   }
@@ -1761,6 +1956,10 @@
 
   $('#lobby-form').addEventListener('submit', (e) => {
     e.preventDefault();
+    if (isHub()) {
+      $('#player-name').blur(); // Enter just closes the keyboard; the menu starts the games
+      return;
+    }
     if (!$('#btn-resume').hidden && $('#btn-start').hidden) resumeGame();
     else startGame();
   });
@@ -1775,18 +1974,36 @@
 
   $('#btn-next-round').addEventListener('click', () => launchRound());
   $('#btn-credits').addEventListener('click', () => playFilm(showResults));
-  $('#btn-mini').addEventListener('click', openMiniGames);
-  $('#btn-mini-back').addEventListener('click', showResults);
-  $('#btn-mini-list').addEventListener('click', openMiniGames);
+  $('#hub-picks').addEventListener('click', (e) => {
+    const row = e.target.closest('[data-play]');
+    if (row) playSolo(row.dataset.play);
+  });
+  $('#btn-hub').addEventListener('click', () => openHub());
+  $('#btn-mini-list').addEventListener('click', () => openHub());
+  $('#btn-my-results').addEventListener('click', () => {
+    setUrlRoom(state.fromRoom);
+    window.location.reload();
+  });
+  $$('.btn-boards').forEach((b) =>
+    b.addEventListener('click', () => {
+      const kind = state.run && state.run.kind === 'quiz' ? 'quiz' : 'all';
+      openBoards(state.view === 'view-mini-score' ? state.miniLast.round.key : state.view === 'view-podium' ? kind : 'all');
+    })
+  );
+  $('#board-tabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-board]');
+    if (tab) openBoards(tab.dataset.board);
+  });
+  $('#btn-board-back').addEventListener('click', closeBoards);
   $('#btn-mini-again').addEventListener('click', () => state.miniLast && launchMini(state.miniLast.round));
   $('#hud-exit').addEventListener('click', exitToLobby);
 
   $('#btn-play-again').addEventListener('click', () => {
-    const name = state.run ? state.run.name : '';
+    const { name, kind, mode } = state.run;
     clearRun();
-    highscoreRows = null;
-    renderLobby();
-    if (name) $('#player-name').value = name;
+    $('#player-name').value = name;
+    if (mode === 'solo') playSolo(kind || 'all');
+    else renderLobby();
   });
 
   // Initial screen
@@ -1803,5 +2020,14 @@
     showResults();
   } else {
     renderLobby();
+    // An old QR code or link whose winners are already revealed: straight to the menu.
+    const code = state.roomCode;
+    if (code && Sync && !isPractice(code)) {
+      Sync.getRoom(code)
+        .then((room) => {
+          if (room && room.status === 'podium' && state.view === 'view-lobby' && state.roomCode === code && !starting) openHub(t('errEnded'));
+        })
+        .catch(() => {});
+    }
   }
 })();
