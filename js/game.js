@@ -308,8 +308,10 @@
     ...MINI_LIST.map((r) => ({ key: r.key, board: `mini_${r.key}`, emoji: r.emoji, name: r.name }))
   ];
   const boardOf = (key) => BOARDS.find((b) => b.key === key);
-  // The reception's room: guests who finished that night are on the first two boards too.
+  // The reception's room: everyone's scores from that night are on the boards too (weddingRows).
   const WEDDING_ROOM = 'U2D9';
+  // Each game's par on the wedding night. Keep these even if SHOW_PLAN's pars change.
+  const WEDDING_PARS = { cross: 3000, hishers: 2900, swing: 6000, timber: 9000, garden: 6000 };
   // Scores from before the wedding day (Dec 25, 2026, Vietnam time) were tests, some under older scoring.
   const BOARD_SINCE = Date.parse('2026-12-25T00:00:00+07:00');
 
@@ -382,6 +384,7 @@
       boardsShort: '🏆 All leaderboards',
       boardsTitle: 'Global leaderboard',
       boardsHint: 'Each player’s best score and when they got it, in your local time.',
+      boardsWedding: '💍 = wedding night, worked out from the points saved then. A “+” means that score or higher.',
       boardMax: (m) => `Out of ${m}.`,
       boardAll: (n) => `Show all ${n} players`,
       boardRank: (r, n) => `You’re #${r} of ${n}`,
@@ -484,6 +487,7 @@
       boardsShort: '🏆 Tất cả bảng xếp hạng',
       boardsTitle: 'Bảng xếp hạng chung',
       boardsHint: 'Điểm cao nhất của mỗi người và thời điểm đạt được, theo giờ của bạn.',
+      boardsWedding: '💍 = đêm cưới, tính lại từ số điểm đã lưu hôm đó. Dấu “+” nghĩa là bằng hoặc cao hơn.',
       boardMax: (m) => `Tối đa ${m} điểm.`,
       boardAll: (n) => `Xem tất cả ${n} người chơi`,
       boardRank: (r, n) => `Bạn đang hạng ${r}/${n}`,
@@ -1661,10 +1665,13 @@
     await Sync.submitHighScore(b.board, name, score);
   }
 
-  // Guests who finished at the reception, as { name, score, ts } for one of the first two boards.
+  // Scores from the reception as { name, score, ts } for one board. Everything and the quizzes:
+  // guests who finished. A mini-game: everyone who played it. That night saved mini-games as
+  // points out of GAME_MAX (gamePts), so they're turned back into game scores here with the same
+  // `par`; GAME_MAX points means par or more (`atLeast`, shown as "6,000+"). Rounds had no time
+  // of their own, so `ts` is when the guest finished, or their last answer if they stopped early.
   let weddingRoom = null;
   async function weddingRows(b) {
-    if (b.key !== 'all' && b.key !== 'quiz') return [];
     if (!weddingRoom) {
       weddingRoom = Sync.getRoom(WEDDING_ROOM);
       weddingRoom.catch(() => {
@@ -1672,6 +1679,19 @@
       });
     }
     const room = await weddingRoom;
+    const gameIdx = SHOW_PLAN.findIndex((r) => r.key === b.key);
+    if (gameIdx >= 0) {
+      return Sync.getRankedPlayers(room).map((p) => {
+        const pts = Number((p.rounds || {})[gameIdx]) || 0;
+        return {
+          name: p.name,
+          score: Math.round((pts * WEDDING_PARS[b.key]) / GAME_MAX),
+          atLeast: pts >= GAME_MAX,
+          wedding: true,
+          ts: p.finishedAt || p.updatedAt
+        };
+      });
+    }
     return Sync.getRankedPlayers(room)
       .filter((p) => p.status === 'done' && p.finishedAt)
       .map((p) => ({
@@ -1729,12 +1749,29 @@
     }
     if (el.boardTicket !== ticket) return;
     const mine = nameKey(myName());
-    const list = rows.map((r, i) => ({ rank: i + 1, name: r.name, score: r.score, when: fmtWhen(r.ts), isMe: !!mine && nameKey(r.name) === mine }));
+    let rank = 0;
+    const list = rows.map((r, i) => {
+      if (!i || r.score !== rows[i - 1].score) rank = i + 1; // equal scores share a rank
+      return {
+        rank,
+        name: r.name,
+        score: r.score,
+        atLeast: r.atLeast,
+        when: `${r.wedding ? '💍 ' : ''}${fmtWhen(r.ts)}`,
+        isMe: !!mine && nameKey(r.name) === mine
+      };
+    });
     const me = list.find((r) => r.isMe);
     const shown = opts.all ? list : list.slice(0, BOARD_TOP);
     if (me && !shown.includes(me)) shown.push(me);
     renderBoardRows(shown, el);
-    if (me) hintEl.textContent = `${t('boardRank', me.rank, list.length)}. ${t('boardsHint')}`;
+    hintEl.textContent = [
+      me ? `${t('boardRank', me.rank, list.length)}.` : '',
+      t('boardsHint'),
+      rows.some((r) => r.wedding) ? t('boardsWedding') : ''
+    ]
+      .filter(Boolean)
+      .join(' ');
     if (opts.onRows) opts.onRows(list.length);
   }
 
@@ -1862,7 +1899,7 @@
         (r) => `
         <li class="${r.isMe ? 'is-me' : ''}">
           <span>${r.rank ? `<b class="lb-pos">${r.rank}.</b> ` : ''}${escapeHtml(r.name)}${r.isMe ? escapeHtml(t('you')) : ''}${r.where ? `<small class="lb-where">${escapeHtml(r.where)}</small>` : ''}${r.when ? `<small class="lb-when">${escapeHtml(r.when)}</small>` : ''}</span>
-          <strong>${fmt(r.score)}</strong>
+          <strong>${fmt(r.score)}${r.atLeast ? '+' : ''}</strong>
         </li>`
       )
       .join('');
