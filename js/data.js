@@ -2541,13 +2541,21 @@ window.WEDDING_DATA = {
         }
       },
       schedule: {
-        endsAt: '2026-12-26T00:00:00+07:00',
-        eyebrow: 'The Wedding Reception · Christmas Evening',
-        heading: 'Friday, December 25, 2026',
+        todayLabel: 'Today',
+        dayTabs: [
+          { day: '2026-12-23', name: 'Wed' },
+          { day: '2026-12-25', name: 'Fri' },
+          { day: '2026-12-26', name: 'Sat' },
+          { day: '2026-12-27', name: 'Sun' },
+          { day: '2026-12-28', name: 'Mon' },
+          { day: '2026-12-29', name: 'Tue' }
+        ],
+        eyebrow: 'Fri · Dec 25 · Evening',
+        heading: 'Wedding Reception',
         venueLine: 'GEM Center · Castor Hall (5th Floor) · 8 Nguyễn Bỉnh Khiêm, District 1, Ho Chi Minh City',
-        pills: ['6:00 PM – 10:00 PM', 'Semi-Formal / Cocktail Attire', 'Indoor · Air-Conditioned'],
-        addToCalendar: 'Add to Calendar',
-        mapBtn: 'Open in Google Maps',
+        pills: ['6 – 10 PM', 'Semi-Formal / Cocktail Attire', 'Indoor · Air-Conditioned'],
+        addToCalendar: 'Calendar',
+        mapBtn: 'Map',
         event: {
           id: 'wedding-reception',
           title: 'Wedding Reception',
@@ -2590,17 +2598,15 @@ window.WEDDING_DATA = {
         ],
         arrivalNote: 'Christmas night tip: District 1 traffic can be lively on December 25 — we recommend leaving 15–20 minutes early via Grab and heading straight up to Castor Hall on the 5th Floor.',
         wednesday: {
-          eyebrow: 'Pre-Wedding · Wednesday, December 23, 2026',
+          eyebrow: 'Wed · Dec 23',
           title: 'Swing Social Night',
           note: 'Already in Saigon (or landing by Wednesday)? Come hang out with us! There’s a local Wednesday-night swing social at Sofitel Saigon Plaza, about 5 minutes from GEM Center. We’re planning to grab dinner first, catch Set 2, and hang out before and after.',
-          expandLabel: 'Expand',
-          collapseLabel: 'Collapse',
           stay: {
             label: 'Swing Social Location',
             name: 'Sofitel Saigon Plaza',
             address: '17 Lê Duẩn, Bến Nghé, District 1, Ho Chi Minh City (~5 minutes from GEM Center)',
             mapsUrl: 'https://maps.app.goo.gl/Ei8TmgLXUveMbF6w8',
-            mapBtn: 'Open in Google Maps'
+            mapBtn: 'Map'
           },
           items: [
             {
@@ -2608,25 +2614,23 @@ window.WEDDING_DATA = {
               title: 'Pre-Social Group Dinner — Quán Nem',
               desc: 'Meet us at Quán Nem Restaurant (15E Nguyễn Thị Minh Khai, District 1) for dinner before heading over to Sofitel Saigon Plaza for Set 2 of the swing social.',
               links: [
-                { label: 'Quán Nem Restaurant on Google Maps', url: 'https://maps.app.goo.gl/v6NhXKMP6xkjioB3A?g_st=ic' }
+                { label: 'Quán Nem Restaurant', url: 'https://maps.app.goo.gl/v6NhXKMP6xkjioB3A?g_st=ic' }
               ]
             },
             {
-              time: '9:30 – 11:00 PM',
+              time: '9:30 – 11 PM',
               title: 'Local Swing Social — Set 2',
               desc: 'Join us at Sofitel Saigon Plaza for Set 2 of the local swing social — Minh is DJ-ing with a super chill vibe leaning faster for Balboa plus some Slow Bal, and plenty of time to hang out before and after.',
               links: [
-                { icon: '🎵', label: 'Listen to Minh’s DJ Playlist on Spotify', url: 'https://open.spotify.com/playlist/2J2XsYlZ2C0UxQaozM67O8' }
+                { label: 'Minh’s DJ playlist', url: 'https://open.spotify.com/playlist/2J2XsYlZ2C0UxQaozM67O8' }
               ]
             }
           ]
         },
         morning: {
-          eyebrow: 'Dec 25 · Morning · Family & Wedding Party',
+          eyebrow: 'Fri · Dec 25 · Morning · Family & wedding party',
           title: 'Tea Ceremony',
           note: 'In traditional Vietnamese weddings, groomsmen and bridesmaids play an active ceremonial role in carrying and receiving the symbolic gift trays (mâm quả). The morning tea ceremony is private for family, the wedding party, and invited guests. Thank you all so much for helping us!',
-          expandLabel: 'Expand',
-          collapseLabel: 'Collapse',
           keyLabel: '★ Please be on time',
           items: [
             {
@@ -2635,12 +2639,12 @@ window.WEDDING_DATA = {
               title: 'Wedding Party Gathers',
               desc: 'Groomsmen gather at Minh’s apartment (Vinhomes Landmark 3, Vinhomes Central Park, Bình Thạnh); bridesmaids gather at Thy’s home (29 Dương Văn An, Bình Trưng ward).',
               links: [
-                { label: 'Minh’s apartment on Google Maps', url: 'https://maps.app.goo.gl/Lxkh2V2ffuYfe6KC6' },
-                { label: 'Thy’s home on Google Maps', url: 'https://www.google.com/maps/search/?api=1&query=29+Duong+Van+An,+Binh+Trung,+Ho+Chi+Minh+City' }
+                { label: 'Minh’s apartment', url: 'https://maps.app.goo.gl/Lxkh2V2ffuYfe6KC6' },
+                { label: 'Thy’s home', url: 'https://www.google.com/maps/search/?api=1&query=29+Duong+Van+An,+Binh+Trung,+Ho+Chi+Minh+City' }
               ]
             },
             {
-              time: '7:30 – 9:00 AM',
+              time: '7:30 – 9 AM',
               title: 'Photos, Hanging Out & Ceremony Walkthrough',
               desc: 'Getting-ready photos in traditional clothes, hanging out, and running through the ceremony steps you need to know.'
             },
@@ -2665,7 +2669,7 @@ window.WEDDING_DATA = {
               time: '11:30 AM – 1:30 PM',
               title: 'Lunch on Floor 66',
               desc: 'We’ll walk over to the Landmark tower, floor 66, for lunch with family and close friends.',
-              links: [{ label: 'Lunch spot on Google Maps', url: 'https://maps.app.goo.gl/fJBdazAkJ8G1y5Gv8' }]
+              links: [{ label: 'Lunch spot', url: 'https://maps.app.goo.gl/fJBdazAkJ8G1y5Gv8' }]
             }
           ],
           checklist: {
@@ -2682,12 +2686,7 @@ window.WEDDING_DATA = {
           }
         },
         hoian: {
-          endsAt: '2026-12-30T00:00:00+07:00',
-          eyebrow: 'Post-Wedding Trip · December 26 – 29, 2026',
-          title: 'Hội An Getaway',
           note: 'A relaxed post-wedding trip for friends and family joining us after Saigon.',
-          expandLabel: 'Expand',
-          collapseLabel: 'Collapse',
           checklist: {
             label: 'Good to Know at the Resort',
             groups: [
@@ -3016,13 +3015,21 @@ window.WEDDING_DATA = {
         }
       },
       schedule: {
-        endsAt: '2026-12-26T00:00:00+07:00',
-        eyebrow: 'Tiệc Cưới Chiêu Đãi · Đêm Giáng Sinh',
-        heading: 'Thứ Sáu, ngày 25 tháng 12, 2026',
+        todayLabel: 'Hôm nay',
+        dayTabs: [
+          { day: '2026-12-23', name: 'T4' },
+          { day: '2026-12-25', name: 'T6' },
+          { day: '2026-12-26', name: 'T7' },
+          { day: '2026-12-27', name: 'CN' },
+          { day: '2026-12-28', name: 'T2' },
+          { day: '2026-12-29', name: 'T3' }
+        ],
+        eyebrow: 'T6 · 25/12 · Buổi tối',
+        heading: 'Tiệc Cưới',
         venueLine: 'GEM Center · Sảnh Castor (Lầu 5) · 8 Nguyễn Bỉnh Khiêm, Quận 1, TP. Hồ Chí Minh',
         pills: ['18:00 – 22:00', 'Trang phục dự tiệc / Cocktail', 'Trong nhà · Máy lạnh'],
-        addToCalendar: 'Thêm vào Lịch',
-        mapBtn: 'Mở trên Google Maps',
+        addToCalendar: 'Lịch',
+        mapBtn: 'Bản đồ',
         event: {
           id: 'wedding-reception',
           title: 'Tiệc Cưới Chiêu Đãi Minh & Thy',
@@ -3065,17 +3072,15 @@ window.WEDDING_DATA = {
         ],
         arrivalNote: 'Lưu ý đêm Giáng sinh: Khu vực Quận 1 tối 25/12 khá nhộn nhịp — quý khách nên di chuyển sớm hơn 15–20 phút (ưu tiên đi Grab) và lên thẳng Sảnh Castor ở Lầu 5 nhé!',
         wednesday: {
-          eyebrow: 'Trước Đám Cưới · Thứ Tư, 23 tháng 12, 2026',
+          eyebrow: 'T4 · 23/12',
           title: 'Đêm Khiêu Vũ Swing',
           note: 'Bạn đã có mặt tại Sài Gòn (hoặc đáp chuyến bay vào thứ Tư)? Đến tụ họp cùng tụi mình nhé! Có một buổi social dance swing địa phương vào tối thứ Tư tại Sofitel Saigon Plaza, cách GEM Center khoảng 5 phút. Tụi mình dự định ăn tối trước, ghé nhảy Set 2 và trò chuyện cùng mọi người trước và sau buổi nhảy.',
-          expandLabel: 'Mở rộng',
-          collapseLabel: 'Thu gọn',
           stay: {
             label: 'Địa Điểm Khiêu Vũ Swing',
             name: 'Sofitel Saigon Plaza',
             address: '17 Lê Duẩn, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh (cách GEM Center khoảng 5 phút)',
             mapsUrl: 'https://maps.app.goo.gl/Ei8TmgLXUveMbF6w8',
-            mapBtn: 'Mở trên Google Maps'
+            mapBtn: 'Bản đồ'
           },
           items: [
             {
@@ -3083,7 +3088,7 @@ window.WEDDING_DATA = {
               title: 'Ăn Tối Cùng Nhóm — Quán Nem',
               desc: 'Gặp nhau ăn tối tại Quán Nem Restaurant (15E Nguyễn Thị Minh Khai, Quận 1) trước khi sang Sofitel Saigon Plaza nhảy Set 2 của buổi swing social nhé!',
               links: [
-                { label: 'Quán Nem Restaurant trên Google Maps', url: 'https://maps.app.goo.gl/v6NhXKMP6xkjioB3A?g_st=ic' }
+                { label: 'Quán Nem Restaurant', url: 'https://maps.app.goo.gl/v6NhXKMP6xkjioB3A?g_st=ic' }
               ]
             },
             {
@@ -3091,17 +3096,15 @@ window.WEDDING_DATA = {
               title: 'Swing Social Dance Địa Phương — Set 2',
               desc: 'Gặp nhau tại Sofitel Saigon Plaza cho Set 2 của buổi swing social địa phương — Minh sẽ làm DJ với không khí thật thoải mái, nhạc thiên về tiết tấu nhanh cho Balboa xen lẫn Slow Bal, cùng thật nhiều thời gian trò chuyện trước và sau buổi nhảy.',
               links: [
-                { icon: '🎵', label: 'Nghe Playlist DJ của Minh trên Spotify', url: 'https://open.spotify.com/playlist/2J2XsYlZ2C0UxQaozM67O8' }
+                { label: 'Playlist DJ của Minh', url: 'https://open.spotify.com/playlist/2J2XsYlZ2C0UxQaozM67O8' }
               ]
             }
           ]
         },
         morning: {
-          eyebrow: 'Sáng 25/12 · Gia Đình & Đội Phù Dâu Phù Rể',
+          eyebrow: 'T6 · 25/12 · Buổi sáng · Gia đình & đội phù dâu phù rể',
           title: 'Lễ Gia Tiên',
           note: 'Trong đám cưới truyền thống Việt Nam, đội phù rể và phù dâu đảm nhận vai trò bưng và nhận mâm quả. Lễ gia tiên buổi sáng là nghi lễ riêng dành cho gia đình, đội phù dâu phù rể và khách được mời. Cảm ơn mọi người rất nhiều vì đã giúp tụi mình!',
-          expandLabel: 'Mở rộng',
-          collapseLabel: 'Thu gọn',
           keyLabel: '★ Vui lòng đúng giờ',
           items: [
             {
@@ -3110,8 +3113,8 @@ window.WEDDING_DATA = {
               title: 'Đội phù rể & phù dâu tập trung',
               desc: 'Phù rể tập trung tại căn hộ của Minh (Vinhomes Landmark 3, Vinhomes Central Park, Bình Thạnh); phù dâu tập trung tại nhà Thy (29 Dương Văn An, phường Bình Trưng).',
               links: [
-                { label: 'Căn hộ của Minh trên Google Maps', url: 'https://maps.app.goo.gl/Lxkh2V2ffuYfe6KC6' },
-                { label: 'Nhà Thy trên Google Maps', url: 'https://www.google.com/maps/search/?api=1&query=29+Duong+Van+An,+Binh+Trung,+Ho+Chi+Minh+City' }
+                { label: 'Căn hộ của Minh', url: 'https://maps.app.goo.gl/Lxkh2V2ffuYfe6KC6' },
+                { label: 'Nhà Thy', url: 'https://www.google.com/maps/search/?api=1&query=29+Duong+Van+An,+Binh+Trung,+Ho+Chi+Minh+City' }
               ]
             },
             {
@@ -3140,7 +3143,7 @@ window.WEDDING_DATA = {
               time: '11:30 – 13:30',
               title: 'Ăn trưa tại tầng 66',
               desc: 'Cả nhà đi bộ sang tòa Landmark, tầng 66, dùng bữa trưa cùng gia đình và bạn bè thân thiết.',
-              links: [{ label: 'Chỗ ăn trưa trên Google Maps', url: 'https://maps.app.goo.gl/fJBdazAkJ8G1y5Gv8' }]
+              links: [{ label: 'Chỗ ăn trưa', url: 'https://maps.app.goo.gl/fJBdazAkJ8G1y5Gv8' }]
             }
           ],
           checklist: {
@@ -3157,12 +3160,7 @@ window.WEDDING_DATA = {
           }
         },
         hoian: {
-          endsAt: '2026-12-30T00:00:00+07:00',
-          eyebrow: 'Sau Tiệc Cưới · 26 – 29 tháng 12, 2026',
-          title: 'Chuyến Đi Hội An',
           note: 'Chuyến du lịch thư giãn sau đám cưới cùng bạn bè và gia đình.',
-          expandLabel: 'Mở rộng',
-          collapseLabel: 'Thu gọn',
           checklist: {
             label: 'Thông Tin Hữu Ích Tại Resort',
             groups: [
