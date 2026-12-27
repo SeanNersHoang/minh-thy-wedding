@@ -1726,6 +1726,12 @@ main {
   color: var(--white);
 }
 
+.registry-badge--inline {
+  position: static;
+  align-self: flex-start;
+  margin-bottom: 12px;
+}
+
 .registry-title {
   margin: 0 0 4px;
   font-size: 16px;
