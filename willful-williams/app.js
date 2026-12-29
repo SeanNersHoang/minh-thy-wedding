@@ -1,6 +1,6 @@
 {
 const app = document.getElementById('app'), F = FSRS, sched = F.fsrs({ enable_fuzz: true });
-const KEY = 'ww.progress', OPT = 'ww.options', ZH = 'ww.cards', DRAFT = 'ww.paste', UNSENT = 'ww.unsent', NEW = 10;
+const KEY = 'ww.progress', OPT = 'ww.options', ZH = 'ww.cards', DRAFT = 'ww.paste', UNSENT = 'ww.unsent', DONE = 'ww.import', NEW = 10;
 const load = Local.get, store = Local.set;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const dayOf = t => { const d = new Date(t); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate() };
@@ -11,7 +11,7 @@ const ZID = /^z[a-z0-9]{6,20}$/;
 const cleanZh = o => o && typeof o.han === 'string' ? { han: o.han, pin: String(o.pin ?? ''), en: String(o.en ?? ''), n: Number(o.n) || 0, at: Number(o.at) || 0, gone: !!o.gone } : null;
 
 let cards = {}, zh = {}, extra = { ja: 0, zh: 0 }, S = null, view = 'home', drafts = null, skipped = 0, editing = null;
-let account = null, sync = 'loading';
+let account = null, sync = 'loading', note = '';
 const opts = { front: { ja: 'audio', zh: 'text' } }; { const f = load(OPT, {}).front; if (f) for (const k of ['ja', 'zh']) if (['audio', 'text'].includes(f[k])) opts.front[k] = f[k] }
 for (const [id, c] of Object.entries(load(KEY, {}))) if (clean(c)) cards[id] = clean(c);
 for (const [id, c] of Object.entries(load(ZH, {}))) if (ZID.test(id) && cleanZh(c)) zh[id] = cleanZh(c);
@@ -110,6 +110,7 @@ function home() {
   app.innerHTML = `<h1>Willful Williams</h1>${Object.entries(DECKS).map(([d, k]) => `<button class="tile" data-a="deck" data-d="${d}"><div class="in"><span><strong>${k.name}</strong><br>${k.sub}</span><span class="glyph" lang="${k.lang}">${k.glyph}</span></div><div class="band"></div>${notes(d).length ? countRow(c[d]) : '<div class="counts" style="display:block">No cards yet. Tap to paste your lesson notes.</div>'}</button>`).join('')}
 ${both ? waitBtn('both', `Study both, ${total(c.ja) + total(c.zh)} cards`) : ''}
 <p class="hint2">${both ? 'Or tap a deck to study just that one.' : !hasZh ? 'Tap a deck to open it. Once Chinese has cards, you can study both together.' : total(c.ja) + total(c.zh) ? 'Only one deck has cards waiting. Tap it to study.' : "You're done for today. Open a deck to learn more."}</p>
+${note ? `<p class="hint2" id="note" role="status">${note}</p>` : ''}
 ${footer()}
 <details class="more"><summary>Backup and account</summary><button class="alt" data-a="backup">Save a backup file</button><label class="alt file">Restore from a backup<input type="file" id="restore" accept=".json,application/json"></label>${account ? '<button class="alt" data-a="signout">Sign out</button>' : ''}<p class="hint2" id="bmsg" role="status">A backup holds your Chinese cards and all your progress.</p></details>`;
 }
@@ -225,6 +226,23 @@ async function restore(file) {
   home(); document.querySelector('.more').open = true; document.getElementById('bmsg').textContent = text;
 }
 
+/* a link ending in #import=KEY adds the encrypted cards in import/cards.bin, once. The # stays in the address and the manifest goes,
+   so a Home Screen icon made from the link keeps it: on an iPhone that icon has its own storage and has to import again */
+async function importLink() {
+  const key = location.hash.match(/^#import=([\w-]{43})$/)?.[1]; if (!key) return;
+  document.querySelector('link[rel=manifest]')?.remove(); const tag = key.slice(0, 8); if (load(DONE, '') === tag) return;
+  const say = t => { note = t; if (view === 'home') home() };
+  say('Adding your cards.');
+  try {
+    const r = await fetch('import/cards.bin'); if (!r.ok) throw Error(r.status);
+    const data = new Uint8Array(await r.arrayBuffer()), raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']), zip = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, k, data.slice(12));
+    const d = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).json(), { took, stored } = merge(d);
+    push(...took); if (!stored) return say("Your cards don't fit in this browser's storage, so they'll be gone when you close the app.");
+    store(DONE, tag); say(`Added ${Object.keys(d.cards).length.toLocaleString('en')} Chinese cards.`);
+  } catch { say("Your cards couldn't be added. Check your connection, then open the link again.") }
+}
+
 const act = {
   backup, signin() { Account.signIn().catch(() => setSync('signin')) }, signout() { Account.signOut() },
   home() { home(); top0() }, deck(b) { editing = null; deck(b.dataset.d); top0() }, both() { start(['ja', 'zh']) }, one() { start([view]) }, more() { extra[view] += 10; start([view]) },
@@ -260,7 +278,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'r') act.say();
   else if (S.flip && /^[1-4]$/.test(e.key)) grade(+e.key);
 });
-home();
+home(); importLink(); addEventListener('hashchange', importLink);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 navigator.storage?.persist?.().catch(() => {});
 }

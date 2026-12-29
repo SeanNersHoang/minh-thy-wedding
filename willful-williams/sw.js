@@ -1,5 +1,5 @@
 // Written by build.mjs. Edit src/sw.js instead.
-const CACHE = 'ww-df9c48825506', FONTS = 'ww-fonts', FILES = ["./app.css","./app.js","./config.js","./icons/180.png","./icons/192.png","./icons/512.png","./","./manifest.webmanifest","./storage.js","./vendor/firebase.js","./vendor/fsrs.js","./vendor/pinyin.js","./words.js"];
+const CACHE = 'ww-43426e469748', FONTS = 'ww-fonts', FILES = ["./app.css","./app.js","./config.js","./icons/180.png","./icons/192.png","./icons/512.png","./","./manifest.webmanifest","./storage.js","./vendor/firebase.js","./vendor/fsrs.js","./vendor/pinyin.js","./words.js"];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ww-') && k !== CACHE && k !== FONTS).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
