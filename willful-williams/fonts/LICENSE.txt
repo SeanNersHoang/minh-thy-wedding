@@ -1,0 +1,3 @@
+latin.woff2: Bricolage Grotesque, Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+han.woff2, kana.woff2: subsets of Noto Sans CJK SC and JP Black, Copyright 2014-2021 Adobe (http://www.adobe.com/)
+All are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
