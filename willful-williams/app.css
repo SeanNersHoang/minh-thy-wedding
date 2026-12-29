@@ -1,0 +1,85 @@
+:root{color-scheme:light dark;--bg:light-dark(#f36f21,#1b1512);--on:light-dark(#1a0f08,#fff3ea);--sign:light-dark(#fff,#2b231e);--ink:light-dark(#191411,#fff6ef);--soft:light-dark(#665a52,#c9b9ad);--line:light-dark(#f36f21,#f36f21);--band:light-dark(#191411,#f36f21);--mark:light-dark(#f36f21,#fff6ef);--rule:light-dark(#e6ddd6,#463a32);--btn:light-dark(#191411,#fff3ea);--btnink:light-dark(#fff,#1b1512)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--on);font:500 16px/1.5 "Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:34px;line-height:1.05;font-weight:900;margin:8px 0 6px;text-wrap:balance}
+p{margin:0}
+button{font:inherit;font-weight:700;color:inherit;min-height:44px;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.go{display:block;width:100%;min-height:58px;border-radius:12px;background:var(--btn);color:var(--btnink);font-size:18px}
+.go:disabled{opacity:.6}
+/* station sign */
+.sign{background:var(--sign);color:var(--ink);border-radius:10px;overflow:hidden;box-shadow:0 10px 0 -4px rgb(0 0 0/.18);text-align:center}
+.sign .top{padding:26px 16px 18px}
+.kana{display:flex;justify-content:center;flex-wrap:wrap;font-weight:900;line-height:1.1;font-size:var(--k,56px)}
+.kana span{display:grid;justify-items:center}
+.kana i{font:700 15px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;color:var(--soft);min-height:24px;padding-inline:2px}
+.kanji{font-size:24px;font-weight:700;margin-top:8px}
+.band{height:26px;background:var(--band);position:relative}
+.band::after{content:"";position:absolute;inset:0;margin:auto;width:26px;background:var(--mark)}
+.ends{display:flex;justify-content:space-between;gap:12px;padding:10px 16px 12px;font-size:14px;font-weight:700;color:var(--soft)}
+.home .sign{margin:18px 0 16px}
+.stats{display:flex;justify-content:space-between;gap:8px;margin:16px 0 26px}
+.stats div{flex:1}.stats b{display:block;font-size:30px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums}.stats span{font-size:14px}
+.panel{background:var(--sign);color:var(--ink);border-radius:10px;padding:4px 16px;margin-bottom:16px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid var(--rule)}
+.opt:last-child{border:0}
+.opt button{padding:0 14px;border-radius:8px;border:2px solid var(--ink);flex:none}
+/* decks */
+.home h1,.deck h1{margin-bottom:16px}
+.tile{display:block;width:100%;text-align:left;background:var(--sign);color:var(--ink);border-radius:10px;overflow:hidden;box-shadow:0 10px 0 -4px rgb(0 0 0/.18);margin-bottom:22px;padding:0;font-weight:500}
+.tile .in{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 16px 14px}
+.tile strong{font-size:26px;font-weight:900;line-height:1.15}.tile .glyph{font-size:34px;font-weight:900;line-height:1}
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 16px 14px}
+.counts b{font-size:24px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;display:block}.counts span{font-size:14px;color:var(--soft)}
+.hint2{font-size:15px;margin-top:10px}
+.alt{display:block;width:100%;min-height:52px;border-radius:12px;border:2px solid var(--on);margin-top:12px}
+.seg{display:flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden;flex:none}
+.opt .seg button{border:0;border-radius:0;padding:0 12px;min-height:44px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--sign)}
+h2{font-size:22px;font-weight:900;margin:26px 0 10px}
+details{border-bottom:1px solid var(--rule)}details:last-child{border:0}
+summary{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:56px;cursor:pointer;list-style:none;font-weight:700}
+summary::-webkit-details-marker{display:none}
+summary small{font-size:14px;color:var(--soft);font-weight:500}
+.row{display:flex;align-items:center;border-top:1px solid var(--rule)}.panel>.row:first-child{border:0}
+.w{display:grid;grid-template-columns:1fr auto;flex:1;text-align:left;gap:0 12px;padding:9px 0;font-weight:500}
+.w b{font-size:19px;font-weight:700}.w em{font-style:normal;color:var(--soft);font-size:15px}.w .m{grid-column:1/-1;font-size:15px}
+.w .st{font-size:13px;color:var(--soft);align-self:center}
+.row .ed{padding:0 0 0 14px;text-decoration:underline;font-size:15px}
+#saved{font-size:14px;margin-top:18px}
+/* adding */
+textarea,input{font:500 16px/1.5 "Zen Kaku Gothic New","PingFang SC",system-ui,sans-serif;width:100%;color:var(--ink);background:var(--sign);border:2px solid var(--rule);border-radius:8px;padding:10px 12px}
+textarea{min-height:220px;border-color:transparent;border-radius:10px;resize:vertical}
+label{display:block;font-weight:700;margin:14px 0 8px}
+.draft{background:var(--sign);color:var(--ink);border-radius:10px;padding:14px;margin-bottom:12px;display:grid;gap:8px}
+.draft .h{display:flex;gap:8px}.draft .h input:first-child{font-size:22px;font-weight:700}
+.draft .f{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:var(--soft)}
+.draft .f button{text-decoration:underline;color:var(--ink)}.draft input.need{border-color:var(--line)}
+/* study */
+.study{display:flex;flex-direction:column;min-height:100dvh}
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.bar button{padding:0 12px 0 0}.bar progress{flex:1;height:8px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:rgb(0 0 0/.2)}
+progress::-webkit-progress-bar{background:rgb(0 0 0/.2)}progress::-webkit-progress-value{background:var(--btn)}progress::-moz-progress-bar{background:var(--btn)}
+.bar span{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.play{width:112px;height:112px;border-radius:50%;background:var(--btn);color:var(--btnink);display:grid;place-items:center;justify-self:center}.play svg{width:50px;height:50px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.peek{justify-self:center;margin-top:12px;text-decoration:underline;font-size:15px}
+.study .sign .top{min-height:230px;display:grid;align-content:center}
+.say{justify-self:center;margin-top:12px;border:2px solid var(--ink);border-radius:22px;padding:0 18px;display:inline-flex;align-items:center;gap:8px}
+.say svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.prompt{font-size:32px;font-weight:900;line-height:1.15;text-wrap:balance}
+.ans{padding:16px 18px 20px;text-align:left;border-top:1px solid var(--rule)}
+.ans .en{font-size:26px;font-weight:900;line-height:1.2;margin-bottom:12px}
+.ex{display:grid;gap:1px;width:100%;text-align:left;padding:0;font-weight:500}
+.ex b{font-size:19px;font-weight:700}.ex span{color:var(--soft);font-size:15px}
+.note{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule);font-size:15px}
+.foot{margin-top:auto;padding-top:22px;position:sticky;bottom:0;padding-bottom:max(16px,env(safe-area-inset-bottom));background:var(--bg)}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.grades button{min-height:62px;border-radius:12px;background:var(--btn);color:var(--btnink);padding:4px;line-height:1.25}
+.grades small{display:block;font-weight:500;font-size:13px;opacity:.85}
+.hint{text-align:center;font-size:14px;margin-bottom:10px}
+/* account and backup */
+#saved{line-height:1.45}
+.more{border:0;margin-top:14px}.more summary{min-height:44px;text-decoration:underline;font-size:15px;color:var(--on)}
+.file{display:grid;place-items:center;position:relative;margin:12px 0 0}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}.file:focus-within{outline:3px solid var(--ink)}
