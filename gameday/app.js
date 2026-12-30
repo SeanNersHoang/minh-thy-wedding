@@ -1859,3 +1859,6 @@
   if (document.readyState === 'complete') loadFirebase();
   else window.addEventListener('load', loadFirebase);
 })();
+
+// Like a native app: a pinch never zooms the page (iPhones send this event for it). Pinches the app handles itself still work.
+document.addEventListener('gesturestart', (e) => e.preventDefault());

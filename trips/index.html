@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
 <title>WalkingWilliams</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -32,6 +32,7 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  html, body { touch-action: pan-x pan-y; } /* like a native app: no zooming the page */
   body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
   button { font: inherit; color: inherit; }
   a { color: var(--accent); }
@@ -767,6 +768,7 @@
     setSavedStatus(cached);
     if (!offline() && (!synced || (token && Date.now() < tokenExp - 60e3))) sync(false);
   }
+  document.addEventListener("gesturestart", (e) => e.preventDefault()); // iPhones send this for a pinch
   window.addEventListener("online", connectionChanged);
   window.addEventListener("offline", connectionChanged);
   if (!offline()) loadGis();
