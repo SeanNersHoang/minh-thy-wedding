@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Minh &amp; Thy — Admin Hub</title>
+  <title>Minh &amp; Thy</title>
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
@@ -13,118 +13,99 @@
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&display=swap" rel="stylesheet" />
   <meta name="theme-color" content="#0b3d26" />
   <style>
-    :root { --green:#0b3d26; --cream:#fcf8f5; --gold:#d9ab4a; --pale:#f0d48c; }
+    :root { --green:#0b3d26; --cream:#fcf8f5; --pale:#f0d48c; }
     * { box-sizing:border-box; }
     html { background:var(--cream); -webkit-text-size-adjust:100%; }
     body { margin:0; background:var(--cream); color:var(--green); font-family:Lora,Georgia,serif; }
     a { color:inherit; text-decoration:none; -webkit-tap-highlight-color:transparent; }
     a:focus-visible, summary:focus-visible { outline:3px solid #2f7fd1; outline-offset:3px; border-radius:12px; }
     svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
-    header { background:var(--green); color:var(--cream); padding:10px 18px 36px; }
-    .row { display:flex; justify-content:space-between; align-items:center; gap:12px; }
-    h1 { margin:0; font-size:25px; font-weight:600; line-height:1.2; }
-    .site { color:var(--pale); font-size:15px; font-weight:600; min-height:44px; display:flex; align-items:center; white-space:nowrap; }
-    .acts { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:4px; }
-    .acts a { min-height:46px; border-radius:12px; border:1.5px solid var(--pale); font-size:16px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:10px; text-align:center; padding:4px 8px; }
-    .acts .host { grid-column:1/-1; min-height:58px; border:0; border-radius:14px; background:var(--gold); color:#12281b; font-size:20px; font-weight:700; }
-    main { position:relative; margin-top:-22px; background:var(--cream); border-radius:22px 22px 0 0; padding:15px 12px 24px; }
-    h2 { margin:0 6px 8px; font-size:17px; font-weight:700; line-height:1.2; }
-    .grp { margin-bottom:15px; }
-    .icons { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); row-gap:10px; }
-    .icons a { display:flex; flex-direction:column; align-items:center; gap:5px; font-size:13px; font-weight:600; line-height:1.2; text-align:center; }
-    .icons i { width:54px; height:54px; border-radius:15px; display:flex; align-items:center; justify-content:center; background:#e3ebe3; transition:transform .12s; }
-    .icons a:active i, .acts a:active { transform:scale(.95); }
-    .apps i { background:var(--green); color:var(--pale); }
-    .games i { background:#f0d9a0; }
-    .l { display:none; }
+    header { background:var(--green); color:var(--cream); padding:18px 18px 40px; }
+    h1 { margin:0; font-size:27px; font-weight:600; line-height:1.2; }
+    main { position:relative; margin-top:-22px; background:var(--cream); border-radius:22px 22px 0 0; padding:20px 12px 24px; }
+    h2 { margin:0 6px 12px; font-size:18px; font-weight:700; line-height:1.2; }
+    .grp { margin-bottom:26px; }
+    .icons { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); row-gap:16px; }
+    .icons a { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:13px; line-height:1.2; text-align:center; }
+    .icons b { font-weight:600; }
+    .icons small, .icons .l { display:none; }
+    .icons i { width:60px; height:60px; border-radius:15px; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:none; background:#f0d9a0; transition:transform .12s; }
+    .icons img { display:block; width:100%; height:100%; }
+    .wed i { background:var(--green); color:var(--pale); }
+    .icons a:active i { transform:scale(.95); }
     details { margin:0 6px; border-top:1px solid #d9cfc0; }
-    summary { min-height:48px; display:flex; align-items:center; justify-content:space-between; font-size:17px; font-weight:700; cursor:pointer; list-style:none; }
+    summary { min-height:52px; display:flex; align-items:center; justify-content:space-between; font-size:17px; font-weight:700; cursor:pointer; list-style:none; }
     summary::-webkit-details-marker { display:none; }
     details[open] summary svg { transform:rotate(180deg); }
-    h3 { margin:12px 0 2px; font-size:15px; font-weight:700; color:#76581a; }
+    h3 { margin:14px 0 2px; font-size:15px; font-weight:700; color:#76581a; }
     .more a { display:flex; align-items:center; min-height:46px; font-size:16px; border-bottom:1px solid #e8dfd2; }
-    .tip { margin:16px 0 0; font-size:15px; line-height:1.5; color:#40574a; }
-    @media (max-width:359px) { .icons a { font-size:11.5px; } .icons i { width:48px; height:48px; } h1 { font-size:22px; } }
+    @media (max-width:359px) { .icons a { font-size:11.5px; } .icons i { width:52px; height:52px; } }
     @media (min-width:760px) {
-      header { padding:26px 32px 58px; }
-      header > div, main > div { max-width:1040px; margin-inline:auto; }
+      header { padding:30px 32px 60px; }
+      header > div, main > div { max-width:1120px; margin-inline:auto; }
       h1 { font-size:36px; }
-      .acts { grid-template-columns:2fr 1fr 1fr; gap:14px; margin-top:12px; }
-      .acts .host { grid-column:auto; }
-      .acts a { min-height:64px; font-size:17px; }
-      main { margin-top:-28px; padding:32px 32px 48px; border-radius:28px 28px 0 0; }
-      h2 { font-size:21px; margin:0 0 16px; }
-      .grp { margin-bottom:34px; }
-      .icons { row-gap:22px; }
-      .icons a { font-size:15px; gap:9px; padding:0 4px; }
-      .icons i { width:76px; height:76px; border-radius:20px; }
-      .icons i svg { width:38px; height:38px; }
+      main { margin-top:-28px; padding:36px 32px 48px; border-radius:28px 28px 0 0; }
+      h2 { font-size:22px; margin:0 0 18px; }
+      .grp { margin-bottom:42px; }
+      .icons { grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:22px 20px; }
+      .icons a { flex-direction:row; gap:14px; font-size:16px; line-height:1.3; text-align:left; }
+      .icons span { min-width:0; }
+      .icons small { display:block; margin-top:2px; font-size:14px; color:#40574a; }
+      .icons .s { display:none; } .icons .l { display:inline; }
       .icons a:hover i { transform:translateY(-3px); }
-      .more a:hover { text-decoration:underline; }
-      .s { display:none; } .l { display:inline; }
+      .icons a:hover b, .more a:hover { text-decoration:underline; }
       details { margin:0; }
       .more { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:32px; }
-      .tip { grid-column:1/-1; margin:0; }
     }
-    @media (min-width:760px) and (max-width:899px) { .icons a { font-size:13.5px; padding:0; } }
     @media (prefers-reduced-motion:reduce) { .icons i { transition:none; } }
   </style>
   <!-- marks this browser as an admin's: the Hà Giang film only opens in marked browsers -->
   <script>try { localStorage.setItem('minhThyAdmin', '1'); } catch (e) {}</script>
 </head>
 <body>
-  <header>
-    <div>
-      <div class="row"><h1>Reception night</h1><a class="site" href="../index.html" target="_blank" rel="noopener">Wedding site</a></div>
-      <nav class="acts" aria-label="Reception night">
-        <a class="host" href="../host.html" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg>Open host screen</a>
-        <a href="../admin-cb5d9a.html" target="_blank" rel="noopener">Rooms and scores</a>
-        <a href="../host.html?room=TEST" target="_blank" rel="noopener">Practice run</a>
-      </nav>
-    </div>
-  </header>
+  <header><div><h1>Minh &amp; Thy</h1></div></header>
   <main><div>
     <section class="grp apps" aria-labelledby="apps">
       <h2 id="apps">My apps</h2>
       <div class="icons">
-        <a href="../splitwilliams/" target="_blank" rel="noopener" aria-label="SplitWilliams" title="Split trip bills"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M12 3v3M8 6h8M8 6c-5 3-5 9 0 12h8c5-3 5-9 0-12M12 18v3"/></svg></i><span class="s">Split</span><span class="l">SplitWilliams</span></a>
-        <a href="../trips/" target="_blank" rel="noopener" aria-label="WalkingWilliams" title="Flights and stays"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M3 13l18-8-6 16-4-6z"/></svg></i><span class="s">Walking</span><span class="l">WalkingWilliams</span></a>
-        <a href="../shamelesswilliams/" target="_blank" rel="noopener" aria-label="ShamelessWilliams" title="Learn a dance move by move"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M10 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 8v6M12 10l-5-3M12 10l5-3M12 14l-4 6M12 14l4 6"/></svg></i><span class="s">Shameless</span><span class="l">ShamelessWilliams</span></a>
-        <a href="https://seannershoang.github.io/tempo-shift/" target="_blank" rel="noopener" aria-label="InThePocketWilliams" title="Slow down or speed up songs"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M6 4v16M12 4v16M18 4v16M4 9h4M10 15h4M16 8h4"/></svg></i><span class="s">Pocket</span><span class="l">InThePocketWilliams</span></a>
-        <a href="../homelesswilliams/" target="_blank" rel="noopener" aria-label="HomelessWilliams" title="3D house builder"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/></svg></i><span class="s">Homeless</span><span class="l">HomelessWilliams</span></a>
+        <a href="https://willful-299bd.firebaseapp.com/" target="_blank" rel="noopener" aria-label="Willful Williams"><i><img src="icons/willful.svg" alt="" width="60" height="60" /></i><span><b class="s">Willful</b><b class="l">Willful Williams</b><small>Chinese and Japanese flashcards</small></span></a>
+        <a href="../splitwilliams/" target="_blank" rel="noopener" aria-label="SplitWilliams"><i><img src="../splitwilliams/favicon.svg" alt="" width="60" height="60" /></i><span><b class="s">Split</b><b class="l">SplitWilliams</b><small>Split trip bills</small></span></a>
+        <a href="../trips/" target="_blank" rel="noopener" aria-label="WalkingWilliams"><i><img src="../trips/icons/favicon.svg" alt="" width="60" height="60" /></i><span><b class="s">Walking</b><b class="l">WalkingWilliams</b><small>Flights and stays</small></span></a>
+        <a href="../shamelesswilliams/" target="_blank" rel="noopener" aria-label="ShamelessWilliams"><i><img src="../shamelesswilliams/icon-192.png" alt="" width="60" height="60" /></i><span><b class="s">Shameless</b><b class="l">ShamelessWilliams</b><small>Learn a dance move by move</small></span></a>
+        <a href="https://seannershoang.github.io/tempo-shift/" target="_blank" rel="noopener" aria-label="InThePocketWilliams"><i><img src="icons/pocket.svg" alt="" width="60" height="60" /></i><span><b class="s">InThePocket</b><b class="l">InThePocketWilliams</b><small>Slow down or speed up songs</small></span></a>
+        <a href="../homelesswilliams/" target="_blank" rel="noopener" aria-label="HomelessWilliams"><i><img src="../homelesswilliams/favicon.svg" alt="" width="60" height="60" /></i><span><b class="s">Homeless</b><b class="l">HomelessWilliams</b><small>3D house builder</small></span></a>
+        <a href="https://claude.ai/artifact/8ETjG8UXsP8aJGSdmBC9S1" target="_blank" rel="noopener" aria-label="Leader and follower picker"><i><img src="icons/picker.svg" alt="" width="60" height="60" /></i><span><b class="s">Picker</b><b class="l">Leader and follower picker</b><small>Random dance partners</small></span></a>
+        <a href="../gameday/" target="_blank" rel="noopener" aria-label="Game Day"><i><img src="../gameday/icon-192.png" alt="" width="60" height="60" /></i><span><b>Game Day</b><small>The wedding day plan</small></span></a>
       </div>
     </section>
     <section class="grp games" aria-labelledby="games">
-      <h2 id="games">Games and films</h2>
+      <h2 id="games">Games</h2>
       <div class="icons">
-        <a href="../playtest.html" target="_blank" rel="noopener" aria-label="Mini-games arcade" title="All five games in one place"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M4 8h16v9H4zM8 11v3M6.500 12.500h3M15 12h.1M17 13.500h.1"/></svg></i><span class="s">Arcade</span><span class="l">Mini-games arcade</span></a>
-        <a href="../playtest.html?game=cross3d" target="_blank" rel="noopener" aria-label="Rush Hour Crossing" title="Game 1"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M4 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 17h8l1-9h-3M5 12h6l1 5"/></svg></i><span class="s">Crossing</span><span class="l">Rush Hour Crossing</span></a>
-        <a href="../playtest.html?game=valentineSort3d" target="_blank" rel="noopener" aria-label="His &amp; Hers" title="Game 2"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M12 6a3 3 0 1 0 0 6 3 3 0 1 0 0-6M12 12v9M12 17c-3 0-5-2-5-4M12 17c3 0 5-2 5-4"/></svg></i><span>His &amp; Hers</span></a>
-        <a href="../playtest.html?game=rhythm3d" target="_blank" rel="noopener" aria-label="Swing Into It" title="Game 3"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M9 18V5l10-2v13M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M19 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></i><span class="s">Swing</span><span class="l">Swing Into It</span></a>
-        <a href="../playtest.html?game=woodChop3d" target="_blank" rel="noopener" aria-label="Timber!" title="Game 4"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M5 20L15 7M12 4l8 5-3 4-7-4z"/></svg></i><span class="s">Timber</span><span class="l">Timber!</span></a>
-        <a href="../playtest.html?game=gardenBloom3d" target="_blank" rel="noopener" aria-label="Thy’s Garden Defense" title="Game 5"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M12 3l7 3v6c0 5-3 7-7 9-4-2-7-4-7-9V6z"/></svg></i><span class="s">Garden</span><span class="l">Thy’s Garden Defense</span></a>
-        <a href="../village.html" target="_blank" rel="noopener" aria-label="Little Lotus Village" title="Endless cozy game, saves on this device"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M12 20c-6 0-8-4-9-8 3 0 5 1 6 3 0-4 1-7 3-10 2 3 3 6 3 10 1-2 3-3 6-3-1 4-3 8-9 8z"/></svg></i><span class="s">Village</span><span class="l">Little Lotus Village</span></a>
-        <a href="../our-story.html" target="_blank" rel="noopener" aria-label="Our Story" title="The thank-you film"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M4 5h16v14H4zM10 9l5 3-5 3z"/></svg></i><span>Our Story</span></a>
-        <a href="../ha-giang.html" target="_blank" rel="noopener" aria-label="Hà Giang at Sunset" title="Film, admins only"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M3 19l6-9 4 5 3-4 5 8zM15 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg></i><span class="s">Hà Giang</span><span class="l">Hà Giang at Sunset</span></a>
+        <a href="../game.html" target="_blank" rel="noopener" aria-label="Wedding game"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5M12 14v4M8 20h8"/></svg></i><span><b>Wedding game</b><small>Quizzes, mini-games, leaderboards</small></span></a>
+        <a href="../playtest.html" target="_blank" rel="noopener" aria-label="Mini-games arcade"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32"><path d="M4 8h16v9H4zM8 11v3M6.500 12.500h3M15 12h.1M17 13.500h.1"/></svg></i><span><b class="s">Arcade</b><b class="l">Mini-games arcade</b><small>All five mini-games</small></span></a>
+        <a href="../playtest.html?game=cross3d" target="_blank" rel="noopener" aria-label="Rush Hour Crossing"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32"><path d="M4 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 17h8l1-9h-3M5 12h6l1 5"/></svg></i><span><b class="s">Crossing</b><b class="l">Rush Hour Crossing</b><small>Carry the tray across</small></span></a>
+        <a href="../playtest.html?game=valentineSort3d" target="_blank" rel="noopener" aria-label="His &amp; Hers"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32"><path d="M12 6a3 3 0 1 0 0 6 3 3 0 1 0 0-6M12 12v9M12 17c-3 0-5-2-5-4M12 17c3 0 5-2 5-4"/></svg></i><span><b>His &amp; Hers</b><small>Sort the gifts</small></span></a>
+        <a href="../playtest.html?game=rhythm3d" target="_blank" rel="noopener" aria-label="Swing Into It"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32"><path d="M9 18V5l10-2v13M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M19 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></i><span><b class="s">Swing</b><b class="l">Swing Into It</b><small>Tap to the beat</small></span></a>
+        <a href="../playtest.html?game=woodChop3d" target="_blank" rel="noopener" aria-label="Timber!"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32"><path d="M5 20L15 7M12 4l8 5-3 4-7-4z"/></svg></i><span><b>Timber!</b><small>Chop past the branches</small></span></a>
+        <a href="../playtest.html?game=gardenBloom3d" target="_blank" rel="noopener" aria-label="Thy’s Garden Defense"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32"><path d="M12 3l7 3v6c0 5-3 7-7 9-4-2-7-4-7-9V6z"/></svg></i><span><b class="s">Garden</b><b class="l">Thy’s Garden Defense</b><small>Shoo the squirrels</small></span></a>
+        <a href="../village.html" target="_blank" rel="noopener" aria-label="Little Lotus Village"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32"><path d="M12 20c-6 0-8-4-9-8 3 0 5 1 6 3 0-4 1-7 3-10 2 3 3 6 3 10 1-2 3-3 6-3-1 4-3 8-9 8z"/></svg></i><span><b class="s">Village</b><b class="l">Little Lotus Village</b><small>Endless cozy game</small></span></a>
       </div>
     </section>
-    <section class="grp setup" aria-labelledby="setup">
-      <h2 id="setup">Set up</h2>
+    <section class="grp wed" aria-labelledby="wedding">
+      <h2 id="wedding">Our wedding</h2>
       <div class="icons">
-        <a href="https://claude.ai/artifact/3m238obNyQmNkqSjp3thKA" target="_blank" rel="noopener" aria-label="Quiz questions sheet" title="Questions and order"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M5 4h14v16H5zM5 9h14M5 14h14M11 9v11"/></svg></i><span class="s">Quiz</span><span class="l">Quiz questions sheet</span></a>
-        <a href="https://github.com/SeanNersHoang/minh-thy-wedding/blob/main/FIREBASE_SETUP.md" target="_blank" rel="noopener" aria-label="Game Day Guide" title="How to run the night"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/></svg></i><span class="s">Guide</span><span class="l">Game Day Guide</span></a>
-        <a href="../game.html?room=TEST" target="_blank" rel="noopener" aria-label="Practice as a guest" title="TEST room on a phone"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M8 3h8v18H8zM11 18h2"/></svg></i><span class="s">Guest test</span><span class="l">Practice as a guest</span></a>
-        <a href="https://console.firebase.google.com/" target="_blank" rel="noopener" aria-label="Firebase console" title="Live game data"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M12 3c4 4 6 7 6 10a6 6 0 0 1-12 0c0-2 1-3 2-4 1 2 2 2 2 2 1-3 2-5 2-8"/></svg></i><span class="s">Firebase</span><span class="l">Firebase console</span></a>
-        <a href="https://github.com/SeanNersHoang?tab=repositories" target="_blank" rel="noopener" aria-label="All GitHub repos" title="Every project"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></i><span class="s">Code</span><span class="l">All GitHub repos</span></a>
+        <a href="../index.html" target="_blank" rel="noopener" aria-label="Wedding site"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32"><path d="M12 20s-8-5-8-11a4.500 4.500 0 0 1 8-2.500A4.500 4.500 0 0 1 20 9c0 6-8 11-8 11z"/></svg></i><span><b class="s">Site</b><b class="l">Wedding site</b><small>What guests see</small></span></a>
+        <a href="../our-story.html" target="_blank" rel="noopener" aria-label="Our Story"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32"><path d="M4 5h16v14H4zM10 9l5 3-5 3z"/></svg></i><span><b>Our Story</b><small>The film of us, so far</small></span></a>
+        <a href="../ha-giang.html" target="_blank" rel="noopener" aria-label="Hà Giang at Sunset"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32"><path d="M3 19l6-9 4 5 3-4 5 8zM15 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg></i><span><b class="s">Hà Giang</b><b class="l">Hà Giang at Sunset</b><small>Film, only from this page</small></span></a>
+        <a href="https://claude.ai/artifact/4vKGPsS3fr3ooy5FCcET5x" target="_blank" rel="noopener" aria-label="Wedding game results"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32"><path d="M4 20V11h5v9M9 20V5h6v15M15 20v-6h5v6M3 20h18"/></svg></i><span><b class="s">Results</b><b class="l">Wedding game results</b><small>Who won on the night</small></span></a>
       </div>
     </section>
     <details>
       <summary>More links <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
-        <div><h3>Practice</h3><a href="../game.html?room=TEST&amp;fast=1" target="_blank" rel="noopener">Quick run, 4-second timers</a><a href="../game.html?room=TEST&amp;lang=vi" target="_blank" rel="noopener">Practice in Tiếng Việt</a></div>
-        <div><h3>Wedding site and games</h3><a href="../index.html?showgames=1" target="_blank" rel="noopener">Site with the Games tab unlocked</a><a href="../ha-giang-preview.html?film=our-story" target="_blank" rel="noopener">Our Story on desktop and phone</a><a href="../ha-giang-preview.html" target="_blank" rel="noopener">Hà Giang on desktop and phone</a><a href="../playtest.html?game=woodChop3dLegacy" target="_blank" rel="noopener">Timber! legacy, single tree</a></div>
-        <div><h3>Data and code</h3><a href="https://claude.ai/artifact/3PZr3rJA5kfC8Q15Bhtxw7" target="_blank" rel="noopener">SplitWilliams spreadsheet</a><a href="https://github.com/SeanNersHoang/minh-thy-wedding" target="_blank" rel="noopener">Wedding code</a><a href="https://github.com/SeanNersHoang/HomelessWilliams" target="_blank" rel="noopener">HomelessWilliams code</a><a href="https://github.com/SeanNersHoang/ShamelessWilliams" target="_blank" rel="noopener">ShamelessWilliams code</a><a href="https://github.com/SeanNersHoang/trips" target="_blank" rel="noopener">WalkingWilliams code</a><a href="https://github.com/SeanNersHoang/tempo-shift" target="_blank" rel="noopener">InThePocketWilliams code</a></div>
-        <p class="tip">Guests join by scanning the QR code on the projector. After “Reveal winners”, the host screen shows an End credits button for the Our Story film. The site’s Games tab turns on by itself on Dec 26 (Vietnam time).</p>
+        <div><h3>Reception night</h3><a href="../admin-cb5d9a.html" target="_blank" rel="noopener">Rooms and scores</a><a href="../host.html" target="_blank" rel="noopener">Host screen, new room</a><a href="../host.html?room=TEST" target="_blank" rel="noopener">Host screen, practice</a><a href="../game.html?room=TEST" target="_blank" rel="noopener">Practice as a guest</a><a href="../game.html?room=TEST&amp;lang=vi" target="_blank" rel="noopener">Practice in Tiếng Việt</a><a href="../game.html?room=TEST&amp;fast=1" target="_blank" rel="noopener">Quick run, 4-second timers</a><a href="https://claude.ai/artifact/3m238obNyQmNkqSjp3thKA" target="_blank" rel="noopener">Quiz questions sheet</a><a href="https://github.com/SeanNersHoang/minh-thy-wedding/blob/main/FIREBASE_SETUP.md" target="_blank" rel="noopener">Game setup guide</a></div>
+        <div><h3>Previews and old versions</h3><a href="../ha-giang-preview.html?film=our-story" target="_blank" rel="noopener">Our Story on desktop and phone</a><a href="../ha-giang-preview.html" target="_blank" rel="noopener">Hà Giang on desktop and phone</a><a href="../playtest.html?game=woodChop3dLegacy" target="_blank" rel="noopener">Timber! legacy, single tree</a></div>
+        <div><h3>Data and code</h3><a href="https://claude.ai/artifact/3PZr3rJA5kfC8Q15Bhtxw7" target="_blank" rel="noopener">SplitWilliams spreadsheet</a><a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase console</a><a href="https://github.com/SeanNersHoang?tab=repositories" target="_blank" rel="noopener">All GitHub repos</a><a href="https://github.com/SeanNersHoang/minh-thy-wedding" target="_blank" rel="noopener">Wedding code</a><a href="https://github.com/SeanNersHoang/willful-williams" target="_blank" rel="noopener">Willful Williams code</a><a href="https://github.com/SeanNersHoang/trips" target="_blank" rel="noopener">WalkingWilliams code</a><a href="https://github.com/SeanNersHoang/ShamelessWilliams" target="_blank" rel="noopener">ShamelessWilliams code</a><a href="https://github.com/SeanNersHoang/tempo-shift" target="_blank" rel="noopener">InThePocketWilliams code</a><a href="https://github.com/SeanNersHoang/HomelessWilliams" target="_blank" rel="noopener">HomelessWilliams code</a><a href="https://github.com/SeanNersHoang/GameDay" target="_blank" rel="noopener">Game Day code</a></div>
       </div>
     </details>
   </div></main>
