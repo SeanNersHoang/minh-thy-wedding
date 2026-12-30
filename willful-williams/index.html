@@ -1,12 +1,23 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<title>Willful Williams</title>
-<meta name="description" content="Chinese and Japanese flashcards">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#15131c"><meta name="color-scheme" content="dark"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Willful Williams">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png">
-<link rel="preload" href="fonts/han.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css"></head><body><main id="app"><h1>Willful Williams</h1><p>Loading your cards.</p></main>
-<script src="vendor/fsrs.js"></script><script src="words.js"></script>
-<script src="config.js"></script><script src="storage.js"></script><script src="app.js"></script></body></html>
+<html lang="en"><head><meta charset="utf-8"><title>Willful Williams has moved</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#15131c">
+<style>body{margin:0;min-height:100dvh;box-sizing:border-box;padding:max(32px,env(safe-area-inset-top)) 24px max(32px,env(safe-area-inset-bottom));display:grid;align-content:center;gap:16px;background:#15131c;color:#fff;font:500 18px/1.45 -apple-system,system-ui,sans-serif}
+main{display:contents}h1{margin:0;font-size:36px;line-height:1.1;font-weight:800;text-wrap:balance}p{margin:0;color:#d6d2e0}[hidden]{display:none!important}
+a,button{display:grid;place-items:center;min-height:64px;border-radius:14px;font:800 19px/1.2 -apple-system,system-ui,sans-serif;text-decoration:none;border:0;background:#ffd23f;color:#15131c;width:100%;cursor:pointer}button{background:#fff}:focus-visible{outline:3px solid #7ea6ff;outline-offset:3px}</style></head>
+<body><main><h1>Willful Williams has moved</h1>
+<p id="left" role="status" hidden></p><button id="save" hidden>Save my reviews to a file</button>
+<a id="go" href="https://willful-299bd.firebaseapp.com/">Open the new app</a>
+<p>Add the new one to your Home Screen, then delete this icon.</p></main>
+<script>
+const get = k => { try { return JSON.parse(localStorage.getItem(k)) || {} } catch { return {} } }, el = id => document.getElementById(id);
+if (location.hash) el('go').href += location.hash; // keeps a private card link working
+const progress = get('ww.progress'), cards = get('ww.cards'), since = Date.parse('2026-12-29T07:01:00Z'); // the Anki export
+const n = [...Object.values(progress), ...Object.values(cards)].filter(x => x?.at > since).length;
+if (n) { el('left').hidden = el('save').hidden = false; el('left').textContent = `This phone has ${n} ${n === 1 ? 'review or change' : 'reviews and changes'} from the old app. Save them to a file, then choose Settings, Restore from a backup in the new app.` }
+el('save').onclick = () => {
+  const file = new File([JSON.stringify({ app: 'willful-williams', version: 1, progress, cards })], 'willful-williams-old-app.json', { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(r => r?.scope.endsWith('/willful-williams/') && r.unregister());
+</script></body></html>
