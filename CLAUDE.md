@@ -164,9 +164,10 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 
 ## Admin hub (`admin/`)
 
-- `admin/index.html` (minhthywedding.com/admin/, noindex): the owner's launcher. Redesigned Dec 30 (owner: "the wedding is over, so we shouldn't put so much emphasis on the Reception night anymore"): My apps first, then Games, Our wedding, and a closed "More links" that holds everything for running the reception game (host screen, rooms and scores, practice).
-- My apps must list every app the owner has (owner, Dec 30: "some of my stuffs are missing, like my new willful app"), each with its own real icon. When a new app appears, add it here. Icons of apps hosted elsewhere are copied into `admin/icons/`. Willful Williams must be linked at `willful-299bd.firebaseapp.com`, never `.web.app` (sign-in breaks).
-- Phones show icons with short names, four across; computers show the full name and a line about each.
+- `admin/index.html` (minhthywedding.com/admin/, noindex): the owner's launcher. Redesigned Dec 30 (owner: "the wedding is over, so we shouldn't put so much emphasis on the Reception night anymore"): My apps first, then Games, Our wedding, and a closed "Archive and more links" that holds everything for running the reception game (host screen, rooms and scores, practice).
+- My apps must list every app the owner has, except archived ones (owner, Dec 30: "some of my stuffs are missing, like my new willful app"), each with its own real icon. When a new app appears, add it here. Icons of apps hosted elsewhere are copied into `admin/icons/`. Willful Williams must be linked at `willful-299bd.firebaseapp.com`, never `.web.app` (sign-in breaks).
+- Archive (inside "Archive and more links"): things that no longer matter, still reachable. Game Day and the leader and follower picker went there on Dec 30 (owner: "Game Day doesn't matter anymore, put it into a archive … same with leader and follower picker"), so don't put them back in My apps.
+- Phones show icons with short names, four across (My apps: three, bigger); computers show the full name and a line about each.
 
 ## Wedding planner's page (`ngan/`)
 
@@ -175,16 +176,6 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 - The owner turned down (Dec 22) extra links to the life story film and the practice room, and song cues by the playlist.
 - host.js saves its last non-TEST room in `localStorage.minhThyLastHostRoom`; for 12 hours the page's game link reopens that room, so closing the tab doesn't lose the scores.
 
-## Little Lotus Village (Làng Sen Nhỏ) — the endless cozy game
+## Removed: the village game
 
-- Owner (Dec 17): "a game … similar to the minigames … but this one plays forever. A combination of Stardew Valley and Animal Crossing." Then (Dec 18): "more like a homey game where you work on your house and on your garden. There should be no NPC and you go into and out of the house seamlessly." Original characters, art and names; not a copy of either game.
-- Files: `village.html`, `css/village.css`, `js/village.js` (game loop, rules, UI), `js/village-world.js` (island terrain, the walk-in house `makeHome`, every model incl. furniture), `js/village-data.js` (crops, fish, bugs, items, decor + furniture, `HOME_STYLE`, upgrades, festivals, all EN + VI text), `js/village-audio.js` (synthesised sounds + a soft generative pentatonic tune). Linked from both admin pages, not from the public site.
-- No NPCs (no villagers, no partner, no town). You play Minh or Thy alone. The old shop/café/board/villager models still exist in village-world.js / village-data.js but are unused.
-- The house is a real walk-in room (`buildHome`, `houseRect(level)`, `inHouse`): walls are obstacles with a doorway gap, you walk straight in; while inside (or tucked behind the house) the roof and front wall fade away (`updateHouseFade`) and the camera eases in a bit. The house grows with the house upgrade (5 levels). Furniture (`indoor: true` decor) can only be placed inside, garden decor only outside; flat items (rugs) can sit under others. You sleep by using the bed (it's the morning spawn too, `wakeUp`).
-- 🛒 Catalog (top-bar button, opens anywhere, `openCatalog`): Seeds, Furniture (unlocks by cozy score `req`), Garden decor, Home styles (wallpaper / floor / roof / outside paint: buy once, then switch freely; `S.home`, `S.owned`), Food, Upgrades. Selling is at the shipping box; crafting at the workbench.
-- Cozy score (`rating()`): decor points + house/farm upgrades + home styles. Milestones mail a surprise piece of furniture; festivals mail a parcel (`from: 'festival'`).
-- Seasons are 14 days; a day runs 6:00 to 2:00 (~9 real minutes, `SEC_PER_MIN`); time stops while a menu or dialogue is open. Crops grow overnight only if watered; rain/snow waters everything; out-of-season crops wither. Staying up past 2:00 = pass out, wake with 60% energy.
-- One context action button (Space/E, or the big round button on phones) does whatever is in front of you: dig, plant, water, harvest, chop, shake fruit trees, mine, fish (wait for the ❗ and press again), net bugs, pick up forage, place / pick up decor, sleep, read mail. Movement: WASD/arrows + Shift to run, or the floating joystick on a phone; pinch/wheel to zoom.
-- The mini-games' "no pop-up text" rule doesn't apply here: a life sim needs menus and small pickup toasts.
-- Saves to `localStorage.littleLotusVillage_v2` (v1 saves from the villager version are ignored). Test hooks always on: `window.__village` (`state()`, `tp(x,z)`, `pos()`, `inside()`, `fade()`, `face(x,z)`, `act()`, `target()`, `tick(sec)`, `nextDay()`, `setTime(min)`, `season(i)`, `weather(w)`, `give(id,n)`, `coins(n)`, `catalog(tab)`, `info()`); `?fast` = 10× faster clock.
-- Works offline after one visit (`village-sw.js`, scoped to `village.html` only). When the game uses a new file, or the three.js version or an addon in `installPostFX` changes, update the lists at the top of `village-sw.js`.
+- The endless cozy game at `village.html` was removed completely (owner, Dec 30: "remove everything about Little Lotus Village"); don't link or rebuild it. Only `village-sw.js` stays: it deletes the offline copy from phones that had opened the game, then switches itself off.
