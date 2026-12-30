@@ -2050,3 +2050,6 @@ window.addEventListener('DOMContentLoaded', () => {
   // Saves the app on the device, so it opens at once and without a connection (see sw.js).
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 });
+
+// Like a native app: a pinch never zooms the page (iPhones send this event for it). Pinches the app handles itself still work.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
