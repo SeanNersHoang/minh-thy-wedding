@@ -162,6 +162,12 @@ No workflow comments on PRs: the owner doesn't want any emails when PRs are open
 - The navbar "Games" link appears automatically from Dec 26 (Vietnam time); preview with `index.html?showgames=1`.
 - Private admin page (not linked, noindex): `admin-cb5d9a.html` — hosting links, test play, room manager, high scores.
 
+## Admin hub (`admin/`)
+
+- `admin/index.html` (minhthywedding.com/admin/, noindex): the owner's launcher. Redesigned Dec 30 (owner: "the wedding is over, so we shouldn't put so much emphasis on the Reception night anymore"): My apps first, then Games, Our wedding, and a closed "More links" that holds everything for running the reception game (host screen, rooms and scores, practice).
+- My apps must list every app the owner has (owner, Dec 30: "some of my stuffs are missing, like my new willful app"), each with its own real icon. When a new app appears, add it here. Icons of apps hosted elsewhere are copied into `admin/icons/`. Willful Williams must be linked at `willful-299bd.firebaseapp.com`, never `.web.app` (sign-in breaks).
+- Phones show icons with short names, four across; computers show the full name and a line about each.
+
 ## Wedding planner's page (`ngan/`)
 
 - `ngan/index.html` (minhthywedding.com/ngan, noindex, not linked anywhere) + `css/ngan.css` + `js/ngan.js`, for the planner on the night: a link to host.html, the first dance song (`assets/audio/first-dance.mp3`, the owner's own 0.90x trimmed cut of Mill House Stomp, 2:54) and the Spotify dance playlist. Vietnamese first, English next to it. Every link opens a new tab so the song keeps playing.
